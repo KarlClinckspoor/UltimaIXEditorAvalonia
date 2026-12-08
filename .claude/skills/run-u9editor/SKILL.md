@@ -1,19 +1,64 @@
 ---
 name: run-u9editor
-description: Build, run, drive and screenshot the U9 Editor (Ultima IX map editor, Avalonia + OpenGL) on Windows. Use to launch the app, click and drag objects, press its keys, take window screenshots, check a rendering or editing change in the real app, or run the tests.
+description: Build, run, drive and screenshot the U9 Editor (Ultima IX map editor, Avalonia + OpenGL) on Windows or Linux. Use to launch the app, click and drag objects, press its keys, take window screenshots, check a rendering or editing change in the real app, or run the tests.
 ---
 
 # Run the U9 Editor
 
-A Windows desktop app (C# .NET 10, Avalonia 12, OpenGL through ANGLE). Agents drive it with
+A desktop app (C# .NET 10, Avalonia 12, OpenGL; ANGLE on Windows). On Linux agents drive it with
+`.claude/skills/run-u9editor/driver.py` (xdotool, see below); on Windows with
 `.claude/skills/run-u9editor/driver.ps1`, which starts the editor, moves the real mouse, sends keys and captures
 the window to PNG through user32. Paths below are relative to the repo root. It runs on the user's live desktop:
 **ask them to keep off the mouse and keyboard while you drive**, or their input mixes with yours.
 
 ## Prerequisites
 
-- Windows with the .NET 10 SDK (`dotnet --version` → 10.x).
+- Windows or Linux with the .NET 10 SDK (`dotnet --version` → 10.x).
 - The game data: a copy of the Ultima IX install in `gamedata/` (holding `static/` and `runtime/`). Not in git.
+- Linux: xdotool, uv, and an X display (XWayland gives `DISPLAY=:1` on the Wayland desktop).
+
+## Linux: driver.py (xdotool)
+
+The editor runs natively on Linux as an X client (`src/U9Editor.App/bin/Debug/net10.0/U9Editor`, no `.exe`).
+`.claude/skills/run-u9editor/driver.py` takes the same commands as driver.ps1, through xdotool, and captures the
+window with python-xlib (uv installs it from the script's header):
+
+```bash
+s=.claude/skills/run-u9editor/driver.py
+uv run $s stop; dotnet build U9Editor.sln -v q -nologo
+uv run $s launch --gamedata gamedata --map 4 --size 1400x900 --look 257,230 --distance 30 --pitch 50
+uv run $s click 886 329          # selects fixed #1110, the tree right of the Lycaeum gate
+uv run $s key 2                  # Move mode
+uv run $s drag 886 344 592 489   # onto the road ("Moved type 2359 to ..." in the status bar)
+uv run $s key "^z"
+uv run $s drag 122 149 332 209 ctrl   # box selection adds the row of small trees; key "{]}" turns them
+uv run $s shot analysis/shots/u9_window.png   # analysis/ is gitignored
+uv run $s stop
+```
+
+Checked 2026-12-08 on Pop!_OS (KDE Plasma, XWayland): click, Ctrl drag, drag, `key` with SendKeys strings (`^z`,
+`{]}`, `^a` + text + `{BS}` + `{ENTER}` into the Find box), `wheel`, `shot` and its crop. Differences from
+driver.ps1:
+
+- **Coordinates are client pixels**: the window as `shot` captures it, without the title bar (the compositor draws
+  that outside the X window). Figures in this file from Windows full shots are about 8 more in x and 31 more in
+  y: the tree at 893,360 there is 886,329 here. At `--size 1400x900` the window is exactly 1400 x 900.
+- The first click after the window opens does nothing; `launch` spends it on the status bar.
+- Extra commands: `rclick x y`, `wheel x y n` (n > 0 zooms in), `keys` (xdotool key names as they are:
+  `ctrl+z Escape Prior bracketright`), `type <text>` (literal), `where` (window id, position, size).
+- `launch` logs the editor's output to `analysis/editor-run.log`. `stop` kills by process name (`pgrep -x
+  U9Editor`), never by a command-line pattern.
+- It moves the real pointer and takes the focus: ask the user to keep off the mouse, as on Windows.
+- **Permission dialog**: the desktop is KDE Plasma (kwin), whose XWayland runs with `-enable-ei-portal`, so
+  xdotool's fake input goes through the Remote Desktop portal. The first fake input of each login session opens a
+  dialog asking the user to allow it; input sent before they answer is lost. The answer is not stored (no
+  `remote-desktop` entry in the permission store), so expect it again after a log-out or reboot: before the
+  first driver command of a session, tell the user to expect it and to click Allow, then check with a `shot`.
+  The journal shows it: `journalctl --user | grep remotedesktop` ("Failed to lookup permissions" = asked).
+
+The PowerShell examples below translate one to one (`powershell ... driver.ps1 click 893 360` → `uv run $s click
+886 329`). The headless options (`--window-shot`, `--screenshot`, `--scripts-shot`) work the same on Linux; run the
+editor directly instead of `Start-Process -Wait`.
 
 ## Build
 
@@ -142,7 +187,7 @@ python3 tools/u9game.py tap ctrl+backquote; python3 tools/u9game.py shot      # 
 
 `shot` saves to `analysis/shots/`. `xshot` (run through `uv run --with python-xlib --with pillow`) captures the Wine
 desktop window. It shows movies and menus, but U9GL's frames come out black about half the time. The XTEST
-route (X key events) does not reach the game. The PowerShell drivers (driver.ps1, game.ps1) do not run here.
+route (X key events) does not reach the game. game.ps1 does not run here; for the editor use driver.py.
 
 Drive the running game with `.claude/skills/run-u9editor/game.ps1`:
 
