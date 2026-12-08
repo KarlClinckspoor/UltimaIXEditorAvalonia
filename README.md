@@ -60,8 +60,9 @@ More pictures: [Screenshots](#screenshots).
 - **Formats**: readers and writers for FLX archives, terrain, object files, types, models and bitmaps, tested
   for byte-identical round trips over every shipped file.
 - Saving keeps each original file beside it as `.orig` the first time.
-- **Testing in the game** (`tools/`): `arena-test.ps1` starts a new game on a small test map of your own (creatures
-  set against each other, optional fly and invulnerability cheats) and puts the game folder back afterwards;
+- **Testing in the game** (`tools/`, Python, the game under Wine): `arena_test.py` starts a new game on a small test
+  map of your own (creatures set against each other, optional fly and invulnerability cheats) and puts the game
+  folder back afterwards; `game_test.py` starts one at any map point with a locally built U9GL;
   `u9mon.py` watches the running game with Frida: which trigger scripts run and what they change, where the Avatar
   is, teleports, and running a script on demand. Nothing is written to the game's files.
 
@@ -481,7 +482,7 @@ Agents drive the running editor with `.claude/skills/run-u9editor/driver.ps1` (s
   (504 chunks for 1,024 tiles). An edit gives a tile its own copy first; saving shares copies that match again.
 - Objects and the ground: many fixed objects are sunk into the terrain on purpose. On map 4 only 315 of 1,218
   are within 16 object units of the ground and 698 within 64; plants and the pools' stones sit 45-61 below.
-- In the game (patched U9GL, `tools/game-test.ps1`): a link retargeted and saved by the editor takes the Avatar
+- In the game (patched U9GL, `tools/game_test.py`): a link retargeted and saved by the editor takes the Avatar
   to the new arrival (59779,64640 for 59776,64640), and a hill raised and saved puts him on its top at the height
   the editor reckons (z 3626 for 3628). At Moonglow (Britannia, around point 744, 396) a hill raised with
   objects following, and sand painted with blended edges, look in the game as in the editor: the mushrooms,

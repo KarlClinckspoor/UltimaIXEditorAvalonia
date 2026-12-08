@@ -112,15 +112,37 @@ Remove-Item gamedata\static\fixed.4.orig
 
 ## Test in the game itself
 
-`tools/game-test.ps1` puts a patched U9GL into `gamedata/` so a new game starts at a map point, flying (through
+`tools/game_test.py` puts a patched U9GL into `gamedata/` so a new game starts at a map point, flying (through
 walls and ground) and invulnerable, using the game's own developer cheats. It needs the U9GL clone at
-`../u9gl-src` on branch `spawn-cheats`, built with MSYS2's 32-bit GCC (`cd ../u9gl-src/u9gl && ./build.sh`).
+`../u9gl-src` on branch `spawn-cheats`. On Linux it is built with Ubuntu's MinGW GCC unpacked (no root) in
+`../decomp_tools/mingw32`: `bash ../u9gl-src/u9gl/build.sh ../decomp_tools/mingw32/bin/gcc`. The game runs under
+Wine in its own prefix (`~/.local/share/wineprefixes/u9`, see `tools/u9wine.py`) in a 1280x960 virtual desktop.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File tools/game-test.ps1 -Map 9 -X 467 -Row 505 -Run
-# ...Esc three times skips the intro; U9GL logs "CONSOLE start: arrived ..." to %TEMP%\u9log.txt
-powershell -ExecutionPolicy Bypass -File tools/game-test.ps1 -Uninstall
+```bash
+python3 tools/game_test.py --map 9 --x 467 --row 505 --run --minutes 4   # closes and uninstalls after 4 minutes
+# U9GL logs "CONSOLE start: arrived ..." to u9log.txt in the prefix's %TEMP% (drive_c/users/$USER/AppData/Local/Temp)
+python3 tools/game_test.py --uninstall
 ```
+
+Linux (checked 2026-12-08): drive the game with `tools/u9game.py` (tap, type, hold, shot, xshot, log, hours, quit,
+list), which replaces game.ps1. Keys go through a small Windows program, `tools/u9keys.c`, that `game_test.py --run`
+starts in the game's Wine desktop before the game (every new process there would take the activation away from
+the game). `game_test.py` sets `gl_background_play = 1`, or the game minimises itself whenever U9GL's window takes
+the activation. What worked:
+
+```bash
+python3 tools/game_test.py --map 9 --x 467 --row 505 --run --minutes 8 &
+sleep 14; python3 tools/u9game.py tap esc        # skips the logo movie
+# the Avatar arrives seconds later: game_test.py renames Movies/intro.dat for the run, so the 3-minute opening
+# movie (which Esc does not always skip under Wine) is left out; wait for "start: map 9, flying" in the log
+python3 tools/u9game.py hours 5                  # daylight (Ctrl+H, the game's pass_one_hour cheat)
+python3 tools/u9game.py tap ctrl+backquote; python3 tools/u9game.py type pos   # console; answer in `log`
+python3 tools/u9game.py tap ctrl+backquote; python3 tools/u9game.py shot      # close the console first, then Ctrl+P
+```
+
+`shot` saves to `analysis/shots/`. `xshot` (run through `uv run --with python-xlib --with pillow`) captures the Wine
+desktop window. It shows movies and menus, but U9GL's frames come out black about half the time. The XTEST
+route (X key events) does not reach the game. The PowerShell drivers (driver.ps1, game.ps1) do not run here.
 
 Drive the running game with `.claude/skills/run-u9editor/game.ps1`:
 
@@ -153,9 +175,9 @@ into them with an explicit z rather than walking. Read the position with `pos` b
   running, but there the picture stayed dark and unchanging and the console stopped answering. Britannia (map 9)
   is the dependable test map for now.
 - `tppos` to 63310, 56600 (Britain's archery yard fence) left the console unanswering with or without edited
-  files; start at the spot with `game-test.ps1` instead of teleporting there.
+  files; start at the spot with `game_test.py` instead of teleporting there.
 - Daylight: `game.ps1 hours 5` passes five hours with the game's own `pass_one_hour` cheat, which
-  `tools/game-test.ps1` binds to Ctrl+H in `default.kmp` (restored by `-Uninstall`). The console's `sun` prints the
+  `tools/game_test.py` binds to Ctrl+H in `default.kmp` (restored by `--uninstall`). The console's `sun` prints the
   time (`sun at 06:23 ...`; a new game on Britannia starts about then). Checked: 06:24 + 5 = 11:26.
 - The console stays open after a command; a teleport closes it. Typing goes to the console while it is open.
 - A new game copies `runtime/nonfixed.N`: back up the files the editor saves (and delete their `.orig`) to put
@@ -164,7 +186,7 @@ into them with an explicit z rather than walking. Read the position with `pos` b
   `SetForegroundWindow` bring both back.
 - Without U9GL, the same cheats work from the key map: under `[CHEAT COMMANDS]` in `gamedata/default.kmp`,
   `ctrl+y = toggle_avatar_fly` (checked: he flies through the house wall), `ctrl+u = toggle_avatar_invulnerable`.
-- Always `-Uninstall` afterwards, and put back any `default.kmp` edit: the game folder is the user's copy.
+- Always `--uninstall` afterwards, and put back any `default.kmp` edit: the game folder is the user's copy.
 
 ## Trigger script editor
 
@@ -194,7 +216,7 @@ Start-Process -Wait -FilePath src\U9Editor.App\bin\Debug\net10.0\U9Editor.exe -A
 dotnet src/U9Editor.Cli/bin/Debug/net10.0/u9.dll scenes gamedata 14      # the same scenes as text
 ```
 
-The game's own opening, captured: `tools/game-test.ps1 -NoStart -NoFly -NoGod -Run` (an empty start_at: no
+The game's own opening, captured: `tools/game_test.py --no-start --no-fly --no-god --run` (an empty start_at: no
 teleport), wait 12 s, `game.ps1 tap esc` once (it skips the intro movie; the scene follows at once, and a second Esc
 interrupts it), then capture the desktop every 0.4 s with `System.Drawing.Graphics.CopyFromScreen(0,0,0,0,1280x960)`:
 U9GL's Ctrl+P writes nothing while the scene plays, but desktop captures of the game window work here. The scene
@@ -216,7 +238,7 @@ The Blender script imports with `bpy.ops.import_scene.gltf`, edits (scale, then 
 `bpy.ops.export_scene.gltf(filepath=..., export_format='GLB', export_extras=True)`: without `export_extras` the
 materials lose the u9 texture numbers. Blender keeps the colour property as a string (it exceeds a 32-bit int); the
 importer reads either. Afterwards put `sappear.flx.orig` back over `sappear.flx` and delete it. In the game, Britain's
-outdoor barrels (model 23) are at 494.6, 444.6: `tools/game-test.ps1 -Map 9 -X 492 -Row 445 -Height 2420` starts in
+outdoor barrels (model 23) are at 494.6, 444.6: `tools/game_test.py --map 9 --x 492 --row 445 --height 2420` starts in
 the archery yard beside them (without -Height the Avatar can land under a house floor), and the start view after
 `hours 5` and `tap ctrl+delete` shows them at the left edge.
 
@@ -299,7 +321,7 @@ Start-Process -Wait -FilePath src\U9Editor.App\bin\Debug\net10.0\U9Editor.exe -A
   - two simulated clicks near a wall's end snapped onto its joins (166.25, then 168.25), and the ghost showed at the
     next one.
 - `u9 kit gamedata 10` lists the kit; `u9 wall ... --dry-run` lists a wall's pieces.
-- Arena tests `04-kit-wall` and `05-kit-room` (`tools/arena-test.ps1 -Test 05-kit-room -Run`) put a CLI-built wall
+- Arena tests `04-kit-wall` and `05-kit-room` (`tools/arena_test.py --test 05-kit-room --run`) put a CLI-built wall
   of Shame's kit in front of the start point on a flat map, or a whole room round it, to see and walk into in the game.
 - **Someone else's desktop:** every window-shot launch briefly opens a window. When another program is in use (check
   the foreground window and the time since the last input), leave GUI checks for later.
@@ -318,8 +340,8 @@ It can also travel and run scripts. The addresses and how they were found are in
 
 ```powershell
 uv run --with frida python tools/u9mon.py --wait --log $env:TEMP\u9mon.jsonl --commands $env:TEMP\u9cmds.txt
-powershell -ExecutionPolicy Bypass -File tools/keep-awake.ps1 -Minutes 120        # stops Windows locking meanwhile
-powershell -ExecutionPolicy Bypass -File tools/arena-test.ps1 -Test 02-crab-vs-hound -Run   # a game; closes after 5 min
+systemd-inhibit --what=idle:sleep sleep 7200 &                                   # stops the PC idling meanwhile
+python3 tools/arena_test.py --test 02-crab-vs-hound --run --minutes 5             # a game; closes after 5 min
 dotnet src/U9Editor.Cli/bin/Debug/net10.0/u9.dll script-uses gamedata 3E --map 9  # scripts with command 3E + tp/run lines
 Add-Content $env:TEMP\u9cmds.txt "tp 9 64516,67498,2599"                          # then, once it says RESULT tp:
 Add-Content $env:TEMP\u9cmds.txt "run 2121 3076 1962 2535 666 0"

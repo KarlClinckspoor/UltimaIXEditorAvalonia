@@ -11,3 +11,4 @@ out/
 
 # raw decompiler output stays local (game code)
 analysis/
+__pycache__/
