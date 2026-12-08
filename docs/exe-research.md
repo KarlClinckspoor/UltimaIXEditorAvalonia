@@ -49,6 +49,37 @@ of 0 or less gives 0 (immune); no flags give 0. A creature's row is copied at sp
 NPC.FLX record +0x44. Kinds range −1..62; the 58 records of kind −1 read before the table (and, per the attack
 research below, never attack). A second factor by class and mode (this+0x17C) is always 1.0.
 
+**The class × mode matrix** (2026-11-26; found, then audited by a second independent pass, every claim confirmed):
+a second melee factor, per creature kind, by the attacker's weapon class and the attack mode, built but never
+connected.
+
+- **The table.** A static initialiser (VA 0x4143F0, reached from the CRT start-up list at .data 0x77F018 through
+  the jump at 0x414280) calls a 16-float setter (0x4142B0) 64 times. It fills a global table at VA 0x837F10
+  (uninitialised data) with 64 matrices of 4 × 4 floats, one per kind, at 0x837F10 + kind × 64. Every value is
+  1.0, pushed as `push 0x3F800000` (1,008 five-byte pushes, editable in place), except kind 16. Kind 16's matrix
+  is all 0.0, pushed as 16 `push 0` of two bytes each, and no NPC.FLX record has kind 16.
+- **The copy that was dropped.** The AI base constructor (VA 0x43BFF0, also run for the Avatar, kind 0) fills its
+  own matrix at +0x17C with 1.0 (0x414290). Near its end, at 0x43C2FB, it calls a loader at VA 0x4143C0 with the
+  kind in `ecx` and the matrix in `edx`: the same arguments the next call, the multiplier-row copy at 0x449FD0,
+  receives. The loader is a lone `ret` and 15 bytes of padding. A global getter for the table (VA 0x4143D0,
+  32 bytes with padding) is never called. So every creature fights with an all-1.0 matrix.
+- **The read.** Melee alone reads it, once (0x4F7BE9, getter 0x414330). It uses the defender's matrix: row = the
+  attacker's weapon class, with shield 5 counted as one-handed 1; column = the attack mode 0-3 (attacker +0x38).
+  It multiplies together with the damage-type multiplier. Bows, natural attacks and environment damage never read
+  it.
+- **When it is skipped.** Melee against the Avatar returns early, before the read, when
+  [[[0x850228]+0xCC]+0x20] equals [0x7494D8]. What that condition means is not known.
+- **Rows that don't fit.** Bows (class 4) are sent away from melee at 0x4BB115, and unarmed attacks take the
+  natural-attack path, so row 0 is unused in practice. Light items (class 6: types 0x23E-0x240 and 0x35F-0x360)
+  sit in the bow slot and are not filtered out. Row 6 would read past the matrix into multiplier-row entries 8-10,
+  and with mode 3 into the integer 10000 at +0x1E8, which as a float is about 1e-41: zero damage. Whether the game
+  ever starts a melee attack with a light equipped is not settled. An item type found in neither weapon table
+  leaves the class unwritten (whatever was on the stack).
+- **Making it work (a proposal, not tested).** The loader slot and the uncalled getter after it are 48 contiguous
+  bytes that nothing else references. A 23-byte copy fits there: esi = 0x837F10 + kind × 64, edi = edx, 16 ×
+  `movsd`. Since kind −1 creates no AI object and kinds stop at 62, the index stays inside the table. With the
+  shipped all-1.0 values the game plays as before; editing the pushes then gives per-kind weapon resistances.
+
 **`runtime/NPC.FLX`**: record 0 is 352 records × 316 bytes (room for 512 at run time). A creature's type number is its
 record number; templates have 0x800 in +0x48 and spawned copies use 352-511. Fields: +0x04 name, +0x26 u8 default
 defence, +0x28/+0x2C/+0x30 strength, dexterity, intelligence, +0x34/+0x36/+0x38 u16 HP, maximum, base maximum,
