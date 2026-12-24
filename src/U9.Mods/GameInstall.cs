@@ -132,6 +132,9 @@ namespace U9.Mods
             return f != null ? File.ReadAllBytes(f) : null;
         }
 
+        /// <summary>The path of the original the manager keeps of a file, null for none.</summary>
+        public string KeptOriginal(string path) => InVault(Key, path) is var v && File.Exists(v) ? v : null;
+
         /// <summary>Files the manager wrote that have changed since (by the editor, by hand): they would be lost.</summary>
         public List<string> ChangedSince()
         {

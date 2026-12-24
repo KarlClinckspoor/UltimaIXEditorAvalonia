@@ -15,14 +15,15 @@ namespace U9.Mods
         public List<string> Clashes = new List<string>();
         /// <summary>Files holding changes that are not the manager's, which applying would overwrite (the last clash says so).</summary>
         public List<string> Drifted = new List<string>();
-        /// <summary>How each file came about, for showing: "mod", "merged bytes", "merged records".</summary>
+        /// <summary>How each file came about, for showing: "mod", "merged changes", "merged records".</summary>
         public Dictionary<string, string> How = new Dictionary<string, string>(StringComparer.Ordinal);
         public bool Ok => Clashes.Count == 0;
     }
 
     /// <summary>
     /// Several mods over one game (docs/mod-format.md, rule 6): each mod's delta is applied to the original, and where two
-    /// change the same file their results are merged byte by byte (same length) or record by record (FLX archives).
+    /// change the same file their results are merged record by record (FLX archives) or, when its length stays, by the
+    /// parts that mean something on their own (<see cref="MergeUnits"/>).
     /// A clash anywhere fails the whole set.
     /// </summary>
     public static class ModStack
@@ -48,8 +49,8 @@ namespace U9.Mods
                 }
                 if (results.Count == 0) continue;
                 if (results.Count == 1) { r.Files[path] = results[0].Bytes; r.How[path] = results[0].Mod.Name; continue; }
-                var merged = results.All(x => x.Bytes.Length == original.Length) ? MergeBytes(path, original, results, r)
-                           : path.EndsWith(".flx", StringComparison.Ordinal) ? MergeRecords(path, original, results, r)
+                var merged = path.EndsWith(".flx", StringComparison.Ordinal) ? MergeRecords(path, original, results, r)
+                           : results.All(x => x.Bytes.Length == original.Length) ? MergeUnitsOf(path, original, results, r)
                            : Clash(path, results, r);
                 if (merged != null) r.Files[path] = merged;
             }
@@ -63,31 +64,51 @@ namespace U9.Mods
             return null;
         }
 
-        static byte[] MergeBytes(string path, byte[] original, List<(ModPackage Mod, byte[] Bytes)> results, StackResult r)
+        static byte[] MergeUnitsOf(string path, byte[] original, List<(ModPackage Mod, byte[] Bytes)> results, StackResult r)
+        {
+            MergeUnits units;
+            try { units = MergeUnits.For(path, original); }
+            catch (Exception ex) when (ex is InvalidDataException || ex is ArgumentException || ex is IndexOutOfRangeException)
+            {
+                r.Clashes.Add($"{Names(results)} all change {path}, which cannot be read to combine them ({ex.Message}).");
+                return null;
+            }
+            var output = MergeBytes(path, original, results, units, r);
+            if (output != null) r.How[path] = "merged changes of " + string.Join(", ", results.Select(x => x.Mod.Name));
+            return output;
+        }
+
+        /// <summary>Files of one length put together: each unit from the mod that changes it. Null (and a clash) when two change one differently.</summary>
+        static byte[] MergeBytes(string what, byte[] original, IReadOnlyList<(ModPackage Mod, byte[] Bytes)> results, MergeUnits units, StackResult r)
         {
             var output = (byte[])original.Clone();
-            var owner = new Dictionary<int, int>();          // byte offset -> which result set it
+            var owner = new Dictionary<long, (int Who, List<(int At, byte Value)> Changes)>();
             for (int k = 0; k < results.Count; k++)
             {
                 var b = results[k].Bytes;
-                int i = 0;
-                while (i < b.Length)
+                var mine = new Dictionary<long, List<(int At, byte Value)>>();
+                for (int i = 0; i < b.Length; i++)
                 {
                     i += original.AsSpan(i).CommonPrefixLength(b.AsSpan(i));
                     if (i >= b.Length) break;
-                    if (owner.TryGetValue(i, out int other) && output[i] != b[i])
-                    {
-                        r.Clashes.Add($"{results[other].Mod.Name} and {results[k].Mod.Name} change the same bytes of {path} (at 0x{i:X}).");
-                        return null;
-                    }
-                    owner[i] = k;
-                    output[i] = b[i];
-                    i++;
+                    long u = units.Of(i);
+                    if (!mine.TryGetValue(u, out var list)) mine[u] = list = new List<(int, byte)>();
+                    list.Add((i, b[i]));
+                }
+                foreach (var kv in mine)
+                {
+                    if (!owner.TryGetValue(kv.Key, out var other)) { owner[kv.Key] = (k, kv.Value); continue; }
+                    if (other.Changes.SequenceEqual(kv.Value)) continue;
+                    r.Clashes.Add($"{results[other.Who].Mod.Name} and {results[k].Mod.Name} change {units.Describe(kv.Key, kv.Value[0].At)} of {what} differently.");
+                    return null;
                 }
             }
-            r.How[path] = "merged bytes of " + string.Join(", ", results.Select(x => x.Mod.Name));
+            foreach (var u in owner.Values)
+                foreach (var (at, value) in u.Changes) output[at] = value;
             return output;
         }
+
+        static string Names(IEnumerable<(ModPackage Mod, byte[] Bytes)> results) => string.Join(" and ", results.Select(x => x.Mod.Name));
 
         static byte[] MergeRecords(string path, byte[] original, List<(ModPackage Mod, byte[] Bytes)> results, StackResult r)
         {
@@ -105,6 +126,7 @@ namespace U9.Mods
             using (baseArchive)
             {
                 var changes = new Dictionary<int, (int Who, byte[] Bytes)>();
+                bool npcs = path == "runtime/npc.flx";
                 int count = baseArchive.Count;
                 for (int k = 0; k < archives.Count; k++)
                 {
@@ -117,6 +139,18 @@ namespace U9.Mods
                         if (Same(mine, was)) continue;
                         if (changes.TryGetValue(i, out var other) && !Same(other.Bytes, mine))
                         {
+                            // one record holds every NPC: put together field by field
+                            if (npcs && was != null && mine?.Length == was.Length && other.Bytes?.Length == was.Length)
+                            {
+                                var all = Enumerable.Range(0, k + 1).Select(q => (results[q].Mod, Bytes: archives[q].Read(i))).ToList();
+                                if (all.All(x => x.Bytes?.Length == was.Length))
+                                {
+                                    var put = MergeBytes(path, was, all, MergeUnits.NpcRecords(), r);
+                                    if (put != null) { changes[i] = (k, put); continue; }
+                                    foreach (var x in archives) x.Dispose();
+                                    return null;
+                                }
+                            }
                             r.Clashes.Add($"{results[other.Who].Mod.Name} and {results[k].Mod.Name} change the same record ({i}) of {path}.");
                             foreach (var x in archives) x.Dispose();
                             return null;

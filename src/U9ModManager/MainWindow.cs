@@ -318,7 +318,8 @@ namespace U9ModManager
             if (r.ExePatches.Count > 0) lines.Add($"u9-mod.exe: {r.ExePatches.Count} patch{(r.ExePatches.Count == 1 ? "" : "es")}");
             foreach (var c in r.Clashes) lines.Add("REFUSED: " + c);
             plan.Text = string.Join("\n", lines);
-            plan.Foreground = r.Ok ? Brushes.Black : Brushes.DarkRed;
+            // the theme's own colour when all is well: black cannot be read on a dark one
+            if (r.Ok) plan.ClearValue(TextBlock.ForegroundProperty); else plan.Foreground = Brushes.IndianRed;
         }
 
         void Move(int by)
@@ -343,7 +344,7 @@ namespace U9ModManager
                 var path = f.TryGetLocalPath();
                 if (path == null) continue;
                 try { Status("Imported " + library.Import(path).Mod + "."); }
-                catch (Exception ex) when (ex is InvalidDataException || ex is IOException) { Status($"{Path.GetFileName(path)} was not imported: {ex.Message}"); }
+                catch (Exception ex) when (ex is InvalidDataException || ex is IOException || ex is UnauthorizedAccessException) { Status($"{Path.GetFileName(path)} was not imported: {ex.Message}"); }
             }
             ShowLibrary();
         }

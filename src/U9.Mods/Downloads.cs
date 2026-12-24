@@ -60,14 +60,18 @@ namespace U9.Mods
         }
 
         /// <summary>Copies a package into the library after reading it whole; replaces an older copy of the same mod.</summary>
-        public Item Import(string package)
+        /// <param name="expectedId">The mod it must be (null: any); another one is refused and the library stays as it is.</param>
+        public Item Import(string package, string expectedId = null)
         {
             var mod = ModPackage.Read(package);
+            if (expectedId != null && mod.Id != expectedId) throw new InvalidDataException($"The download is mod \"{mod.Id}\", not \"{expectedId}\" as the catalog says.");
             Directory.CreateDirectory(Folder);
-            foreach (var old in Items().Where(i => i.Mod?.Id == mod.Id)) File.Delete(old.Path);
             string dest = Path.Combine(Folder, $"{mod.Id}-{Safe(mod.Version)}{ModPackage.Extension}");
+            // the copy is whole before an older one goes: the package may be the library's own file
             File.Copy(package, dest + ".part", true);
+            var older = Items().Where(i => i.Mod?.Id == mod.Id && !string.Equals(Path.GetFullPath(i.Path), Path.GetFullPath(dest), StringComparison.Ordinal)).ToList();
             File.Move(dest + ".part", dest, true);
+            foreach (var old in older) File.Delete(old.Path);
             return new Item { Path = dest, Mod = mod };
         }
 
@@ -101,8 +105,11 @@ namespace U9.Mods
             return list;
         }
 
-        public async Task<List<CatalogEntry>> FetchCatalog(string url, CancellationToken ct = default) =>
-            ParseCatalog(await http.GetStringAsync(url, ct));
+        public async Task<List<CatalogEntry>> FetchCatalog(string url, CancellationToken ct = default)
+        {
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || u.Scheme != Uri.UriSchemeHttps) throw new InvalidDataException("The catalog's address must be https://.");
+            return ParseCatalog(await http.GetStringAsync(u, ct));
+        }
 
         /// <summary>Downloads a catalog entry, checks its SHA-256 and reads it as a package before importing it.</summary>
         public async Task<Item> Download(CatalogEntry e, IProgress<double> progress = null, CancellationToken ct = default)
@@ -113,9 +120,7 @@ namespace U9.Mods
             {
                 string hash = await DownloadTo(e.Url, temp, 1L << 30, progress, ct);
                 if (hash != e.Sha256) throw new InvalidDataException($"{e.Name}: the download is not the file the catalog lists (SHA-256 differs).");
-                var item = Import(temp);
-                if (item.Mod.Id != e.Id) { File.Delete(item.Path); throw new InvalidDataException($"The download is mod \"{item.Mod.Id}\", not \"{e.Id}\" as the catalog says."); }
-                return item;
+                return Import(temp, e.Id);
             }
             finally { if (File.Exists(temp)) File.Delete(temp); }
         }

@@ -150,7 +150,8 @@ namespace U9.Mods
         // ---- applying
 
         /// <summary>The edited file: <paramref name="delta"/> applied to <paramref name="original"/>. Throws InvalidDataException when the delta is damaged or made from another file.</summary>
-        public static byte[] Apply(byte[] original, byte[] delta)
+        /// <param name="expected">The length the result must have, checked before anything is set aside for it (-1: any).</param>
+        public static byte[] Apply(byte[] original, byte[] delta, long expected = -1)
         {
             if (original == null) throw new ArgumentNullException(nameof(original));
             if (delta == null) throw new ArgumentNullException(nameof(delta));
@@ -159,6 +160,7 @@ namespace U9.Mods
                 if (r.Byte() != Magic[k]) throw new InvalidDataException("Not a delta (U9D1).");
             long baseLen = r.U(), targetLen = r.U();
             if (baseLen != original.Length) throw new InvalidDataException($"The delta was made from a file of {baseLen} bytes, not {original.Length}.");
+            if (expected >= 0 && targetLen != expected) throw new InvalidDataException($"The delta gives {targetLen} bytes, not the {expected} the mod says.");
             var output = new byte[targetLen];
             int pos = 0;
             long prevEnd = 0;

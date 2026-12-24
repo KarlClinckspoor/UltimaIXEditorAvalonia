@@ -30,7 +30,7 @@ namespace U9.Mods
         public byte[] ApplyTo(byte[] original)
         {
             if (!Base.Matches(original)) throw new InvalidDataException($"{Path} is not the file the mod was made from (another version of the game, or already changed).");
-            var result = Mods.Delta.Apply(original, Delta);
+            var result = Mods.Delta.Apply(original, Delta, Target.Size);
             if (!Target.Matches(result)) throw new InvalidDataException($"{Path}: the mod's delta does not give the file it promises.");
             return result;
         }
@@ -128,6 +128,7 @@ namespace U9.Mods
                 if (!seen.Add(f.Path)) throw new InvalidDataException($"{f.Path} is in the mod twice.");
                 if (f.DeltaPath != "deltas/" + f.Path + ".u9d") throw new InvalidDataException($"{f.Path}'s delta is not where it belongs.");
                 if (f.Delta == null) throw new InvalidDataException($"{f.Path} has no delta.");
+                if (f.Target.Size > MaxTotal) throw new InvalidDataException($"{f.Path} would become too large.");
             }
             if (ChangesExe && ExeBase == null) throw new InvalidDataException("The executable patches do not say which u9.exe they were made for.");
             var sorted = ExePatches.OrderBy(p => p.Offset).ToList();
@@ -149,14 +150,26 @@ namespace U9.Mods
             return Read(fs);
         }
 
+        /// <summary>Reads and checks a package; whatever is wrong with it is an InvalidDataException.</summary>
         public static ModPackage Read(Stream input)
+        {
+            try { return ReadZip(input); }
+            catch (Exception ex) when (ex is ArgumentException || ex is OverflowException || ex is NotSupportedException || ex is InvalidOperationException || ex is IndexOutOfRangeException)
+            {
+                throw new InvalidDataException("The package is damaged: " + ex.Message, ex);
+            }
+        }
+
+        static ModPackage ReadZip(Stream input)
         {
             ZipArchive zip;
             try { zip = new ZipArchive(input, ZipArchiveMode.Read, leaveOpen: true); }
             catch (InvalidDataException) { throw new InvalidDataException("Not a mod package (not a zip file)."); }
             using (zip)
             {
-                var entries = zip.Entries.ToDictionary(e => e.FullName.Replace('\\', '/'), e => e);
+                var entries = new Dictionary<string, ZipArchiveEntry>();
+                foreach (var e in zip.Entries)
+                    if (!entries.TryAdd(e.FullName.Replace('\\', '/'), e)) throw new InvalidDataException($"The package holds {e.FullName} twice.");
                 if (!entries.TryGetValue("mod.json", out var manifest)) throw new InvalidDataException("Not a mod package (no mod.json).");
                 long total = 0;
                 byte[] ReadEntry(ZipArchiveEntry e)

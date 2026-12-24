@@ -11,7 +11,7 @@ namespace U9.Mods
         public int Offset;
         public byte[] Old, New;
         public string Note = "";
-        public int End => Offset + New.Length;
+        public long End => (long)Offset + New.Length;
         public override string ToString() => (New.Length <= 16 ? $"0x{Offset:X6}: {Convert.ToHexString(Old)} -> {Convert.ToHexString(New)}" : $"0x{Offset:X6}: {New.Length} bytes") +
                                              (Note.Length > 0 ? "  " + Note : "");
     }
