@@ -85,6 +85,25 @@ namespace U9.Formats.Objects
         }
 
         /// <summary>
+        /// How much bigger the object's model is drawn along its own x, y and z axes, in percent, before it is turned
+        /// (u9.exe 0x4D06A0): Scale (0x42) sets all three, then Scale X, Y and Z (0x49-0x4B) replace one each. 0 and 100
+        /// leave the value as it was, so an axis's 100 does not undo Scale. The first of a repeated property counts.
+        /// </summary>
+        public (int X, int Y, int Z) ScaleOf(MapObject o)
+        {
+            var props = PropertiesOf(o);
+            int Of(int id, int otherwise) => props.Find(p => p.Id == id)?.Offset32 is int v && v != 0 && v != 100 ? v : otherwise;
+            int all = Of(0x42, 100);
+            return (Of(0x49, all), Of(0x4A, all), Of(0x4B, all));
+        }
+
+        /// <summary>
+        /// Whether the game shows nothing of the object: with flag 0x1000 its opacity is 256 - Translucency (0x20) of 255,
+        /// and from 256 on it is not drawn at all (u9.exe 0x55FB40). At 255 it is 1, too faint to see.
+        /// </summary>
+        public bool IsUnseen(MapObject o) => (o.Flags & 0x1000) != 0 && PropertiesOf(o).Find(p => p.Id == 0x20)?.Offset32 >= 255;
+
+        /// <summary>
         /// The objects inside a container (or carried by an NPC): Contents' A and B are the data offset of the first
         /// record, and each record's link (+0x00) leads to the next. They are in no subchunk list; the views returned
         /// read and write the file like listed objects, but are not in <see cref="Objects"/>.

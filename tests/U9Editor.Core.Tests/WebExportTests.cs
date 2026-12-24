@@ -44,14 +44,18 @@ namespace U9Editor.Core.Tests
                 using var modelsJson = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(a, "models.json")));
                 var models = modelsJson.RootElement.GetProperty("models");
                 var objs = File.ReadAllBytes(Path.Combine(a, "maps", "4", "objects.bin"));
-                Assert.Equal(0, objs.Length % 24);
+                Assert.Equal(0, objs.Length % WebExport.ObjectBytes);
                 int last = -1;
-                for (int i = 0; i < objs.Length; i += 24)
+                int U16(int at) => BinaryPrimitives.ReadUInt16LittleEndian(objs.AsSpan(at));
+                for (int i = 0; i < objs.Length; i += WebExport.ObjectBytes)
                 {
                     int model = BinaryPrimitives.ReadUInt16LittleEndian(objs.AsSpan(i + 20)), index = BinaryPrimitives.ReadUInt16LittleEndian(objs.AsSpan(i + 22));
                     Assert.True(models.TryGetProperty(model.ToString(), out _), $"model {model}");
                     Assert.True(model >= last);
                     last = model;
+                    var o = index < fx.Objects.Count ? fx.Objects[index] : nf.Objects[index - fx.Objects.Count];
+                    var s = o.Map.ScaleOf(o);
+                    Assert.Equal((s.X, s.Z, s.Y), (U16(i + 24), U16(i + 26), U16(i + 28)));
                     Assert.True(objectsJson.RootElement[index].GetProperty("drawn").GetBoolean());
                 }
 
@@ -84,7 +88,8 @@ namespace U9Editor.Core.Tests
                     Assert.InRange(BinaryPrimitives.ReadUInt16LittleEndian(tb.AsSpan(4 + chunks * 1024 + 2 * i)), 0, chunks - 1);
                 for (int i = 0; i < chunks * 256; i++)
                 {
-                    uint layer = BinaryPrimitives.ReadUInt32LittleEndian(tb.AsSpan(4 + 4 * i)) >> 16;
+                    uint point = BinaryPrimitives.ReadUInt32LittleEndian(tb.AsSpan(4 + 4 * i)), layer = point >> 16;
+                    Assert.Equal(terrain.Chunks[i / 256].Points[i % 256] & 0xFFFF, point & 0xFFFF);      // height, hole, rotation, diagonal
                     Assert.True(layer == 0xFFFF || layer < report.TerrainLayers);
                 }
             }
@@ -93,6 +98,20 @@ namespace U9Editor.Core.Tests
                 if (Directory.Exists(a)) Directory.Delete(a, true);
                 if (Directory.Exists(b)) Directory.Delete(b, true);
             }
+        }
+
+        [Fact]
+        public void ScaleFollowsTheGame()
+        {
+            var g = GameFolder.FindNear(AppContext.BaseDirectory);
+            Assert.SkipWhen(g == null, "Ultima IX game data not found");
+            var nf = ObjectMap.Load(Directory.EnumerateFiles(Path.Combine(g.Root, "runtime"), "nonfixed.9", new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }).First(), ObjectFileKind.Nonfixed);
+            Assert.Equal(1038, nf.Objects.Count(o => nf.ScaleOf(o) != (100, 100, 100)));
+            var tall = nf.Objects.First(o => o.Type == 2836 && Math.Abs(o.PointX - 654) < 0.1 && Math.Abs(o.PointRow - 107.7) < 0.1);
+            Assert.Equal((150, 300, 100), nf.ScaleOf(tall));      // Scale X and Scale Y, no Scale Z
+            var block = nf.Objects.First(o => o.Type == 678 && nf.ScaleOf(o) == (3250, 5000, 6000));
+            Assert.True(nf.IsUnseen(block) && !nf.IsUnseen(tall));      // Translucency 255
+            Assert.Contains(g.Maps(), m => m.Number == 151);      // TERRAIN.151, in capitals
         }
     }
 }

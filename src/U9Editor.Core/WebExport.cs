@@ -65,6 +65,8 @@ namespace U9Editor.Core
     public static class WebExport
     {
         public const int TerrainLayerSize = 128, LayersPerFile = 64;
+        /// <summary>Bytes a record of objects.bin takes (version 2: the scale was added).</summary>
+        public const int ObjectBytes = 32;
         /// <summary>Invisible helper types: trigger zones and arrival markers. Listed, never drawn.</summary>
         static readonly HashSet<int> HelperTypes = new HashSet<int> { 1111, 1134 };
 
@@ -221,7 +223,7 @@ namespace U9Editor.Core
 
                 var index = new Dictionary<MapObject, int>();
                 for (int i = 0; i < m.Objects.Count; i++) index[m.Objects[i]] = i;
-                var drawn = m.Objects.Select((o, i) => (o, i, model: ModelOf(o))).Where(x => x.model > 0 && modelTris.ContainsKey(x.model))
+                var drawn = m.Objects.Select((o, i) => (o, i, model: ModelOf(o))).Where(x => x.model > 0 && modelTris.ContainsKey(x.model) && !x.o.Map.IsUnseen(x.o))
                                      .OrderBy(x => x.model).ThenBy(x => x.i).ToList();
                 var drawnSet = new HashSet<int>(drawn.Select(x => x.i));
                 bytes["objects.bin"] = WriteObjectsBin(Path.Combine(dir, "objects.bin"), drawn.Select(x => (x.o, x.i, x.model)).ToList());
@@ -305,7 +307,7 @@ namespace U9Editor.Core
             {
                 w.WriteStartObject();
                 w.WriteString("format", "u9web");
-                w.WriteNumber("version", 1);
+                w.WriteNumber("version", 2);
                 w.WriteStartObject("textures");
                 w.WriteStartObject("terrain");
                 w.WriteNumber("size", TerrainLayerSize);
@@ -402,7 +404,7 @@ namespace U9Editor.Core
                     {
                         uint layer = layerOf.TryGetValue(Key(raw), out int l) ? (uint)l : 0xFFFF;
                         if (layer > 0xFFFF) layer = 0xFFFF;
-                        w.Write((raw & 0x7FFFu) | (layer << 16));      // height, hole, rotation; bit 15 dropped
+                        w.Write((raw & 0xFFFFu) | (layer << 16));      // height, hole, rotation, diagonal
                     }
                 foreach (ushort chunk in t.TileChunks)
                 {
@@ -534,7 +536,7 @@ namespace U9Editor.Core
 
         static long WriteObjectsBin(string path, List<(MapObject O, int Index, int Model)> drawn)
         {
-            var b = new byte[24];
+            var b = new byte[ObjectBytes];
             using (var f = File.Create(path))
                 foreach (var (o, index, model) in drawn)
                 {
@@ -551,6 +553,10 @@ namespace U9Editor.Core
                     BinaryPrimitives.WriteInt16LittleEndian(b.AsSpan(18), Q16(wq.W));
                     BinaryPrimitives.WriteUInt16LittleEndian(b.AsSpan(20), (ushort)model);
                     BinaryPrimitives.WriteUInt16LittleEndian(b.AsSpan(22), (ushort)index);
+                    var s = o.Map.ScaleOf(o);      // model axes (z up) to world axes (y up)
+                    BinaryPrimitives.WriteUInt16LittleEndian(b.AsSpan(24), (ushort)Math.Clamp(s.X, 0, 0xFFFF));
+                    BinaryPrimitives.WriteUInt16LittleEndian(b.AsSpan(26), (ushort)Math.Clamp(s.Z, 0, 0xFFFF));
+                    BinaryPrimitives.WriteUInt16LittleEndian(b.AsSpan(28), (ushort)Math.Clamp(s.Y, 0, 0xFFFF));
                     f.Write(b);
                 }
             return new FileInfo(path).Length;
