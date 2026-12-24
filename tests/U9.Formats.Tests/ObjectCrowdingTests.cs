@@ -9,8 +9,7 @@ namespace U9.Formats.Tests
 {
     /// <summary>
     /// Many copies, deletions and moves in the busiest chunks of every shipped object file must leave every other
-    /// object as it was. (A page's +0x04 is not a dependable end of its records: trusting it, copies overwrote
-    /// objects in about a third of the fixed pages.)
+    /// object as it was, and the lists the game takes free space from in order.
     /// </summary>
     public class ObjectCrowdingTests
     {
@@ -56,6 +55,7 @@ namespace U9.Formats.Tests
 
             foreach (var (o, was) in before)
                 if (!touched.Contains(o)) Assert.True(was == What(o), $"{relative}: an object the edits did not touch changed: {was} -> {What(o)}");
+            GameReader.AssertSound(m);
             var back = ObjectMap.Read(m.ToBytes(), kind);
             Assert.Equal(count, back.Objects.Count);
             var saved = back.Objects.Select(What).ToHashSet();

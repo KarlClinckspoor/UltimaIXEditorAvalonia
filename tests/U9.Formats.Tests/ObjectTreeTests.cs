@@ -13,10 +13,11 @@ namespace U9.Formats.Tests
         static ObjectMap Nonfixed(int map) => ObjectMap.Load(GameData.PathOf(Path.Combine("runtime", $"nonfixed.{map}")), ObjectFileKind.Nonfixed);
 
         /// <summary>A tree's bytes with the file offsets and the position zeroed: what must survive a copy.</summary>
-        static string Shape(ObjectTree t)
+        static string Shape(ObjectTree t, bool inside = false)
         {
             var r = (byte[])t.Record.Clone();
             Array.Clear(r, 0, 10);              // list link, x, y, z
+            if (inside) Array.Clear(r, 0x0C, 4);        // the container's offset
             if (r.Length == 32) Array.Clear(r, 0x1C, 4);
             var parts = new List<string> { Convert.ToHexString(r) };
             foreach (var s0 in t.Segments)
@@ -26,7 +27,7 @@ namespace U9.Formats.Tests
                     if (s[1 + k] == PropertyNames.NextPropertyPointer || s[1 + k] == PropertyNames.Contents) Array.Clear(s, 4 + 4 * k, 4);
                 parts.Add(Convert.ToHexString(s));
             }
-            foreach (var c in t.Contents) parts.Add($"[{c.Segment}.{c.Place}: {string.Join(" | ", c.Items.Select(Shape))}]");
+            foreach (var c in t.Contents) parts.Add($"[{c.Segment}.{c.Place}: {string.Join(" | ", c.Items.Select(i => Shape(i, true)))}]");
             return string.Join(" ", parts);
         }
 

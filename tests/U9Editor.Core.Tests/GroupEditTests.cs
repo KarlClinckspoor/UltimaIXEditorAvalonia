@@ -111,9 +111,9 @@ namespace U9Editor.Core.Tests
             var ed = Britannia(out var keep);
             using (keep)
             {
-                var stuck = ed.Objects.All.FirstOrDefault(o => !o.Source.Removed && !o.Source.Map.CanLeaveChunk(o.Source));
-                Assert.SkipWhen(stuck == null, "no object chained to its chunk");
-                var g = Group(ed).Append(stuck).ToList();
+                var g = Group(ed);
+                var stuck = g.First(o => o.Kind == U9.Formats.Objects.ObjectFileKind.Nonfixed).Source;
+                stuck.Map.Pinned = new HashSet<int> { stuck.FileOffset - stuck.Map.DataStart };     // as if NPC.FLX pointed at it
                 var before = Where(g);
                 Assert.Throws<InvalidOperationException>(() => ed.MoveGroup(g, 40 * 128, 0, 0, false));
                 Assert.Equal(before, Where(g));

@@ -31,7 +31,7 @@ namespace U9.Formats.Objects
     /// </summary>
     public static class PropertyNames
     {
-        public const int Contents = 0x05, Quantity = 0x11, BookNumber = 0x4D, NextPropertyPointer = 0xFF;
+        public const int Handle = 0x04, Contents = 0x05, Quantity = 0x11, BookNumber = 0x4D, NextPropertyPointer = 0xFF;
 
         static readonly Dictionary<int, string> names = new Dictionary<int, string>
         {
@@ -67,19 +67,15 @@ namespace U9.Formats.Objects
         {
             var list = new List<ObjectProperty>();
             if (Kind != ObjectFileKind.Nonfixed) return list;
-            int seg = o.PropertyOffset;
-            var seen = new HashSet<int>();
-            while (seg != 0 && DataStart + (long)seg + 16 <= Data.Length && seen.Add(seg))
+            foreach (int seg in SegmentsOf(o.FileOffset - DataStart))
             {
                 var s = Data.AsSpan(DataStart + seg, 16);
-                int count = Math.Min(3, (int)s[0]), next = 0;
-                for (int k = 0; k < count; k++)
+                for (int k = 0; k < s[0] && s[0] <= 3; k++)
                 {
                     int id = s[1 + k], a = BinaryPrimitives.ReadUInt16LittleEndian(s.Slice(4 + 4 * k)), b = BinaryPrimitives.ReadUInt16LittleEndian(s.Slice(6 + 4 * k));
-                    if (id == PropertyNames.NextPropertyPointer) { next = a | (b << 16); continue; }
+                    if (id == PropertyNames.NextPropertyPointer) continue;
                     list.Add(new ObjectProperty { Id = id, A = a, B = b, SegmentOffset = seg, Place = k });
                 }
-                seg = next;
             }
             return list;
         }
@@ -92,20 +88,10 @@ namespace U9.Formats.Objects
         public List<MapObject> ContentsOf(MapObject o)
         {
             var list = new List<MapObject>();
-            foreach (var p in PropertiesOf(o))
-            {
-                if (p.Id != PropertyNames.Contents) continue;
-                int at = p.Offset32;
-                var seen = new HashSet<int>();
-                while (at != 0 && DataStart + (long)at + RecordSize <= Data.Length && seen.Add(at) && list.Count < 1000)
-                {
-                    int rec = DataStart + at;
-                    var item = byOffset.TryGetValue(rec, out var listed) ? listed
-                        : new MapObject { Owner = this, FileOffset = rec, ChunkX = o.ChunkX, ChunkY = o.ChunkY, Subchunk = -1 };
-                    list.Add(item);
-                    at = (int)(U32(rec) & ~1u);
-                }
-            }
+            if (Kind != ObjectFileKind.Nonfixed) return list;
+            foreach (int at in ItemsIn(o.FileOffset - DataStart))
+                list.Add(byOffset.TryGetValue(DataStart + at, out var listed) ? listed
+                    : new MapObject { Owner = this, FileOffset = DataStart + at, ChunkX = o.ChunkX, ChunkY = o.ChunkY, Subchunk = -1 });
             return list;
         }
 
@@ -170,9 +156,8 @@ namespace U9.Formats.Objects
                 BinaryPrimitives.WriteUInt16LittleEndian(s.AsSpan(4 + 4 * k), (ushort)props[k].A);
                 BinaryPrimitives.WriteUInt16LittleEndian(s.AsSpan(6 + 4 * k), (ushort)props[k].B);
             }
-            int at = Allocate(chunk, 16);
+            int at = DataStart + TakeSegment(chunk);
             Put(at, s);
-            CountProperties(at, +1);
             return at;
         }
 
@@ -205,8 +190,7 @@ namespace U9.Formats.Objects
             if (count - 1 == 0 && p.SegmentOffset == o.PropertyOffset)
             {
                 PutU32(o.FileOffset + 0x1C, U32(o.FileOffset + 0x1C) & 1u);
-                Put(at, new byte[16]);
-                CountProperties(at, -1);
+                GiveBackSegment(p.SegmentOffset);
             }
         }
 

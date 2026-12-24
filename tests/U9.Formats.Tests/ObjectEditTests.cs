@@ -16,8 +16,8 @@ namespace U9.Formats.Tests
 
         /// <summary>
         /// Walks a file as the game would: per chunk, the records in its first page's 16 lists. Returns per chunk the
-        /// list length minus the records the pages count, and fails on a record filed under the wrong subchunk, a
-        /// record outside the chunk's pages, or a free offset outside its page.
+        /// list length minus the records the pages count, and fails on a record filed under the wrong subchunk or
+        /// a free list that starts outside its page.
         /// </summary>
         static Dictionary<int, int> Check(ObjectMap m)
         {
@@ -180,7 +180,7 @@ namespace U9.Formats.Tests
         }
 
         [Fact]
-        public void RemovingAFixedObjectKeepsThePagePacked()
+        public void RemovingAFixedObjectLeavesTheOthers()
         {
             GameData.Require();
             var m = ObjectMap.Read(Bytes(Fixed9), ObjectFileKind.Fixed);

@@ -347,7 +347,7 @@ namespace U9Editor.App
             ObjectDetails.Text = $"flags 0x{s.Flags:X}" + (o.Kind == ObjectFileKind.Nonfixed ? $", link {s.Link}, model {s.Model}" : "") +
                                  (o.Model >= 0 ? $", draws model {o.Model}" : ", no model") + (o.IsLinkZone ? ", map change zone" : "") +
                                  $"\nchunk ({s.ChunkX / 4096}, {s.ChunkY / 4096}), file offset 0x{s.FileOffset:X}" +
-                                 (s.Map.CanLeaveChunk(s) ? "" : "\nits properties chain on, so it stays in its chunk");
+                                 (s.Map.CanLeaveChunk(s) ? "" : "\nNPC.FLX points at its record, so it stays in its chunk");
         }
 
         void UpdateTitle()

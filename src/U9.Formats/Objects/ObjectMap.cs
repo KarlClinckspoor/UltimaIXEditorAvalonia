@@ -24,22 +24,21 @@ namespace U9.Formats.Objects
     /// <item>u32 free page list: the first unused page | 1, 0 for none; an unused page's +0x00 holds the next.
     /// Then the data (data start = table end + 4; file length = data start + data size).</item>
     /// <item>Data: 4 KB pages. A chunk is a chain of pages. Page header: +0x00 next page of the chunk | 1 (0 at the
-    /// end), +0x04 offset of the page's first free byte, +0x08 free property list (nonfixed), +0x0C chunk base x,
+    /// end), +0x04 list of unused record slots, +0x08 list of unused property segments (nonfixed), +0x0C chunk base x,
     /// +0x10 chunk base y (object units), +0x14 records in this page, +0x18 property segments in this page
     /// (nonfixed), +0x20 16 u32 list heads, one per 4 x 4-tile subchunk (x / 1024 + 4 * (y / 1024) inside the
     /// chunk). Only the chunk's first page's heads are used (later pages hold leftovers there); a list runs
     /// through records in any of the chunk's pages, linked through the record's first u32 (offsets from the data
-    /// start, 0 at the end). New records and property segments go at the page's free offset.</item>
+    /// start, 0 at the end). How the two lists of unused space work is in ObjectPages.cs.</item>
     /// <item>Record: +0x00 next, +0x04 x, +0x06 y, +0x08 z (u16; x and y from the chunk base, 128 per point; z is
     /// 4 x the terrain height), +0x0A type, +0x0C int16 quaternion (x, y, z, w). Fixed (24 bytes, packed from
     /// +0x60): +0x14 u16 flags, +0x16 u16 unknown. Nonfixed (32 bytes): +0x14 u32 flags, +0x18 u16 model, +0x1A
-    /// u16 link, +0x1C u32 property segment offset (16 bytes, usually in the record's page).</item>
+    /// u16 link, +0x1C u32 property segment offset (16 bytes, usually in the record's page). A record inside a container
+    /// is in no list: flag 0x200, and +0x0C holds the container's data offset instead of a rotation.</item>
     /// </list>
     /// Checked on every shipped file: every record in a first page's lists is filed under the subchunk its
-    /// position gives. A page's +0x14 counts the records in it, the ones inside containers (in no list) included:
-    /// over the 164 nonfixed files, 2,717 pages count only listed records and hold no contained ones, 122 count
-    /// listed and contained ones, and one page with contained records counts only the listed. +0x18 counts every
-    /// property segment in the page, chained segments and those of contained records included (all 164 files).
+    /// position gives. A page's +0x14 counts the records in it, the ones inside containers (in no list) included, and
+    /// +0x18 every property segment, chained ones and those of contained records included.
     /// The file is kept as bytes and edited in place, so it writes back unchanged unless edited.
     /// </summary>
     public sealed partial class ObjectMap
@@ -233,9 +232,10 @@ namespace U9.Formats.Objects
             if (chunk != o.Chunk)
             {
                 CheckMovable(o);
-                int rec = CopyInto(chunk, o.Raw, SegmentOf(o));
+                // as the game does it: the record, its segments and everything inside go into the new chunk's pages
+                int rec = DataStart + WriteTree(chunk, TreeOf(o), 0, 0, keep: true);
                 Unlink(o);
-                FreeRecord(o);
+                GiveBackTree(o.FileOffset - DataStart);
                 byOffset.Remove(o.FileOffset);
                 o.FileOffset = rec;
                 o.ChunkX = chunk % Width * ChunkUnits;
@@ -287,25 +287,24 @@ namespace U9.Formats.Objects
 
         static short Q(float v) => (short)Math.Clamp((int)MathF.Round(v * 32767f), -32767, 32767);
 
-        /// <summary>Deletes an object: unlinks it and gives back its space (undoable inside an edit).</summary>
+        /// <summary>Deletes an object and everything inside it: unlinks it and gives back the space (undoable inside an edit).</summary>
         public void Remove(MapObject o)
         {
             if (o.Owner != this || o.Removed) return;
+            if (IsPinned(o)) throw new InvalidOperationException("NPC.FLX points at this record, so it cannot be deleted");
             Touch(o);
             Unlink(o);
-            FreeRecord(o);
+            GiveBackTree(o.FileOffset - DataStart);
             byOffset.Remove(o.FileOffset);
             o.Removed = true;
             Objects.Remove(o);
         }
 
-        /// <summary>A copy of an object (and its property segment) at a position across the map, in object units.</summary>
+        /// <summary>A copy of an object, its properties and everything inside it, at a position across the map in object units.</summary>
         public MapObject Duplicate(MapObject o, int mapX, int mapY, int z)
         {
             if (o.Removed) throw new InvalidOperationException("The object was removed");
-            if (mapX < 0 || mapY < 0 || mapX >= Width * ChunkUnits || mapY >= Height * ChunkUnits) throw new ArgumentOutOfRangeException(nameof(mapX), "Outside the map");
-            CheckMovable(o);
-            return Add(o.Raw, SegmentOf(o), mapX, mapY, z);
+            return AddTree(TreeOf(o), mapX, mapY, z);
         }
 
         /// <summary>
@@ -315,202 +314,27 @@ namespace U9.Formats.Objects
         /// </summary>
         public MapObject Add(byte[] record, byte[] segment, int mapX, int mapY, int z)
         {
-            if (record == null || record.Length != RecordSize) throw new ArgumentException($"A record is {RecordSize} bytes", nameof(record));
             if (segment != null && (Kind != ObjectFileKind.Nonfixed || segment.Length != 16)) throw new ArgumentException("A property segment is 16 bytes, nonfixed only", nameof(segment));
-            if (segment != null && (segment[1] == 0xFF || segment[2] == 0xFF || segment[3] == 0xFF)) throw new ArgumentException("A property segment that chains on cannot be copied", nameof(segment));
-            if (mapX < 0 || mapY < 0 || mapX >= Width * ChunkUnits || mapY >= Height * ChunkUnits) throw new ArgumentOutOfRangeException(nameof(mapX), "Outside the map");
-            if ((uint)z > 0xFFFF) throw new ArgumentOutOfRangeException(nameof(z));
-            int chunk = mapX / ChunkUnits + mapY / ChunkUnits * Width;
-            int x = mapX % ChunkUnits, y = mapY % ChunkUnits;
-            int rec = CopyInto(chunk, record, segment);
-            var n = new MapObject
-            {
-                Owner = this, FileOffset = rec, ChunkX = chunk % Width * ChunkUnits, ChunkY = chunk / Width * ChunkUnits,
-                Subchunk = x / SubchunkUnits + y / SubchunkUnits * 4, Removed = true,
-            };
-            Touch(n);           // it did not exist before the edit
-            n.Removed = false;
-            byOffset[rec] = n;
-            Objects.Add(n);
-            LinkHead(chunk, n.Subchunk, n);
-            PutU16(rec + 4, x);
-            PutU16(rec + 6, y);
-            PutU16(rec + 8, z);
-            return n;
+            if (segment != null && NextSegment(segment) != 0) throw new ArgumentException("A property segment that chains on cannot be copied", nameof(segment));
+            var t = new ObjectTree { Record = record };
+            if (segment != null) t.Segments.Add(segment);
+            return AddTree(t, mapX, mapY, z);
         }
 
         /// <summary>
-        /// Whether an object's record can be copied to another chunk: a property segment that chains on to another
-        /// (property 0xFF) is not followed, so such objects stay in their chunk.
+        /// Data offsets of records something outside this file points at: NPC.FLX holds the offset of each unique NPC's
+        /// record in map 0's file. Those can move and change inside their chunk, but not leave it or be deleted.
         /// </summary>
-        public bool CanLeaveChunk(MapObject o)
-        {
-            int p = o.PropertyOffset;
-            if (p == 0 || DataStart + p + 16 > Data.Length) return true;
-            var s = Data.AsSpan(DataStart + p, 4);
-            return s[1] != 0xFF && s[2] != 0xFF && s[3] != 0xFF;
-        }
+        public HashSet<int> Pinned { get; set; } = new HashSet<int>();
+
+        bool IsPinned(MapObject o) => Pinned.Count > 0 && Pinned.Contains(o.FileOffset - DataStart);
+
+        /// <summary>Whether an object can go to another chunk, which moves its record: not when NPC.FLX points at it.</summary>
+        public bool CanLeaveChunk(MapObject o) => !IsPinned(o);
 
         void CheckMovable(MapObject o)
         {
-            if (!CanLeaveChunk(o)) throw new InvalidOperationException("The object's properties chain on to another segment; it can only move inside its chunk");
-        }
-
-        /// <summary>Writes a record (and a copy of its property segment) into a chunk's pages, unlinked; returns its file offset.</summary>
-        byte[] SegmentOf(MapObject o)
-        {
-            int p = o.PropertyOffset;
-            return Kind == ObjectFileKind.Nonfixed && p != 0 && DataStart + p + 16 <= Data.Length ? Data.AsSpan(DataStart + p, 16).ToArray() : null;
-        }
-
-        int CopyInto(int chunk, byte[] raw, byte[] seg)
-        {
-            int rec = Allocate(chunk, RecordSize);
-            CountRecords(rec, +1);
-            raw = (byte[])raw.Clone();
-            BinaryPrimitives.WriteUInt32LittleEndian(raw, 0);
-            if (Kind == ObjectFileKind.Nonfixed) BinaryPrimitives.WriteUInt32LittleEndian(raw.AsSpan(0x1C), 0);
-            if (Kind == ObjectFileKind.Nonfixed && seg != null)
-            {
-                int p = Allocate(chunk, 16);
-                Put(p, seg);
-                CountProperties(p, +1);
-                BinaryPrimitives.WriteUInt32LittleEndian(raw.AsSpan(0x1C), (uint)(p - DataStart));
-            }
-            Put(rec, raw);
-            return rec;
-        }
-
-        /// <summary>
-        /// Room for <paramref name="size"/> bytes in one of the chunk's pages (a new page if none has it); returns the file offset.
-        /// <para>A page's +0x04 is not a dependable end of its data: in the shipped fixed files it points inside or before
-        /// the live records in about a third of the pages, and nonfixed pages hold records that no list reaches (contained
-        /// items). So new bytes go only above +0x04, every live record and segment, and the page's last non-zero byte.</para>
-        /// </summary>
-        int Allocate(int chunk, int size)
-        {
-            foreach (int page in chunkPages[chunk])
-            {
-                int ph = DataStart + page;
-                int top = Top(page);
-                if (top + size <= page + PageSize)
-                {
-                    PutU32(ph + 4, (uint)(top + size));
-                    return DataStart + top;
-                }
-            }
-            int fresh = AddPage(chunk);
-            PutU32(DataStart + fresh + 4, (uint)(fresh + PageHeader + size));
-            return DataStart + fresh + PageHeader;
-        }
-
-        /// <summary>Adds a page to the end of a chunk's chain: the first page of the free list, else one more at the file's end.</summary>
-        int AddPage(int chunk)
-        {
-            TouchPages(chunk);
-            int page;
-            uint free = U32(FreePagesAt);
-            int f = (int)(free & ~1u);
-            if (free != 0 && (f & (PageSize - 1)) == 0 && DataStart + (long)f + PageSize <= Data.Length && !InUse(f))
-            {
-                page = f;
-                PutU32(FreePagesAt, U32(DataStart + page));
-            }
-            else
-            {
-                int used = Data.Length - DataStart;
-                page = (used + PageSize - 1) / PageSize * PageSize;
-                Grow(DataStart + page + PageSize);
-                PutU32(DataSizeAt, (uint)(page + PageSize));
-            }
-            int ph = DataStart + page;
-            Put(ph, new byte[PageHeader]);
-            PutU32(ph + 4, (uint)(page + PageHeader));
-            PutU32(ph + 0x0C, (uint)(chunk % Width * ChunkUnits));
-            PutU32(ph + 0x10, (uint)(chunk / Width * ChunkUnits));
-            var pages = chunkPages[chunk];
-            if (pages.Count == 0) PutU32(TableStart + 4 * chunk, (uint)page | 1);
-            else PutU32(DataStart + pages[pages.Count - 1], (uint)page | 1);
-            pages.Add(page);
-            return page;
-        }
-
-        /// <summary>The lowest page-relative offset (from the data start) from which a page is surely unused.</summary>
-        int Top(int page)
-        {
-            int ph = DataStart + page;
-            int top = Math.Max(page + PageHeader, (int)Math.Min(U32(ph + 4), (uint)(page + PageSize)));
-            int end = ph + PageSize;
-            if (end > Data.Length) end = Data.Length;
-            for (int i = end - 1; i >= ph + PageHeader; i--)
-                if (Data[i] != 0) { top = Math.Max(top, i + 1 - DataStart); break; }
-            foreach (var o in Objects)
-            {
-                int rel = o.FileOffset - DataStart;
-                if (rel >= page && rel < page + PageSize) top = Math.Max(top, rel + RecordSize);
-                int p = o.PropertyOffset;
-                if (Kind == ObjectFileKind.Nonfixed && p >= page && p < page + PageSize) top = Math.Max(top, p + 16);
-            }
-            return (top + 7) & ~7;
-        }
-
-        bool InUse(int page)
-        {
-            foreach (var l in chunkPages) if (l.Contains(page)) return true;
-            return false;
-        }
-
-        void CountRecords(int fileOffset, int delta)
-        {
-            int ph = DataStart + ((fileOffset - DataStart) & ~(PageSize - 1));
-            uint n = U32(ph + 0x14);
-            if (delta > 0 || n > 0) PutU32(ph + 0x14, (uint)(n + delta));
-        }
-
-        void CountProperties(int fileOffset, int delta)
-        {
-            if (Kind != ObjectFileKind.Nonfixed) return;
-            int ph = DataStart + ((fileOffset - DataStart) & ~(PageSize - 1));
-            uint n = U32(ph + 0x18);
-            if (delta > 0 || n > 0) PutU32(ph + 0x18, (uint)(n + delta));
-        }
-
-        /// <summary>
-        /// Gives back an unlinked record's space. Fixed pages are packed, so the page's last record moves into the
-        /// hole; nonfixed pages keep holes (as the game's own files do), and only the counts drop.
-        /// </summary>
-        void FreeRecord(MapObject o)
-        {
-            int rec = o.FileOffset, rel = rec - DataStart;
-            int page = rel & ~(PageSize - 1), ph = DataStart + page;
-            CountRecords(rec, -1);
-            if (Kind == ObjectFileKind.Nonfixed)
-            {
-                int p = o.PropertyOffset;
-                if (p != 0 && DataStart + p + 16 <= Data.Length) CountProperties(DataStart + p, -1);
-                return;
-            }
-            // fixed pages are packed: the page's last live record moves into the hole (its +0x04 is not trusted for that)
-            int free = (int)U32(ph + 4);
-            MapObject tail = null;
-            foreach (var x in Objects)
-                if (x != o && !x.Removed && x.FileOffset > rec && x.FileOffset < ph + PageSize && (tail == null || x.FileOffset > tail.FileOffset)) tail = x;
-            int slot = tail != null ? LinkSlot(tail) : -1;
-            if (tail == null || slot < 0)
-            {
-                Put(rec, new byte[RecordSize]);
-                if (free == rel + RecordSize) PutU32(ph + 4, (uint)rel);
-                return;
-            }
-            int last = tail.FileOffset - DataStart;
-            Touch(tail);
-            Put(rec, Data.AsSpan(tail.FileOffset, RecordSize).ToArray());
-            Put(tail.FileOffset, new byte[RecordSize]);
-            PutU32(slot, (uint)rel);
-            byOffset.Remove(tail.FileOffset);
-            tail.FileOffset = rec;
-            byOffset[rec] = tail;
-            if (free == last + RecordSize) PutU32(ph + 4, (uint)last);
+            if (IsPinned(o)) throw new InvalidOperationException("NPC.FLX points at this record; it can only move inside its chunk");
         }
 
         /// <summary>The file offset of the u32 that points at the object (a list head or the previous record), or -1.</summary>

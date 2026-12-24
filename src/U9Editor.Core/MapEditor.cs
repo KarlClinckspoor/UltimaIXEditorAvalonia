@@ -184,7 +184,7 @@ namespace U9Editor.Core
             z = Math.Clamp(z, 0, 0xFFFF);
             if (!o.Source.Map.CanLeaveChunk(o.Source) &&
                 (mapX / ObjectMap.ChunkUnits != o.Source.ChunkX / ObjectMap.ChunkUnits || mapY / ObjectMap.ChunkUnits != o.Source.ChunkY / ObjectMap.ChunkUnits))
-                throw new InvalidOperationException("This object's properties chain on to another segment, so it can only move inside its 32-point chunk.");
+                throw new InvalidOperationException("NPC.FLX points at this NPC's record, so it can only move inside its 32-point chunk.");
             Apply(o.Source.Map, rotation != null ? "move and turn" : "move", () =>
             {
                 if (mapX != o.Source.MapX || mapY != o.Source.MapY || z != o.Source.Z) o.Source.MoveTo(mapX, mapY, z);
@@ -273,6 +273,8 @@ namespace U9Editor.Core
                 r = new byte[map.RecordSize];
                 BitConverter.TryWriteBytes(r.AsSpan(0x0A), (ushort)type);
                 BitConverter.TryWriteBytes(r.AsSpan(0x12), (short)32767);
+                // no instance slot yet, and the bit every fixed record has
+                BitConverter.TryWriteBytes(r.AsSpan(0x14), 0xFFC00000u | (kind == ObjectFileKind.Fixed ? 1u : 0u));
                 if (kind == ObjectFileKind.Nonfixed && Types != null) BitConverter.TryWriteBytes(r.AsSpan(0x18), (ushort)Math.Max(0, Types[type].DefaultModel));
             }
             if (kind == ObjectFileKind.Nonfixed) BitConverter.TryWriteBytes(r.AsSpan(0x1A), (ushort)0);

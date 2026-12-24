@@ -24,6 +24,32 @@ namespace U9.Formats.Objects
         /// <summary>Every tree inside this one, at any depth.</summary>
         public IEnumerable<ObjectTree> Inside => Contents.SelectMany(c => c.Items).SelectMany(t => new[] { t }.Concat(t.Inside));
 
+        /// <summary>
+        /// The tree as a second object can have it: without Handle (a number the running game gives one object), and with
+        /// no offsets left that lead to what was not read along (a unique NPC's contents are in map 0's file).
+        /// </summary>
+        internal ObjectTree ForCopy()
+        {
+            var t = Clone();
+            for (int s = 0; s < t.Segments.Count; s++)
+            {
+                var seg = t.Segments[s];
+                for (int k = 0; k < seg[0] && seg[0] <= 3; k++)
+                {
+                    var c = t.Contents.FirstOrDefault(x => x.Segment == s && x.Place == k);
+                    if (seg[1 + k] != PropertyNames.Handle && (seg[1 + k] != PropertyNames.Contents || c != null)) continue;
+                    for (int j = k; j < 2; j++) { seg[1 + j] = seg[2 + j]; Array.Copy(seg, 8 + 4 * j, seg, 4 + 4 * j, 4); }
+                    seg[3] = 0;
+                    Array.Clear(seg, 12, 4);
+                    seg[0]--;
+                    foreach (var x in t.Contents) if (x.Segment == s && x.Place > k) x.Place--;
+                    k--;
+                }
+            }
+            foreach (var c in t.Contents) c.Items = c.Items.Select(i => i.ForCopy()).ToList();
+            return t;
+        }
+
         public ObjectTree Clone() => new ObjectTree
         {
             Record = (byte[])Record.Clone(),
@@ -68,6 +94,8 @@ namespace U9.Formats.Objects
     public sealed partial class ObjectMap
     {
         const int MaxTreeDepth = 8, MaxContents = 1000;
+        /// <summary>The rotation "none" as the game writes it.</summary>
+        static readonly byte[] NoRotation = { 0, 0, 0, 0, 0, 0, 0, 0x80 };
 
         /// <summary>An object with its property chain and contents, as a tree no longer tied to this file.</summary>
         public ObjectTree TreeOf(MapObject o) => TreeAt(o.FileOffset, 0);
@@ -76,32 +104,17 @@ namespace U9.Formats.Objects
         {
             var t = new ObjectTree { Record = Data.AsSpan(rec, RecordSize).ToArray() };
             if (Kind != ObjectFileKind.Nonfixed) return t;
-            int seg = (int)(U32(rec + 0x1C) & ~1u);
-            var seen = new HashSet<int>();
-            while (seg != 0 && DataStart + (long)seg + 16 <= Data.Length && seen.Add(seg) && t.Segments.Count < 64)
+            foreach (int seg in SegmentsOf(rec - DataStart))
             {
-                var s = Data.AsSpan(DataStart + seg, 16).ToArray();
-                int index = t.Segments.Count, next = 0;
+                var s = Data.AsSpan(DataStart + seg, SegmentSize).ToArray();
                 t.Segments.Add(s);
-                int n = Math.Min(3, (int)s[0]);
-                for (int k = 0; k < n; k++)
+                for (int k = 0; k < s[0] && s[0] <= 3 && depth < MaxTreeDepth; k++)
                 {
-                    int a = BinaryPrimitives.ReadUInt16LittleEndian(s.AsSpan(4 + 4 * k)), b = BinaryPrimitives.ReadUInt16LittleEndian(s.AsSpan(6 + 4 * k));
-                    if (s[1 + k] == PropertyNames.NextPropertyPointer) next = a | (b << 16);
-                    else if (s[1 + k] == PropertyNames.Contents && depth < MaxTreeDepth)
-                    {
-                        var c = new TreeContents { Segment = index, Place = k };
-                        int at = a | (b << 16);
-                        var items = new HashSet<int>();
-                        while (at != 0 && DataStart + (long)at + RecordSize <= Data.Length && items.Add(at) && c.Items.Count < MaxContents)
-                        {
-                            c.Items.Add(TreeAt(DataStart + at, depth + 1));
-                            at = (int)(U32(DataStart + at) & ~1u);
-                        }
-                        t.Contents.Add(c);
-                    }
+                    if (s[1 + k] != PropertyNames.Contents) continue;
+                    var items = ItemsFrom((int)BinaryPrimitives.ReadUInt32LittleEndian(s.AsSpan(4 + 4 * k)));
+                    if (items.Count > 0)
+                        t.Contents.Add(new TreeContents { Segment = t.Segments.Count - 1, Place = k, Items = items.Select(i => TreeAt(DataStart + i, depth + 1)).ToList() });
                 }
-                seg = next;
             }
             return t;
         }
@@ -109,7 +122,7 @@ namespace U9.Formats.Objects
         /// <summary>
         /// Adds an object tree at a position across the map (object units): the record goes into its chunk's list,
         /// its segments and the records inside it into the same chunk's pages, with their offsets written afresh.
-        /// Every record and segment is counted in its page, as the game's files count contained items too.
+        /// What is inside names its container (+0x0C), as the game needs to take it out.
         /// Undoable inside an edit, like <see cref="Add"/>.
         /// </summary>
         public MapObject AddTree(ObjectTree tree, int mapX, int mapY, int z)
@@ -120,7 +133,7 @@ namespace U9.Formats.Objects
             if ((uint)z > 0xFFFF) throw new ArgumentOutOfRangeException(nameof(z));
             int chunk = mapX / ChunkUnits + mapY / ChunkUnits * Width;
             int x = mapX % ChunkUnits, y = mapY % ChunkUnits;
-            int rec = WriteTree(chunk, tree, 0);
+            int rec = DataStart + WriteTree(chunk, tree.ForCopy(), 0, 0, keep: false);
             var n = new MapObject
             {
                 Owner = this, FileOffset = rec, ChunkX = chunk % Width * ChunkUnits, ChunkY = chunk / Width * ChunkUnits,
@@ -137,50 +150,65 @@ namespace U9.Formats.Objects
             return n;
         }
 
-        /// <summary>Writes a tree's record, segments and contents into a chunk's pages, unlinked; returns the record's file offset.</summary>
-        int WriteTree(int chunk, ObjectTree t, int depth)
+        /// <summary>
+        /// Writes a tree's record, segments and contents into a chunk's pages, unlinked; returns the record's data offset.
+        /// </summary>
+        /// <param name="parent">Data offset of the container, for a tree inside one (depth above 0).</param>
+        /// <param name="keep">The object itself in a new place, not another one: what its offsets into map 0's file say stays.</param>
+        /// <param name="record">Data offset of the slot it already has, 0 to take one.</param>
+        int WriteTree(int chunk, ObjectTree t, int depth, int parent, bool keep, int record = 0)
         {
             if (depth > MaxTreeDepth) throw new ArgumentException("Contents nest too deep");
-            int rec = Allocate(chunk, RecordSize);
-            CountRecords(rec, +1);
+            int rec = record != 0 ? record : TakeRecord(chunk);
             var raw = (byte[])t.Record.Clone();
             // the list link (or, inside a container, the link to the next item) is set by the caller; keep its flag bit
             BinaryPrimitives.WriteUInt32LittleEndian(raw, BinaryPrimitives.ReadUInt32LittleEndian(raw) & 1u & (depth > 0 ? 1u : 0u));
-            Put(rec, raw);          // claims the space before the segments are allocated
+            if (Kind == ObjectFileKind.Nonfixed)
+            {
+                uint flags = BinaryPrimitives.ReadUInt32LittleEndian(raw.AsSpan(0x14));
+                if (depth > 0)
+                {
+                    BinaryPrimitives.WriteUInt32LittleEndian(raw.AsSpan(0x0C), (uint)parent);
+                    // the sign bit says the offsets are in map 0's file
+                    BinaryPrimitives.WriteUInt32LittleEndian(raw.AsSpan(0x10), keep ? BinaryPrimitives.ReadUInt32LittleEndian(raw.AsSpan(0x10)) & 0x80000000u : 0);
+                    BinaryPrimitives.WriteUInt32LittleEndian(raw.AsSpan(0x14), flags | ContainedFlag);
+                }
+                else if ((flags & ContainedFlag) != 0)
+                {
+                    NoRotation.CopyTo(raw, 0x0C);
+                    BinaryPrimitives.WriteUInt32LittleEndian(raw.AsSpan(0x14), flags & ~(uint)ContainedFlag);
+                }
+            }
+            Put(DataStart + rec, raw);
             if (Kind != ObjectFileKind.Nonfixed) return rec;
             uint flag = BinaryPrimitives.ReadUInt32LittleEndian(raw.AsSpan(0x1C)) & 1u;
-            if (t.Segments.Count == 0) { PutU32(rec + 0x1C, flag); return rec; }
+            if (t.Segments.Count == 0) { PutU32(DataStart + rec + 0x1C, flag); return rec; }
             var segs = t.Segments.Select(s => (byte[])s.Clone()).ToList();
-            var at = new int[segs.Count];
-            for (int i = 0; i < segs.Count; i++)
-            {
-                at[i] = Allocate(chunk, 16);
-                Put(at[i], segs[i]);            // claimed; pointers filled in below
-                CountProperties(at[i], +1);
-            }
+            var at = segs.Select(_ => TakeSegment(chunk)).ToList();
             for (int i = 0; i < segs.Count; i++)
             {
                 var s = segs[i];
-                int n = Math.Min(3, (int)s[0]);
-                for (int k = 0; k < n; k++)
-                    if (s[1 + k] == PropertyNames.NextPropertyPointer)
-                        Offset32(s, k, i + 1 < segs.Count ? at[i + 1] - DataStart : 0);
+                int next = i + 1 < segs.Count ? at[i + 1] : 0;
+                if (s[0] > 3) BinaryPrimitives.WriteUInt32LittleEndian(s, s[0] | (uint)next << 8);
+                else
+                    for (int k = 0; k < s[0]; k++)
+                        if (s[1 + k] == PropertyNames.NextPropertyPointer) Offset32(s, k, next);
             }
             foreach (var c in t.Contents)
             {
-                if (c.Segment < 0 || c.Segment >= segs.Count) continue;
-                int first = 0, prev = -1;
+                if (c.Segment < 0 || c.Segment >= segs.Count || (uint)c.Place > 2) throw new ArgumentException("The contents name a property that is not there");
+                int first = 0, prev = 0;
                 foreach (var item in c.Items)
                 {
-                    int r = WriteTree(chunk, item, depth + 1);
-                    if (prev < 0) first = r - DataStart;
-                    else PutU32(prev, (U32(prev) & 1u) | (uint)(r - DataStart));
+                    int r = WriteTree(chunk, item, depth + 1, rec, keep);
+                    if (prev == 0) first = r;
+                    else PutU32(DataStart + prev, (U32(DataStart + prev) & 1u) | (uint)r);
                     prev = r;
                 }
                 Offset32(segs[c.Segment], c.Place, first);
             }
-            for (int i = 0; i < segs.Count; i++) Put(at[i], segs[i]);
-            PutU32(rec + 0x1C, (uint)(at[0] - DataStart) | flag);
+            for (int i = 0; i < segs.Count; i++) Put(DataStart + at[i], segs[i]);
+            PutU32(DataStart + rec + 0x1C, (uint)at[0] | flag);
             return rec;
         }
 

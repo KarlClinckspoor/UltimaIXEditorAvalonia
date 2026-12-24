@@ -44,7 +44,6 @@ namespace U9.Formats.Tests
             var want = new[] { (0x76, 15, 35), (0x77, 5, 9), (0x10, 120, 0), (0x14, 3, 0) };
             Assert.Equal(want.OrderBy(p => p.Item1), Props(m, bare).OrderBy(p => p.Item1));
             Assert.Equal(2, m.TreeOf(bare).Segments.Count);
-            Assert.False(m.CanLeaveChunk(bare));
             Assert.Equal(counted + 2, CountedSegments(m));
             Assert.Throws<InvalidOperationException>(() => m.AddProperty(bare, 0x76, 1, 2));
 
