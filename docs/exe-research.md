@@ -505,3 +505,9 @@ shipped files they differ. A saved game has its own copy of the nonfixed files.
 free slots, and in most chunks tried the game's next new object there would have gone over them or over the next page's
 header. Copies of containers shared the original's contents, and moved ones left them behind. Such files are recognised and
 put right when a map is opened, and written with the next save.
+
+**Seen in the running game** (2026-12-24, map 9, 42 bags copied, moved or pasted into one chunk, the game's own copy of the map
+read from its memory soon after arrival). With the file written by the new code, the game had added about 150 records and
+the chunk's lists, pages and bags were all in order. With the same kind of edit written by the old code, the game had
+overwritten a page header, and the chunk's chain of pages led out of the file; after the repair, the old file held up too.
+Not tried: taking an item out of a copied bag by hand, saving from the game's journal, a pasted generator making its creatures.
