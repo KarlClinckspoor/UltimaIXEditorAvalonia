@@ -60,6 +60,8 @@ More pictures: [Screenshots](#screenshots).
 - **Formats**: readers and writers for FLX archives, terrain, object files, types, models and bitmaps, tested
   for byte-identical round trips over every shipped file.
 - Saving keeps each original file beside it as `.orig` the first time.
+- Maps saved by version 0.0.6 or older may hold objects where the game will put others. Opening such a map puts it right,
+  the next save writes it, and the file as it was stays beside it as `.before-repair`.
 - **Testing in the game** (`tools/`, Python, the game under Wine): `arena_test.py` starts a new game on a small test
   map of your own (creatures set against each other, optional fly and invulnerability cheats) and puts the game
   folder back afterwards; `game_test.py` starts one at any map point with a locally built U9GL;
@@ -209,8 +211,8 @@ an object at another text.
 Models through Blender: File > Export selected object's model (glTF) writes a `.glb` with its textures embedded
 (x east, y north, z up as Blender shows it; one terrain point = 1 m). Edit it in Blender and export it again as glTF
 with Include > Custom Properties on, so each material keeps the game's texture, frame, face flags and colour. File >
-Replace selected object's model from glTF writes the triangles into `static/sappear.flx` (first time keeping
-`.orig`); every object showing that model, on every map, changes. The command line does the same:
+Replace selected object's model from glTF puts the triangles in its place for every object showing that model, on every
+map (one undo step); Ctrl+S writes `static/sappear.flx` (first time keeping `.orig`). The command line does the same:
 `u9 model-export <gamedata> <record> <out.glb>`, `u9 model-import <gamedata> <record> <in.glb>`, and `u9 model-info
 <file.glb>` shows what the editor reads from a file. Checked in the game: Britain's barrel (model 23), exported,
 made three times as wide in Blender and imported, is drawn by the game with its texture at the archery yard.

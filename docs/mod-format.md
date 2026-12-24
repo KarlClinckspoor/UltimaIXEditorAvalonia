@@ -23,9 +23,15 @@ fetches U9GL. Both use `src/U9.Mods`. The design follows the Underworld editor's
    code in memory, not the file, so it should load into the copy as into `u9.exe` (not yet tried in the game). A patch may not touch the code U9GL checks before it hooks the game (its build signature
    sites); such a mod is refused.
 6. **Mods stack.** Several mods are active at once, in an order. Two mods may change the same file:
-   - when the file keeps its length in both, byte by byte (they clash only where both change a byte differently);
-   - FLX archives (`TRIGGERS.FLX`, `BOOKS-EN.FLX`, `sappear.flx`, `NPC.FLX`...) record by record;
-   - otherwise (a map's object file grown by both) they clash, and the manager names the file and the mods.
+   - FLX archives (`TRIGGERS.FLX`, `BOOKS-EN.FLX`, `sappear.flx`...) record by record. `NPC.FLX` keeps every NPC in one
+     record, so that one goes field by field (four bytes, or the whole name);
+   - `TYPES.DAT` field by field;
+   - a map's object files (`fixed.N`, `nonfixed.N`) chunk by chunk (32 x 32 points), because the lists of objects and of free
+     space run through a chunk's pages. The file's own list of pages counts as one part;
+   - terrain point by point, and any other file by four bytes;
+   - all but the FLX archives only while the file keeps its length in both mods.
+   Where both change one of these parts differently they clash, and the manager names the file, the part and the mods; a
+   value is never put together from two mods' bytes.
    Executable patches clash where they overlap with different bytes. A clash refuses the whole set; nothing is written.
 
 ## The package
@@ -91,6 +97,10 @@ op*
 Making one: the original's 16-byte windows are indexed by hash (every window for files up to 16 MB, every 16th above,
 so `bitmap16.flx`'s 320 MB index in about 80 MB); the edited file is walked taking the longest match, COPY for matches
 of 8 bytes or more (4 when they continue the last COPY's displacement, bytes changed in place), ADD for the rest.
+
+Where the manager has applied mods, the editor makes a mod against the manager's copy of the original, not the `.orig`
+beside the file (which may be a modded file). The new mod then carries the applied mods' changes to the files that were
+edited, and the editor says so.
 
 ## The manager
 

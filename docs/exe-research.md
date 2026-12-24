@@ -451,3 +451,57 @@ long trips, and a search made on the spot for each move.
 - **Patrols** (`ActivityPatrol::vf054`, 0x407AA0) walk between markers too. On arriving at one, they run its
   SF Trigger A script (seen live).
 - In both, the walking between markers is again the pathfinder's job.
+
+## 8. The object files: how the game hands out space (read in the decompile and audited, 2026-12-23)
+
+The layout of `static/fixed.N` and `runtime/nonfixed.N` is in the comment on `ObjectMap`
+(`src/U9.Formats/Objects/ObjectMap.cs`). This is what the game does with it. An independent pass read the same code
+again, and the claims about the files hold on all 164 fixed and 164 nonfixed files shipped. The editor follows these
+rules (`ObjectPages.cs`), because the game goes on from the lists it finds in the file.
+
+**A page's free space** (high).
+- Slots lie on a grid from +0x60. Page header +0x04 heads a list of free record slots, linked through each slot's first
+  u32. In nonfixed files +0x08 heads a list of free 16-byte property segments, linked through their +0x04. Offsets are
+  from the data start and 0 ends a list; page and chunk links are offset + 1.
+- Records counted at +0x14, segments counted at +0x18 and the free slots add up to the page's capacity: 166 records of
+  24 bytes, or 125 of 32. True of all 6,014 pages that are in a chunk.
+- A new page (0x4D1490) has all its slots in the record list, lowest first. Freed slots keep their old bytes. The game
+  sets the type 0x1FFF on a freed record, but that is no sign that a slot is free: only the lists say so.
+
+**Handing out.** Records: page by page along the chunk, take the head of +0x04; when there is none, join all pairs of free
+segments that make up a slot in that page and look again; then the next page. Segments: the head of +0x08, else split a
+free record slot (the lower half is handed out, the upper half goes in the list). When no page has room, a new one goes to
+the front of the chunk's chain and takes over the sixteen list heads.
+
+**New pages** (0x4D13A0) come from the free page list; when that is empty the file grows by four pages, up to 0xC00000 bytes.
+A page whose counts are both 0 goes back to that list (0x4D1B40), but only while the game is in play (global
+0x850220). Shipped files do have empty pages in chunks. Some pages are in neither a chunk nor the free list (174 in the
+fixed files, 695 in the nonfixed ones); the game never finds them.
+
+**Loading and saving** (0x4D0DF0) treat pages as raw bytes. The data size in the header counts, not the file's length: in 14
+shipped files they differ. A saved game has its own copy of the nonfixed files.
+
+**Containers** (high).
+- Property 5 (Contents) holds the first item's offset; the items are linked through +0x00, have flag 0x200, and hold their
+  container's offset at +0x0C (all 407 shipped ones).
+- An object moved to another chunk takes its property segments and its contents along, into the new chunk. A deleted object's
+  contents are freed only when the caller asks for it.
+- The offsets of contents can lie in map 0's file: the sign bit of an item's +0x10 says so. A unique NPC (a type below 0x200
+  whose NPC.FLX record lacks bit 0x800 at +0x48) keeps its contents in `nonfixed.0` whatever map it stands on, so its
+  property 5 must not be followed in that map's own file.
+- `NPC.FLX` +0x00 is an offset into `nonfixed.0`, the NPC's own object record (219 are set). Those records must stay where
+  they are.
+
+**Links in properties.**
+- 0x83, Creature Link Num: a real link. A generator gives it to each creature it makes (0x5E9A30, 0x4BEE10). High.
+- 0x48, Path Egg Follow Link: where a `PathEggFollower` keeps its target in a saved game (written at 0x54B9C0, read and
+  cleared at 0x54BA10). No shipped object has it. High.
+- 0x15, Highway Links: two marker numbers. No code was found that reads it by its number (not proof that none does). NPC
+  routes use the coordinates in `static/highway.dat` (0x4B5B30, 0x4B5E50, 0x4B6870), so markers pasted elsewhere do not
+  become part of a highway. Medium.
+- Property 4 (Handle) is a number of the running game and means nothing in a copy.
+
+**What the editor did wrong up to version 0.0.6:** it took +0x04 for the end of a page's data. New records then lay across
+free slots, and in most chunks tried the game's next new object there would have gone over them or over the next page's
+header. Copies of containers shared the original's contents, and moved ones left them behind. Such files are recognised and
+put right when a map is opened, and written with the next save.
