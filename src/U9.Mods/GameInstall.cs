@@ -18,11 +18,21 @@ namespace U9.Mods
         public string Root { get; }
         public string Home { get; }
         public string ExePath { get; }
-        /// <summary>The original u9.exe's identity (the vault is per executable).</summary>
+        /// <summary>The original u9.exe's identity.</summary>
         public FileId ExeId { get; }
-        string Vault => Path.Combine(Home, "vault", ExeId.Sha256[..16]);
-        string Journal => Path.Combine(Home, "journal-" + ExeId.Sha256[..16] + ".json");
+        /// <summary>
+        /// The vault and the journal are per game folder and executable: two folders with one u9.exe may hold different
+        /// files. Up to version 0.0.6 the executable alone named them (<see cref="OldKey"/>).
+        /// </summary>
+        string Key { get; }
+        string OldKey => ExeId.Sha256[..16];
+        string Vault => VaultOf(Key);
+        string VaultOf(string key) => Path.Combine(Home, "vault", key);
+        string Journal => JournalOf(Key);
+        string JournalOf(string key) => Path.Combine(Home, "journal-" + key + ".json");
         string Marker => Path.Combine(Root, MarkerName);
+        /// <summary>Called before each rename of an apply, for tests of changes cut off half way.</summary>
+        internal Action<string> BeforeRename;
 
         /// <summary>The manager's own folder: U9MM_HOME, else %APPDATA%\U9ModManager.</summary>
         public static string DefaultHome =>
@@ -35,8 +45,35 @@ namespace U9.Mods
             Home = home ?? DefaultHome;
             ExePath = GamePaths.FindExe(Root) ?? throw new FileNotFoundException("No u9.exe in " + Root);
             ExeId = FileId.Of(File.ReadAllBytes(ExePath));
+            string folder = Path.TrimEndingDirectorySeparator(Root);
+            if (OperatingSystem.IsWindows()) folder = folder.ToLowerInvariant();
+            Key = OldKey + "-" + FileId.Hash(System.Text.Encoding.UTF8.GetBytes(folder))[..16];
             Recover();
+            TakeOverVault();
         }
+
+        /// <summary>
+        /// Brings along the originals of a folder that was moved, copied, or written by an older manager: the marker names
+        /// the vault its files' originals are in. They are copied, as another folder may still need them there.
+        /// </summary>
+        void TakeOverVault()
+        {
+            var s = Read();
+            if (s.Written.Count == 0 || s.Vault == Key) return;
+            CopyOriginals(s.Vault ?? OldKey, s.Written.Keys);
+            WriteState(s);
+        }
+
+        void CopyOriginals(string fromKey, IEnumerable<string> paths)
+        {
+            foreach (var path in paths)
+            {
+                string from = InVault(fromKey, path);
+                if (File.Exists(from)) SafeCopy(from, InVault(Key, path));
+            }
+        }
+
+        string InVault(string key, string path) => Path.Combine(VaultOf(key), path.Replace('/', Path.DirectorySeparatorChar));
 
         // ---- state
 
@@ -46,36 +83,50 @@ namespace U9.Mods
             /// <summary>Every file the manager wrote, with the hash it wrote.</summary>
             public Dictionary<string, string> Written = new Dictionary<string, string>(StringComparer.Ordinal);
             public bool ExeCopy;
+            /// <summary>The vault the originals of the written files are in (null in a marker of version 0.0.6 or older).</summary>
+            internal string Vault;
         }
 
-        public State Read()
+        /// <summary>What the manager did here. Throws InvalidDataException when the marker cannot be read.</summary>
+        public State Read() => File.Exists(Marker) ? Parsed(Marker, StateFrom) : new State();
+
+        static T Parsed<T>(string path, Func<JsonNode, T> read)
+        {
+            try { return read(JsonNode.Parse(File.ReadAllText(path)) ?? throw new InvalidDataException("it is empty")); }
+            catch (Exception ex) when (ex is JsonException || ex is InvalidOperationException || ex is FormatException || ex is InvalidDataException)
+            {
+                throw new InvalidDataException($"{path} is damaged and cannot be read ({ex.Message}).", ex);
+            }
+        }
+
+        static State StateFrom(JsonNode j)
         {
             var s = new State();
-            if (!File.Exists(Marker)) return s;
-            var j = JsonNode.Parse(File.ReadAllText(Marker));
             foreach (var a in j["active"]?.AsArray() ?? new JsonArray()) s.Active.Add(((string)a["id"], (string)a["version"], (string)a["name"]));
             foreach (var kv in j["written"]?.AsObject() ?? new JsonObject()) s.Written[kv.Key] = (string)kv.Value;
             s.ExeCopy = (bool?)j["exe_copy"] ?? false;
+            s.Vault = (string)j["vault"];
             return s;
         }
 
+        JsonObject ToJson(State s) => new JsonObject
+        {
+            ["format"] = 1, ["exe"] = ExeId.Sha256, ["vault"] = Key,
+            ["active"] = new JsonArray(s.Active.Select(a => (JsonNode)new JsonObject { ["id"] = a.Id, ["version"] = a.Version, ["name"] = a.Name }).ToArray()),
+            ["written"] = new JsonObject(s.Written.OrderBy(k => k.Key, StringComparer.Ordinal).Select(kv => KeyValuePair.Create(kv.Key, (JsonNode)kv.Value))),
+            ["exe_copy"] = s.ExeCopy,
+        };
+
         void WriteState(State s)
         {
-            var j = new JsonObject
-            {
-                ["format"] = 1, ["exe"] = ExeId.Sha256,
-                ["active"] = new JsonArray(s.Active.Select(a => (JsonNode)new JsonObject { ["id"] = a.Id, ["version"] = a.Version, ["name"] = a.Name }).ToArray()),
-                ["written"] = new JsonObject(s.Written.OrderBy(k => k.Key, StringComparer.Ordinal).Select(kv => KeyValuePair.Create(kv.Key, (JsonNode)kv.Value))),
-                ["exe_copy"] = s.ExeCopy,
-            };
             if (s.Active.Count == 0 && s.Written.Count == 0 && !s.ExeCopy) { File.Delete(Marker); return; }
-            SafeWrite(Marker, System.Text.Encoding.UTF8.GetBytes(j.ToJsonString(new JsonSerializerOptions { WriteIndented = true })));
+            WriteJson(Marker, ToJson(s));
         }
 
         /// <summary>The original of a mod path: the vault's copy when the manager changed it, else the game's file (null if none).</summary>
         public byte[] ReadOriginal(string path)
         {
-            string v = Path.Combine(Vault, path.Replace('/', Path.DirectorySeparatorChar));
+            string v = InVault(Key, path);
             if (File.Exists(v)) return File.ReadAllBytes(v);
             var f = GamePaths.Find(Root, path);
             return f != null ? File.ReadAllBytes(f) : null;
@@ -94,6 +145,25 @@ namespace U9.Mods
             return list;
         }
 
+        /// <summary>
+        /// Files a set of mods would overwrite that are neither what the manager wrote nor the original it keeps: work done
+        /// after the original game was put back.
+        /// </summary>
+        List<string> ChangedOriginals(IEnumerable<string> paths, State s)
+        {
+            var list = new List<string>();
+            foreach (var path in paths.Distinct(StringComparer.Ordinal).Where(p => !s.Written.ContainsKey(p)))
+            {
+                string v = InVault(Key, path);
+                var f = GamePaths.Find(Root, path);
+                if (f != null && File.Exists(v) && !SameBytes(f, File.ReadAllBytes(v))) list.Add(path);
+            }
+            return list;
+        }
+
+        static bool SameBytes(string file, byte[] data) =>
+            new FileInfo(file).Length == data.Length && File.ReadAllBytes(file).AsSpan().SequenceEqual(data);
+
         // ---- applying
 
         /// <summary>What a set of mods would give here (nothing written).</summary>
@@ -102,20 +172,27 @@ namespace U9.Mods
         /// <summary>
         /// Makes the game folder what the mods (in order) give: every file a mod changes gets its new content, every file
         /// changed before and no longer gets its original back, and u9-mod.exe is written (or removed). All or nothing;
-        /// refuses when the set clashes or a file the manager wrote was changed since (unless <paramref name="overwriteChanged"/>).
+        /// refuses when the set clashes or a file it would write holds someone's changes (unless <paramref name="overwriteChanged"/>).
+        /// An earlier change cut off half way is finished first.
         /// </summary>
         public StackResult Apply(IReadOnlyList<ModPackage> mods, bool overwriteChanged = false, bool largeAddressAware = true)
         {
-            var plan = Plan(mods);
-            if (!plan.Ok) return plan;
-            var drifted = ChangedSince();
-            if (drifted.Count > 0 && !overwriteChanged)
-            {
-                plan.Clashes.Add("These files changed since the mod manager wrote them, and would be lost: " + string.Join(", ", drifted) +
-                                 ". Make a mod of them first, or apply anyway to overwrite them.");
-                return plan;
-            }
+            Recover();
             var state = Read();
+            var plan = Plan(mods);
+            // without its original a file still as the manager wrote it cannot go back; one put back by hand counts as changed
+            var changed = ChangedSince();
+            var lost = state.Written.Keys.Where(p => !File.Exists(InVault(Key, p)) && !changed.Contains(p)).ToList();
+            if (lost.Count > 0)
+                plan.Clashes.Add($"The originals of {string.Join(", ", lost)} are missing from {Vault}: copy those files from a clean copy of the game, then try again.");
+            else if (!overwriteChanged)
+            {
+                plan.Drifted.AddRange(changed.Concat(ChangedOriginals(mods.SelectMany(m => m.Files).Select(f => f.Path), state)));
+                if (plan.Drifted.Count > 0)
+                    plan.Clashes.Add("These files were changed by the editor or by hand, and those changes would be lost: " + string.Join(", ", plan.Drifted) +
+                                     ". Make a mod of them first, or apply anyway to overwrite them.");
+            }
+            if (!plan.Ok) return plan;
             // what every touched file must become
             var want = new Dictionary<string, byte[]>(StringComparer.Ordinal);
             foreach (var path in state.Written.Keys.Union(plan.Files.Keys))
@@ -126,20 +203,17 @@ namespace U9.Mods
             // originals into the vault before anything changes
             foreach (var path in plan.Files.Keys)
             {
-                string v = Path.Combine(Vault, path.Replace('/', Path.DirectorySeparatorChar));
-                if (File.Exists(v)) continue;
-                Directory.CreateDirectory(Path.GetDirectoryName(v));
-                File.Copy(GamePaths.Find(Root, path), v + ".part", true);
-                File.Move(v + ".part", v, true);
+                string v = InVault(Key, path);
+                if (!File.Exists(v)) SafeCopy(GamePaths.Find(Root, path), v);
             }
             // the new contents beside their targets, then the journal, then the renames
             var steps = new List<(string Temp, string Target)>();
             foreach (var kv in want)
             {
                 string target = GamePaths.Find(Root, kv.Key);
-                if (File.Exists(target) && new FileInfo(target).Length == kv.Value.Length && File.ReadAllBytes(target).AsSpan().SequenceEqual(kv.Value)) continue;
+                if (SameBytes(target, kv.Value)) continue;
                 string temp = target + NewSuffix;
-                File.WriteAllBytes(temp, kv.Value);
+                WriteThrough(temp, kv.Value);
                 steps.Add((temp, target));
             }
             byte[] modExe = null;
@@ -149,40 +223,67 @@ namespace U9.Mods
                 ExePatches.Apply(modExe, plan.ExePatches);
                 if (largeAddressAware) ExePatches.SetLargeAddressAware(modExe);
                 string exeTemp = Path.Combine(Root, GamePaths.ModdedExe + NewSuffix);
-                File.WriteAllBytes(exeTemp, modExe);
+                WriteThrough(exeTemp, modExe);
                 steps.Add((exeTemp, Path.Combine(Root, GamePaths.ModdedExe)));
             }
-            Directory.CreateDirectory(Home);
-            File.WriteAllText(Journal, new JsonObject
-            {
-                ["root"] = Root,
-                ["steps"] = new JsonArray(steps.Select(s => (JsonNode)new JsonObject { ["temp"] = s.Temp, ["target"] = s.Target }).ToArray()),
-            }.ToJsonString());
-            foreach (var (temp, target) in steps) File.Move(temp, target, true);
-            string modExePath = Path.Combine(Root, GamePaths.ModdedExe);
-            if (modExe == null && state.ExeCopy && File.Exists(modExePath)) File.Delete(modExePath);
             var next = new State { ExeCopy = modExe != null };
             next.Active.AddRange(mods.Select(m => (m.Id, m.Version, m.Name)));
             foreach (var kv in plan.Files) next.Written[kv.Key] = FileId.Hash(kv.Value);
-            WriteState(next);
-            File.Delete(Journal);
+            Directory.CreateDirectory(Home);
+            WriteJson(Journal, new JsonObject
+            {
+                ["root"] = Root,
+                ["steps"] = new JsonArray(steps.Select(s => (JsonNode)new JsonObject { ["temp"] = s.Temp, ["target"] = s.Target }).ToArray()),
+                ["drop_exe"] = modExe == null && state.ExeCopy,
+                ["next"] = ToJson(next),
+            });
+            Recover();
             return plan;
         }
 
         /// <summary>Puts the original game back (applies no mods).</summary>
         public StackResult Original(bool overwriteChanged = false) => Apply(Array.Empty<ModPackage>(), overwriteChanged);
 
-        /// <summary>Finishes a change cut off half way: the renames it had begun are completed (the new files were all written before any).</summary>
+        /// <summary>
+        /// Carries out the journal, if there is one: the renames not done yet, then the marker, then the journal goes. An apply
+        /// ends with this, and one cut off half way (a crash, a locked file) is finished by the next call: the new files were
+        /// all written before the journal. When a file is still locked it throws, and the journal stays.
+        /// </summary>
         public void Recover()
         {
-            if (!File.Exists(Journal)) return;
-            var j = JsonNode.Parse(File.ReadAllText(Journal));
-            foreach (var s in j["steps"]?.AsArray() ?? new JsonArray())
+            if (File.Exists(Journal)) { Finish(Journal, false); return; }
+            string old = JournalOf(OldKey);
+            if (File.Exists(old) && Parsed(old, j => (string)j["root"]) == Root) Finish(old, true);
+        }
+
+        void Finish(string journal, bool old)
+        {
+            var (steps, next, dropExe) = Parsed(journal, j => (
+                (j["steps"]?.AsArray() ?? new JsonArray()).Select(s => (Temp: (string)s["temp"], Target: (string)s["target"])).ToList(),
+                j["next"] is JsonNode n ? StateFrom(n) : null, (bool?)j["drop_exe"] ?? false));
+            foreach (var (temp, target) in steps)
             {
-                string temp = (string)s["temp"], target = (string)s["target"];
-                if (File.Exists(temp)) File.Move(temp, target, true);
+                if (!File.Exists(temp)) continue;
+                BeforeRename?.Invoke(target);
+                File.Move(temp, target, true);
             }
-            File.Delete(Journal);
+            string modExe = Path.Combine(Root, GamePaths.ModdedExe);
+            if (dropExe && File.Exists(modExe)) File.Delete(modExe);
+            if (next == null)
+            {
+                // An old journal does not say which mods it was for: at least the files are known as the manager's.
+                next = Read();
+                var paths = steps.Select(s => GamePaths.Relative(Root, s.Target)).Where(p => p != null).ToList();
+                CopyOriginals(next.Vault ?? OldKey, paths.Concat(next.Written.Keys));
+                foreach (var path in paths)
+                {
+                    var now = File.ReadAllBytes(GamePaths.Find(Root, path) ?? throw new FileNotFoundException($"The game has no {path}."));
+                    if (ReadOriginal(path).AsSpan().SequenceEqual(now)) next.Written.Remove(path); else next.Written[path] = FileId.Hash(now);
+                }
+                next.ExeCopy = File.Exists(modExe);
+            }
+            WriteState(next);
+            File.Delete(journal);
         }
 
         /// <summary>Starts the game: u9-mod.exe when the active mods patch the executable, else u9.exe.</summary>
@@ -193,10 +294,25 @@ namespace U9.Mods
             return Process.Start(new ProcessStartInfo { FileName = exe, WorkingDirectory = Root, UseShellExecute = false });
         }
 
-        static void SafeWrite(string path, byte[] data)
+        static void WriteJson(string path, JsonObject j)
         {
-            File.WriteAllBytes(path + ".part", data);
+            WriteThrough(path + ".part", System.Text.Encoding.UTF8.GetBytes(j.ToJsonString(new JsonSerializerOptions { WriteIndented = true })));
             File.Move(path + ".part", path, true);
+        }
+
+        /// <summary>Writes a file and waits until it is on the disk: what the journal says is there must be.</summary>
+        static void WriteThrough(string path, byte[] data)
+        {
+            using var f = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None);
+            f.Write(data);
+            f.Flush(true);
+        }
+
+        static void SafeCopy(string from, string to)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(to));
+            File.Copy(from, to + ".part", true);
+            File.Move(to + ".part", to, true);
         }
     }
 }

@@ -222,7 +222,7 @@ namespace U9ModManager
             game = null;
             if (path == null) { ShowLibrary(); return; }
             try { game = new GameInstall(path, home); }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { Status("Cannot open the game folder: " + ex.Message); }
+            catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException) { Status("Cannot open the game folder: " + ex.Message); }
             var state = game?.Read();
             chosen = settings.Chosen.TryGetValue(Path.GetFullPath(path), out var c) ? c.ToList() : state?.Active.Select(a => a.Id).ToList() ?? new List<string>();
             ShowGameState();
@@ -372,7 +372,7 @@ namespace U9ModManager
                 var g = game;
                 bool laaOn = settings.LargeAddressAware;
                 var r = await Task.Run(() => g.Apply(mods, false, laaOn));
-                if (!r.Ok && g.ChangedSince().Count > 0 && r.Clashes.Count == 1 &&
+                if (r.Drifted.Count > 0 && r.Clashes.Count == 1 &&
                     await Ask(r.Clashes[0] + "\n\nOverwrite them?"))
                     r = await Task.Run(() => g.Apply(mods, true, laaOn));
                 if (!chosenMods && r.Ok) chosen.Clear();

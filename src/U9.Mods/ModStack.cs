@@ -13,6 +13,8 @@ namespace U9.Mods
         public List<ExePatch> ExePatches = new List<ExePatch>();
         /// <summary>Why the set cannot be applied (empty when it can).</summary>
         public List<string> Clashes = new List<string>();
+        /// <summary>Files holding changes that are not the manager's, which applying would overwrite (the last clash says so).</summary>
+        public List<string> Drifted = new List<string>();
         /// <summary>How each file came about, for showing: "mod", "merged bytes", "merged records".</summary>
         public Dictionary<string, string> How = new Dictionary<string, string>(StringComparer.Ordinal);
         public bool Ok => Clashes.Count == 0;

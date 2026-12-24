@@ -6,6 +6,7 @@
     <RootNamespace>U9.Mods</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="U9.Mods.Tests" />
     <ProjectReference Include="../U9.Formats/U9.Formats.csproj" />
   </ItemGroup>
 </Project>

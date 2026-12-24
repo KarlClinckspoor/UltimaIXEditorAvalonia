@@ -95,12 +95,17 @@ of 8 bytes or more (4 when they continue the last COPY's displacement, bytes cha
 ## The manager
 
 - **Where it keeps things:** `%APPDATA%\U9ModManager` (`U9MM_HOME` overrides): `library/` (imported mods), `vault/<exe
-  hash>/` (originals, copied the first time a file is changed), `settings.json` (the catalog URL, game folders).
-- **The game folder** gets `.u9mm-target.json`: the active mods and the SHA-256 of every file the manager wrote. A file
-  changed since (by the editor, by hand) is not overwritten: the manager names it and stops.
+  hash>-<folder hash>/` (originals, copied the first time a file is changed; one vault per game folder, as two folders with
+  the same `u9.exe` may hold different files), `settings.json` (the catalog URL, game folders).
+- **The game folder** gets `.u9mm-target.json`: the active mods, the SHA-256 of every file the manager wrote, and the
+  vault its originals are in (a folder that was moved or copied, or written by version 0.0.6 or older, whose vaults were
+  named by the executable alone, takes them over from there). A file changed since (by the editor, by hand) is not
+  overwritten: the manager names it and stops. The same goes for a file it did not write that differs from the original in
+  the vault, such as one edited after "The original game".
 - **Applying** works out every file's new content first (all deltas applied and merged, every hash checked), writes them
-  beside their targets as `*.u9mm-new`, records the set in a journal, then renames them into place. A change cut off
-  half way (a crash, a power cut) is finished the next time (`u9mod recover`). Files no active mod changes are put back
+  beside their targets as `*.u9mm-new`, records the set and the new `.u9mm-target.json` in a journal, then renames them
+  into place. A change cut off half way (a crash, a power cut, a locked file) is finished the next time the folder is opened
+  or anything is applied (`u9mod recover`); while a file is still locked nothing else is done. Files no active mod changes are put back
   from the vault. "The original game" is applying no mods.
 - **Saved games** are not touched. A new game copies `runtime/nonfixed.N`, so changes to nonfixed objects show in new
   games; a saved game keeps its own copy.
