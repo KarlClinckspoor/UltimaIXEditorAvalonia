@@ -64,7 +64,7 @@ namespace U9Editor.Render
         float[] pendingMarkers;
         int pendingFixed;
         bool gles;
-        uint gridVao, gridVbo, gridEbo, waterVao, waterVbo;
+        uint gridVao, gridVbo, waterVao, waterVbo;
         uint pointsTex, terrainTex, lookupTex;
         // one byte per object id (1: in the selected group), GroupWidth ids to a row
         const int GroupWidth = 1024;
@@ -72,7 +72,7 @@ namespace U9Editor.Render
         int groupRows, uploadedGroupVersion = -1;
         bool haveTextures;
         TerrainTextures pendingTextures;
-        uint gridIndexCount;
+        uint gridVertexCount;
         int texWidth, texHeight;
         readonly Dictionary<(uint, string), int> uniforms = new Dictionary<(uint, string), int>();
 
@@ -132,30 +132,23 @@ namespace U9Editor.Render
 
         void BuildGrid()
         {
-            int n = BlockSize + 1;
-            var verts = new float[n * n * 2];
-            for (int y = 0, i = 0; y < n; y++)
-                for (int x = 0; x < n; x++) { verts[i++] = x; verts[i++] = y; }
-            var idx = new uint[BlockSize * BlockSize * 6];
+            // Two triangles a quad: its south-west point, then the corner of it this vertex stands on, for either
+            // diagonal (corner = x + 2 * row; first south-west to north-east, then south-east to north-west). The
+            // point's bit 15 says which one the game uses (TerrainPoint.Bit15).
+            int[] rising = { 0, 1, 3, 0, 3, 2 }, falling = { 0, 1, 2, 1, 3, 2 };
+            var verts = new float[BlockSize * BlockSize * 6 * 4];
             int k = 0;
             for (int y = 0; y < BlockSize; y++)
                 for (int x = 0; x < BlockSize; x++)
-                {
-                    uint a = (uint)(x + y * n), b = a + 1, c = a + (uint)n, d = c + 1;
-                    idx[k++] = a; idx[k++] = b; idx[k++] = d;
-                    idx[k++] = a; idx[k++] = d; idx[k++] = c;
-                }
-            gridIndexCount = (uint)idx.Length;
+                    for (int i = 0; i < 6; i++) { verts[k++] = x; verts[k++] = y; verts[k++] = rising[i]; verts[k++] = falling[i]; }
+            gridVertexCount = (uint)(verts.Length / 4);
             gridVao = gl.GenVertexArray();
             gridVbo = gl.GenBuffer();
-            gridEbo = gl.GenBuffer();
             gl.BindVertexArray(gridVao);
             gl.BindBuffer(BufferTargetARB.ArrayBuffer, gridVbo);
             gl.BufferData<float>(BufferTargetARB.ArrayBuffer, verts, BufferUsageARB.StaticDraw);
             gl.EnableVertexAttribArray(0);
-            gl.VertexAttribPointer(0, 2, VertexAttribPointerType.Float, false, 8, (void*)0);
-            gl.BindBuffer(BufferTargetARB.ElementArrayBuffer, gridEbo);
-            gl.BufferData<uint>(BufferTargetARB.ElementArrayBuffer, idx, BufferUsageARB.StaticDraw);
+            gl.VertexAttribPointer(0, 4, VertexAttribPointerType.Float, false, 16, (void*)0);
             gl.BindVertexArray(0);
         }
 
@@ -462,7 +455,7 @@ namespace U9Editor.Render
                     for (int bx = 0; bx < r.Width - 1; bx += BlockSize)
                     {
                         gl.Uniform2(originLoc, bx, by);
-                        gl.DrawElements(PrimitiveType.Triangles, gridIndexCount, DrawElementsType.UnsignedInt, (void*)0);
+                        gl.DrawArrays(PrimitiveType.Triangles, 0, gridVertexCount);
                     }
 
                 UploadGroup(st);
@@ -597,7 +590,7 @@ namespace U9Editor.Render
             gl.DeleteTexture(modelTexA); gl.DeleteTexture(modelTexB);
             modelsReady = false; modelDraws.Clear(); uploadedGeometry = -1;
             markerFixed = markerNonfixed = 0;
-            gl.DeleteVertexArray(gridVao); gl.DeleteBuffer(gridVbo); gl.DeleteBuffer(gridEbo);
+            gl.DeleteVertexArray(gridVao); gl.DeleteBuffer(gridVbo);
             gl.DeleteVertexArray(waterVao); gl.DeleteBuffer(waterVbo);
             gl.DeleteTexture(pointsTex); gl.DeleteTexture(terrainTex); gl.DeleteTexture(lookupTex); gl.DeleteTexture(groupTex);
             haveTextures = false;

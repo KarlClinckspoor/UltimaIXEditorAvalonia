@@ -11,7 +11,7 @@ namespace U9Editor.Render
 
         // The terrain: a block of grid vertices, each placed by the raw point it stands on (uPoints, R32UI).
         public const string TerrainVertex = @"
-layout(location = 0) in vec2 aLocal;
+layout(location = 0) in vec4 aLocal;   // the quad, then this vertex's corner of it for each diagonal
 uniform mat4 uViewProj;
 uniform ivec2 uOrigin;
 uniform ivec2 uSize;
@@ -30,7 +30,10 @@ float heightAt(ivec2 p)
 
 void main()
 {
-    ivec2 p = uOrigin + ivec2(aLocal);
+    ivec2 quad = uOrigin + ivec2(aLocal.xy);
+    uint raw = texelFetch(uPoints, clamp(quad, ivec2(0), uSize - ivec2(1)), 0).r;
+    int corner = int((raw & 0x8000u) != 0u ? aLocal.w : aLocal.z);
+    ivec2 p = quad + ivec2(corner & 1, corner >> 1);
     ivec2 c = clamp(p, ivec2(0), uSize - ivec2(1));
     float h = heightAt(c);
     float z = uNorthRow0 == 1 ? float(uSize.y) - float(c.y) : float(c.y);

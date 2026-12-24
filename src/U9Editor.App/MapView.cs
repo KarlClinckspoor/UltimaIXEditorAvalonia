@@ -412,7 +412,7 @@ namespace U9Editor.App
         public void Preview(SceneObject o, float mapX, float mapY, float z, Quaternion rotation)
         {
             renderer.UpdateMarker(o.Id, new Vector3(mapX / MapSpace.ObjectUnitsPerPoint, MapSpace.WorldYFromObject(z), space.WorldZ(mapY / MapSpace.ObjectUnitsPerPoint)));
-            if (models != null) renderer.UpdateInstance(models.SlotOf(o.Id), ModelScene.Placement(mapX, mapY, z, rotation, space), o.Id);
+            if (models != null) renderer.UpdateInstance(models.SlotOf(o.Id), ModelScene.Placement(mapX, mapY, z, rotation, space, o.Source.Map.ScaleOf(o.Source)), o.Id);
             Redraw();
         }
 
