@@ -315,7 +315,7 @@ namespace U9Editor.App
             try
             {
                 var p = ed.Save();
-                status.Text = p.Count == 0 ? "Nothing to save." : $"Saved {string.Join(", ", p.Select(Path.GetFileName))} (the first save keeps a .orig). File > Export changes as mod carries the changes.";
+                status.Text = p.Count == 0 ? "Nothing to save." : $"Saved {string.Join(", ", p.Select(Path.GetFileName))} (the first save keeps a .orig). File > Export changes as mod carries the text" + (p.Contains(ed.SpeechPath) ? ", but not the voices: mods hold no sound files." : ".");
                 Title = "Dialogue";
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { status.Text = "Not saved: " + ex.Message; }

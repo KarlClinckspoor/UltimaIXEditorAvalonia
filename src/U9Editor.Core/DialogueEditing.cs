@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using U9.Formats.Flx;
 using U9.Formats.Text;
 using U9.Mods;
 
@@ -94,6 +95,7 @@ namespace U9Editor.Core
         // ---- voice clips ----
 
         readonly Dictionary<int, byte[]> newClips = new();     // records replaced in this session
+        readonly Dictionary<int, byte[]> before = new();       // those records as Speech.flx had them when it was opened (null: none)
         readonly Dictionary<int, int> sampleCounts = new();
 
         public SpeechClip? ClipOf(int line)
@@ -115,7 +117,8 @@ namespace U9Editor.Core
             return sampleCounts.TryGetValue(line, out int n) ? n / (double)c.Rate : null;
         }
 
-        byte[] Record(int line) => newClips.TryGetValue(line, out var r) ? r : SpeechPath == null ? null : SpeechTable.ReadRecord(SpeechPath, line);
+        byte[] Record(int line) => newClips.TryGetValue(line, out var r) || before.TryGetValue(line, out r) ? r
+            : SpeechPath == null ? null : SpeechTable.ReadRecord(SpeechPath, line);
 
         /// <summary>A line's voice clip as a WAV file's bytes (MicroTalk decoded, PCM as is), or null when it has none.</summary>
         public byte[] ClipWav(int line)
@@ -159,15 +162,19 @@ namespace U9Editor.Core
         /// Replaces a line's voice with a WAV, stored as uncompressed PCM (codec 0), 22,050 Hz 16-bit mono (converted
         /// when the WAV is not: NPC voices play as 3D sound, which needs mono). The game's speech code takes codec 0
         /// (docs/exe-research.md), but no shipped clip uses it: untried in the game. Throws InvalidDataException for a
-        /// file it cannot read.
+        /// file it cannot read, and for a line Speech.flx has no slot for.
         /// </summary>
         public void ImportWav(int line, byte[] wav)
         {
             if (line < 0 || line >= Text.Count) throw new ArgumentOutOfRangeException(nameof(line));
+            if (SpeechPath == null) throw new InvalidDataException("the game folder has no sound/Speech.flx");
+            if (line >= SpeechTable.SlotCount(SpeechPath))
+                throw new InvalidDataException($"Speech.flx has slots for lines 0 to {SpeechTable.SlotCount(SpeechPath) - 1}, so line {line} cannot have a voice");
             var samples = WavReader.ToMono16(wav, SpeechRate);
             string name = ClipOf(line)?.Name is string n && n.Length > 0 ? n : $"Line_{line:D5}.wav";
             var rec = PcmRecord(line, name, samples, SpeechRate);
             bool had = newClips.TryGetValue(line, out var prev);
+            if (!had && !before.ContainsKey(line)) before[line] = SpeechTable.ReadRecord(SpeechPath, line);
             newClips[line] = rec;
             Push(new ClipStep(line, had ? prev : null, rec));
         }
@@ -192,7 +199,7 @@ namespace U9Editor.Core
 
         abstract record Step(int Line);
         sealed record TextStep(int Line, string Before, string After) : Step(Line);
-        sealed record ClipStep(int Line, byte[] Before, byte[] After) : Step(Line);   // Before null: the shipped clip
+        sealed record ClipStep(int Line, byte[] Before, byte[] After) : Step(Line);   // Before null: the clip Speech.flx had when opened
         sealed record BatchStep(int Line, List<(int Line, string Before, string After)> Lines) : Step(Line);
 
         readonly List<Step> undo = new(), redo = new();
@@ -290,14 +297,23 @@ namespace U9Editor.Core
         }
 
         /// <summary>
-        /// Writes text.flx and, when voices were replaced, sound/Speech.flx (each keeping a .orig the first time; Speech.flx
-        /// is rebuilt from its .orig with the replaced clips, so a clip put back to the shipped one is exact). Returns the
-        /// paths written.
+        /// Writes text.flx and, when voices were replaced, sound/Speech.flx (each keeping a .orig the first time). Speech.flx
+        /// keeps the voices of earlier sessions; it is laid out from its .orig with every clip that differs, so putting the
+        /// shipped clips back gives the shipped file, and saving again and again does not make it grow. The voices are
+        /// written out first: when that fails, neither file has changed. Returns the paths written.
         /// </summary>
         public List<string> Save()
         {
             var written = new List<string>();
             if (!HasChanges) return written;
+            bool voices = clipsDirty && SpeechPath != null;
+            string speechNew = SpeechPath + ".new";
+            if (voices)
+            {
+                string backup = SpeechPath + ".orig";
+                if (!File.Exists(backup)) File.Copy(SpeechPath, backup);
+                WriteSpeech(backup, speechNew);
+            }
             if (Text.Changed)
             {
                 string backup = TextPath + ".orig";
@@ -305,21 +321,33 @@ namespace U9Editor.Core
                 Text.Save(TextPath);
                 written.Add(TextPath);
             }
-            if (clipsDirty && SpeechPath != null)
+            if (voices)
             {
-                string backup = SpeechPath + ".orig";
-                if (!File.Exists(backup)) File.Copy(SpeechPath, backup);
-                using (var a = U9.Formats.Flx.FlxArchive.Open(new MemoryStream(File.ReadAllBytes(backup))))
-                {
-                    foreach (var (line, rec) in newClips) a.Write(line, rec);
-                    a.Save(SpeechPath + ".new");
-                }
-                File.Move(SpeechPath + ".new", SpeechPath, true);
+                File.Move(speechNew, SpeechPath, true);
                 written.Add(SpeechPath);
                 clipsDirty = false;
             }
             savedAt = undo.Count;
             return written;
+        }
+
+        void WriteSpeech(string original, string output)
+        {
+            using var now = FlxArchive.Open(SpeechPath);
+            // the .orig gives the layout, unless it is not this archive's
+            var laidOut = FlxArchive.Open(original);
+            if (laidOut.Count != now.Count) { laidOut.Dispose(); laidOut = FlxArchive.Open(SpeechPath); }
+            using (laidOut)
+            {
+                for (int i = 0; i < now.Count; i++)
+                {
+                    if (newClips.TryGetValue(i, out var rec) || before.TryGetValue(i, out rec)) { }
+                    else rec = now.Read(i);
+                    var was = laidOut.Read(i);
+                    if (rec == null ? was != null : was == null || !rec.AsSpan().SequenceEqual(was)) laidOut.Write(i, rec);
+                }
+                laidOut.Save(output);
+            }
         }
     }
 

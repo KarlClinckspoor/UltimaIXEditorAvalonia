@@ -63,6 +63,15 @@ namespace U9.Formats.Text
             return list;
         }
 
+        /// <summary>How many lines the archive has slots for, used or empty.</summary>
+        public static int SlotCount(string path)
+        {
+            using var f = File.OpenRead(path);
+            var head = new byte[0x80];
+            f.ReadExactly(head);
+            return BinaryPrimitives.ReadInt32LittleEndian(head.AsSpan(0x50));
+        }
+
         /// <summary>A whole record (header and sound data), or null.</summary>
         public static byte[] ReadRecord(string path, int record)
         {
