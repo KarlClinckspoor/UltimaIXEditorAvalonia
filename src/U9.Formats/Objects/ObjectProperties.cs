@@ -31,7 +31,8 @@ namespace U9.Formats.Objects
     /// </summary>
     public static class PropertyNames
     {
-        public const int Handle = 0x04, Contents = 0x05, Quantity = 0x11, BookNumber = 0x4D, NextPropertyPointer = 0xFF;
+        public const int Handle = 0x04, Contents = 0x05, Quantity = 0x11, BookNumber = 0x4D, NextPropertyPointer = 0xFF,
+                         HighwayLinks = 0x15, PathFollowLink = 0x48, CreatureLink = 0x83;
 
         static readonly Dictionary<int, string> names = new Dictionary<int, string>
         {

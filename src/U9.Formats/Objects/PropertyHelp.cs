@@ -51,7 +51,7 @@ namespace U9.Formats.Objects
             [0x80] = "Creature Type: what a monster generator makes (A). Seen on monster generators.",
             [0x81] = "Spawn Percent: the chance a monster generator makes one (A, percent). Seen on monster generators.",
             [0x82] = "Max Of Type: how many a monster generator keeps alive at once (A). Seen on monster generators.",
-            [0x83] = "Creature Link Num: A, a small number on monster generators (1 to 111 in Britannia); not an object link, it seems.",
+            [0x83] = "Creature Link Num: A, on monster generators: the link number each creature they make gets, so triggers and paths can find it.",
             [0x90] = "Ambiance Min Range: where an ambient sound starts to be heard." + ByName,
             [0x91] = "Ambiance Max Range: how far an ambient sound carries." + ByName,
             [0x92] = "Ambiance Sample ID." + ByName,

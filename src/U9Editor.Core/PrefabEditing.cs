@@ -80,7 +80,8 @@ namespace U9Editor.Core
                         foreach (var (o, z) in FollowMoves(change, new TerrainBrush(), m)) o.MoveTo(o.MapX, o.MapY, z);
 
                 // links: the prefab's ordinary links move up together above the map's highest
-                var links = p.Objects.Where(o => o.Kind == ObjectFileKind.Nonfixed).Select(o => o.Tree.Link).Where(l => l > 0 && l < 0xF000).ToHashSet();
+                var links = p.Objects.Where(o => o.Kind == ObjectFileKind.Nonfixed).SelectMany(o => o.Tree.Inside.Prepend(o.Tree)).Select(t => t.Link)
+                             .Where(l => l > 0 && l < 0xF000).ToHashSet();
                 int shift = 0;
                 if (opt.NewLinks && links.Count > 0 && Nonfixed != null) shift = LinkShiftFor(links);
                 res.LinkShift = shift;
@@ -116,7 +117,7 @@ namespace U9Editor.Core
                     if (map == null || mx < 0 || my < 0 || mx >= map.Width * ObjectMap.ChunkUnits || my >= map.Height * ObjectMap.ChunkUnits ||
                         mx >= rw * 128 || my >= rh * 128) { res.Skipped++; continue; }
                     var t = po.Tree.Clone();
-                    if (po.Kind == ObjectFileKind.Nonfixed && shift != 0 && links.Contains(t.Link)) t.Link += shift;
+                    if (po.Kind == ObjectFileKind.Nonfixed && shift != 0) ShiftLinks(t, links, shift);
                     foreach (var s in Prefab.SlotsOf(t).ToList())
                         if (slotMap.TryGetValue(s.Slot, out int ns)) t.SetParam(s.Segment, s.Place, s.Which, ns);
                     int z = ground || opt.ObjectsFollowGround ? po.Z - po.GroundZ + GroundZ(mx, my) : po.Z + dz;
@@ -150,6 +151,25 @@ namespace U9Editor.Core
         }
 
         /// <summary>
+        /// Moves an object's links that are among <paramref name="links"/>, also those of what is inside it and those kept in
+        /// properties: Creature Link Num (A: the link the generator gives each creature it makes), Path Egg Follow Link (A)
+        /// and Highway Links (A and B: the markers either way).
+        /// </summary>
+        static void ShiftLinks(ObjectTree tree, ICollection<int> links, int shift)
+        {
+            foreach (var t in tree.Inside.Prepend(tree))
+            {
+                if (links.Contains(t.Link)) t.Link += shift;
+                foreach (var q in t.Properties().ToList())
+                {
+                    if (q.Id is not (PropertyNames.CreatureLink or PropertyNames.PathFollowLink or PropertyNames.HighwayLinks)) continue;
+                    if (links.Contains(q.A)) t.SetParam(q.Segment, q.Place, 0, q.A + shift);
+                    if (q.Id == PropertyNames.HighwayLinks && links.Contains(q.B)) t.SetParam(q.Segment, q.Place, 1, q.B + shift);
+                }
+            }
+        }
+
+        /// <summary>
         /// How far to move a prefab's links so that none of them, nor 15 either side (the reach of a script's link
         /// offset), meets a link this map's nonfixed objects use: 0 when they are free as they are (a paste onto
         /// another map often is), else the smallest shift up that finds them room.
@@ -159,9 +179,11 @@ namespace U9Editor.Core
             if (links.Count == 0 || Nonfixed == null) return 0;
             const int reach = 15, top = 0xF000;
             var blocked = new bool[top + reach + 1];
-            foreach (var o in Nonfixed.Objects)
+            var used = Nonfixed.Objects.Select(o => o.Link)
+                .Concat(Nonfixed.Objects.SelectMany(o => Nonfixed.PropertiesOf(o)).Where(q => q.Id == PropertyNames.CreatureLink).Select(q => q.A))
+                .Concat(Nonfixed.Objects.SelectMany(o => Nonfixed.ContentsOf(o)).Select(o => o.Link));
+            foreach (int l in used.Distinct())
             {
-                int l = o.Link;
                 if (l <= 0 || l >= top) continue;
                 for (int k = Math.Max(0, l - reach); k <= l + reach; k++) blocked[k] = true;
             }
