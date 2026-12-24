@@ -321,7 +321,8 @@ namespace U9Editor.App
         {
             if (Editor?.Terrain == null) { StrokeRefused?.Invoke("This map's terrain cannot be edited here."); return; }
             if (!PointOf(p, out float x, out float row)) return;
-            Editor.BeginStroke(brush);
+            try { Editor.BeginStroke(brush); }
+            catch (InvalidOperationException ex) { StrokeRefused?.Invoke(ex.Message); return; }
             stroking = true;
             DabAt(x, row);
             // the height tools keep working while the mouse is held still

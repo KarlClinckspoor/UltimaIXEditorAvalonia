@@ -61,6 +61,9 @@ namespace U9Editor.App
         public static string KitRoomAtStart;
         public static int KitFloorTypeAtStart = -1;
 
+        /// <summary>A run that takes a picture and quits: nobody is there to answer a question.</summary>
+        public static bool Scripted => ScreenshotPath != null || WindowShotPath != null || ScriptsShotPath != null || CombatShotPath != null || DialogueShotPath != null;
+
         [STAThread]
         public static void Main(string[] args)
         {

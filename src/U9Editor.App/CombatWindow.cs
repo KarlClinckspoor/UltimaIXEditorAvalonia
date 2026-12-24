@@ -103,6 +103,7 @@ namespace U9Editor.App
             ed.Changed += OnChanged;
             KeyDown += OnKey;
             Closing += OnClosing;
+            Closed += (s, e) => { ed.Changed -= OnChanged; };
             Opened += (s, e) =>
             {
                 Recompute();
@@ -137,7 +138,7 @@ namespace U9Editor.App
                     ". File > Export changes as mod puts them in a .u9mod; the U9 Mod Manager applies it (u9.exe itself is never changed).";
                 Title = "Combat balance";
             }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidOperationException)
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidOperationException || ex is InvalidDataException)
             {
                 status.Text = "Not saved: " + ex.Message;
             }
@@ -151,9 +152,16 @@ namespace U9Editor.App
             else if (e.Key == Key.Y && FocusManager?.GetFocusedElement() is not TextBox) { ed.Redo(); e.Handled = true; }
         }
 
+        /// <summary>Saves; false when that failed (the window says why).</summary>
+        public bool SaveNow() { Save(); return !ed.HasChanges; }
+
+        /// <summary>Closes without asking: the main window has.</summary>
+        public void CloseNow() { closeAnyway = true; Close(); }
+
         async void OnClosing(object sender, WindowClosingEventArgs e)
         {
-            if (closeAnyway || !ed.HasChanges) { ed.Changed -= OnChanged; return; }
+            // when the main window closes, it asks about everything at once
+            if (closeAnyway || !ed.HasChanges || e.CloseReason == WindowCloseReason.OwnerWindowClosing) return;
             e.Cancel = true;
             var dlg = new Window { Title = "Combat balance", SizeToContent = SizeToContent.WidthAndHeight, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false };
             string answer = null;

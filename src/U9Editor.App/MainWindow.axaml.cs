@@ -26,7 +26,8 @@ namespace U9Editor.App
         readonly Settings settings = Settings.Load();
         GameFolder game;
         ObjectTemplates templates;
-        FlxArchive bitmaps, appearances;
+        FlxArchive bitmaps;
+        ModelStore models;
         TypeTable typeTable;
         ModelScene modelScene;
         TypeNames typeNames;
@@ -100,7 +101,8 @@ namespace U9Editor.App
             AddHandler(KeyUpEvent, (s, e) => View.CameraKeyUp(e), RoutingStrategies.Tunnel);
             Opened += (s, e) => { OpenAtStart(); ShowBookmarks(); };
             Closing += OnClosing;
-            Closed += (s, e) => { bitmaps?.Dispose(); appearances?.Dispose(); };
+            Closed += (s, e) => { Dispatcher.UIThread.UnhandledException -= OnUnexpected; bitmaps?.Dispose(); models?.Dispose(); };
+            Dispatcher.UIThread.UnhandledException += OnUnexpected;
         }
 
         void OpenAtStart()
@@ -150,10 +152,10 @@ namespace U9Editor.App
             bitmaps = null;
             string bmpPath = Path.Combine(g.StaticFolder, "bitmap16.flx");
             if (File.Exists(bmpPath)) bitmaps = FlxArchive.Open(bmpPath);
-            appearances?.Dispose();
-            appearances = null;
+            models?.Dispose();
+            models = null;
             string sapPath = Directory.EnumerateFiles(g.StaticFolder, "sappear.flx", new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }).FirstOrDefault();
-            if (sapPath != null) appearances = FlxArchive.Open(sapPath);
+            if (sapPath != null) models = new ModelStore(sapPath);
             string typesPath = Directory.EnumerateFiles(g.StaticFolder, "types.dat", new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }).FirstOrDefault();
             typeTable = typesPath != null ? TypeTable.Load(typesPath) : null;
             string namesPath = Directory.EnumerateFiles(g.StaticFolder, "typename.flx", new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }).FirstOrDefault();
@@ -204,11 +206,11 @@ namespace U9Editor.App
             ShowLinks(m, objects);
             if (sceneTimer != null || viewBeforeScene != null) StopScene(restore: false);
             modelScene = null;
-            if (appearances != null && bitmaps != null && typeTable != null)
+            if (models != null && bitmaps != null && typeTable != null)
             {
-                var sap = appearances;
+                var sap = models;
                 var bmp = bitmaps;
-                modelScene = ModelScene.Build(objects, space, typeTable, i => i < sap.Count ? sap.Read(i) : null, i => i < bmp.Count ? bmp.Read(i) : null);
+                modelScene = ModelScene.Build(objects, space, typeTable, sap.Read, i => i < bmp.Count ? bmp.Read(i) : null);
                 View.SetModels(modelScene);
             }
             textures = null;
@@ -227,6 +229,7 @@ namespace U9Editor.App
             if (lookAfterLoad is { } look) { View.LookAt(look.X, look.Row, 30); lookAfterLoad = null; }
             ShowMapInfo();
             StatusText.Text = "Click selects; drag orbits, Shift+drag pans, wheel zooms, W/A/S/D move. Tools on the left: 1 Select, 2 Move, 3 Rotate, 4 Place, 5 Terrain; V flies.";
+            if (repairedOnLoad != null) StatusText.Text = $"Damage an older version of the editor left was put right ({repairedOnLoad}). Ctrl+S writes it, keeping the file as it was as .before-repair.";
         }
 
         void ShowMapInfo()
@@ -249,7 +252,8 @@ namespace U9Editor.App
 
         SceneObjects LoadObjects(int number, MapSpace space, TerrainRaster raster)
         {
-            if (editor != null) { editor.Changed -= OnObjectsChanged; editor.TerrainEdited -= OnTerrainEdited; editor.WaterEdited -= OnWaterEdited; editor.BookEdited -= OnBookEdited; editor.ScriptsEdited -= OnScriptsEdited; editor.TypeEdited -= OnTypeEdited; }
+            if (editor != null) Listen(editor, false);
+            repairedOnLoad = null;
             // a map with edits keeps them while other maps are looked at
             if (editors.TryGetValue(number, out var kept))
             {
@@ -261,23 +265,33 @@ namespace U9Editor.App
                 var fx = LoadObjectFile("static", "fixed", number, ObjectFileKind.Fixed);
                 var nf = LoadObjectFile("runtime", "nonfixed", number, ObjectFileKind.Nonfixed);
                 editor = new MapEditor(number, fx, nf, SceneObjects.Build(fx, nf, space, typeNames), space, raster);
+                try { repairedOnLoad = editor.PrepareFiles(game.Root); }
+                catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException) { repairedOnLoad = "not checked for old damage: " + ex.Message; }
             }
             editor.Scripts = triggerScripts;
             editor.Types = typeTable;
             editor.Templates = templates;
             editor.Books = books;
-            editor.Changed += OnObjectsChanged;
+            editor.ModelFile = models;
             editor.Terrain = terrain;
             editor.TerrainPath = current?.TerrainPath;
-            editor.TerrainEdited += OnTerrainEdited;
-            editor.WaterEdited += OnWaterEdited;
-            editor.BookEdited += OnBookEdited;
-            editor.ScriptsEdited += OnScriptsEdited;
-            editor.TypeEdited += OnTypeEdited;
+            Listen(editor, true);
             WaterHeight.Text = (terrain.WaterLevel / 4f).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
             View.Editor = editor;       // without it the view cannot start a drag
             currentNonfixed = editor.Nonfixed;
             return editor.Objects;
+        }
+
+        /// <summary>What was put right in the files of the map just opened (saved with the next Ctrl+S); null for nothing.</summary>
+        string repairedOnLoad;
+
+        void Listen(MapEditor ed, bool on)
+        {
+            ed.Changed -= OnObjectsChanged; ed.TerrainEdited -= OnTerrainEdited; ed.WaterEdited -= OnWaterEdited; ed.BookEdited -= OnBookEdited;
+            ed.ScriptsEdited -= OnScriptsEdited; ed.TypeEdited -= OnTypeEdited; ed.ModelReplaced -= OnModelReplaced;
+            if (!on) return;
+            ed.Changed += OnObjectsChanged; ed.TerrainEdited += OnTerrainEdited; ed.WaterEdited += OnWaterEdited; ed.BookEdited += OnBookEdited;
+            ed.ScriptsEdited += OnScriptsEdited; ed.TypeEdited += OnTypeEdited; ed.ModelReplaced += OnModelReplaced;
         }
 
         // ---- editing
@@ -420,14 +434,12 @@ namespace U9Editor.App
         {
             if (Many is { } g)
             {
-                Edit(() => editor.RemoveGroup(g));
-                StatusText.Text = $"Deleted {g.Count} objects. Ctrl+Z brings them back.";
+                Edit(() => { editor.RemoveGroup(g); StatusText.Text = $"Deleted {g.Count} objects. Ctrl+Z brings them back."; });
                 return;
             }
             if (selected == null) return;
             var o = selected;
-            Edit(() => editor.Remove(o));
-            StatusText.Text = $"Deleted {o.Name ?? "type " + o.Source.Type}. Ctrl+Z brings it back.";
+            Edit(() => { editor.Remove(o); StatusText.Text = $"Deleted {o.Name ?? "type " + o.Source.Type}. Ctrl+Z brings it back."; });
         }
 
         void Turn(float degrees)
@@ -457,16 +469,24 @@ namespace U9Editor.App
         void OnUndo(object sender, RoutedEventArgs e)
         {
             DropKitTemporaries();
-            string d = editor?.Undo();
-            StatusText.Text = d != null ? $"Undid {d}." : "Nothing to undo.";
+            try
+            {
+                string d = editor?.Undo();
+                StatusText.Text = d != null ? $"Undid {d}." : "Nothing to undo.";
+            }
+            catch (InvalidOperationException ex) { StatusText.Text = "Not undone: " + ex.Message; }
             UpdateTitle();
         }
 
         void OnRedo(object sender, RoutedEventArgs e)
         {
             DropKitTemporaries();
-            string d = editor?.Redo();
-            StatusText.Text = d != null ? $"Redid {d}." : "Nothing to redo.";
+            try
+            {
+                string d = editor?.Redo();
+                StatusText.Text = d != null ? $"Redid {d}." : "Nothing to redo.";
+            }
+            catch (InvalidOperationException ex) { StatusText.Text = "Not redone: " + ex.Message; }
             UpdateTitle();
         }
 
@@ -482,44 +502,18 @@ namespace U9Editor.App
             var written = new List<string>();
             try
             {
-                foreach (var ed in editors.Values.Where(x => x.HasChanges).ToList())
+                foreach (var ed in editors.Values.Append(editor).Where(x => x != null && (x.HasChanges || x.RepairPending)).Distinct().ToList())
                     written.AddRange(ed.Save(ObjectPath("static", "fixed", ed.MapNumber), ObjectPath("runtime", "nonfixed", ed.MapNumber)));
             }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidDataException || ex is InvalidOperationException)
             {
-                StatusText.Text = "Could not save: " + ex.Message;
+                UpdateTitle();
+                StatusText.Text = "Could not save: " + ex.Message + (written.Count > 0 ? $" ({string.Join(", ", written.Select(Path.GetFileName))} were written before that.)" : "");
                 return;
             }
             UpdateTitle();
             StatusText.Text = written.Count == 0 ? "No changes to save." :
                 $"Saved {string.Join(", ", written.Select(Path.GetFileName))} (the first save keeps the original as .orig). Start a new game to see nonfixed changes.";
-        }
-
-        void OnClosing(object sender, WindowClosingEventArgs e)
-        {
-            DropKitTemporaries();       // a ghost or wall preview is not an unsaved change
-            if (!closeAnyway && DialogueUnsaved)
-            {
-                e.Cancel = true;
-                dialogueWindow.Activate();
-                StatusText.Text = "The dialogue window has unsaved changes: save or close it first.";
-                return;
-            }
-            if (!closeAnyway && CombatUnsaved)
-            {
-                e.Cancel = true;
-                combatWindow.Activate();
-                StatusText.Text = "The combat balance window has unsaved changes: save or close it first.";
-                return;
-            }
-            if (!closeAnyway && editors.Values.Any(x => x.HasChanges))
-            {
-                e.Cancel = true;
-                closeAnyway = true;
-                StatusText.Text = "There are unsaved changes: Ctrl+S saves them; close again to throw them away.";
-                return;
-            }
-            settings.Save();
         }
 
         void ShowLinks(MapEntry m, SceneObjects objects)
@@ -697,7 +691,10 @@ namespace U9Editor.App
             editors[editor.MapNumber] = editor;
             Edit(() =>
             {
-                editor.SetBook(n, BookTitle.Text ?? "", (BookText.Text ?? "").Replace("\r\n", "\n").Replace("\n", "\r\n"));
+                string text = (BookText.Text ?? "").Replace("\r\n", "\n").Replace("\n", "\r\n");
+                var odd = ((BookTitle.Text ?? "") + text).Where(c => c > 0xFF).Distinct().ToArray();
+                if (odd.Length > 0) throw new InvalidOperationException($"the game's books cannot hold {string.Join(" ", odd)} (only Latin-1 letters and signs, so plain quotes and hyphens).");
+                editor.SetBook(n, BookTitle.Text ?? "", text);
                 StatusText.Text = $"Book {n}'s text changed (Ctrl+S writes it, Ctrl+Z takes it back).";
             });
             UpdateTitle();
@@ -954,9 +951,12 @@ namespace U9Editor.App
         void OnObjectsTurned(IReadOnlyList<SceneObject> list, float degrees)
         {
             if (degrees == 0) { View.RefreshEdited(list, false); return; }
-            if (list.Count > 1) Edit(() => editor.TurnGroup(list, degrees));
-            else { var o = list[0]; Edit(() => editor.Rotate(o, MapEditor.Turned(o.Source.Rotation, degrees))); }
-            StatusText.Text = $"Turned {(list.Count > 1 ? list.Count + " objects" : list[0].Name ?? "type " + list[0].Source.Type)} {degrees:0}°. Ctrl+Z takes it back.";
+            Edit(() =>
+            {
+                if (list.Count > 1) editor.TurnGroup(list, degrees);
+                else editor.Rotate(list[0], MapEditor.Turned(list[0].Source.Rotation, degrees));
+                StatusText.Text = $"Turned {(list.Count > 1 ? list.Count + " objects" : list[0].Name ?? "type " + list[0].Source.Type)} {degrees:0}°. Ctrl+Z takes it back.";
+            });
         }
 
         void OnPlaceAt(TerrainHit hit)
@@ -1049,6 +1049,7 @@ namespace U9Editor.App
         {
             if (editor == null) return;
             if (!int.TryParse(LinkNumber.Text, out int link) || !int.TryParse(LinkMarker.Text, out int marker)) { StatusText.Text = "Type the link number first."; return; }
+            if (link < 1 || link > 0xFFFF || marker < 0 || marker > 0xFFFF) { StatusText.Text = "A link number is 1 to 65535, a marker type 0 to 65535."; return; }
             if (!SelectedPoint(out int mx, out int my)) return;
             SceneObject arrival = null;
             Edit(() => arrival = editor.NewArrival(link, mx, my, editor.GroundZ(mx, my), marker));
@@ -1109,7 +1110,10 @@ namespace U9Editor.App
             // saving works from anywhere, a panel field included; other keys belong to the field while typing
             if (e.Key == Key.S && (e.KeyModifiers & KeyModifiers.Control) != 0) { OnSave(null, null); e.Handled = true; return; }
             // fields and lists keep their own keys (End, Delete, Page Up...); the edit and camera keys belong to the view
-            if (e.Source is TextBox || e.Source is ComboBox || e.Source is ListBox || e.Source is ListBoxItem) return;
+            if (e.Source is TextBox) return;
+            // undo and redo work in lists too, which have no use for those keys
+            bool undoKey = (e.KeyModifiers & KeyModifiers.Control) != 0 && (e.Key == Key.Z || e.Key == Key.Y);
+            if (!undoKey && (e.Source is ComboBox || e.Source is ListBox || e.Source is ListBoxItem)) return;
             if (EditKey(e)) { e.Handled = true; return; }
             if (e.Key == Key.Tab) { TopDownItem.IsChecked = !TopDownItem.IsChecked; OnToggleTopDown(null, null); e.Handled = true; return; }
             View.CameraKey(e);
@@ -1399,7 +1403,8 @@ namespace U9Editor.App
             if (path == null) return;
             var g = GameFolder.TryOpen(path);
             if (g == null) { StatusText.Text = $"{path} has no static/terrain.* files."; return; }
-            current = null;
+            if (!await MayLeave("opening another game folder")) return;
+            LeaveGame();
             OpenGame(g, settings.LastMap);
         }
 
@@ -1467,7 +1472,7 @@ namespace U9Editor.App
 
         async void OnExportModel(object sender, RoutedEventArgs e)
         {
-            if (selected == null || selected.Model < 0 || appearances == null) { StatusText.Text = "Select an object that shows a model first."; return; }
+            if (selected == null || selected.Model < 0 || models == null) { StatusText.Text = "Select an object that shows a model first."; return; }
             int model = selected.Model;
             var f = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
@@ -1481,7 +1486,7 @@ namespace U9Editor.App
             try
             {
                 var bmp = bitmaps;
-                var glb = GltfModel.Export(appearances.Read(model), t => bmp != null && t >= 0 && t < bmp.Count && bmp.Has(t) ? bmp.Read(t) : null, 0,
+                var glb = GltfModel.Export(models.Read(model), t => bmp != null && t >= 0 && t < bmp.Count && bmp.Has(t) ? bmp.Read(t) : null, 0,
                                            $"sappear {model} ({selected.Name ?? "type " + selected.Source.Type})");
                 File.WriteAllBytes(path, glb);
                 StatusText.Text = $"Model {model} exported to {path}. In Blender: File > Import > glTF; export back with Include > Custom Properties on.";
@@ -1494,7 +1499,7 @@ namespace U9Editor.App
 
         async void OnReplaceModel(object sender, RoutedEventArgs e)
         {
-            if (selected == null || selected.Model < 0 || appearances == null || game == null) { StatusText.Text = "Select an object that shows a model first."; return; }
+            if (selected == null || selected.Model < 0 || models == null || editor == null) { StatusText.Text = "Select an object that shows a model first."; return; }
             int model = selected.Model;
             var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
@@ -1504,43 +1509,42 @@ namespace U9Editor.App
             });
             string src = files.Count > 0 ? files[0].TryGetLocalPath() : null;
             if (src == null) return;
-            string path = Directory.EnumerateFiles(game.StaticFolder, "sappear.flx", new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }).First();
-            try
+            Edit(() =>
             {
-                var tris = GltfModel.Import(File.ReadAllBytes(src));
-                if (tris.Count == 0) { StatusText.Text = "The file has no triangles."; return; }
-                var built = U9.Formats.Models.SappearWriter.Build(tris, appearances.Read(model));
-                appearances.Dispose();
-                appearances = null;
-                using (var a = FlxArchive.Open(path))
+                try
                 {
-                    a.Write(model, built);
-                    if (!File.Exists(path + ".orig")) File.Copy(path, path + ".orig");
-                    a.Save(path + ".new");
+                    var tris = GltfModel.Import(File.ReadAllBytes(src));
+                    if (tris.Count == 0) { StatusText.Text = "The file has no triangles."; return; }
+                    editors[editor.MapNumber] = editor;
+                    editor.ReplaceModel(model, U9.Formats.Models.SappearWriter.Build(tris, models.Read(model)));
+                    StatusText.Text = $"Model {model} replaced: {tris.Count} triangles. Every object showing it changes. Ctrl+S writes sappear.flx, Ctrl+Z takes it back.";
                 }
-                File.Move(path + ".new", path, true);
-                StatusText.Text = $"Model {model} replaced: {tris.Count} triangles (sappear.flx; the original is kept as sappear.flx.orig). Every object showing it changes.";
-            }
-            catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException || ex is ArgumentException)
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { StatusText.Text = "Could not replace the model: " + ex.Message; }
+            });
+            UpdateTitle();
+        }
+
+        /// <summary>A model changed (replaced, undone, redone): the map is shown again the way it is opened (its edits are kept), the camera where it was.</summary>
+        void OnModelReplaced(int model)
+        {
+            kitThumbs.Remove(model);
+            kitCache.Clear();
+            editors[editor.MapNumber] = editor;
+            // once the edit or undo that raised this is through
+            Dispatcher.UIThread.Post(() =>
             {
-                StatusText.Text = "Could not replace the model: " + ex.Message;
-            }
-            finally
-            {
-                appearances ??= FlxArchive.Open(path);
-                // the map is shown again the way it is opened (its edits are kept), the camera where it was
-                if (current != null)
-                {
-                    var (target, distance, pitch, yaw) = (View.Camera.Target, View.Camera.Distance, View.Camera.Pitch, View.Camera.Yaw);
-                    string status = StatusText.Text;
-                    var m = current;
-                    current = null;
-                    LoadMap(m);
-                    View.Camera.Target = target; View.Camera.Distance = distance; View.Camera.Pitch = pitch; View.Camera.Yaw = yaw;
-                    View.Redraw();
-                    StatusText.Text = status;
-                }
-            }
+                if (current == null) return;
+                var (target, distance, pitch, yaw) = (View.Camera.Target, View.Camera.Distance, View.Camera.Pitch, View.Camera.Yaw);
+                string status = StatusText.Text;
+                var was = selected?.Source;
+                var m = current;
+                current = null;
+                LoadMap(m);
+                View.Camera.Target = target; View.Camera.Distance = distance; View.Camera.Pitch = pitch; View.Camera.Yaw = yaw;
+                if (was != null && !was.Removed) View.SelectObject(View.Objects?.All.FirstOrDefault(o => o.Source == was));
+                View.Redraw();
+                StatusText.Text = status;
+            });
         }
 
         void OnExit(object sender, RoutedEventArgs e) => Close();

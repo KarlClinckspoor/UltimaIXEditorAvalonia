@@ -152,6 +152,7 @@ namespace U9Editor.App
 
             KeyDown += OnKey;
             Closing += OnClosing;
+            Closed += (s, e) => { SoundPlayback.Stop(); ed.LineChanged -= OnLineChanged; };
             Opened += (s, e) =>
             {
                 if (FindAtStart != null) { search.Text = FindAtStart; ShowFound(FindAtStart); }
@@ -318,7 +319,7 @@ namespace U9Editor.App
                 status.Text = p.Count == 0 ? "Nothing to save." : $"Saved {string.Join(", ", p.Select(Path.GetFileName))} (the first save keeps a .orig). File > Export changes as mod carries the text" + (p.Contains(ed.SpeechPath) ? ", but not the voices: mods hold no sound files." : ".");
                 Title = "Dialogue";
             }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { status.Text = "Not saved: " + ex.Message; }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidOperationException || ex is InvalidDataException) { status.Text = "Not saved: " + ex.Message; }
         }
 
         void OnKey(object sender, KeyEventArgs e)
@@ -330,9 +331,16 @@ namespace U9Editor.App
             else if (e.Key == Key.Y && FocusManager?.GetFocusedElement() is not TextBox) { Reveal(ed.Redo()); e.Handled = true; }
         }
 
+        /// <summary>Saves; false when that failed (the window says why).</summary>
+        public bool SaveNow() { Save(); return !ed.HasChanges; }
+
+        /// <summary>Closes without asking: the main window has.</summary>
+        public void CloseNow() { closeAnyway = true; Close(); }
+
         async void OnClosing(object sender, WindowClosingEventArgs e)
         {
-            if (closeAnyway || !ed.HasChanges) { SoundPlayback.Stop(); ed.LineChanged -= OnLineChanged; return; }
+            // when the main window closes, it asks about everything at once
+            if (closeAnyway || !ed.HasChanges || e.CloseReason == WindowCloseReason.OwnerWindowClosing) return;
             e.Cancel = true;
             var dlg = new Window { Title = "Dialogue", SizeToContent = SizeToContent.WidthAndHeight, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false };
             string answer = null;

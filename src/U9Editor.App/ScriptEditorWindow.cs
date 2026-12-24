@@ -205,7 +205,7 @@ namespace U9Editor.App
             KeyDown += OnKeyDown;
             Closing += async (o, e) =>
             {
-                if (!dirty || closeAnyway) return;
+                if (!dirty || closeAnyway || e.CloseReason == WindowCloseReason.OwnerWindowClosing) return;     // the main window asks for all
                 e.Cancel = true;
                 if (await Confirm($"Script {slot} has changes that are not applied. Close anyway?")) { closeAnyway = true; Close(); }
             };
@@ -214,6 +214,14 @@ namespace U9Editor.App
         }
 
         bool closeAnyway;
+
+        /// <summary>The text differs from the script it was loaded from.</summary>
+        public bool Unapplied => dirty;
+        public int Slot => slot;
+        /// <summary>Applies the text; false when it cannot be (the window says why).</summary>
+        public bool ApplyNow() { Apply(); return !dirty; }
+        /// <summary>Closes without asking: the main window has.</summary>
+        public void CloseNow() { closeAnyway = true; Close(); }
 
         /// <summary>Puts text in the editor as if typed (for the --scripts-text start option), and checks it.</summary>
         public void SetText(string text)

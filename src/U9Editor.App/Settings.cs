@@ -42,7 +42,7 @@ namespace U9Editor.App
             try
             {
                 Directory.CreateDirectory(Folder);
-                File.WriteAllText(FilePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+                U9Editor.Core.SafeFiles.WriteText(FilePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
         }

@@ -220,7 +220,7 @@ namespace U9Editor.App
                     var fixedFile = editors.TryGetValue(m.Number, out var ed) && ed.Fixed != null ? ed.Fixed : LoadObjectFile("static", "fixed", m.Number, ObjectFileKind.Fixed);
                     if (fixedFile == null) { KitSummary.Text = $"Map {m.Number} has no fixed objects."; return; }
                     var built = KitCatalog.Build(m.Number, fixedFile.Objects, typeTable,
-                                                 r => appearances != null && r < appearances.Count ? appearances.Read(r) : null, t => typeNames?[t]);
+                                                 r => models?.Read(r), t => typeNames?[t]);
                     entry = kitCache[m.Number] = (built, fixedFile);
                 }
                 (kit, kitSource) = entry;
