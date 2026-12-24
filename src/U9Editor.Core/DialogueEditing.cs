@@ -310,14 +310,12 @@ namespace U9Editor.Core
             string speechNew = SpeechPath + ".new";
             if (voices)
             {
-                string backup = SpeechPath + ".orig";
-                if (!File.Exists(backup)) File.Copy(SpeechPath, backup);
-                WriteSpeech(backup, speechNew);
+                SafeFiles.KeepCopy(SpeechPath);
+                WriteSpeech(SpeechPath + SafeFiles.Original, speechNew);
             }
             if (Text.Changed)
             {
-                string backup = TextPath + ".orig";
-                if (File.Exists(TextPath) && !File.Exists(backup)) File.Copy(TextPath, backup);
+                SafeFiles.KeepCopy(TextPath);
                 Text.Save(TextPath);
                 written.Add(TextPath);
             }
@@ -396,6 +394,7 @@ namespace U9Editor.Core
                 }
                 mono[i] = sum / channels;
             }
+            if (srcRate > rate) mono = LowPass(mono, 0.45 * rate / srcRate);
             int outLen = (int)((long)frames * rate / srcRate);
             var r = new short[outLen];
             for (int i = 0; i < outLen; i++)
@@ -406,6 +405,31 @@ namespace U9Editor.Core
                 r[i] = (short)Math.Clamp(Math.Round(v * 32767), short.MinValue, short.MaxValue);
             }
             return r;
+        }
+
+        /// <summary>
+        /// Takes out what is above a frequency (as a part of the sample rate) with a windowed sinc: at a lower rate it would
+        /// come back as a harsh false tone.
+        /// </summary>
+        static double[] LowPass(double[] x, double cutoff)
+        {
+            int half = (int)Math.Ceiling(8 / cutoff);
+            var kernel = new double[2 * half + 1];
+            double sum = 0;
+            for (int k = -half; k <= half; k++)
+            {
+                double sinc = k == 0 ? 2 * cutoff : Math.Sin(2 * Math.PI * cutoff * k) / (Math.PI * k);
+                sum += kernel[k + half] = sinc * (0.54 + 0.46 * Math.Cos(Math.PI * k / half));
+            }
+            var y = new double[x.Length];
+            for (int i = 0; i < x.Length; i++)
+            {
+                double v = 0;
+                // past either end the first or last sample goes on
+                for (int k = -half; k <= half; k++) v += kernel[k + half] * x[Math.Clamp(i + k, 0, x.Length - 1)];
+                y[i] = v / sum;
+            }
+            return y;
         }
     }
 }

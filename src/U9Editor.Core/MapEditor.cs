@@ -51,6 +51,8 @@ namespace U9Editor.Core
             public List<(int Slot, TriggerOp[] Before, TriggerOp[] After)> Scripts;
             /// <summary>TYPES.DAT fields the step changed: before and after.</summary>
             public List<(int Type, TypeField Field, int Before, int After)> Types;
+            /// <summary>A model's sappear.flx record before and after.</summary>
+            public (int Number, byte[] Before, byte[] After)? Model;
         }
 
         readonly List<Step> undo = new List<Step>(), redo = new List<Step>();
@@ -98,7 +100,7 @@ namespace U9Editor.Core
         public bool FixedChanged => FixedTop != fixedSavedAt;
         public bool NonfixedChanged => NonfixedTop != nonfixedSavedAt;
         public bool ScriptsChanged => ScriptsTop != scriptsSavedAt;
-        public bool HasChanges => FixedChanged || NonfixedChanged || ScriptsChanged || TerrainChanged || BooksChanged || TypesChanged;
+        public bool HasChanges => FixedChanged || NonfixedChanged || ScriptsChanged || TerrainChanged || BooksChanged || TypesChanged || ModelsChanged;
         public string UndoDescription => undo.Count > 0 ? undo[^1].Description : null;
         public string RedoDescription => redo.Count > 0 ? redo[^1].Description : null;
 
@@ -205,18 +207,42 @@ namespace U9Editor.Core
 
         public void Remove(SceneObject o) => Apply(o.Source.Map, "delete", () => { o.Source.Map.Remove(o.Source); return 0; });
 
-        /// <summary>Takes back the last edit; returns its description, or null if there was none.</summary>
+        /// <summary>
+        /// Scripts, books, types and models belong to every map, each with its own undo steps: a step may only be taken
+        /// back (or done again) while what it changed is as it left it. Throws before anything is changed.
+        /// </summary>
+        void CheckCurrent(Step s, bool undoing)
+        {
+            string stale = null;
+            if (s.Scripts != null)
+                foreach (var g in s.Scripts.GroupBy(x => x.Slot))
+                    if (!(undoing ? g.Last().After : g.First().Before ?? Array.Empty<TriggerOp>()).AsSpan().SequenceEqual(Scripts[g.Key])) stale = $"script {g.Key}";
+            if (s.Book is { } b && Books != null && Books.Get(b.Number) != (undoing ? b.After : b.Before)) stale = $"book {b.Number}";
+            if (s.Types != null)
+                foreach (var g in s.Types.GroupBy(x => (x.Type, x.Field)))
+                    if (Types.Get(g.Key.Type, g.Key.Field) != (undoing ? g.Last().After : g.First().Before)) stale = $"{g.Key.Field} of type {g.Key.Type}";
+            if (s.Model is { } m && !SameBytes(ModelFile.Read(m.Number), undoing ? m.After : m.Before)) stale = $"model {m.Number}";
+            if (stale != null)
+                throw new InvalidOperationException($"cannot {(undoing ? "undo" : "redo")} \"{s.Description}\": {stale} was changed since from another map. Undo that change on its map first.");
+        }
+
+        /// <summary>
+        /// Takes back the last edit; returns its description, or null if there was none. Throws InvalidOperationException
+        /// (changing nothing) when another map's edits have since changed the same script, book, type or model.
+        /// </summary>
         public string Undo()
         {
             if (InStroke) EndStroke();      // a stroke under way is the last edit
             if (undo.Count == 0) return null;
             var s = undo[^1];
+            CheckCurrent(s, undoing: true);
             undo.RemoveAt(undo.Count - 1);
             if (s.Follow != null)
                 foreach (var f in Enumerable.Reverse(s.Follow)) { f.Map.Undo(f.Edit); Bump(f.Map, -1); Publish(f.Edit); }
             if (s.Terrain != null) { ApplyTerrain(s.Terrain, after: false); terrainVersion--; }
             if (s.Water is { } wu) { SetWater(wu.Before); terrainVersion--; }
             if (s.Book is { } bu) PutBook(bu.Number, bu.Before);
+            if (s.Model is { } mu) PutModel(mu.Number, mu.Before);
             if (s.Types != null) for (int i = s.Types.Count - 1; i >= 0; i--) PutType(s.Types[i].Type, s.Types[i].Field, s.Types[i].Before);
             // scripts first: listeners of Changed rebuild the link list from them
             if (s.Scripts != null) { foreach (var sc in Enumerable.Reverse(s.Scripts)) Scripts.Set(sc.Slot, sc.Before); scriptVersion--; RaiseScriptsEdited(); }
@@ -235,6 +261,7 @@ namespace U9Editor.Core
             if (InStroke) EndStroke();
             if (redo.Count == 0) return null;
             var s = redo[^1];
+            CheckCurrent(s, undoing: false);
             redo.RemoveAt(redo.Count - 1);
             if (s.Scripts != null) { foreach (var sc in s.Scripts) Scripts.Set(sc.Slot, sc.After); scriptVersion++; RaiseScriptsEdited(); }
             if (s.Map != null)
@@ -246,6 +273,7 @@ namespace U9Editor.Core
             if (s.Terrain != null) { ApplyTerrain(s.Terrain, after: true); terrainVersion++; }
             if (s.Water is { } wr) { SetWater(wr.After); terrainVersion++; }
             if (s.Book is { } br) PutBook(br.Number, br.After);
+            if (s.Model is { } mr) PutModel(mr.Number, mr.After);
             if (s.Types != null) foreach (var t in s.Types) PutType(t.Type, t.Field, t.After);
             if (s.Follow != null)
                 foreach (var f in s.Follow) { f.Map.Redo(f.Edit); Bump(f.Map, +1); Publish(f.Edit); }
@@ -410,43 +438,55 @@ namespace U9Editor.Core
             var written = new List<string>();
             if (ScriptsChanged && Scripts != null)
             {
-                string backup = Scripts.Path + ".orig";
-                if (File.Exists(Scripts.Path) && !File.Exists(backup)) File.Copy(Scripts.Path, backup);
+                SafeFiles.KeepCopy(Scripts.Path);
                 Scripts.Save();
                 written.Add(Scripts.Path);
                 scriptsSavedAt = ScriptsTop;
             }
             if (BooksChanged && Books != null)
             {
-                string backup = Books.Path + ".orig";
-                if (File.Exists(Books.Path) && !File.Exists(backup)) File.Copy(Books.Path, backup);
+                SafeFiles.KeepCopy(Books.Path);
                 Books.Save();
                 written.Add(Books.Path);
                 booksSavedAt = BooksTop;
             }
             if (TypesChanged && Types?.Path != null)
             {
-                string backup = Types.Path + ".orig";
-                if (File.Exists(Types.Path) && !File.Exists(backup)) File.Copy(Types.Path, backup);
+                SafeFiles.KeepCopy(Types.Path);
                 Types.Save();
                 written.Add(Types.Path);
                 typesSavedAt = TypesTop;
             }
-            if (FixedChanged && Fixed != null && fixedPath != null) { Write(Fixed, fixedPath); written.Add(fixedPath); fixedSavedAt = FixedTop; }
-            if (NonfixedChanged && Nonfixed != null && nonfixedPath != null) { Write(Nonfixed, nonfixedPath); written.Add(nonfixedPath); nonfixedSavedAt = NonfixedTop; }
+            if (ModelsChanged && ModelFile != null)
+            {
+                ModelFile.Save();
+                written.Add(ModelFile.Path);
+                modelsSavedAt = ModelsTop;
+            }
+            if ((FixedChanged || fixedRepair != null) && Fixed != null && fixedPath != null)
+            {
+                KeepBeforeRepair(fixedRepair, fixedPath);
+                Write(Fixed.Data, fixedPath);
+                written.Add(fixedPath);
+                fixedSavedAt = FixedTop;
+                fixedRepair = null;
+            }
+            if ((NonfixedChanged || nonfixedRepair != null) && Nonfixed != null && nonfixedPath != null)
+            {
+                KeepBeforeRepair(nonfixedRepair, nonfixedPath);
+                Write(Nonfixed.Data, nonfixedPath);
+                written.Add(nonfixedPath);
+                nonfixedSavedAt = NonfixedTop;
+                nonfixedRepair = null;
+            }
             if (TerrainChanged && Terrain != null && TerrainPath != null) { Terrain.ShareCopiedChunks(); Write(Terrain.ToBytes(), TerrainPath); written.Add(TerrainPath); terrainSavedAt = TerrainTop; }
             return written;
         }
 
-        static void Write(ObjectMap m, string path) => Write(m.Data, path);
-
         static void Write(byte[] data, string path)
         {
-            string backup = path + ".orig";
-            if (File.Exists(path) && !File.Exists(backup)) File.Copy(path, backup);
-            string temp = path + ".new";
-            File.WriteAllBytes(temp, data);
-            File.Move(temp, path, true);
+            SafeFiles.KeepCopy(path);
+            SafeFiles.Write(path, data);
         }
     }
 }

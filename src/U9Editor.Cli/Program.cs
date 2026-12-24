@@ -55,6 +55,11 @@ namespace U9Editor.Cli
                 Console.Error.WriteLine("error: " + e.Message);
                 return 1;
             }
+            catch (Exception e) when (e is FormatException || e is OverflowException || e is ArgumentException || e is InvalidOperationException)
+            {
+                Console.Error.WriteLine($"error: {e.Message} (u9 without arguments lists the commands and what they take)");
+                return 2;
+            }
         }
 
         /// <summary>A conversation line's voice clip (sound/Speech.flx, EA MicroTalk) as a 16-bit WAV.</summary>
@@ -189,7 +194,7 @@ namespace U9Editor.Cli
                 built = U9.Formats.Models.SappearWriter.Build(tris, template);
                 if (record >= sap.Count) sap.Resize(record + 1);
                 sap.Write(record, built);
-                if (!File.Exists(path + ".orig")) File.Copy(path, path + ".orig");
+                SafeFiles.KeepCopy(path);
                 sap.Save(path + ".new");
             }
             File.Move(path + ".new", path, true);
@@ -275,8 +280,7 @@ namespace U9Editor.Cli
             foreach (var d in r.Diagnostics) Console.Error.WriteLine($"{file}:{d}");
             if (!r.Ok) return 1;
             scripts.Set(slot, r.Ops);
-            string backup = scripts.Path + ".orig";
-            if (!File.Exists(backup)) File.Copy(scripts.Path, backup);
+            SafeFiles.KeepCopy(scripts.Path);
             scripts.Save();
             Console.WriteLine($"script {slot}: {r.Ops.Length - 1} ops written to {scripts.Path}");
             return 0;
@@ -298,6 +302,7 @@ namespace U9Editor.Cli
             var fx = U9.Formats.Objects.ObjectMap.Load(fxPath, U9.Formats.Objects.ObjectFileKind.Fixed);
             var nf = U9.Formats.Objects.ObjectMap.Load(nfPath, U9.Formats.Objects.ObjectFileKind.Nonfixed);
             var ed = new MapEditor(map, fx, nf, SceneObjects.Build(fx, nf, space, null), space, new TerrainRaster(t)) { Terrain = t };
+            if (ed.PrepareFiles(game.Root) is string repaired) Console.WriteLine("repaired what an older version had saved: " + repaired);
             ed.Scripts = U9.Formats.Triggers.TriggerScripts.Load(Directory.EnumerateFiles(game.StaticFolder, "triggers.flx", opt).First());
             // a trigger zone to copy: a map change zone of this map or of Britannia
             bool ok(U9.Formats.Objects.MapObject o) => o.Type == 1111 && o.Map.PropertiesOf(o).Any(p => p.Id == U9.Formats.Objects.PropertySegment.OoTrigger)
@@ -327,6 +332,7 @@ namespace U9Editor.Cli
             string namesPath = Directory.EnumerateFiles(game.StaticFolder, "typename.flx", opt).FirstOrDefault();
             var names = namesPath != null ? U9.Formats.Objects.TypeNames.Load(namesPath) : null;
             var ed = new MapEditor(map, fx, nf, SceneObjects.Build(fx, nf, space, names), space, new TerrainRaster(t)) { Terrain = t, TerrainPath = tPath };
+            if (ed.PrepareFiles(game.Root) is string repaired) Console.WriteLine("repaired what an older version had saved: " + repaired);
             string trig = Directory.EnumerateFiles(game.StaticFolder, "triggers.flx", opt).FirstOrDefault();
             if (trig != null) ed.Scripts = U9.Formats.Triggers.TriggerScripts.Load(trig);
             return (ed, fxPath, nfPath);
@@ -407,8 +413,8 @@ namespace U9Editor.Cli
                 if (distance >= 0 && d != null) m.SetProperty(o, d, distance, d.B);
                 Console.WriteLine($"camera point {link}: {new CameraPoint(o, new MapSpace(1024, 1024)).Pose}");
             }
-            if (!File.Exists(file + ".orig")) File.Copy(file, file + ".orig");
-            m.Save(file);
+            SafeFiles.KeepCopy(file);
+            SafeFiles.Write(file, m.Data);
             return 0;
         }
 

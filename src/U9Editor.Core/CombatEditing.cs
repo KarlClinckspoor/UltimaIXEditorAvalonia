@@ -145,8 +145,7 @@ namespace U9Editor.Core
             if (patches.Count > 0 || File.Exists(patchPath)) { ExePatchFile.Save(patchPath, exeId, patches); written.Add(patchPath); }
             if (NpcsChanged)
             {
-                string backup = NpcPath + ".orig";
-                if (File.Exists(NpcPath) && !File.Exists(backup)) File.Copy(NpcPath, backup);
+                SafeFiles.KeepCopy(NpcPath);
                 Npcs.Save(NpcPath);
                 written.Add(NpcPath);
             }

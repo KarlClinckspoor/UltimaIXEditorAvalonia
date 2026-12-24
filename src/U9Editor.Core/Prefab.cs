@@ -167,9 +167,18 @@ namespace U9Editor.Core
 
         public const string Extension = ".u9prefab";
 
-        public void Save(string path) => File.WriteAllText(path, ToJson().ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+        public void Save(string path) => SafeFiles.WriteText(path, ToJson().ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
 
-        public static Prefab Load(string path) => FromJson(JsonNode.Parse(File.ReadAllText(path)));
+        /// <summary>Reads a prefab file; whatever is wrong with it is an InvalidDataException.</summary>
+        public static Prefab Load(string path)
+        {
+            string text = File.ReadAllText(path);
+            try { return FromJson(JsonNode.Parse(text)); }
+            catch (Exception ex) when (ex is JsonException || ex is InvalidOperationException || ex is FormatException || ex is OverflowException || ex is NullReferenceException || ex is ArgumentException)
+            {
+                throw new InvalidDataException("The prefab file is damaged: " + ex.Message, ex);
+            }
+        }
 
         public JsonObject ToJson()
         {
@@ -250,11 +259,12 @@ namespace U9Editor.Core
                 t.Segments.Add(b);
             }
             foreach (var c in n["contents"]?.AsArray() ?? new JsonArray())
-                t.Contents.Add(new TreeContents
-                {
-                    Segment = (int)c["segment"], Place = (int)c["place"],
-                    Items = c["items"].AsArray().Select(i => TreeFrom(i, recordSize)).ToList(),
-                });
+            {
+                int seg = (int)c["segment"], place = (int)c["place"];
+                if (seg < 0 || seg >= t.Segments.Count || place < 0 || place > 2 || t.Segments[seg][0] > 3 || place >= t.Segments[seg][0] || t.Segments[seg][1 + place] != PropertyNames.Contents)
+                    throw new InvalidDataException("The prefab has contents for a property that is not there");
+                t.Contents.Add(new TreeContents { Segment = seg, Place = place, Items = c["items"].AsArray().Select(i => TreeFrom(i, recordSize)).ToList() });
+            }
             return t;
         }
     }

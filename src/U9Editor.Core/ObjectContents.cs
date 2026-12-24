@@ -63,9 +63,10 @@ namespace U9Editor.Core
             if (Books == null) throw new InvalidOperationException("The game has no book texts.");
             var before = Books.Get(number);
             if (before is { } bv && bv.Title == title && bv.Text == text) return;
-            undo.Add(new Step { Description = $"text of book {number}", Book = (number, before, (title, text)) });
-            redo.Clear();
             PutBook(number, (title, text));
+            // what the file now holds: characters it has no code for became "?"
+            undo.Add(new Step { Description = $"text of book {number}", Book = (number, before, Books.Get(number)) });
+            redo.Clear();
         }
 
         void PutBook(int number, (string Title, string Text)? value)

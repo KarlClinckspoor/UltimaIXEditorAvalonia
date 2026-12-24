@@ -2,6 +2,7 @@ using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 
 namespace U9.Formats.Terrain
@@ -181,6 +182,15 @@ namespace U9.Formats.Terrain
                 else useCountsOf = null;       // recount next time
             }
             Chunks[TileChunks[tile]][x % TileSize, y % TileSize] = p;
+        }
+
+        /// <summary>Whether every tile could get a chunk of its own, as an edit all over the map would need.</summary>
+        public bool RoomToEdit()
+        {
+            int Needed() => TileChunks.Length - TileChunks.Distinct().Count();
+            if (Chunks.Count + Needed() <= ushort.MaxValue) return true;
+            ShareCopiedChunks();
+            return Chunks.Count + Needed() <= ushort.MaxValue;
         }
 
         /// <summary>

@@ -105,6 +105,8 @@ namespace U9Editor.Core
         {
             if (Terrain == null) throw new InvalidOperationException("This map has no terrain to edit.");
             if (stroke != null) EndStroke();
+            // before the stroke, not half way through it
+            if (!Terrain.RoomToEdit()) throw new InvalidOperationException("This terrain file has no room for more changed tiles.");
             stroke = new TerrainChange();
             strokeBrush = brush;
             strokeHeights = new Dictionary<int, float>();

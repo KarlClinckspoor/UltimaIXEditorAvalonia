@@ -72,6 +72,12 @@ namespace U9.Formats.Combat
             }
         }
 
+        /// <summary>
+        /// Where the NPCs' own object records are: data offsets into runtime/nonfixed.0 (each record's +0x00, 0 for none).
+        /// All 219 shipped ones are the record of an object listed there, of the NPC's type.
+        /// </summary>
+        public IEnumerable<int> MapRecordOffsets() => Enumerable.Range(0, Count).Select(i => I32(i, 0)).Where(o => o > 0);
+
         public IEnumerable<NpcRecord> Records() => Enumerable.Range(0, Count).Select(i => this[i]);
 
         /// <summary>Where a field is: (offsets, size). HP writes current, maximum and base maximum; mana its maximum and base.</summary>

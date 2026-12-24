@@ -91,8 +91,8 @@ namespace U9Editor.Cli
             var target = ObjectMap.Load(file, ObjectFileKind.Fixed);
             var from = kitMap == map && targetFile == null ? null : ObjectMap.Load(source, ObjectFileKind.Fixed);
             KitBuilding.Apply(target, from, plan, mode);
-            if (targetFile == null && !File.Exists(file + ".orig")) File.Copy(file, file + ".orig");
-            target.Save(file);
+            if (targetFile == null) SafeFiles.KeepCopy(file);
+            SafeFiles.Write(file, target.Data);
             Console.WriteLine($"{plan.Count} pieces written to {file}");
             return 0;
         }
