@@ -196,7 +196,8 @@ namespace U9Editor.Core
         static void Bound(SceneObject o, ModelBatch g, Matrix4x4 m)
         {
             o.BoundCentre = Vector3.Transform((g.BoxMin + g.BoxMax) * 0.5f, m);
-            o.BoundRadius = (g.BoxMax - g.BoxMin).Length() * 0.5f / MapSpace.ObjectUnitsPerPoint;
+            float grown = MathF.Sqrt(Math.Max(m.GetRow(0).AsVector3().LengthSquared(), Math.Max(m.GetRow(1).AsVector3().LengthSquared(), m.GetRow(2).AsVector3().LengthSquared())));
+            o.BoundRadius = (g.BoxMax - g.BoxMin).Length() * 0.5f * grown;
         }
 
         void Write(int slot, Matrix4x4 m, int id)
@@ -211,13 +212,14 @@ namespace U9Editor.Core
         }
 
         /// <summary>Model space to editor world for one object (System.Numerics row-vector convention: v * M).</summary>
-        public static Matrix4x4 Placement(MapObject o, MapSpace space) => Placement(o.MapX, o.MapY, o.Z, o.Rotation, space);
+        public static Matrix4x4 Placement(MapObject o, MapSpace space) => Placement(o.MapX, o.MapY, o.Z, o.Rotation, space, o.Map.ScaleOf(o));
 
-        /// <summary>Model space to editor world for an object at a map position (object units) with a rotation.</summary>
-        public static Matrix4x4 Placement(float mapX, float mapY, float z, Quaternion q, MapSpace space)
+        /// <summary>Model space to editor world for an object at a map position (object units) with a rotation and a size (percent along the model's axes).</summary>
+        public static Matrix4x4 Placement(float mapX, float mapY, float z, Quaternion q, MapSpace space, (int X, int Y, int Z)? scale = null)
         {
             if (q.LengthSquared() < 1e-6f) q = Quaternion.Identity; else q = Quaternion.Normalize(q);
-            var toObject = Matrix4x4.CreateFromQuaternion(q) * Matrix4x4.CreateTranslation(mapX, mapY, z);
+            var (sx, sy, sz) = scale ?? (100, 100, 100);
+            var toObject = Matrix4x4.CreateScale(sx / 100f, sy / 100f, sz / 100f) * Matrix4x4.CreateFromQuaternion(q) * Matrix4x4.CreateTranslation(mapX, mapY, z);
             const float s = 1f / MapSpace.ObjectUnitsPerPoint;
             var toWorld = new Matrix4x4(
                 s, 0, 0, 0,

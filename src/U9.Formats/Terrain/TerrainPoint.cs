@@ -8,7 +8,7 @@ namespace U9.Formats.Terrain
     /// <item>bits 0-11: height, 0-4095, in steps of 0.25 world units.</item>
     /// <item>bit 12: hole. The quad is dropped at full detail and does not block movement.</item>
     /// <item>bits 13-14: rotation of the quad's texture in quarter turns (see <see cref="Rotation"/>).</item>
-    /// <item>bit 15: unknown; it does not orient the texture.</item>
+    /// <item>bit 15: which way the quad is split into two triangles (see <see cref="Bit15"/>).</item>
     /// <item>bits 16-21: frame within the texture.</item>
     /// <item>bits 22-31: texture number.</item>
     /// </list>
@@ -36,6 +36,10 @@ namespace U9.Formats.Terrain
         /// half round, and 1 and 3 are the quarter turns.
         /// </summary>
         public int Rotation => (int)((Raw >> 13) & 3);
+        /// <summary>
+        /// The diagonal of the quad east and north of the point: set, the south-east to north-west corners are joined;
+        /// clear, the south-west to north-east ones (u9.exe's terrain mesh builder, 0x573800).
+        /// </summary>
         public bool Bit15 => (Raw & (1u << 15)) != 0;
         public int Frame => (int)((Raw >> 16) & 0x3F);
         public int Texture => (int)(Raw >> 22);

@@ -342,7 +342,7 @@ namespace U9Editor.Core
                 int ix = (int)MathF.Floor(x), iy = (int)MathF.Floor(row);
                 float fx = x - ix, fy = row - iy;
                 float a = Before(ix, iy) & 0xFFF, bb = Before(ix + 1, iy) & 0xFFF, c = Before(ix, iy + 1) & 0xFFF, d = Before(ix + 1, iy + 1) & 0xFFF;
-                return (a * (1 - fx) + bb * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
+                return TerrainRaster.Between(new TerrainPoint(Before(ix, iy)).Bit15, a, bb, c, d, fx, fy);
             }
             var moves = new List<(MapObject O, int Z)>();
             foreach (var o in map.Objects)

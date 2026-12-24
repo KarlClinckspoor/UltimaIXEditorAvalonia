@@ -19,6 +19,24 @@ namespace U9Editor.Core.Tests
         }
 
         [Fact]
+        public void GroundBetweenPointsFollowsTheQuadsDiagonal()
+        {
+            var ed = Britannia(out var keep);
+            using var _ = keep;
+            var r = ed.Raster;
+            int set = 0, clear = 0;
+            for (int y = 0; y < r.Height - 1; y += 3)
+                for (int x = 0; x < r.Width - 1; x += 3)
+                {
+                    bool falling = r[x, y].Bit15;
+                    float middle = falling ? (r.HeightAt(x + 1, y) + r.HeightAt(x, y + 1)) / 2f : (r.HeightAt(x, y) + r.HeightAt(x + 1, y + 1)) / 2f;
+                    Assert.Equal(middle, r.HeightAt(x + 0.5f, y + 0.5f), 2);
+                    if (falling) set++; else clear++;
+                }
+            Assert.True(set > 100 && clear > 100, $"{set} and {clear}");
+        }
+
+        [Fact]
         public void RaisingLiftsTheGroundAndTheThroneAndUndoPutsBothBack()
         {
             var ed = Britannia(out var keep);

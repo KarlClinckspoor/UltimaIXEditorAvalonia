@@ -44,14 +44,20 @@ namespace U9Editor.Core.Tests
                 using var modelsJson = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(a, "models.json")));
                 var models = modelsJson.RootElement.GetProperty("models");
                 var objs = File.ReadAllBytes(Path.Combine(a, "maps", "4", "objects.bin"));
-                Assert.Equal(0, objs.Length % 24);
+                Assert.Equal(0, objs.Length % WebExport.ObjectBytes);
                 int last = -1;
-                for (int i = 0; i < objs.Length; i += 24)
+                int U16(int at) => BinaryPrimitives.ReadUInt16LittleEndian(objs.AsSpan(at));
+                for (int i = 0; i < objs.Length; i += WebExport.ObjectBytes)
                 {
                     int model = BinaryPrimitives.ReadUInt16LittleEndian(objs.AsSpan(i + 20)), index = BinaryPrimitives.ReadUInt16LittleEndian(objs.AsSpan(i + 22));
                     Assert.True(models.TryGetProperty(model.ToString(), out _), $"model {model}");
                     Assert.True(model >= last);
                     last = model;
+                    var o = index < fx.Objects.Count ? fx.Objects[index] : nf.Objects[index - fx.Objects.Count];
+                    var s = o.Map.ScaleOf(o);
+                    Assert.Equal((s.X, s.Z, s.Y), (U16(i + 24), U16(i + 26), U16(i + 28)));
+                    Assert.Equal((o.Map.TintOf(o), o.Map.OpacityOf(o)), (U16(i + 30), (int)objs[i + 32]));
+                    Assert.True(objs[i + 32] > 1);
                     Assert.True(objectsJson.RootElement[index].GetProperty("drawn").GetBoolean());
                 }
 
@@ -84,7 +90,8 @@ namespace U9Editor.Core.Tests
                     Assert.InRange(BinaryPrimitives.ReadUInt16LittleEndian(tb.AsSpan(4 + chunks * 1024 + 2 * i)), 0, chunks - 1);
                 for (int i = 0; i < chunks * 256; i++)
                 {
-                    uint layer = BinaryPrimitives.ReadUInt32LittleEndian(tb.AsSpan(4 + 4 * i)) >> 16;
+                    uint point = BinaryPrimitives.ReadUInt32LittleEndian(tb.AsSpan(4 + 4 * i)), layer = point >> 16;
+                    Assert.Equal(terrain.Chunks[i / 256].Points[i % 256] & 0xFFFF, point & 0xFFFF);      // height, hole, rotation, diagonal
                     Assert.True(layer == 0xFFFF || layer < report.TerrainLayers);
                 }
             }
@@ -93,6 +100,46 @@ namespace U9Editor.Core.Tests
                 if (Directory.Exists(a)) Directory.Delete(a, true);
                 if (Directory.Exists(b)) Directory.Delete(b, true);
             }
+        }
+
+        [Fact]
+        public void LocalWaterFollowsTheGame()
+        {
+            var g = GameFolder.FindNear(AppContext.BaseDirectory);
+            Assert.SkipWhen(g == null, "Ultima IX game data not found");
+            var types = U9.Formats.Models.TypeTable.Load(Directory.EnumerateFiles(g.StaticFolder, "types.dat", new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }).First());
+            var nf = ObjectMap.Load(Directory.EnumerateFiles(Path.Combine(g.Root, "runtime"), "nonfixed.9", new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }).First(), ObjectFileKind.Nonfixed);
+            var terrain = TerrainMap.Load(Path.Combine(g.StaticFolder, "terrain.9"));
+            var blocks = LocalWater.Of(terrain, nf, types);
+            Assert.NotEmpty(blocks);
+            // an object that fills its own block does so at its own height
+            var o = nf.Objects.First(q => types[q.Type].Usecode == LocalWater.Usecode && (q.Link & 0x8000) != 0 && nf.PropertiesOf(q).Find(p => p.Id == 0x60) == null
+                && nf.Objects.Count(r => types[r.Type].Usecode == LocalWater.Usecode && Math.Abs(r.MapX - q.MapX) < 3072 && Math.Abs(r.MapY - q.MapY) < 3072) == 1);
+            var b = blocks.Single(q => q.X == o.MapX / LocalWater.BlockUnits && q.Y == o.MapY / LocalWater.BlockUnits);
+            Assert.All(b.Heights, h => Assert.Equal(o.Z, h));
+            Assert.Equal((o.Link >> 13) & 3, b.Kind);
+            // and none without water objects
+            Assert.Empty(LocalWater.Of(terrain, null, types));
+        }
+
+        [Fact]
+        public void ScaleFollowsTheGame()
+        {
+            var g = GameFolder.FindNear(AppContext.BaseDirectory);
+            Assert.SkipWhen(g == null, "Ultima IX game data not found");
+            var nf = ObjectMap.Load(Directory.EnumerateFiles(Path.Combine(g.Root, "runtime"), "nonfixed.9", new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }).First(), ObjectFileKind.Nonfixed);
+            Assert.Equal(1038, nf.Objects.Count(o => nf.ScaleOf(o) != (100, 100, 100)));
+            var tall = nf.Objects.First(o => o.Type == 2836 && Math.Abs(o.PointX - 654) < 0.1 && Math.Abs(o.PointRow - 107.7) < 0.1);
+            Assert.Equal((150, 300, 100), nf.ScaleOf(tall));      // Scale X and Scale Y, no Scale Z
+            var block = nf.Objects.First(o => o.Type == 678 && nf.ScaleOf(o) == (3250, 5000, 6000));
+            Assert.True(nf.IsUnseen(block) && !nf.IsUnseen(tall));      // Translucency 255
+            Assert.All(nf.Objects.Where(o => o.Type == 3030 && (o.Flags & 0x40000) != 0), o => Assert.True(nf.IsUnseen(o)));      // "Water" markers
+            Assert.All(nf.Objects.Where(o => o.Type == 1510 && (o.Flags & 0x1000) != 0), o => Assert.True(nf.IsUnseen(o)));      // light sources
+            var space = new MapSpace(1024, 1024);
+            var one = ModelScene.Placement(tall.MapX, tall.MapY, tall.Z, tall.Rotation, space);
+            Assert.Equal(3f, System.Numerics.Vector3.TransformNormal(System.Numerics.Vector3.UnitY, ModelScene.Placement(tall, space)).Length()
+                / System.Numerics.Vector3.TransformNormal(System.Numerics.Vector3.UnitY, one).Length(), 3);      // the editor's own view too
+            Assert.Contains(g.Maps(), m => m.Number == 151);      // TERRAIN.151, in capitals
         }
     }
 }

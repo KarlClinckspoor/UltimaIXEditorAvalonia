@@ -52,7 +52,8 @@ namespace U9Editor.Core
         public List<MapEntry> Maps()
         {
             var list = new List<MapEntry>();
-            foreach (string f in Directory.EnumerateFiles(StaticFolder, "terrain.*"))
+            // some shipped files are in capitals (TERRAIN.151)
+            foreach (string f in Directory.EnumerateFiles(StaticFolder, "terrain.*", new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }))
             {
                 if (!int.TryParse(Path.GetExtension(f).TrimStart('.'), out int n)) continue;
                 TerrainMap t;

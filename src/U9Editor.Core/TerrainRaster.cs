@@ -50,13 +50,24 @@ namespace U9Editor.Core
             return (int)(Points[x + row * Width] & 0xFFF);
         }
 
-        /// <summary>Bilinear height (in point height units) between points.</summary>
+        /// <summary>The ground's height (in point height units) between points.</summary>
         public float HeightAt(float x, float row)
         {
             int ix = (int)Math.Floor(x), iy = (int)Math.Floor(row);
             float fx = x - ix, fy = row - iy;
             float a = HeightAt(ix, iy), b = HeightAt(ix + 1, iy), c = HeightAt(ix, iy + 1), d = HeightAt(ix + 1, iy + 1);
-            return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
+            return Between(this[Math.Clamp(ix, 0, Width - 1), Math.Clamp(iy, 0, Height - 1)].Bit15, a, b, c, d, fx, fy);
+        }
+
+        /// <summary>
+        /// The height inside a quad, on the triangle the game draws there: its corners south-west, south-east,
+        /// north-west and north-east, and the position in it. <paramref name="falling"/> is the quad's bit 15
+        /// (<see cref="TerrainPoint.Bit15"/>): the south-east and north-west corners are joined, not the other two.
+        /// </summary>
+        public static float Between(bool falling, float a, float b, float c, float d, float fx, float fy)
+        {
+            if (falling) return fx + fy < 1 ? a + (b - a) * fx + (c - a) * fy : d + (c - d) * (1 - fx) + (b - d) * (1 - fy);
+            return fx > fy ? a + (b - a) * fx + (d - b) * fy : a + (c - a) * fy + (d - c) * fx;
         }
     }
 }

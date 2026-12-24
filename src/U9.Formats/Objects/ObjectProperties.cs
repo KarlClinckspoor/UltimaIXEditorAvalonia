@@ -82,6 +82,57 @@ namespace U9.Formats.Objects
         }
 
         /// <summary>
+        /// How much bigger the object's model is drawn along its own x, y and z axes, in percent, before it is turned
+        /// (u9.exe 0x4D06A0): Scale (0x42) sets all three, then Scale X, Y and Z (0x49-0x4B) replace one each. 0 and 100
+        /// leave the value as it was, so an axis's 100 does not undo Scale. The first of a repeated property counts.
+        /// </summary>
+        public (int X, int Y, int Z) ScaleOf(MapObject o)
+        {
+            var props = PropertiesOf(o);
+            int Of(int id, int otherwise) => props.Find(p => p.Id == id)?.Offset32 is int v && v != 0 && v != 100 ? v : otherwise;
+            int all = Of(0x42, 100);
+            return (Of(0x49, all), Of(0x4A, all), Of(0x4B, all));
+        }
+
+        /// <summary>
+        /// How solid the object is drawn, 0 to 255 (u9.exe 0x55FB40). Without flag 0x1000 it is solid. With it, the opacity
+        /// is 256 - Translucency (0x20), nothing being drawn from 256 on; an object without the property takes its type's
+        /// translucency (0x61E970: blood, moss, glass, potions...), or else has opacity 75. Light sources (1510, 0x659CF0) and
+        /// type 5609 (0x5E9D40) set Translucency to 256 themselves when they appear.
+        /// </summary>
+        public int OpacityOf(MapObject o)
+        {
+            if ((o.Flags & 0x1000) == 0) return 255;
+            if (o.Type is 1510 or 5609) return 0;
+            int t = PropertiesOf(o).Find(p => p.Id == 0x20)?.Offset32 ?? 0;
+            if (t == 0) t = TypeTranslucency(o.Type);
+            return t == 0 ? 75 : Math.Clamp(256 - t, 0, 255);
+        }
+
+        static int TypeTranslucency(int type) => type switch
+        {
+            118 or 119 or 182 => 128,
+            731 or 798 or (>= 833 and <= 840) or 905 or 2536 or 2537 or 3456 or (>= 3458 and <= 3460) => 80,
+            1322 or (>= 1324 and <= 1326) or 1328 => 100,
+            2749 or 2759 => 120,
+            4107 => 170,
+            4108 or 4134 => 70,
+            _ => 0,
+        };
+
+        /// <summary>
+        /// Whether the game shows nothing of the object, or (opacity 1, Translucency 255) next to nothing. Flag 0x40000
+        /// marks zones, markers and things kept for later: during play their models never join the scene (u9.exe 0x4CBA30).
+        /// </summary>
+        public bool IsUnseen(MapObject o) => (o.Flags & 0x40000) != 0 || OpacityOf(o) <= 1;
+
+        /// <summary>
+        /// The colour the object's model is multiplied by, 5 bits a channel (red in bits 10-14, green 5-9, blue 0-4; 31
+        /// leaves a channel as it is), or 0 for none (Tint, 0x4E; u9.exe 0x4CE9B0).
+        /// </summary>
+        public int TintOf(MapObject o) => (PropertiesOf(o).Find(p => p.Id == 0x4E)?.Offset32 ?? 0) & 0x7FFF;
+
+        /// <summary>
         /// The objects inside a container (or carried by an NPC): Contents' A and B are the data offset of the first
         /// record, and each record's link (+0x00) leads to the next. They are in no subchunk list; the views returned
         /// read and write the file like listed objects, but are not in <see cref="Objects"/>.

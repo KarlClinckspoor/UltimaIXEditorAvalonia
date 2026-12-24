@@ -65,6 +65,14 @@ namespace U9Editor.Core
     public static class WebExport
     {
         public const int TerrainLayerSize = 128, LayersPerFile = 64;
+        /// <summary>Bytes a record of objects.bin takes (version 3: the tint and the opacity were added).</summary>
+        public const int ObjectBytes = 36;
+        /// <summary>Bytes a record of water.bin takes.</summary>
+        public const int WaterBytes = 136;
+        /// <summary>Type 5269 makes the fog around it take its Fog Color, as far as its Fog Range / Dist says.</summary>
+        const int FogType = 5269;
+        /// <summary>The map a game's places are reached from: Britannia.</summary>
+        const int FirstMap = 9;
         /// <summary>Invisible helper types: trigger zones and arrival markers. Listed, never drawn.</summary>
         static readonly HashSet<int> HelperTypes = new HashSet<int> { 1111, 1134 };
 
@@ -93,6 +101,8 @@ namespace U9Editor.Core
             var types = TypeTable.Load(Static("types.dat"));
             var names = Static("typename.flx") is string tn ? TypeNames.Load(tn) : null;
             var triggers = Static("triggers.flx") is string tr ? TriggerScripts.Load(tr) : null;
+            var areas = new List<Spawns.Area>();
+            if (Static("areas.flx") is string af) using (var f = FlxArchive.Open(af)) areas = Spawns.AreasOf(f);
             byte[] Bitmap(int i) => i >= 0 && i < bitmaps.Count ? bitmaps.Read(i) : null;
             byte[] Appearance(int i) => i >= 0 && i < appearances.Count ? appearances.Read(i) : null;
 
@@ -210,6 +220,8 @@ namespace U9Editor.Core
             // ---- per map
             var links = triggers != null ? new MapLinks(triggers, n => Objects(n, ObjectFileKind.Nonfixed)) : null;
             var manifestMaps = new List<Action<Utf8JsonWriter>>();
+            var leadsTo = new Dictionary<int, List<int>>();
+            var reached = new HashSet<int>();       // filled once every map's links are known
             foreach (var m in maps)
             {
                 int n = m.Entry.Number;
@@ -219,12 +231,16 @@ namespace U9Editor.Core
 
                 bytes["terrain.bin"] = WriteTerrain(Path.Combine(dir, "terrain.bin"), m.Terrain, terrainLayer, report, n);
 
+                bytes["water.bin"] = WriteWater(Path.Combine(dir, "water.bin"), LocalWater.Of(m.Terrain, m.Nonfixed, types));
+
                 var index = new Dictionary<MapObject, int>();
                 for (int i = 0; i < m.Objects.Count; i++) index[m.Objects[i]] = i;
-                var drawn = m.Objects.Select((o, i) => (o, i, model: ModelOf(o))).Where(x => x.model > 0 && modelTris.ContainsKey(x.model))
+                var drawn = m.Objects.Select((o, i) => (o, i, model: ModelOf(o))).Where(x => x.model > 0 && modelTris.ContainsKey(x.model) && !x.o.Map.IsUnseen(x.o))
                                      .OrderBy(x => x.model).ThenBy(x => x.i).ToList();
                 var drawnSet = new HashSet<int>(drawn.Select(x => x.i));
                 bytes["objects.bin"] = WriteObjectsBin(Path.Combine(dir, "objects.bin"), drawn.Select(x => (x.o, x.i, x.model)).ToList());
+                bytes["hidden.bin"] = WriteObjectsBin(Path.Combine(dir, "hidden.bin"), m.Objects.Select((o, i) => (o, i, model: ModelOf(o)))
+                    .Where(x => !drawnSet.Contains(x.i) && x.model > 0 && modelTris.ContainsKey(x.model)).OrderBy(x => x.model).ThenBy(x => x.i).ToList());
                 bytes["objects.json"] = WriteJson(Path.Combine(dir, "objects.json"), w =>
                 {
                     w.WriteStartArray();
@@ -247,6 +263,7 @@ namespace U9Editor.Core
                         w.WriteNumber("flags", o.Flags);
                         w.WriteNumber("usecode", ti.Usecode);
                         w.WriteNumber("weight", ti.Weight);
+                        WriteReach(w, o, names);
                         w.WriteEndObject();
                     }
                     w.WriteEndArray();
@@ -280,9 +297,12 @@ namespace U9Editor.Core
                     }
                     w.WriteEndArray();
                 });
+                leadsTo[n] = mapLinks.Select(l => l.DestinationMap).ToList();
                 report.Counts[n] = (m.Objects.Count, drawn.Count, mapLinks.Count, mapLinks.Count(l => l.Resolved));
 
                 var t = m.Terrain;
+                var fogs = m.Objects.Where(o => o.Type == FogType && o.Map.Kind == ObjectFileKind.Nonfixed && (o.Flags & 0x4000) == 0
+                    && ((o.Map.PropertiesOf(o).Find(p => p.Id == 0x62)?.Offset32 ?? 0) & 0xFFFF) != 0).ToList();
                 manifestMaps.Add(w =>
                 {
                     w.WriteStartObject();
@@ -294,6 +314,53 @@ namespace U9Editor.Core
                     w.WriteNumber("tilesY", t.TilesY);
                     w.WriteNumber("waterHeight", t.WaterHeight);
                     w.WriteNumber("waveAmplitude", t.WaveAmplitude);
+                    w.WriteBoolean("underground", (t.Flags & 3) == 1);
+                    w.WriteBoolean("wraps", (t.Flags & 2) != 0);
+                    w.WriteBoolean("reached", reached.Contains(n));
+                    w.WriteStartArray("fogs");
+                    foreach (var o in fogs)
+                    {
+                        int Prop(int id) => o.Map.PropertiesOf(o).Find(p => p.Id == id)?.Offset32 ?? 0;
+                        int colour = Prop(0x61), range = Prop(0x62);
+                        w.WriteStartObject();
+                        w.WriteNumber("x", Math.Round(o.PointX, 4));
+                        w.WriteNumber("row", Math.Round(o.PointRow, 4));
+                        w.WriteNumber("height", o.TerrainHeight);
+                        w.WriteStartArray("colour");
+                        foreach (int shift in new[] { 16, 8, 0 }) w.WriteNumberValue((colour >> shift) & 0xFF);
+                        w.WriteEndArray();
+                        w.WriteNumber("range", (range & 0xFFFF) * 64 / MapSpace.ObjectUnitsPerPoint);
+                        w.WriteNumber("strength", (range >> 16) & 0xFFFF);
+                        w.WriteEndObject();
+                    }
+                    w.WriteEndArray();
+                    w.WriteStartArray("areas");
+                    foreach (var a in areas.Where(a => a.Map == n))
+                    {
+                        w.WriteStartObject();
+                        w.WriteNumber("area", a.Number);
+                        w.WriteNumber("chance", a.Chance);
+                        w.WriteStartArray("creatures");
+                        foreach (var (type, weight) in a.Creatures)
+                        {
+                            w.WriteStartObject();
+                            w.WriteNumber("type", type);
+                            if (names?[type] is string nm) w.WriteString("name", nm);
+                            w.WriteNumber("weight", weight);
+                            w.WriteEndObject();
+                        }
+                        w.WriteEndArray();
+                        w.WriteStartArray("boxes");
+                        foreach (var (x0, y0, x1, y1) in a.Boxes)
+                        {
+                            w.WriteStartArray();
+                            foreach (int v in new[] { x0, y0, x1, y1 }) w.WriteNumberValue(Points(v));
+                            w.WriteEndArray();
+                        }
+                        w.WriteEndArray();
+                        w.WriteEndObject();
+                    }
+                    w.WriteEndArray();
                     w.WriteNumber("objects", m.Objects.Count);
                     w.WriteNumber("links", mapLinks.Count);
                     w.WriteEndObject();
@@ -301,11 +368,17 @@ namespace U9Editor.Core
                 log($"map {n} {t.Name.Trim()}: {m.Objects.Count} objects ({drawn.Count} drawn), {mapLinks.Count} links");
             }
 
+            var toVisit = new Queue<int>();
+            if (leadsTo.ContainsKey(FirstMap)) { reached.Add(FirstMap); toVisit.Enqueue(FirstMap); }
+            while (toVisit.Count > 0)
+                foreach (int to in leadsTo[toVisit.Dequeue()])
+                    if (leadsTo.ContainsKey(to) && reached.Add(to)) toVisit.Enqueue(to);
+
             report.SharedBytes["manifest.json"] = WriteJson(Path.Combine(outDir, "manifest.json"), w =>
             {
                 w.WriteStartObject();
                 w.WriteString("format", "u9web");
-                w.WriteNumber("version", 1);
+                w.WriteNumber("version", 4);
                 w.WriteStartObject("textures");
                 w.WriteStartObject("terrain");
                 w.WriteNumber("size", TerrainLayerSize);
@@ -330,6 +403,39 @@ namespace U9Editor.Core
                 w.WriteEndObject();
             });
             return report;
+        }
+
+        static double Points(int objectUnits) => Math.Round(objectUnits / (double)MapSpace.ObjectUnitsPerPoint, 4);
+
+        /// <summary>What a generator makes, and how far a trigger zone or sensor reaches (EXPORT.md, objects.json).</summary>
+        static void WriteReach(Utf8JsonWriter w, MapObject o, TypeNames names)
+        {
+            if (o.Map.Kind != ObjectFileKind.Nonfixed) return;
+            switch (o.Type)
+            {
+                case Spawns.GeneratorType:
+                    var g = Spawns.GeneratorOf(o);
+                    w.WriteStartObject("spawn");
+                    w.WriteNumber("type", g.Creature);
+                    if (g.Creature > 0 && names?[g.Creature] is string nm) w.WriteString("name", nm);
+                    w.WriteNumber("chance", g.Chance);
+                    w.WriteNumber("most", g.Most);
+                    w.WriteNumber("link", g.Link);
+                    w.WriteEndObject();
+                    break;
+                case Spawns.ZoneType or Spawns.DetectorType:
+                    var z = Spawns.ZoneOf(o);
+                    w.WriteStartArray("box");
+                    foreach (int v in new[] { z.Width, z.Depth, z.Height }) w.WriteNumberValue(Points(v));
+                    w.WriteEndArray();
+                    w.WriteNumber("who", z.Who);
+                    break;
+                case Spawns.SensorType:
+                    var s = Spawns.SensorOf(o);
+                    w.WriteNumber("near", Points(s.Near));
+                    w.WriteNumber("far", Points(s.Far));
+                    break;
+            }
         }
 
         static int Key(uint raw) => (int)(raw >> 22) * 64 + (int)((raw >> 16) & 63);
@@ -402,7 +508,7 @@ namespace U9Editor.Core
                     {
                         uint layer = layerOf.TryGetValue(Key(raw), out int l) ? (uint)l : 0xFFFF;
                         if (layer > 0xFFFF) layer = 0xFFFF;
-                        w.Write((raw & 0x7FFFu) | (layer << 16));      // height, hole, rotation; bit 15 dropped
+                        w.Write((raw & 0xFFFFu) | (layer << 16));      // height, hole, rotation, diagonal
                     }
                 foreach (ushort chunk in t.TileChunks)
                 {
@@ -534,7 +640,7 @@ namespace U9Editor.Core
 
         static long WriteObjectsBin(string path, List<(MapObject O, int Index, int Model)> drawn)
         {
-            var b = new byte[24];
+            var b = new byte[ObjectBytes];
             using (var f = File.Create(path))
                 foreach (var (o, index, model) in drawn)
                 {
@@ -551,7 +657,25 @@ namespace U9Editor.Core
                     BinaryPrimitives.WriteInt16LittleEndian(b.AsSpan(18), Q16(wq.W));
                     BinaryPrimitives.WriteUInt16LittleEndian(b.AsSpan(20), (ushort)model);
                     BinaryPrimitives.WriteUInt16LittleEndian(b.AsSpan(22), (ushort)index);
+                    var s = o.Map.ScaleOf(o);      // model axes (z up) to world axes (y up)
+                    BinaryPrimitives.WriteUInt16LittleEndian(b.AsSpan(24), (ushort)Math.Clamp(s.X, 0, 0xFFFF));
+                    BinaryPrimitives.WriteUInt16LittleEndian(b.AsSpan(26), (ushort)Math.Clamp(s.Z, 0, 0xFFFF));
+                    BinaryPrimitives.WriteUInt16LittleEndian(b.AsSpan(28), (ushort)Math.Clamp(s.Y, 0, 0xFFFF));
+                    BinaryPrimitives.WriteUInt16LittleEndian(b.AsSpan(30), (ushort)o.Map.TintOf(o));
+                    b[32] = (byte)o.Map.OpacityOf(o);
                     f.Write(b);
+                }
+            return new FileInfo(path).Length;
+        }
+
+        static long WriteWater(string path, List<LocalWater.Block> blocks)
+        {
+            using (var w = new BinaryWriter(File.Create(path)))
+                foreach (var b in blocks)
+                {
+                    w.Write((ushort)b.X); w.Write((ushort)b.Y);
+                    w.Write((ushort)b.Kind); w.Write((ushort)(b.Always ? 1 : 0));
+                    foreach (short h in b.Heights) w.Write(h);
                 }
             return new FileInfo(path).Length;
         }
