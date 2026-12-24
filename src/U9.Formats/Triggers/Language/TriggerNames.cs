@@ -193,9 +193,12 @@ namespace U9.Formats.Triggers.Language
             flagNames[bit] = name; flagByName[name] = bit;
         }
 
+        /// <summary>Whether <see cref="SetLabel"/> takes a name: lower_snake.</summary>
+        public static bool IsLabelName(string name) => IsName(name) && !name.Any(char.IsUpper);
+
         public void SetLabel(int slot, int number, string name)
         {
-            if (!IsName(name) || name.Any(char.IsUpper)) throw new ArgumentException($"label name '{name}' must be lower_snake");
+            if (!IsLabelName(name)) throw new ArgumentException($"label name '{name}' must be lower_snake");
             foreach (var k in labelNames.Where(k => k.Key.Slot == slot && k.Value == name).Select(k => k.Key).ToList()) labelNames.Remove(k);
             labelNames[(slot, number)] = name;
         }

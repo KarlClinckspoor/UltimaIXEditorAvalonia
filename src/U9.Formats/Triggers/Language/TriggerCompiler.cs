@@ -143,19 +143,19 @@ namespace U9.Formats.Triggers.Language
                     p++;
                     int? pinned = null;
                     var m = Numbered.Match(first.Text);
-                    if (m.Success) pinned = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
+                    if (m.Success) pinned = LabelNumber(first, m);
+                    else if (!TriggerNames.IsLabelName(first.Text)) throw new ParseError(first, $"label name '{first.Text}' must be lower_snake: a to z, 0 to 9 and _, not starting with a digit");
                     if (Accept("#"))
                     {
                         if (m.Success) throw new ParseError(first, "an L<n> label has its number already");
                         pinned = Int(0, 0xFFFF, "a label number");
                     }
                     Expect(":");
-                    if (!m.Success && first.Text.Any(char.IsUpper)) Warn(first, "label names are lower_snake");
                     var def = new LabelDef { Name = m.Success ? null : first.Text, Pinned = pinned, At = first };
                     if (def.Name != null && labelDefs.Any(l => l.Def.Name == def.Name)) throw new ParseError(first, $"label '{def.Name}' is defined twice");
                     var st = Interp(0x16, first);
-                    labelDefs.Add((def, stmts.Count));
                     Suffix(st);
+                    labelDefs.Add((def, stmts.Count));      // after anything that can fail: it counts on the statement being there
                     Add(st);
                     if (!AtStatementEnd) Statement();
                     return;
@@ -691,6 +691,15 @@ namespace U9.Formats.Triggers.Language
             {
                 var n = Next();
                 if (n.Kind != TokenKind.Name || Keywords.Contains(n.Text)) throw new ParseError(n, "expected a label name");
+                if (Numbered.Match(n.Text) is var m && m.Success) LabelNumber(n, m);
+                return n;
+            }
+
+            /// <summary>The number of an L&lt;n&gt; label; every one that gets past here fits the op.</summary>
+            static int LabelNumber(Token at, Match m)
+            {
+                if (!int.TryParse(m.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out int n) || n > 0xFFFF)
+                    throw new ParseError(at, "a label number must be 0 to 65535");
                 return n;
             }
 
@@ -738,12 +747,10 @@ namespace U9.Formats.Triggers.Language
                 if (n.Kind == TokenKind.Time)
                 {
                     var parts = n.Text.Split(':');
-                    int h = int.Parse(parts[0], CultureInfo.InvariantCulture), m = int.Parse(parts[1], CultureInfo.InvariantCulture);
-                    if (m > 59) throw new ParseError(n, "minutes run from 00 to 59");
-                    int v = h * 60 + m;
-                    if (v > max) throw new ParseError(n, $"too late: at most {max} minutes");
+                    if (!int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out int m) || m > 59) throw new ParseError(n, "minutes run from 00 to 59");
+                    if (!int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out int h) || h * 60L + m > max) throw new ParseError(n, $"too late: at most {max} minutes");
                     p++;
-                    return v;
+                    return h * 60 + m;
                 }
                 return Int(0, max, "minutes since midnight");
             }
@@ -753,10 +760,12 @@ namespace U9.Formats.Triggers.Language
                 if (n.Kind != TokenKind.Number) throw new ParseError(n, $"expected a number{Got()}");
                 string s = n.Text;
                 if (s.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
-                    return (long.Parse(s.Substring(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture), "");
+                    return ulong.TryParse(s.Substring(2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out ulong hex) ? (hex, "")
+                        : throw new ParseError(n, s.Length == 2 ? "hex digits are missing after 0x" : $"'{s}' is not a hex number this language can hold");
                 int u = s.Length;
                 while (u > 0 && char.IsLetter(s[u - 1])) u--;
-                return (double.Parse(s.Substring(0, u), CultureInfo.InvariantCulture), s.Substring(u));
+                return double.TryParse(s.Substring(0, u), NumberStyles.Float, CultureInfo.InvariantCulture, out double value) ? (value, s.Substring(u))
+                    : throw new ParseError(n, $"'{s}' is not a number");
             }
 
             int Int(int min, int max, string what = null)

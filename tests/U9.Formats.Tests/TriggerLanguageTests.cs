@@ -93,6 +93,55 @@ namespace U9.Formats.Tests
             Assert.Contains("< or >", d.Message);
         }
 
+        /// <summary>Whatever is typed, the live check of the script editor reports it: it runs on a timer, where an exception would end the program.</summary>
+        [Theory]
+        [InlineData("nop(0x)")]
+        [InlineData("nop(0x11112222333344445)")]
+        [InlineData("nop(0xFFFFFFFFFFFFFFFF)")]
+        [InlineData("goto L99999999999")]
+        [InlineData("goto L70000")]
+        [InlineData("L99999999999:")]
+        [InlineData("L\u0663:")]
+        [InlineData("goto L\u0663")]
+        [InlineData("if (clock > 99999999999:00) end")]
+        [InlineData("if (clock > 35791395:00) end")]
+        [InlineData("if (clock > 10:99999999999) end")]
+        [InlineData("nop(1.2.3)")]
+        [InlineData("Done:")]
+        [InlineData("in\u00EDcio:")]
+        public void NumbersAndLabelsThatCannotBeAreErrorsNotExceptions(string text)
+        {
+            var r = TriggerCompiler.Compile(text, new TriggerNames(), 7);
+            Assert.False(r.Ok);
+            Assert.Equal(1, r.Diagnostics.First(d => !d.Warning).Line);
+        }
+
+        /// <summary>Every label name the compiler takes can be stored: Apply does so after the script is in place.</summary>
+        [Fact]
+        public void EveryLabelTheCompilerTakesHasANameThatCanBeStored()
+        {
+            var names = new TriggerNames();
+            var r = TriggerCompiler.Compile("done:\n_x9 #3:\nL5:\ngoto done", names, 7);
+            Assert.True(r.Ok, string.Join("; ", r.Diagnostics));
+            foreach (var kv in r.LabelNames) names.SetLabel(7, kv.Key, kv.Value);
+            Assert.Equal(new[] { "_x9", "done" }, r.LabelNames.Values.OrderBy(v => v, StringComparer.Ordinal));
+        }
+
+        /// <summary>Cuts and garbles of shipped scripts: errors, never exceptions.</summary>
+        [Fact]
+        public void NoTextMakesTheCompilerThrow()
+        {
+            var names = new TriggerNames();
+            var pieces = new[] { "if", "(", ")", "clock", ">", "0x", "0xG", "9999999999999", ":", "#", "L1", "L", "goto", "done", "link", "+", "-", "1.5", ".", "..", "3m", "12:", ":30", "25:99", "class", "==", "global", "[", "]", "any", "rgb", ",", "end", "nop", "op_11", "op_ZZ", "\"", "\u00ED", ";", "\n", "variable", "count", "tint", "!=", "//" };
+            var rnd = new Random(11);
+            for (int i = 0; i < 40000; i++)
+            {
+                string text = string.Join(rnd.Next(3) == 0 ? "" : " ", Enumerable.Range(0, rnd.Next(1, 14)).Select(_ => pieces[rnd.Next(pieces.Length)]));
+                try { TriggerCompiler.Compile(text, names, 7); }
+                catch (Exception ex) { Assert.Fail($"{ex.GetType().Name} on: {text}"); }
+            }
+        }
+
         [Fact]
         public void TestsCannotReachLabelsAboveSeven()
         {
