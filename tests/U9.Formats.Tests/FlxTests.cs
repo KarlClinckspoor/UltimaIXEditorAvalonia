@@ -59,6 +59,37 @@ namespace U9.Formats.Tests
 
         static long HeaderSizeOf(FlxArchive a) => FlxArchive.HeaderSize + (long)a.Count * FlxArchive.DirectoryEntrySize;
 
+        /// <summary>A record saved again and again, a little longer each time, does not leave the file longer by each.</summary>
+        [Theory]
+        [InlineData(0)]
+        [InlineData(2)]
+        public void ARecordThatKeepsGrowingDoesNotFillTheFile(int record)
+        {
+            byte[] file;
+            using (var a = new FlxArchive())
+            {
+                a.Resize(3);
+                for (int i = 0; i < 3; i++) a.Write(i, Enumerable.Repeat((byte)(i + 1), 100).ToArray());
+                var ms = new MemoryStream();
+                a.Save(ms);
+                file = ms.ToArray();
+            }
+            int start = file.Length, others = 0;
+            for (int n = 101; n <= 400; n++)
+            {
+                using var a = FlxArchive.Open(new MemoryStream(file));
+                a.Write(record, Enumerable.Repeat((byte)9, n).ToArray());
+                var ms = new MemoryStream();
+                a.Save(ms, FlxLayout.Preserve);
+                file = ms.ToArray();
+                using var b = FlxArchive.Open(new MemoryStream(file));
+                Assert.Equal(n, b.Read(record).Count(x => x == 9));
+                for (int i = 0; i < 3; i++) if (i != record) { Assert.Equal(Enumerable.Repeat((byte)(i + 1), 100), b.Read(i)); others++; }
+            }
+            Assert.Equal(600, others);
+            Assert.InRange(file.Length, start + (record == 2 ? 300 : 0), start + 400);
+        }
+
         [Fact]
         public void PreserveEditMovesOnlyWhatGrew()
         {

@@ -2,6 +2,7 @@ using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 
 namespace U9.Formats.Flx
 {
@@ -10,7 +11,8 @@ namespace U9.Formats.Flx
     {
         /// <summary>
         /// Keep every record at its original offset when it still fits, keep the bytes between records
-        /// (the original tools left stale data there), and append records that grew or are new at the end.
+        /// (the original tools left stale data there). Records that grew or are new go into a gap of zeros that fits
+        /// (as an earlier save leaves where a record moved away), else to the end; the last record grows where it is.
         /// An unchanged archive comes out byte for byte the same, and an edit changes as few bytes as possible.
         /// </summary>
         Preserve,
@@ -71,7 +73,7 @@ namespace U9.Formats.Flx
         /// <summary>Opens an archive file for reading. Records are loaded when asked for.</summary>
         public static FlxArchive Open(string path)
         {
-            var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16, FileOptions.RandomAccess);
+            var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, 1 << 16, FileOptions.RandomAccess);
             try { return Open(fs); }
             catch { fs.Dispose(); throw; }
         }
@@ -228,9 +230,30 @@ namespace U9.Formats.Flx
                     if (s.SourceOffset != 0 && LengthOf(i) <= s.SourceLength) offsets[i] = s.SourceOffset;
                     else pending.Add(i);
                 }
-                foreach (var h in holes) regions.Add((h.Offset, -1, h.Data));
                 end = Math.Max(dirEnd, sourceDataEnd);
-                foreach (int i in pending) { offsets[i] = end; end += LengthOf(i); }
+                int last = pending.FindIndex(i => EndsAlone(i, end));
+                if (last >= 0)
+                {
+                    offsets[pending[last]] = slots[pending[last]].SourceOffset;
+                    end = offsets[pending[last]] + LengthOf(pending[last]);
+                    pending.RemoveAt(last);
+                }
+                var gaps = pending.Count == 0 ? new List<(long Offset, long Length)>()
+                         : holes.Where(h => !h.Data.AsSpan().ContainsAnyExcept((byte)0)).Select(h => (h.Offset, Length: (long)h.Data.Length)).ToList();
+                var filled = new HashSet<long>();
+                foreach (int i in pending)
+                {
+                    int length = LengthOf(i), g = -1;
+                    for (int k = 0; k < gaps.Count; k++)
+                        if (gaps[k].Length >= length && (g < 0 || gaps[k].Length < gaps[g].Length)) g = k;
+                    if (g < 0 || length == 0) { offsets[i] = end; end += length; continue; }
+                    offsets[i] = gaps[g].Offset;
+                    filled.Add(offsets[i]);
+                    gaps[g] = (gaps[g].Offset + length, gaps[g].Length - length);
+                }
+                // a gap with records in it is written as those and zeros
+                foreach (var h in holes)
+                    if (!filled.Contains(h.Offset)) regions.Add((h.Offset, -1, h.Data));
             }
             else
             {
@@ -277,6 +300,16 @@ namespace U9.Formats.Flx
                 pos = r.Offset + data.Length;
             }
             WriteZeros(output, end - pos);
+        }
+
+        /// <summary>Whether a slot's record is the last thing in the source, and no other slot shares its bytes.</summary>
+        bool EndsAlone(int index, long end)
+        {
+            var s = slots[index];
+            if (s.SourceOffset == 0 || s.SourceOffset + s.SourceLength != end) return false;
+            for (int i = 0; i < slots.Count; i++)
+                if (i != index && slots[i].SourceOffset != 0 && slots[i].SourceOffset + slots[i].SourceLength > s.SourceOffset) return false;
+            return true;
         }
 
         static void WriteZeros(Stream s, long n)
