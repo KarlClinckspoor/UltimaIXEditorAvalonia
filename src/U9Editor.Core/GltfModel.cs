@@ -186,6 +186,16 @@ namespace U9Editor.Core
         /// </summary>
         public static List<ModelTriangle> Import(byte[] glb)
         {
+            try { return ReadTriangles(glb); }
+            catch (Exception ex) when (ex is System.Text.Json.JsonException || ex is InvalidOperationException || ex is ArgumentException || ex is NullReferenceException ||
+                                       ex is IndexOutOfRangeException || ex is FormatException || ex is OverflowException || ex is KeyNotFoundException)
+            {
+                throw new InvalidDataException("The .glb file is damaged: " + ex.Message, ex);
+            }
+        }
+
+        static List<ModelTriangle> ReadTriangles(byte[] glb)
+        {
             var (json, bin) = ReadGlb(glb);
             var root = JsonNode.Parse(json).AsObject();
             var tris = new List<ModelTriangle>();
@@ -209,6 +219,7 @@ namespace U9Editor.Core
             {
                 Matrix4x4.Invert(m, out var inv);
                 var nm = Matrix4x4.Transpose(inv);
+                bool mirrored = m.GetDeterminant() < 0;     // turns the corner order round, and the game draws front faces only
                 foreach (var prim in mesh["primitives"].AsArray())
                 {
                     int mode = prim["mode"]?.GetValue<int>() ?? 4;
@@ -236,7 +247,7 @@ namespace U9Editor.Core
                     Vector2 T(int i) => uv == null ? Vector2.Zero : new Vector2(uv[2 * i], uv[2 * i + 1]);
                     for (int k = 0; k + 2 < idx.Length; k += 3)
                     {
-                        int a = idx[k], b = idx[k + 1], c = idx[k + 2];
+                        int a = idx[k], b = idx[k + (mirrored ? 2 : 1)], c = idx[k + (mirrored ? 1 : 2)];
                         var t = new ModelTriangle
                         {
                             P0 = P(a), P1 = P(b), P2 = P(c), N0 = N(a), N1 = N(b), N2 = N(c), T0 = T(a), T1 = T(b), T2 = T(c),
@@ -317,11 +328,17 @@ namespace U9Editor.Core
             return (bin, offset, v["byteStride"]?.GetValue<int>() ?? 0, a["count"].GetValue<int>(), a["componentType"].GetValue<int>());
         }
 
+        static void CheckRoom(byte[] data, int offset, int stride, int count, int size)
+        {
+            if (offset < 0 || stride < 0 || count < 0 || count > 0 && offset + (long)stride * (count - 1) + size > data.Length) throw new InvalidDataException("The .glb names data past its end");
+        }
+
         static float[] Floats(JsonObject root, byte[] bin, int accessor, int components)
         {
             var (data, offset, stride, count, type) = View(root, bin, accessor);
             if (type != 5126) throw new InvalidDataException("Only float positions, normals and UVs are supported");
             if (stride == 0) stride = 4 * components;
+            CheckRoom(data, offset, stride, count, 4 * components);
             var f = new float[count * components];
             for (int i = 0; i < count; i++)
                 for (int c = 0; c < components; c++) f[i * components + c] = BitConverter.ToSingle(data, offset + i * stride + 4 * c);
@@ -333,6 +350,7 @@ namespace U9Editor.Core
             var (data, offset, stride, count, type) = View(root, bin, accessor);
             int size = type switch { 5121 => 1, 5123 => 2, 5125 => 4, _ => throw new InvalidDataException("Unknown index type") };
             if (stride == 0) stride = size;
+            CheckRoom(data, offset, stride, count, size);
             var r = new int[count];
             for (int i = 0; i < count; i++)
                 r[i] = size == 1 ? data[offset + i * stride] : size == 2 ? BitConverter.ToUInt16(data, offset + i * stride) : (int)BitConverter.ToUInt32(data, offset + i * stride);
