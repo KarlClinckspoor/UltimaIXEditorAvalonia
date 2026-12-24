@@ -37,7 +37,7 @@ namespace U9.Mods
         /// <summary>The manager's own folder: U9MM_HOME, else %APPDATA%\U9ModManager.</summary>
         public static string DefaultHome =>
             Environment.GetEnvironmentVariable("U9MM_HOME") is { Length: > 0 } h ? h
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "U9ModManager");
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.Create), "U9ModManager");
 
         public GameInstall(string gameRoot, string home = null)
         {

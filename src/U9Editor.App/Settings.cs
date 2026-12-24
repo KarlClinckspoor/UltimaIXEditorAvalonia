@@ -24,7 +24,7 @@ namespace U9Editor.App
             new Bookmark { Name = "Cave to New Magincia", Map = 9, X = 573, Row = 262 },
         };
 
-        public static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "U9Editor");
+        public static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.Create), "U9Editor");
         static string FilePath => Path.Combine(Folder, "settings.json");
 
         public static Settings Load()

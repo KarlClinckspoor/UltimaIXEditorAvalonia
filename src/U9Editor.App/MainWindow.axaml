@@ -14,7 +14,7 @@
         <MenuItem Header="Export changes as _mod…" Click="OnExportMod" ToolTip.Tip="A .u9mod of the saved changes (against the .orig copies the editor keeps), for the U9 Mod Manager; it holds differences only, never the game's files" />
           <Separator />
           <MenuItem Header="_Export selected object's model (glTF)…" Click="OnExportModel" ToolTip.Tip="A .glb for Blender: textures embedded, x east, y north, z up, one terrain point = 1 m" />
-          <MenuItem Header="_Replace selected object's model from glTF…" Click="OnReplaceModel" ToolTip.Tip="Writes the .glb's triangles into static/sappear.flx (first time keeping .orig); every object showing that model on every map changes" />
+          <MenuItem Header="_Replace selected object's model from glTF…" Click="OnReplaceModel" ToolTip.Tip="The .glb's triangles in place of the model, on every object showing it on every map; Ctrl+S writes it into static/sappear.flx (first time keeping .orig), Ctrl+Z takes it back" />
         <Separator />
         <MenuItem Header="E_xit" Click="OnExit" />
       </MenuItem>

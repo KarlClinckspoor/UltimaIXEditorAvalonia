@@ -439,7 +439,8 @@ namespace U9Editor.App
             }
             if (selected == null) return;
             var o = selected;
-            Edit(() => { editor.Remove(o); StatusText.Text = $"Deleted {o.Name ?? "type " + o.Source.Type}. Ctrl+Z brings it back."; });
+            string name = o.Name ?? "type " + o.Source.Type;       // a deleted record has the type of a free one
+            Edit(() => { editor.Remove(o); StatusText.Text = $"Deleted {name}. Ctrl+Z brings it back."; });
         }
 
         void Turn(float degrees)
@@ -1400,7 +1401,12 @@ namespace U9Editor.App
                 AllowMultiple = false,
             });
             string path = picked.FirstOrDefault()?.TryGetLocalPath();
-            if (path == null) return;
+            if (path != null) await SwitchGame(path);
+        }
+
+        /// <summary>Opens another game folder, after asking about unsaved work in this one.</summary>
+        async System.Threading.Tasks.Task SwitchGame(string path)
+        {
             var g = GameFolder.TryOpen(path);
             if (g == null) { StatusText.Text = $"{path} has no static/terrain.* files."; return; }
             if (!await MayLeave("opening another game folder")) return;
