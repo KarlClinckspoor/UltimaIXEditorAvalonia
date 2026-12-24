@@ -101,6 +101,8 @@ namespace U9Editor.Core
             var types = TypeTable.Load(Static("types.dat"));
             var names = Static("typename.flx") is string tn ? TypeNames.Load(tn) : null;
             var triggers = Static("triggers.flx") is string tr ? TriggerScripts.Load(tr) : null;
+            var areas = new List<Spawns.Area>();
+            if (Static("areas.flx") is string af) using (var f = FlxArchive.Open(af)) areas = Spawns.AreasOf(f);
             byte[] Bitmap(int i) => i >= 0 && i < bitmaps.Count ? bitmaps.Read(i) : null;
             byte[] Appearance(int i) => i >= 0 && i < appearances.Count ? appearances.Read(i) : null;
 
@@ -237,6 +239,8 @@ namespace U9Editor.Core
                                      .OrderBy(x => x.model).ThenBy(x => x.i).ToList();
                 var drawnSet = new HashSet<int>(drawn.Select(x => x.i));
                 bytes["objects.bin"] = WriteObjectsBin(Path.Combine(dir, "objects.bin"), drawn.Select(x => (x.o, x.i, x.model)).ToList());
+                bytes["hidden.bin"] = WriteObjectsBin(Path.Combine(dir, "hidden.bin"), m.Objects.Select((o, i) => (o, i, model: ModelOf(o)))
+                    .Where(x => !drawnSet.Contains(x.i) && x.model > 0 && modelTris.ContainsKey(x.model)).OrderBy(x => x.model).ThenBy(x => x.i).ToList());
                 bytes["objects.json"] = WriteJson(Path.Combine(dir, "objects.json"), w =>
                 {
                     w.WriteStartArray();
@@ -259,6 +263,7 @@ namespace U9Editor.Core
                         w.WriteNumber("flags", o.Flags);
                         w.WriteNumber("usecode", ti.Usecode);
                         w.WriteNumber("weight", ti.Weight);
+                        WriteReach(w, o, names);
                         w.WriteEndObject();
                     }
                     w.WriteEndArray();
@@ -329,6 +334,33 @@ namespace U9Editor.Core
                         w.WriteEndObject();
                     }
                     w.WriteEndArray();
+                    w.WriteStartArray("areas");
+                    foreach (var a in areas.Where(a => a.Map == n))
+                    {
+                        w.WriteStartObject();
+                        w.WriteNumber("area", a.Number);
+                        w.WriteNumber("chance", a.Chance);
+                        w.WriteStartArray("creatures");
+                        foreach (var (type, weight) in a.Creatures)
+                        {
+                            w.WriteStartObject();
+                            w.WriteNumber("type", type);
+                            if (names?[type] is string nm) w.WriteString("name", nm);
+                            w.WriteNumber("weight", weight);
+                            w.WriteEndObject();
+                        }
+                        w.WriteEndArray();
+                        w.WriteStartArray("boxes");
+                        foreach (var (x0, y0, x1, y1) in a.Boxes)
+                        {
+                            w.WriteStartArray();
+                            foreach (int v in new[] { x0, y0, x1, y1 }) w.WriteNumberValue(Points(v));
+                            w.WriteEndArray();
+                        }
+                        w.WriteEndArray();
+                        w.WriteEndObject();
+                    }
+                    w.WriteEndArray();
                     w.WriteNumber("objects", m.Objects.Count);
                     w.WriteNumber("links", mapLinks.Count);
                     w.WriteEndObject();
@@ -346,7 +378,7 @@ namespace U9Editor.Core
             {
                 w.WriteStartObject();
                 w.WriteString("format", "u9web");
-                w.WriteNumber("version", 3);
+                w.WriteNumber("version", 4);
                 w.WriteStartObject("textures");
                 w.WriteStartObject("terrain");
                 w.WriteNumber("size", TerrainLayerSize);
@@ -371,6 +403,39 @@ namespace U9Editor.Core
                 w.WriteEndObject();
             });
             return report;
+        }
+
+        static double Points(int objectUnits) => Math.Round(objectUnits / (double)MapSpace.ObjectUnitsPerPoint, 4);
+
+        /// <summary>What a generator makes, and how far a trigger zone or sensor reaches (EXPORT.md, objects.json).</summary>
+        static void WriteReach(Utf8JsonWriter w, MapObject o, TypeNames names)
+        {
+            if (o.Map.Kind != ObjectFileKind.Nonfixed) return;
+            switch (o.Type)
+            {
+                case Spawns.GeneratorType:
+                    var g = Spawns.GeneratorOf(o);
+                    w.WriteStartObject("spawn");
+                    w.WriteNumber("type", g.Creature);
+                    if (g.Creature > 0 && names?[g.Creature] is string nm) w.WriteString("name", nm);
+                    w.WriteNumber("chance", g.Chance);
+                    w.WriteNumber("most", g.Most);
+                    w.WriteNumber("link", g.Link);
+                    w.WriteEndObject();
+                    break;
+                case Spawns.ZoneType or Spawns.DetectorType:
+                    var z = Spawns.ZoneOf(o);
+                    w.WriteStartArray("box");
+                    foreach (int v in new[] { z.Width, z.Depth, z.Height }) w.WriteNumberValue(Points(v));
+                    w.WriteEndArray();
+                    w.WriteNumber("who", z.Who);
+                    break;
+                case Spawns.SensorType:
+                    var s = Spawns.SensorOf(o);
+                    w.WriteNumber("near", Points(s.Near));
+                    w.WriteNumber("far", Points(s.Far));
+                    break;
+            }
         }
 
         static int Key(uint raw) => (int)(raw >> 22) * 64 + (int)((raw >> 16) & 63);
