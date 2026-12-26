@@ -26,7 +26,7 @@ namespace U9Editor.App
     /// </summary>
     public sealed class ScriptColorizer : DocumentColorizingTransformer
     {
-        static readonly HashSet<string> Words = new HashSet<string>(TriggerCompiler.Keywords.Concat(new[] { "move", "activate" }), StringComparer.Ordinal);
+        static readonly HashSet<string> Words = new HashSet<string>(TriggerCompiler.Keywords.Concat(new[] { "move", "activate" }).Concat(TriggerForm.Statements), StringComparer.Ordinal);
 
         /// <summary>What a token on a line is drawn as: keyword, class, constant, label, number, comment, ignored, op or name.</summary>
         public static string Classify(List<Token> line, int i, bool inSuffix)
@@ -153,11 +153,11 @@ namespace U9Editor.App
     /// <summary>What the completion offers at a place in a line, worked out from the text before the caret.</summary>
     public static class ScriptCompletionContext
     {
-        public static readonly string[] Starters =
+        public static readonly string[] Starters = new[]
         {
             "if", "goto", "end", "each", "link", "range", "square_range", "options", "pick", "change_map", "movie", "global", "clock",
             "npc", "avatar", "once", "nop", "use_trigger", "raw",
-        };
+        }.Concat(TriggerForm.Statements).ToArray();
 
         /// <summary>The entries for the text before the caret on its line, and the labels and names of the script.</summary>
         public static List<ScriptCompletion> For(string before, TriggerNames names, IEnumerable<string> labels)
@@ -167,9 +167,23 @@ namespace U9Editor.App
             bool Ends(string pattern) => System.Text.RegularExpressions.Regex.IsMatch(before, pattern + @"\w*$");
             void Add(IEnumerable<string> words, string what) { foreach (var w in words) list.Add(new ScriptCompletion(w, what)); }
 
-            if (Ends(@"each\([^)]*\)\.")) Add(TriggerCompiler.Actions, "action on each object");
-            else if (Ends(@"any\([^)]*\)\.")) Add(TriggerCompiler.Tests, "test on any object");
-            else if (Ends(@"avatar\.")) Add(new[] { "quantity", "mana", "attribute" }, "the Avatar");
+            string Said(string word, bool interpreted, string otherwise) =>
+                (TriggerForm.Find(word, interpreted) ?? TriggerForm.Find(word, interpreted, true))?.Meaning ?? otherwise;
+            // inside the brackets of a command: its words, and what comes before a colon
+            var call = System.Text.RegularExpressions.Regex.Match(before, @"(each\([^)]*\)\.)?((?:avatar\.)?\w+)\(([^()]*[,|(]\s*)?\w*$");
+            var form = call.Success ? TriggerForm.Find(call.Groups[2].Value, !call.Groups[1].Success) ?? TriggerForm.Find(call.Groups[2].Value, true, true) : null;
+            if (form != null)
+            {
+                foreach (var f in form.Fields)
+                {
+                    if (f.Key != null) list.Add(new ScriptCompletion(f.Key + ": ", "argument of " + form.Name));
+                    foreach (var (name, _) in f.Names) list.Add(new ScriptCompletion(name, f.Key == null ? form.Name : f.Key + ": of " + form.Name));
+                }
+                if (form.Selects) list.Add(new ScriptCompletion("class", "selection"));
+            }
+            else if (Ends(@"each\([^)]*\)\.")) foreach (var w in TriggerCompiler.Actions) list.Add(new ScriptCompletion(w, TriggerMeanings.OfAction(w)));
+            else if (Ends(@"any\([^)]*\)\.")) foreach (var w in TriggerCompiler.Tests) list.Add(new ScriptCompletion(w, TriggerMeanings.OfTest(w)));
+            else if (Ends(@"avatar\.")) foreach (var w in new[] { "quantity", "mana", "max_mana", "attribute" }.Concat(TriggerForm.OfAvatar)) list.Add(new ScriptCompletion(w, Said("avatar." + w, true, "the Avatar")));
             else if (Ends(@"npc\[\d+\]\.")) Add(new[] { "schedule", "push_schedule" }, "NPC schedule");
             else if (Ends(@"class\s*==\s*") || Ends(@"\[A=")) { Add(new[] { "any" }, "every class"); foreach (var kv in names.Classes.OrderBy(k => k.Value)) list.Add(new ScriptCompletion(kv.Value, $"class {kv.Key}")); }
             else if (Ends(@"global\[")) foreach (var kv in names.Globals.OrderBy(k => k.Value)) list.Add(new ScriptCompletion(kv.Value, $"global {kv.Key}"));
@@ -179,9 +193,9 @@ namespace U9Editor.App
             else if (Ends(@"movie\(")) Add(TriggerNames.Movies, "movie");
             else if (Ends(@"(set_flags|clear_flags|toggle_flags|has_any_flags|has_all_flags)\(\s*(\w+\s*\|\s*)*")) foreach (var kv in names.Flags.OrderBy(k => k.Key)) list.Add(new ScriptCompletion(kv.Value, $"flag bit 0x{kv.Key:X}"));
             else if (Ends(@"goto\s+")) Add(labels, "label");
-            else if (Ends(@"if\s*\(\s*")) Add(new[] { "any", "count", "count_flagged", "link", "global", "clock", "avatar" }, "test");
+            else if (Ends(@"if\s*\(\s*")) Add(new[] { "any", "count", "count_flagged", "link", "global", "clock", "avatar", "small_install" }, "test");
             else if (Ends(@"\(\s*") || Ends(@",\s*")) Add(new[] { "class", "link" }, "selection");
-            else if (System.Text.RegularExpressions.Regex.IsMatch(before, @"^\s*(\w+\s*(#\s*\d+\s*)?:\s*)?\w*$")) Add(Starters, "statement");
+            else if (System.Text.RegularExpressions.Regex.IsMatch(before, @"^\s*(\w+\s*(#\s*\d+\s*)?:\s*)?\w*$")) foreach (var w in Starters) list.Add(new ScriptCompletion(w, TriggerMeanings.OfStatement(w)));
             return list;
         }
     }

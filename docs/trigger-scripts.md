@@ -1,12 +1,12 @@
 # Trigger scripts: how the game runs them
 
 Findings from reading u9.exe (GOG build) in Ghidra and capstone, checked by a second, independent reading
-(2026-11-25). Groundwork for the trigger language (`trigger-language.md`). Names marked **?** are guesses;
-the rest follow from the code. Addresses are virtual addresses in u9.exe.
+(2026-11-25). Groundwork for the trigger language (`trigger-language.md`). Everything here follows from the code. Addresses are virtual addresses in u9.exe.
 
 Entries marked † come from a later reading, with the command forced in the running game through `tools/u9mon.py`
-(`run`, which reports what changed in the records the script touched). They have not had the independent second
-reading yet. "Live" in them means seen in the game.
+(`run`, which reports what changed in the records the script touched). On 2026-12-26 two readings made apart from each
+other covered every command that had no name until then, and those marked † among the named ones they touch; they agreed
+on all that is written here. "Live" means seen in the game: what does not say so has only been read.
 
 ## The machine
 
@@ -110,7 +110,7 @@ of the way each run and snaps within 0.05.
 | 0x1F | ignored: the arrival is always class 1134 |
 | 0x30 | compared with 0xD7 |
 | 0x31 | NPC number |
-| 0x2A | passed on as it is (meaning unknown) |
+| 0x2A | the target's class; an exact type counts too |
 | the marker helpers of 0x0F, 0x1B, 0x1C, 0x1E (0x4C2DE0) | class 1134, whatever A says |
 
 ## Commands the interpreter does itself (38)
@@ -126,31 +126,32 @@ of the way each run and snaps within 0.05.
 | 13 | once | after the run, the trigger's link becomes 0; that silences it only for types 0x200 and above (see "Scripts that never run") |
 | 14 | options | B & 1 keep the trigger, B & 2 also 0x40100 objects, B & 4 also objects without flag 0x10/0x40000 |
 | 17 | goto | label B (0 ends) |
-| 1F | change map | map B & 0xFF (0: this one); B's high byte unknown; arrival: the class 1134 object with the current link (+ offset), map-wide; ends the script |
+| 1F | change map | map B & 0xFF (0: this one); arrival: the class 1134 object with the current link (+ offset), map-wide; ends the script. B & 0x300 = 0x100: the teleport effect 0x3EB on the Avatar before and after; 0x8000: the Avatar arrives as far from the marker as from the marker with link − 1 here, and keeps the direction; 0x4000: on the same map, running processes go on |
 | 21 | pick | B from 1 to 1023 (else nothing): gather up to B matching objects (random replacement once full, random(B+1), not uniform). The next **dispatched** op (label and no-op commands included) works on them, ignoring its own A, link and range. Interpreter ops and gotos do not take the list. An empty pick still swallows the next op |
-| 2A | fire a missile † | a `FireMissleProcess` (0x657DA0, 0xD0 bytes): kind B from the trigger, at objects of class A & 0x1FFF with the op's link. Live: script 2499 (B 0x2600, at markers) killed the Avatar, who stood at the target, within 2 s |
+| 2A | fire a missile † | a `FireMissleProcess` (0x657DA0) from the trigger. B >> 11 the kind (4 fireball, 5 arrow; 0 to 3 one family, 1 and 3 explode; the others not looked at); B & 0x600: 0x200 at the nearest object of class A with the op's link within 0x800 units, 0x600 at the Avatar, 0x400 straight ahead, 0 along the direction in B's low 9 bits (three signed 3-bit numbers x, y, z). Live: script 2499 (B 0x2600, at the Avatar) killed the Avatar within 2 s |
 | 2C | range | B × 128 units, or B & 0x7FFF with the top bit; 0 = 0x500 |
 | 2F | if link | compare as 0x15 |
 | 30 | A = 0xD7: use the trigger | needs the trigger's flag 0x10. B 0: 0x4BDC60 on it; B ≠ 0: global 0x837BA4 = B, the trigger retyped to 0xD7 for a moment and used (0x4BEE70). Other A: sent to objects |
 | 31 | NPC schedule | NPC A (< 352); B & 0x100: push schedule B & 0xFF on its stack, else replace the current one |
-| 33 4C 4D 35 36 | music / ambient sound **?** | the sound manager at 0xAD1324. 33: 0x539F80 with B & 0x1FFF and B >> 13 †; 35: B & 0xFF and (B >> 8) × 100 †; 36: B × 100 † (the × 100 values look like milliseconds) |
-| 34 | stop NPC fights **?** † | every NPC on the manager's active list whose +0x40 is 0: record +0xF4 = 0xFFFF and +0xE6 = 0, the same reset the per-frame fight code (0x4F97B0) does. Live: no change seen with no fight going on |
+| 33 4C 4D | sound heard everywhere † | 33 once, 4C looped: sound B & 0x1FFF on channel B >> 13 (0: any free one); 4D ends the sound of channel B >> 13 |
+| 35 36 | music † | 35: piece B & 0xFF for the trigger's link, faded in over (B >> 8) × 0.1 s; 36: ends the piece of the trigger's link, over B × 0.1 s |
+| 34 | NPCs to combat † | every NPC that is not fighting (+0x40 is 0) gets the combat activity (0xFFFF), what the AI asks for when it notices an enemy. B unused. Live: no change seen with no enemy near |
 | 37 | play movie | movie B: 0 `Column`, 1 `UAStandinLogoTreatment`, 2 `Intro`, 3 `Ambush`, 4 `Samhayne`, 5 `Raven`, 6 `armageddon`, 7 `goodEndgame`, 8 `maelstrom`, 9 `moongate`, 10 `prison`, 11 `pyros`, 12 `skaraBrae`; SF1 / SF2 run when it ends |
 | 3A | if clock | minutes since midnight vs B & 0xFFF; jump B >> 13 |
-| 3E | **?** | 0x5B7220(B) on the current character's +0xD8 structure. Seen live with B = 0, 1, 6, 10, always returning 1. Map 201 ("Dave's Sound Test") has a row of zones running 3E with B = 0, 1, 2, 3, which suggests a sound or music setting |
+| 3E | wear a set of armour † | the Avatar wears the whole set B (0x5B7220), without the interface sound. Live: B = 0, 1, 6 and 10 returned 1 |
 | 3F | set / add clock | (B & 0x7FFF) × 9000; the top bit adds; clamps at 23:59 |
 | 4B | if the Avatar carries | the Avatar's inventory, containers included (see "What A means"); the item's Quantity (0 when absent) vs B & 0xFFF; no range |
-| 52 | set Avatar mana | B & 0xFFF, capped by max mana (+0x3C); B & 0x1000: 0x4F3FE0 raises max mana by B & 0xFFF instead; 0x2000 or 0x3000: 0x4F4030. Live †: B 0x1001 took mana, max mana and +0x3E from 10 to 11 |
+| 52 | set Avatar mana | B & 0x3000 = 0: B & 0xFFF, capped by max mana (+0x3C); 0x1000: raises max mana (and mana) by B & 0xFFF; 0x2000 or 0x3000: lowers it. Live †: B 0x1001 took mana, max mana and +0x3E from 10 to 11 |
 | 5F | add to it | B & 0xFF; B & 0x8000 adds, clear subtracts; no floor (below 0 ends at the cap) |
 | 53 | if it | vs B & 0xFFF; jump B >> 13 |
-| 5C | Avatar switches **?** | B & 1, B & 2 set +0x110 and +0x114 of the structure at world +0xC0. Live †: 5C(0) changed nothing watched |
-| 5E | busy switch **?** † | `[0x131F668]+0x50` = 1 when B & 1 is clear, 0 when set: the flag the map changer clears once a map change is done. No shipped script uses 5E |
+| 5C | awake during camera scenes † | while a camera scene runs: B & 1, NPCs far from the Avatar go on thinking and moving; B & 2, far objects count as near. Both are set anew each time |
+| 5E | player's controls † | `[0x131F668]+0x50` = 1 (the player cannot move the Avatar) when B & 1 is clear, 0 when set: the lock a map change uses. No shipped script uses 5E |
 | 60 | Avatar breathes under water † | the Avatar's movement controller (`AvatarMovementCon::vf1E8`) byte +0x68D = 1 when B & 1 is clear, 0 when set; while it is 1 the air (NPC record +0xB4) is not used up. Live: in Britannia's underwater zone (link 1 at 660, 700) 60(0) refilled the air to 100, 60(1) let it fall again (100, 91, 77) |
 | 61 | if Avatar attribute | attribute B & 0xF (0-7: three at +0x28.., five at +0x124..) vs (B >> 4) & 0xF |
 | 62 | change Avatar attribute | attribute B & 0xF; (B >> 8) & 0xF: 0 +1 (to 3), 1 −1, 2 set; attribute 2 sets +0x3A to 10× |
-| 58 | if character state **?** | the bytes of the current character's +0xD8 structure picked by B & 0xFF (table 0x7930B0: 0, 1, 2, 5, 6, 7, 8, 9) are all nonzero |
-| 63 | fade a screen effect **?** † | on 0x13206D8 (the sky structure that holds the clock): two levels 0-255 of a renderer effect (renderer +0x100, +0x738) step by ±1 (B & 0x80: down) every B & 0x7F and (B >> 8) & 0x7F ms; either 0: switch it on or off at once (0x5BEBC0 / 0x5BEC10). It stops when both reach 0. Live: nothing watched changed |
-| 64 | if game setting **?** | |
+| 58 | if the Avatar has panel parts † | all parts of the screen panel ticked in B & 0xFF are owned: 1 health bar, 2 mana bar, 4 breath bar, 8 compass, 0x10 backpack, 0x20 spellbook, 0x40 journal, 0x80 toolbelt; none ticked: never |
+| 63 | black over the screen † | the opacity goes from 0 to 255 (B & 0x80: back) in steps of B & 0x7F ms in the middle and (B >> 8) & 0x7F ms in the corners; either 0: black, or clear, at once |
+| 64 | if the installation is cut down † | the program sets the value once when it starts: `static/fixed.40` is not there |
 
 ## Commands sent to objects (0x5510A0)
 
@@ -164,28 +165,31 @@ Property names are the editor's (`ObjectProperties.cs`).
 | 04 | set type | B |
 | 05 | set model | the object's model (record +0x18) = B, through 0x4CD290 (`__thiscall(store, object, B, 0)`). Checked in the running game: Deceit 1's lever script 244 switched a Button's model 1222 → 1239 → 1222 |
 | 06 07 08 | set / clear / **toggle** flags | B's bits mapped to object flags (below); 08 XORs them |
-| 09 0B | conceal / destroy † | 0x54F350 (the index's name `Trigger_Move` is wrong). 09: an object without both flags 0x40100 gets them (dormant again) and loses its live instance; B & 3: 1 fades it out over 4 s, 2 over 2 s, otherwise a shrink (`ScaleItem`) or a delay (`DelayConcealDestroy`). 0B: not read in full (destroy?) |
-| 0A 0C | reveal / create † | 0x54EC00 (the index's name `Trigger_Teleport` is wrong). 0A: only objects with both flags 0x40100: clears them and creates the live instance, usecode event 0xD; B & 3: 1 fades in over 4 s, 2 over 2 s; B & 0x4000 skips the free-space test; B & 0x8000 waits for the space (`WaitToCreate`) instead of giving up. 0C makes a new object there (0x4C63E0), with the same fades: not read in full. Watched in the game: at the ring of virtue statues south of Britain, the Compassion zone (link 70 at 540.59, 613.19) swaps a Glyph and a Rune of Compassion with the same link above the statue. Its OO A (617): `09(2)` on the glyph, `0A(0x4002)` on the rune, `20(51)` on the rune. Its OO B (622): the reverse. The flags changed as described at each run. At the pings for 617 (the runs with `20`), the user heard a shimmering "magic appear/disappear" sound. The objects themselves were not seen: the area had not finished loading |
-| 0F | spawn an effect † | effect (B & 0x3F) + 1 at the object (`Effect_Spawn2` 0x60C300). When the byte table 0x7A35D8 is non-zero at index B & 0x3F (2, 10 and 12 among the first 16, so effects 3, 11 and 13), the effect is aimed at the class 1134 marker with the object's link + 1 within 0x500 units instead (`Effect_Spawn` 0x60C8E0). Count ((B >> 7) & 7) + 1. Two sizes from the table 0x793188 {1, 8, 20, 40, 90, 170, 300, 500}, picked by (B >> 10) & 7 and B >> 13. B & 0x40 is passed on as a flag. Watched in the game: script 6591 (B 0xFD81: effect 2, four, size 500) at a marker on the sea west of Yew gave many bubbles, more with each run. Moonglow's script 918 (B 0x4485: effect 6, sizes 8 and 20) showed nothing visible |
-| 10 | **?** | 0x50C2D0 on the object. Live †: sent to a marker, which returned 1; within 2 s the marker's record +0x1C (where 2E's mover put a handle, below) went back to 0 |
+| 09 0B | conceal / destroy † | B & 3 fades out (1: 4 s, 2: 2 s); B & 0xC shrinks (4: 4 s, 8: 2 s); (B >> 4) & 0xF: one of eight appear / disappear sounds, which without fade or shrink delays it by 2 to 5 s. Types 1111 and 5608 are left out. 0B deletes the object; 09 sets the flags 0x40100 (dormant), and 0A brings it back |
+| 0A 0C | reveal / create † | 0x54EC00 (the index's name `Trigger_Teleport` is wrong). 0A: only objects with both flags 0x40100: clears them and creates the live instance, usecode event 0xD; B & 3: 1 fades in over 4 s, 2 over 2 s; B & 0x4000 skips the free-space test; B & 0x8000 waits for the space (`WaitToCreate`) instead of giving up. B & 0xC grows it in (4: 4 s, 8: 2 s); (B >> 4) & 0xF a sound as for 09. 0C leaves the concealed object as a pattern and makes a visible copy of it (0x4C63E0), with the same fades. Watched in the game: at the ring of virtue statues south of Britain, the Compassion zone (link 70 at 540.59, 613.19) swaps a Glyph and a Rune of Compassion with the same link above the statue. Its OO A (617): `09(2)` on the glyph, `0A(0x4002)` on the rune, `20(51)` on the rune. Its OO B (622): the reverse. The flags changed as described at each run. At the pings for 617 (the runs with `20`), the user heard a shimmering "magic appear/disappear" sound. The objects themselves were not seen: the area had not finished loading |
+| 0F | spawn an effect † | effect (B & 0x3F) + 1 at the object (`Effect_Spawn2` 0x60C300). When the byte table 0x7A35D8 is non-zero at index B & 0x3F (2, 10 and 12 among the first 16, so effects 3, 11 and 13), the effect is aimed at the class 1134 marker with the object's link + 1 within 0x500 units instead (`Effect_Spawn` 0x60C8E0). Style (B >> 7) & 7, + 1: 1 to 6 are colours and pieces. Two sizes from the table 0x793188 {1, 8, 20, 40, 90, 170, 300, 500}, picked by (B >> 10) & 7 and B >> 13; each effect uses them in its own way. B & 0x40: the effect's pieces have the object's own model. Watched in the game: script 6591 (B 0xFD81: effect 2, style 4, sizes 500 and 500) at a marker on the sea west of Yew gave many bubbles, more with each run. Moonglow's script 918 (B 0x4485: effect 6, sizes 8 and 20) showed nothing visible |
+| 10 | end effects † | all particle effects that hang on the object (0x50C2D0). B unused |
 | 15 | count | flag += 1 for each object reached (it skips 0x40100 objects, which are only reached with 0x14 B & 2) |
 | 2D | count flagged | flag += 1 for each object with flag 0x4000 (not 0x40100) |
 | 18 | Variable = | B (property 0x3C) |
 | 19 | Variable += 1 | |
 | 1A | if Variable | see the branch table |
 | 27 | Variable = random | random below B, keeping its top bit |
-| 1B | move to marker | the first class 1134 object within 0x500 units whose link is (B >> 8) & 0xFF; SF1 when done, SF2 when blocked |
-| 1C 1E | move by / to a marker **?** | 1E moves by an offset with jitter (B >> 8) & 3; 1C runs a script directly when blocked (see Nested scripts) |
-| 1D | face nearest **?** | finds the nearest object; the interpreter then turns toward it |
+| 1B | glide to marker | the class 1134 object within 0x500 units whose link is B >> 8, in (B & 0x1F) × 0.5 s; 0x20 waits at an obstacle (else SF2 and end), 0x40 keeps the height, 0x80 goes through everything; SF1 of the object and of the marker at the end |
+| 1C | put at a marker | at once at the marker with link B >> 4; B & 3: 0 no test, 1 or 3 only if free (else SF2), 2 looks for a free place 5 to 25 units round it; 4 takes the marker's rotation; 8 keeps the height |
+| 1E | push to a marker † | a physical push toward the marker with link B & 0xFF (0: no push, but the object can fall); (B >> 8) & 3: 1 a little random spin, 2 ten times as much; 0x400 level |
+| 1D | trigger faces the nearest | the trigger turns to the nearest of the objects, plus B & 0x1FF degrees, in (B >> 11) × 0.5 s |
 | 20 26 32 | sound | the object's sound, B its number (20 plays, 26 the same with a last argument 1 (looped?), 32 stops the object's sound: 0x538170) †. Heard in the game: 20(51) on the Rune of Compassion, a shimmering "magic" sound (at the same moment as a 0A fade-in, so the sound could also belong to the fade) |
-| 22 24 25 | turn | 0x550E50 modes 0, 1, 2; timed forms run SF1/SF2, immediate forms run them directly. Live †: 22 on Britannia's windvane (script 1427) kept changing its rotation (record +0x10/+0x12) for the next 6 s |
+| 22 24 25 | turn | round the upright axis (22), the object's x (24) or y axis (25): B & 0x1FF degrees, 0x200 the other way, in (B >> 11) × 0.5 s; 0 is at once, and then 0x400 makes it the new rotation instead of a turn (what a timed turn does with 0x400 is not settled). SF1 at the end, SF2 when blocked. Live †: 22 on Britannia's windvane (script 1427) kept changing its rotation for the next 6 s |
 | 28 | run script | the object's OO1, OO2, SF1 or SF2 (B & 3) |
 | 29 | if has any flags | flag set when the object has any of B's mapped flags (B & 0x1FFF) |
 | 3B | if has all flags | flag set when it has all of them |
 | 2B | stop its processes † | 0x576E50(object, −1): every running process whose vf4C claims the object is ended (vf14), chained ones included. The engine calls it too when it teleports or moves an object and when an AI goes away. Watched in the game: at Yew's archery range the lever's OO A (script 2792, `1B` to the target) set the target sliding toward its marker (a mover's handle in record +0x1C). Its OO B (script 2793, `2B`) 1.5 s later stopped it about 74 units short and cleared +0x1C. Pulled again, it moved on |
-| 2E 54 38 39 | start a process | 2E / 39 run SF1 / SF2 at the end. 2E is an `AbsItemMover` (0x54B1D0) †, 38 a `FloatingItem`, 39 a `PathEggFollower`. Live †: 2E (script 4997, B 0x1F60) put a handle in three objects' record +0x1C and lowered them 232 units within 2 s |
+| 2E 54 | move along the axes † | an `AbsItemMover` (0x54B1D0): B & 3 x (1 +, 2 −), B & 0xC y (4, 8), B & 0x30 z (0x10, 0x20); (B >> 9) × 16 units; 4 units every 100 ms, 0x100 twice as fast; 54 is 2E four times as fast. 0x40 goes through everything, 0x80 waits at an obstacle, else SF2 and end; SF1 at the end. Live: 2E (script 4997, B 0x1F60) lowered three objects 232 units within 2 s |
+| 38 | float † | the drawn model bobs and circles for good: radius (B & 0x7F) × 0.2 units, 0x80 the other way round, height ((B >> 8) & 0x7F) × 0.2 units |
+| 39 | follow a path † | along the class 1134 objects with links B & 0x7FF, + 1, + 2 ..., then round again; B >> 11: ms for each unit of the way. SF1 of marker and object at each, SF2 when blocked |
 | 30 | use / talk | objects with flag 0x10 (A ≠ 0xD7): 0x4BDC60, and when B ≠ 0 also used with B in 0x837BA4. Live †: 30(100) on Barny (script 6771) started a conversation: global 680 set, the Avatar's record +0x4A gained 0x1000 for about 15 s |
-| 3C | sky toward the object **?** † | not a push: 0x5B8A10 on 0x13206D8 (the sky structure that holds the clock), toward the object's position over B & 0x7FF (at least 1), level (B >> 12) / 15, B & 0x800 halves a second value; not on map 61. Live: nothing watched changed |
+| 3C | storm to the object † | the centre of the storm moves to the object in B & 0x7FF seconds of the game clock (at least 1), strength (B >> 12) / 15; B & 0x800 halves a second weather value (which one shows is open); not on map 61 |
 | 3D | special function | hard-coded function B of 0x548900 (shipped 0-23); 21 ends the calling script |
 | 40 | NPC activity | NPCs (types < 0x200): activity B & 0x7F, target (B >> 7) & 0x1FF |
 | 41 | Translucency = | B & 0xFF (property 0x20) |
@@ -196,14 +200,16 @@ Property names are the editor's (`ObjectProperties.cs`).
 | 46 47 48 | if scale X / Y / Z | vs (B & 0xFFF) × 0.01 |
 | 49 | cast a spell † | the object casts spell B & 0x3F (`SpellManager_Cast` 0x5ED950) at the class 1134 marker with link (B >> 7) & 0x1FF within 0x500 units (else at itself); B & 0x40: stop that spell of the object instead. Live: 49(0xA88) made Meranthon move (spell 8 at marker 21) |
 | 59 | cast a spell at it † | the reverse of 49: the trigger casts spell B & 0x3F at each object; B & 0x40: stop the trigger's spell B & 0x3F |
-| 4A | **?** | property 0x4C (Chunk Crossing) = 1, then 0x4CB2D0 files the object into the chunk under its position (x, y >> 10) †; objects with flag 0x100000 go through 0x572B20 first |
+| 4A | in every cell it reaches † | property 0x4C (Chunk Crossing) = 1, and the object is entered in each 1,024-unit cell its size reaches into, so a large one is handled from all of them. B unused |
 | 4E | Tint = | 5-5-5 colour (channel order unchecked); B & 0x8000: 10% of the way toward it |
 | 4F | if Tint differs | |
-| 50 | damage † | NPCs (types < 0x200): `NpcRecord::TakeEnvironmentDamage` (0x4F3660), amount B & 0xFF, kind table 0x7931A8[B >> 12], from the trigger's position; B & 0x100/0x200/0x400 flags; B & 0x800: 0x4F3580 instead. Other objects: usecode event 6 with the amount (capped at 255). Live: 50(0xA064) on a Demon Triumvirate took the Avatar's HP to 0. That demon was probably not a live NPC there, so its record lookup gave record 0, the Avatar. The table was named a sound table before |
-| 55 56 | NPC looks / turns toward **?** | the nearest object in range, or the Avatar |
+| 50 | damage † | amount B & 0xFF, kind B >> 12 (one bit each, as in `exe-research.md`: 0 slash, 1 blunt, 2 thrust, 3 arrow, 6 fire, 7 cold, 8 magic, 10 lightning), from the trigger; 0x100: nobody counts as the attacker; 0x400: the victim's armour and damage multipliers count; 0x800: an NPC gets the amount as hit points instead. Other objects: usecode event 6 with the amount. Live: 50(0xA064) on a Demon Triumvirate took the Avatar's HP to 0. That demon was probably not a live NPC there, so its record lookup gave record 0, the Avatar |
+| 55 | NPC attacks † | B 0: the Avatar; else the nearest NPC with link B, or with B & 0x8000 of type B & 0x7FFF, within 0x580 units |
+| 56 | NPC turns to | B 0: the Avatar; else the nearest object with link B within 0x580 units |
 | 57 | link += | B & 0xFFF; B & 0x4000 subtracts; B & 0x8000: only on the trigger |
 | 5A | if Hit Points | property 0x10 (NPCs: their record) vs B & 0xFFF |
-| 5D | NPC switches **?** | B & 1, B & 2 |
+| 5D | NPC's state † | B & 1: out of combat, neither fights nor is attacked; B & 2: cannot be hurt. A bit that is clear takes its state back |
+| 51 | nothing | no code for it in either place; four shipped scripts have it, and no placed object runs them |
 
 **Flag map** (0x7930D8 → 0x793108), used by 06, 07, 08, 29 and 3B:
 
@@ -216,8 +222,8 @@ instance", 0x40000 is on markers and zones).
 
 ## Open
 
-- Names of the commands marked **?**; the meaning of object flags 0x100, 0x4000, 0x40000; 0x1F's B high
-  byte; 0x37's success test; the Tint channel order.
+- The meaning of object flags 0x100, 0x4000, 0x40000; what a timed turn (22, 24, 25) does with 0x400; the two sizes of
+  each effect (0F); 0x3C's 0x800; damage kinds 4, 5 and 9; the missile kinds (2A) above 5; 0x37's success test; the Tint channel order.
 - Whether a trigger zone runs its script once on entry or every frame while the Avatar is inside. Seen so far: a
   zone (class 1111) runs its OO A as the Avatar arrives, even by teleport. The call comes from class 1111's usecode
   event 4 handler (0x632C40, the call returning to 0x632EE2). Zones on Earth (script 3132) and on map 201 (script

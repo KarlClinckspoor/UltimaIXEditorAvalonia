@@ -201,6 +201,7 @@ namespace U9.Formats.Triggers.Language
                         return;
                     case "each": s = Each(); break;
                     default:
+                        if (TriggerForm.Find(first.Text, true) is TriggerForm form) { p++; s = Interp(form.Command, first); Call(s, form); break; }
                         if (OpName(first.Text, out int cmd))
                         {
                             p++;
@@ -292,7 +293,7 @@ namespace U9.Formats.Triggers.Language
                 while (Accept(","))
                 {
                     if (Is("link")) s.Lf = LinkPart();
-                    else if (Is("flags") && Is(":", 1)) { p += 2; flags = Int(0, 0xFF); }
+                    else if (Is("flags") && Is(":", 1)) { p += 2; flags = Bits("map_change", 0xFF); }
                     else throw new ParseError(Peek(), "expected link ± n or flags: n");
                 }
                 Expect(")");
@@ -355,6 +356,15 @@ namespace U9.Formats.Triggers.Language
             {
                 var at = Next();
                 Expect(".");
+                if (TriggerForm.Find("avatar." + Peek().Text, true) is TriggerForm form) { p++; var s = Interp(form.Command, at); Call(s, form); return s; }
+                if (Accept("max_mana"))
+                {
+                    var s = Interp(0x52, at);
+                    if (Accept("+=")) s.B = 0x1000 | Int(0, 0xFFF);
+                    else if (Accept("-=")) s.B = 0x2000 | Int(0, 0xFFF);
+                    else throw new ParseError(Peek(), "expected += or -=: the game can only raise or lower it");
+                    return s;
+                }
                 if (Accept("mana"))
                 {
                     if (Accept("=")) { var s = Interp(0x52, at); s.B = Int(0, 0xFFF); return s; }
@@ -372,7 +382,7 @@ namespace U9.Formats.Triggers.Language
                     else throw new ParseError(Peek(), "expected += 1, -= 1 or = n");
                     return s;
                 }
-                throw new ParseError(Peek(), "expected avatar.mana or avatar.attribute[n]");
+                throw new ParseError(Peek(), "expected mana, max_mana, attribute[n], " + string.Join(", ", TriggerForm.OfAvatar.Where(n => n != "has_panel")) + " after avatar.");
             }
 
             void ExpectOne()
@@ -416,6 +426,7 @@ namespace U9.Formats.Triggers.Language
                         else if (Accept("-=")) { s.Cmd = 0x57; s.B = 0x4000 | Int(0, 0xFFF); }
                         else throw new ParseError(Peek(), "expected =, += or -=");
                         break;
+                    case "model": s.Cmd = 0x05; Expect("="); s.B = Int(0, 0xFFFF); break;
                     case "type": s.Cmd = 0x04; Expect("="); s.B = Int(0, 0xFFFF); break;
                     case "variable":
                         if (Accept("+="))
@@ -458,6 +469,7 @@ namespace U9.Formats.Triggers.Language
                             else throw new ParseError(Peek(), "expected =, += or -=");
                             break;
                         }
+                        if (TriggerForm.Find(m.Text, false) is TriggerForm form) { s.Cmd = form.Command; Call(s, form); break; }
                         if (OpName(m.Text, out int cmd))
                         {
                             if (Interpreted.Contains(cmd)) throw new ParseError(m, $"command 0x{cmd:X2} is done by the interpreter: write {m.Text}(...) on its own");
@@ -467,6 +479,92 @@ namespace U9.Formats.Triggers.Language
                         throw new ParseError(m, $"unknown action '{m.Text}'");
                 }
                 return s;
+            }
+
+            /// <summary>(arguments) of a form: the ones known by their place in order, then key: value and flags in any order.</summary>
+            void Call(Stmt s, TriggerForm form)
+            {
+                var open = Expect("(");
+                s.B = form.FixedValue;
+                var left = form.Fields.ToList();
+                bool selected = false, more = false;
+                while (more || !Is(")"))
+                {
+                    var at = Peek();
+                    if (form.Selects && Is("class"))
+                    {
+                        Selection(s, true); s.ASet = s.LfSet = selected = true;
+                        break;                                  // it takes the rest: class == X, link + n
+                    }
+                    if (at.Kind == TokenKind.Name && Is(":", 1))
+                    {
+                        p += 2;
+                        if (at.Text == "ignored")
+                        {
+                            var n = Peek();
+                            int v = Int(0, 0xFFFF);
+                            if ((v & ~form.Unused) != 0) throw new ParseError(n, $"bits 0x{v & ~form.Unused:X} mean something here: write them as arguments");
+                            s.B |= v;
+                        }
+                        else
+                        {
+                            var f = left.FirstOrDefault(x => x.Key == at.Text);
+                            if (f == null) throw new ParseError(at, $"no '{at.Text}:' here{Keys(form)}");
+                            left.Remove(f);
+                            s.B |= Value(f);
+                        }
+                    }
+                    else
+                    {
+                        var f = left.FirstOrDefault(x => x.Key == null && x.Kind != TriggerField.Kinds.Flags) ?? left.FirstOrDefault(x => x.Kind == TriggerField.Kinds.Flags);
+                        if (f == null) throw new ParseError(at, $"nothing more goes here{Keys(form)}");
+                        left.Remove(f);
+                        s.B |= f.Kind != TriggerField.Kinds.Flags ? Value(f) : FlagExpr(f.Mask, n =>
+                        {
+                            foreach (var (name, v) in f.Names) if (name == n) return v;
+                            return null;
+                        });
+                    }
+                    more = Accept(",");
+                    if (!more) break;
+                }
+                Expect(")");
+                var missing = left.FirstOrDefault(x => x.Key == null && x.Kind != TriggerField.Kinds.Flags);
+                if (missing != null) throw new ParseError(open, $"{form.Name} needs {form.Fields.Count(x => x.Key == null && x.Kind != TriggerField.Kinds.Flags)} number(s) first");
+                if (form.Selects && !selected) throw new ParseError(open, $"{form.Name} needs class == ... at the end");
+                // fields that are always written and were left out have their lowest value: all bits clear
+            }
+
+            static string Keys(TriggerForm form)
+            {
+                var words = form.Fields.Where(f => f.Key != null).Select(f => f.Key + ":").Concat(form.Fields.Where(f => f.Kind == TriggerField.Kinds.Flags).SelectMany(f => f.Names.Select(n => n.Name))).ToList();
+                return words.Count == 0 ? "" : $" ({form.Name} takes {string.Join(", ", words)})";
+            }
+
+            /// <summary>The value of a field, at its place in B.</summary>
+            int Value(TriggerField f)
+            {
+                var n = Peek();
+                int top = (1 << f.Width) - 1;
+                if (f.Kind == TriggerField.Kinds.Choice)
+                {
+                    if (n.Kind != TokenKind.Name) return Int(0, top) << f.Shift;
+                    foreach (var (name, v) in f.Names) if (name == n.Text) { p++; return v << f.Shift; }
+                    throw new ParseError(n, $"unknown constant '{n.Text}' here ({string.Join(", ", f.Names.Select(x => x.Name))})");
+                }
+                if (f.Kind == TriggerField.Kinds.Signed)
+                {
+                    int sign = 1 << (f.Width - 1);
+                    return ((Accept("-") ? sign : 0) | Int(0, sign - 1)) << f.Shift;
+                }
+                var (value, unit) = Number(n);
+                if (unit != f.Unit) throw new ParseError(n, f.Unit == "" ? $"no unit here ({unit})" : $"write the unit: {n.Text.Substring(0, n.Text.Length - unit.Length)}{f.Unit}");
+                decimal low = f.Min * f.Scale + f.Add, high = top * f.Scale + f.Add;
+                if (value < (double)low || value > (double)high) throw new ParseError(n, $"must be {low.ToString("0.##", CultureInfo.InvariantCulture)} to {high.ToString("0.##", CultureInfo.InvariantCulture)}{f.Unit}");
+                decimal steps = ((decimal)value - f.Add) / f.Scale;
+                if (steps != Math.Floor(steps)) throw new ParseError(n, $"goes in steps of {f.Scale.ToString("0.##", CultureInfo.InvariantCulture)}{f.Unit}");
+                p++;
+                return (int)steps << f.Shift;
             }
 
             /// <summary>The excluded-axis bits of op 42/44 for a scale property name (scale, scale_x, scale_xy ...), or null.</summary>
@@ -612,9 +710,11 @@ namespace U9.Formats.Triggers.Language
                             s.B = a | (Int(0, 15) << 4) | (lt ? 0x1000 : 0);
                             return s;
                         }
-                        throw new ParseError(m, "expected avatar.quantity(...), avatar.mana or avatar.attribute[n]");
+                        if (TriggerForm.Find("avatar." + m.Text, true, true) is TriggerForm form) { s = Interp(form.Command, at); s.Jump = Jump.L13; Call(s, form); return s; }
+                        throw new ParseError(m, "expected avatar.quantity(...), avatar.mana, avatar.attribute[n] or avatar.has_panel(...)");
                     }
                     default:
+                        if (TriggerForm.Find(f.Text, true, true) is TriggerForm test) { p++; s = Interp(test.Command, at); s.Jump = Jump.L13; Call(s, test); return s; }
                         if (f.Kind == TokenKind.Name && OpName(f.Text, out int cmd))
                         {
                             p++;
@@ -862,12 +962,12 @@ namespace U9.Formats.Triggers.Language
         };
 
         /// <summary>The actions after each(...). and the tests after any(...)., for completion.</summary>
-        public static readonly string[] Actions =
+        public static readonly string[] Actions = new[]
         {
-            "activate", "move", "run_script", "link", "type", "variable", "translucency", "scale", "scale_x", "scale_y", "scale_z",
+            "activate", "move", "run_script", "link", "type", "model", "variable", "translucency", "scale", "scale_x", "scale_y", "scale_z",
             "scale_xy", "scale_xz", "scale_yz", "hit_points", "quantity", "owner", "hint_level", "tint", "fade_tint", "set_flags",
             "clear_flags", "toggle_flags", "activity", "special",
-        };
+        }.Concat(TriggerForm.Actions).ToArray();
 
         public static readonly string[] Tests =
         {

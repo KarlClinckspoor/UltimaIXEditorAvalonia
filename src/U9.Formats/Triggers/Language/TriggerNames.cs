@@ -47,6 +47,7 @@ namespace U9.Formats.Triggers.Language
         {
             ["move"] = new[] { ("GLIDE", 0x8000), ("BACK", 0x4000), ("THEN_SCRIPT1", 0x2000), ("THEN_SCRIPT2", 0x1000), ("STRAIGHT", 0x0800) },
             ["options"] = new[] { ("SELF", 1), ("SKIPPED", 2), ("UNLOADED", 4) },
+            ["map_change"] = new[] { ("TELEPORT", 0x01), ("KEEP_RUNNING", 0x40), ("KEEP_OFFSET", 0x80) },
             ["script"] = new[] { ("OO1", 0), ("OO2", 1), ("SF1", 2), ("SF2", 3) },
             ["movie"] = Movies.Select((m, i) => (m, i)).ToArray(),
         };

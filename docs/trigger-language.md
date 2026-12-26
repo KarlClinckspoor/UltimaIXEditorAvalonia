@@ -160,13 +160,23 @@ There is no `else` and no block: the game's ops cannot express them. Every `if` 
 | `once` | 13 | after this run the trigger's link becomes 0, which silences it (types 0x200 and above, which covers zones) |
 | `options(SELF \| UNLOADED \| SKIPPED)` | 14 | which objects later ops reach: the trigger itself, objects that are not live, objects the game normally skips (flags 0x40100). A script without `options` reaches the trigger; `options(0)` leaves it out |
 | `pick(3, class == 640, link)` | 21 | gather up to 3 of the matches (1 to 1,023; random once there are more). The next statement that goes to objects works on them, whatever selection it names; the printer marks it with a comment |
-| `change_map(9)` `change_map(9, link + 2, flags: 0x40)` | 1F | go to map 9 (0: this map), arriving at the marker (class 1134) with the script's link, or the link written. The script ends here |
+| `change_map(9)` `change_map(9, link + 2, flags: TELEPORT)` | 1F | go to map 9 (0: this map), arriving at the marker (class 1134) with the script's link, or the link written. The script ends here. `TELEPORT`: with the teleport effect; `KEEP_OFFSET`: as far from the marker as from the marker with link − 1 here; `KEEP_RUNNING`: on the same map, what runs goes on |
 | `movie(MOVIE_AMBUSH)` | 37 | play a movie; the trigger's SF1 script runs when it ends (SF2 if it failed or was cut short) |
 | `global[MET_LORD_BRITISH] = 2` | 0D | a game global (0 to 511) set to 0 to 127 |
 | `clock = 6:00` `clock += 1:30` | 3F | the time of day |
 | `npc[12].schedule = 3` `npc[12].push_schedule(3)` | 31 | an NPC's schedule (by NPC number) |
 | `use_trigger(5)` | 30 (A 0xD7) | uses the trigger itself (needs it live) |
-| `avatar.mana = 20` `avatar.mana += 5` | 52, 5F | the Avatar's value at +0x3A (mana, probably) |
+| `avatar.mana = 20` `avatar.mana += 5` | 52, 5F | the Avatar's mana |
+| `avatar.max_mana += 1` `-= 1` | 52 | the most mana the Avatar can have, and the mana with it |
+| `avatar.wear_armor(6)` | 3E | the Avatar wears the whole set 6 |
+| `avatar.water_breathing(ON)` `(OFF)` | 60 | the Avatar needs no air under water |
+| `avatar.controls(OFF)` `(ON)` | 5E | takes the controls from the player, gives them back |
+| `sound(223, channel: 1)` `loop_sound(84, channel: 2)` `stop_sound(1)` | 33, 4C, 4D | sounds heard everywhere; a channel (1 to 7) can be stopped |
+| `music(2, fade: 2s)` `stop_music(fade: 2s)` | 35, 36 | music for the trigger's link |
+| `screen_black()` `screen_clear()` `fade_out(3ms, 5ms)` `fade_in(20ms, 10ms)` | 63 | black over the screen: at once, or in 255 steps of so many ms, in the middle and in the corners (`fade_out` goes to black) |
+| `camera_keeps(NPCS_ACTIVE \| OBJECTS_SHOWN)` | 5C | what stays awake far from the Avatar while a camera scene runs; `camera_keeps(0)` neither |
+| `npcs_to_combat()` | 34 | every NPC that is not fighting gets the combat activity |
+| `fire_missile(FIREBALL, aim: AVATAR, class == Markers, link)` | 2A | the trigger shoots. Kinds `FIREBALL`, `ARROW` or a number; aims `NEAREST` (the nearest matching object), `AVATAR`, `FORWARD`, `DIRECTION` (with `direction: n`) |
 | `avatar.attribute[2] += 1` `-= 1` `= 5` | 62 | one of the Avatar's eight attributes |
 
 ### Actions on objects
@@ -189,6 +199,29 @@ Written as `each(selection).something`:
 | `.fade_tint(rgb(31, 0, 0))` | 4E | 10% of the way toward the colour each time the script runs |
 | `.set_flags(F)` `.clear_flags(F)` `.toggle_flags(F)` | 06, 07, 08 | object flags, by name or number |
 | `.activity(n, target)` | 40 | NPCs: their activity and its target |
+| `.model = 1239` | 05 | the objects' model |
+| `.conceal(FADE_2S, sound: 7)` `.reveal(FADE_2S \| ANYWAY)` | 09, 0A | hides the objects, brings them back. `FADE_4S`, `FADE_2S`; `SIZE_4S`, `SIZE_2S` shrink or grow; sounds 1 to 8. For `reveal` and `create_copy`: `ANYWAY` even where something stands, `WAIT` until the place is free |
+| `.destroy(...)` `.create_copy(...)` | 0B, 0C | deletes the objects; makes a visible copy of concealed ones |
+| `.glide_to(7, 2.5s, LEVEL)` | 1B | slides to the marker with link 7. `LEVEL` keeps the height, `THROUGH` goes through everything, `WAIT` waits at an obstacle. SF1 at the end (the marker's too), SF2 when blocked |
+| `.put_at(1168, IF_FREE)` | 1C | is at once at the marker with that link: `IF_FREE` (else SF2), `FREE_NEARBY`, `TURN` as the marker, `LEVEL` |
+| `.push_to(14, SPIN)` | 1E | a push toward the marker with link 14: `SPIN`, `SPIN_FAST`, `LEVEL`; `push_to(0)` only lets it fall |
+| `.slide(160u, Z_PLUS)` `.slide_fast(160u, Z_PLUS \| X_MINUS)` | 2E, 54 | along the axes, in steps of 16 units, at 40 or 160 units a second (`DOUBLE`: twice that); `THROUGH`, `WAIT` |
+| `.turn(90, time: 2s)` `.tilt_x(-30)` `.tilt_y(30, ABSOLUTE)` | 22, 24, 25 | round the upright axis, the object's x or y; without a time at once, and then `ABSOLUTE` sets the rotation. SF1 at the end, SF2 when blocked |
+| `.trigger_faces(180, time: 1s)` | 1D | the **trigger** turns to the nearest of the objects, plus 180 degrees |
+| `.float(circle: 1.6u, height: 2u)` | 38 | bobs and circles for good (`REVERSE`) |
+| `.follow_path(107, slowness: 13)` | 39 | along the markers 107, 108 ... and round again; ms for each unit |
+| `.stop()` | 2B | ends all of these |
+| `.effect(21, style: 4, first: SIZE_20, second: SIZE_40)` `.stop_effects()` | 0F, 10 | an effect at the object, or from it to the marker with its link + 1; two sizes the effect uses in its own way; `OWN_MODEL` |
+| `.sound(51)` `.loop_sound(51)` `.stop_sound()` | 20, 26, 32 | a sound from the object |
+| `.use(100)` `.close_windows()` | 30 | uses the object or talks to it, with a number its usecode reads; closes its windows |
+| `.cast(8, marker: 21)` `.stop_casting(8)` | 49 | the object casts spell 8 at the marker with link 21, or at itself |
+| `.trigger_casts(26)` `.trigger_stops_casting(26)` | 59 | the **trigger** casts at the object |
+| `.damage(20, FIRE, NO_ATTACKER)` `.heal(20)` | 50 | kinds `SLASH BLUNT THRUST ARROW FIRE COLD MAGIC LIGHTNING` or a number; `ARMOR_HELPS`: armour and multipliers count. `heal`: NPCs |
+| `.fight_avatar()` `.fight_link(13)` `.fight_type(27)` | 55 | NPCs attack the Avatar, or the nearest one with that link or type |
+| `.face_avatar()` `.face_link(153)` | 56 | NPCs turn to it |
+| `.npc_state(PEACEFUL \| INVULNERABLE)` | 5D | `PEACEFUL`: neither fights nor is attacked; `INVULNERABLE`: cannot be hurt. What is not named is taken back; `npc_state(0)` both |
+| `.storm(15, 8s)` | 3C | the storm moves to the object: strength 0 to 15, seconds of the game clock (`HALF` halves a second value) |
+| `.belongs_to_all_cells()` | 4A | a large object counts in every part of the map it reaches into |
 | `.special(n)` | 3D | one of the game's built-in special functions (0 to 23 in the shipped scripts; 21 ends the calling script) |
 
 ### Tests
@@ -211,6 +244,8 @@ A test goes inside `if ( )`. Each is one op, and each allows only the comparison
 | `avatar.quantity(class == GoldKey) > 0` | 4B | `<` `>`, 0 to 4,095: how many the Avatar carries, containers included |
 | `avatar.mana < 10` | 53 | `<` `>`, 0 to 4,095 |
 | `avatar.attribute[2] > 5` | 61 | `<` `>`, 0 to 15 |
+| `avatar.has_panel(BACKPACK \| SPELLBOOK)` | 58 | none: the Avatar has all of these: `HEALTH_BAR MANA_BAR BREATH_BAR COMPASS BACKPACK SPELLBOOK JOURNAL TOOLBELT` |
+| `small_install()` | 64 | none: map 40 is missing, a cut-down copy of the game |
 | `clock < 18:00` | 3A | `<` `>`, time of day |
 
 A test whose comparison the op cannot encode (`any(sel).variable == 3`) is an error at its line, and the
@@ -231,21 +266,28 @@ movie(MOVIE_AMBUSH) [A=TrgZones]
 `A=` is the A word (a class name or a number), `L=` the link field (`any`, `+n` or `-n`; `+0` is the usual
 value and is not written). A statement only takes the fields it does not set itself.
 
-## Unnamed commands and raw ops
+Some of those fields are bits of a command's number (B) that the game does not look at. Commands written as a call keep
+them as `ignored:`, so the bytes stay the same:
 
-Commands without a settled name are written by number, `op_` and two hex digits:
+```c
+each(class == 640, link).conceal(FADE_4S | SIZE_4S, ignored: 0x3000)
+```
+
+## Commands by number, and raw ops
+
+Any command can be written by its number, `op_` and two hex digits, or as its three words:
 
 ```c
 each(class == Statue_1051, link + 1).op_20(21)    // command 0x20 sent to objects, B = 21
 op_33(0x2005) [A=TrgZones]                        // command 0x33 that the interpreter does itself
-if (op_58(3)) goto L2                             // an interpreter test without a name yet
+if (op_58(3)) goto L2                             // an interpreter test
 raw(0x10FF, 0, 0)                                 // any op as its three words: op, A, B
 ```
 
-The printer also uses `op_XX(B)` for a named command whose B has bits the named form does not cover, and
-`raw(...)` for an op nothing else can write (end ops that are not the plain last one). In the shipped scripts that is
-7,878 `op_XX` lines (mostly the commands still marked **?** in `trigger-scripts.md`) and 15 `raw` lines, of
-20,355.
+The printer uses `op_XX(B)` only where B has bits the named form does not cover, and for 0x51, which does nothing in the
+game; `raw(...)` for an op nothing else can write (end ops that are not the plain last one). In the shipped scripts that
+is 127 `op_XX` lines and 15 `raw` lines, of 20,355. The calls are listed in one table, `TriggerForms.cs`, which the
+printer, the compiler and the completion all read.
 
 ## Time
 
@@ -287,7 +329,7 @@ Edit > Trigger scripts (Ctrl+T) in the main window, or Script editor on the Scen
 - **Check as you type:** errors are underlined red, warnings amber, and listed under the text; click one to
   go there, F8 goes to the next.
 - **Completion:** after `each(...).` the actions, after `any(...).` the tests, after `class ==` the classes,
-  inside `global[` the named globals, in `move(...)`, `options(...)`, `run_script(...)`, `movie(...)` and the flag
+  inside the brackets of a command its words, inside `global[` the named globals, in `move(...)`, `options(...)`, `run_script(...)`, `movie(...)` and the flag
   calls their constants, after `goto` the labels, at the start of a line the statements. It opens by
   itself after two letters or a `.`; Ctrl+Space opens it anywhere.
 - **Find** (Ctrl+F) and **Replace** (Ctrl+H).
@@ -299,7 +341,7 @@ Edit > Trigger scripts (Ctrl+T) in the main window, or Script editor on the Scen
 
 ## Open questions
 
-- Names for the commands marked **?** in `trigger-scripts.md`, and for most object flags.
+- Names for most object flags.
 - Whether a trigger zone runs its script once when entered or every frame while the Avatar is inside: that
   decides whether `fade_tint` fades in one visit.
 - Whether to show `if (test) goto L1 ... L1:` patterns as `if (!test) { ... }` blocks once the language can be

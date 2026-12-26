@@ -113,7 +113,7 @@ namespace U9.Formats.Triggers.Language
                 {
                     var sb = new StringBuilder($"change_map({B & 0xFF}");
                     if (lf != 0) sb.Append(", ").Append(p.Link(lf));
-                    if (B >> 8 != 0) sb.Append($", flags: 0x{B >> 8:X}");
+                    if (B >> 8 != 0) sb.Append($", flags: {p.Bits("map_change", B >> 8)}");
                     yield return (sb.Append(')').ToString(), false, true);
                     break;
                 }
@@ -136,7 +136,9 @@ namespace U9.Formats.Triggers.Language
                 case 0x3A: yield return ($"if (clock {Lt(B, 0x1000)} {Printer.Clock(B & 0xFFF)}) {Tail(p, B >> 13)}", false, false); break;
                 case 0x3F: yield return ($"clock {((B & 0x8000) != 0 ? "+=" : "=")} {Printer.Clock(B & 0x7FFF)}", false, false); break;
                 case 0x4B: yield return ($"if (avatar.quantity({p.Sel(A, lf)}) {Lt(B, 0x1000)} {B & 0xFFF}) {Tail(p, B >> 13)}", true, true); break;
-                case 0x52: yield return ($"avatar.mana = {B}", false, false); break;
+                case 0x52:
+                    yield return ((B & 0xF000) switch { 0x1000 => $"avatar.max_mana += {B & 0xFFF}", 0x2000 => $"avatar.max_mana -= {B & 0xFFF}", _ => $"avatar.mana = {B}" }, false, false);
+                    break;
                 case 0x53: yield return ($"if (avatar.mana {Lt(B, 0x1000)} {B & 0xFFF}) {Tail(p, B >> 13)}", false, false); break;
                 case 0x5F: yield return ((B & 0x8000) != 0 ? $"avatar.mana += {B & 0xFF}" : $"avatar.mana -= {B & 0xFF}", false, false); break;
                 case 0x61: yield return ($"if (avatar.attribute[{B & 0xF}] {Lt(B, 0x1000)} {(B >> 4) & 0xF}) {Tail(p, B >> 13)}", false, false); break;
@@ -148,8 +150,15 @@ namespace U9.Formats.Triggers.Language
                     else if (mode == 2) yield return ($"avatar.attribute[{a}] = {(B >> 4) & 0xF}", false, false);
                     break;
                 }
-                case 0x58: case 0x64: yield return ($"if (op_{cmd:x2}({p.Num(B & 0x1FFF)})) {Tail(p, B >> 13)}", false, false); break;
             }
+            foreach (var f in TriggerForm.Of(cmd))
+            {
+                string args = f.Arguments(B);
+                if (args == null || !f.Interpreted) continue;
+                if (f.Selects) args += ", " + p.Sel(A, lf);
+                yield return (f.Test ? $"if ({f.Name}({args})) {Tail(p, B >> 13)}" : $"{f.Name}({args})", f.Selects, f.Selects);
+            }
+            if (cmd == 0x58 || cmd == 0x64) yield return ($"if (op_{cmd:x2}({p.Num(B & 0x1FFF)})) {Tail(p, B >> 13)}", false, false);
         }
 
         static IEnumerable<string> Obj(Printer p, int cmd, int A, int B, int lf)
@@ -174,6 +183,7 @@ namespace U9.Formats.Triggers.Language
                     break;
                 }
                 case 0x04: yield return e + $"type = {B}"; break;
+                case 0x05: yield return e + $"model = {B}"; break;
                 case 0x06: yield return e + $"set_flags({p.Flags(B)})"; break;
                 case 0x07: yield return e + $"clear_flags({p.Flags(B)})"; break;
                 case 0x08: yield return e + $"toggle_flags({p.Flags(B)})"; break;
@@ -208,6 +218,8 @@ namespace U9.Formats.Triggers.Language
                 case 0x4F: yield return $"if ({any}tint != {Printer.Rgb(B)}) {((B & 0x8000) != 0 ? "goto " + p.Label(1) : "end")}"; break;
                 case 0x5A: yield return $"if ({any}hit_points {Lt(B, 0x1000)} {B & 0xFFF}) {Tail(p, B >> 13)}"; break;
             }
+            foreach (var f in TriggerForm.Of(cmd))
+                if (!f.Interpreted && f.Arguments(B) is string args) yield return e + $"{f.Name}({args})";
         }
 
         static string ScaleName(int excluded)
