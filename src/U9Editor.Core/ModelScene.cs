@@ -141,6 +141,56 @@ namespace U9Editor.Core
         }
         readonly Dictionary<int, byte[]> records = new Dictionary<int, byte[]>();
 
+        /// <summary>A model as a piece of an effect: how it turns to the camera, how it is laid over what is behind it, and its texture's frames.</summary>
+        sealed record PieceModel(SappearModel.Facing Facing, bool Adds, float[][] Frames, int Rate, bool Round);
+        readonly Dictionary<int, PieceModel> pieceModels = new();
+
+        /// <summary>The vertices of a piece of an effect at an age; null when its model cannot be read or has nothing to draw.</summary>
+        public (float[] Vertices, SappearModel.Facing Facing, bool Adds)? Piece(int model, double ageMs)
+        {
+            if (!pieceModels.TryGetValue(model, out var m)) pieceModels[model] = m = ReadPiece(model);
+            if (m == null) return null;
+            int frame = (int)(ageMs * m.Rate / 1000);
+            return (m.Frames[m.Round ? frame % m.Frames.Length : Math.Min(frame, m.Frames.Length - 1)], m.Facing, m.Adds);
+        }
+
+        /// <summary>The height and radius of the cylinder a model takes up.</summary>
+        public (float Height, float Radius) Body(int model)
+        {
+            if (model <= 0) return (0, 0);
+            if (!records.TryGetValue(model, out var rec)) records[model] = rec = readModel(model);
+            return rec == null ? (0, 0) : SappearModel.BodyOf(rec);
+        }
+
+        PieceModel ReadPiece(int model)
+        {
+            if (model <= 0) return null;
+            if (!records.TryGetValue(model, out var rec)) records[model] = rec = readModel(model);
+            if (rec == null || !SappearModel.IsModel(rec)) return null;
+            List<ModelTriangle> tris;
+            try { tris = SappearModel.Triangles(rec, 0); }
+            catch (System.IO.InvalidDataException) { return null; }
+            tris.RemoveAll(t => t.Invisible);
+            if (tris.Count == 0) return null;
+            var moving = tris.FindAll(t => t.FrameRate > 0 && t.FrameMode is 1 or 2 && t.LastFrame > t.Frame);
+            int before = Layers.Count, count = moving.Count == 0 ? 1 : System.Linq.Enumerable.Max(moving, t => t.LastFrame - t.Frame + 1);
+            var frames = new float[count][];
+            for (int i = 0; i < count; i++)
+            {
+                var v = new List<float>(tris.Count * 3 * VertexFloats);
+                foreach (var t in tris)
+                {
+                    var at = t;
+                    if (t.FrameRate > 0 && t.LastFrame > t.Frame) at.Frame = Math.Min(t.Frame + i, t.LastFrame);
+                    AddTriangle(v, at);
+                }
+                frames[i] = v.ToArray();
+            }
+            if (Layers.Count != before) GeometryVersion++;
+            return new PieceModel(SappearModel.FacingOf(rec), tris.Exists(t => (t.Material & 0x800) != 0 && (t.Material & 0x408) != 0), frames,
+                                  moving.Count == 0 ? 0 : moving[0].FrameRate, moving.Count > 0 && moving[0].FrameMode == 2);
+        }
+
         void AddTriangle(List<float> v, in ModelTriangle t)
         {
             int layer = Layer(t.Texture, t.Frame);

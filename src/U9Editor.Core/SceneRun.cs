@@ -32,6 +32,10 @@ namespace U9Editor.Core
         public Func<int, double?> LineSeconds { get; init; } = _ => null;
         /// <summary>The ground's height in object units at a place in object units.</summary>
         public Func<int, int, int> Ground { get; init; }
+        /// <summary>The same of the water, under the ground too.</summary>
+        public Func<int, int, int> Water { get; init; }
+        /// <summary>The height and radius of the cylinder a model takes up, in object units.</summary>
+        public Func<int, (float Height, float Radius)> ModelBody { get; init; } = _ => (96, 24);
 
         /// <summary>What a scene starts from: each object as the map file has it, read once for all scenes of the map.</summary>
         internal sealed record Start(MapObject Object, int Variable, int Translucency, int HitPoints, bool Shown, Vector3 Position, Quaternion Rotation, Vector3 Scale, int Model, int[] Slots);
@@ -98,6 +102,8 @@ namespace U9Editor.Core
 
         public List<SceneActor> Actors { get; } = new();
         public List<SceneEvent> Events { get; } = new();
+        /// <summary>The effects scripts start on objects: fire, sparks, lightning.</summary>
+        public List<SceneEffect> Effects { get; } = new();
         /// <summary>How black the screen is, 0 to 1.</summary>
         public SceneTrack<float> Darkness { get; } = new(0);
         public List<CameraShot> Shots { get; } = new();
@@ -106,6 +112,8 @@ namespace U9Editor.Core
         /// <summary>Tests whose outcome depends on the game's state, as the scene took them.</summary>
         public int Guesses { get; private set; }
         public SceneActor Avatar { get; private set; }
+        /// <summary>The model an object of a type has unless it is given another.</summary>
+        public int ModelOfType(int type) => world.DefaultModel(type);
         /// <summary>When the last camera move and the last line are over.</summary>
         public int EndMs => Math.Max(Shots.Count == 0 ? 0 : Shots[^1].EndMs, Lines.Count == 0 ? 0 : Lines.Max(l => l.EndMs));
 
@@ -167,7 +175,7 @@ namespace U9Editor.Core
 
         static SceneActor ActorOf(SceneWorld.Start o) => new()
         {
-            Source = o.Object, Type = o.Object.Type, Link = o.Object.Link, Flags = o.Object.Flags, Variable = o.Variable, Translucency = o.Translucency, HitPoints = o.HitPoints,
+            Source = o.Object, Type = o.Object.Type, Link = o.Object.Link, Flags = o.Object.Flags, Variable = o.Variable, Translucency = o.Translucency, Opacity = new(1 - o.Translucency / 255f), HitPoints = o.HitPoints,
             Shown = new(o.Shown), Position = new(o.Position), Rotation = new(o.Rotation), Scale = new(o.Scale), Model = new(o.Model), Slots = o.Slots,
         };
 
@@ -477,7 +485,13 @@ namespace U9Editor.Core
                 case 0x09: case 0x0B: Conceal(a, b, destroy: command == 0x0B); break;
                 case 0x0A: Reveal(a, b); break;
                 case 0x0C: Copy(a, b); break;
-                case 0x0F: Hear(SceneEventKind.Effect, a, (b & 0x3F) + 1); break;
+                case 0x0F: StartEffect(a, b); break;
+                case 0x10: foreach (var e in Effects) if (e.Actor == a && e.StopMs == null) e.StopMs = now; break;
+                case 0x38:
+                    var chance = new Random(Effects.Count * 31 + a.Link);
+                    a.Floating.Set(now, new SceneFloat(now, (b & 0x7F) * 0.2f, ((b >> 8) & 0x7F) * 0.2f, (b & 0x80) != 0, chance.NextSingle(), chance.NextSingle() * MathF.Tau));
+                    Touch(a);
+                    break;
                 case 0x18: a.Variable = b; break;
                 case 0x19: a.Variable++; break;
                 case 0x27: a.Variable = 0; break;
@@ -500,14 +514,33 @@ namespace U9Editor.Core
                     break;
                 case 0x39: FollowPath(a, b); break;
                 case 0x40: Ask(a, b & 0x7F, (b >> 7) & 0x1FF); break;
-                case 0x41: a.Translucency = b & 0xFF; break;
-                case 0x43: a.Translucency = Math.Clamp(a.Translucency + ((b & 0x8000) != 0 ? -(b & 0xFF) : b & 0xFF), 0, 255); break;
+                case 0x41: SeeThrough(a, b & 0xFF); break;
+                case 0x43: SeeThrough(a, Math.Clamp(a.Translucency + ((b & 0x8000) != 0 ? -(b & 0xFF) : b & 0xFF), 0, 255)); break;
                 case 0x42: case 0x44: Resize(a, b, add: command == 0x44); break;
                 case 0x56: Face(a, b); break;
-                case 0x10: case 0x38: case 0x3C: case 0x3D: case 0x49: case 0x50: case 0x55: case 0x59:
+                case 0x3C: case 0x3D: case 0x49: case 0x50: case 0x55: case 0x59:
                     Hear(SceneEventKind.Other, a, b, TriggerForm.All.FirstOrDefault(f => f.Command == command && f.FixedMask == 0)?.Name ?? $"command {command:X2}");
                     break;
             }
+        }
+
+        void SeeThrough(SceneActor a, int by)
+        {
+            a.Translucency = by;
+            if (a.Opacity.At(now) == 1 - by / 255f) return;
+            a.Opacity.Set(now, 1 - by / 255f);
+            Touch(a);
+        }
+
+        void StartEffect(SceneActor a, int b)
+        {
+            int number = (b & 0x3F) + 1;
+            Hear(SceneEventKind.Effect, a, number);
+            var at = a.Position.At(now);
+            var target = SceneEffect.Aims(number) && Marker(at, a.Link + 1) is { } m ? m.Position.At(now) : Vector3.Zero;
+            var e = new SceneEffect(a, b, target, now, Effects.Count + 1, world.Water ?? world.Ground ?? ((_, _) => 0), world.ModelBody);
+            Effects.Add(e);
+            if (e.ChangesObject || a.IsAvatar) Touch(a);
         }
 
         void Touch(SceneActor a) { if (!a.Touched) { a.Touched = true; touched.Add(a); } if (a.IsAvatar && !a.Shown.At(now)) a.Shown.Set(now, true); }
@@ -570,7 +603,7 @@ namespace U9Editor.Core
             var c = new SceneActor
             {
                 Source = a.Source, Slots = a.Slots, IsCopy = true, Type = a.Type, Link = a.Link, Flags = a.Flags & ~(uint)SceneActor.Dormant,
-                Variable = a.Variable, Translucency = a.Translucency, HitPoints = a.HitPoints,
+                Variable = a.Variable, Translucency = a.Translucency, Opacity = new(1 - a.Translucency / 255f), HitPoints = a.HitPoints,
                 Shown = new(false), Position = new(a.Position.At(now)), Rotation = new(a.Rotation.At(now)), Scale = new(a.Scale.At(now)), Model = new(a.Model.At(now)),
             };
             Actors.Add(c);

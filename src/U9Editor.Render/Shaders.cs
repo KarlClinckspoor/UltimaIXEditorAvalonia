@@ -70,7 +70,7 @@ uniform vec3 uBrush;          // terrain brush: centre (x, row) and radius in po
 uniform vec4 uRegion;         // a prefab's footprint: first and last point (x, row); x1 < x0 for none
 uniform float uRegionMargin;  // its edge, in points, drawn as a second outline inside
 uniform int uRegionNorth;     // which side its north (as copied) faces now: 0 north, 1 west, 2 south, 3 east
-out vec4 fragColour;
+" + EffectLights + @"out vec4 fragColour;
 
 vec3 hashColour(uint n)
 {
@@ -123,7 +123,7 @@ void main()
 
     vec3 sun = normalize(vec3(-0.45, 0.8, 0.35));
     float light = 0.35 + 0.65 * max(dot(normalize(vNormal), sun), 0.0);
-    vec3 col = base * light;
+    vec3 col = base * (light + effectLight(vWorld, normalize(vNormal), 0.0));
 
     if (hole) col = vec3(1.0, 0.0, 1.0);
     if (uTileGrid == 1)
@@ -215,6 +215,7 @@ uniform int uHover;
 uniform highp usampler2D uGroup;
 uniform int uGroupRows;
 out vec3 vNormal;
+out vec3 vAt;
 out vec2 vUv;
 out float vLayer;
 out vec4 vColour;
@@ -222,7 +223,9 @@ flat out int vMark;
 void main()
 {
     mat4 m = mat4(aM0, aM1, aM2, aM3);
-    gl_Position = uViewProj * m * vec4(aPos, 1.0);
+    vec4 at = m * vec4(aPos, 1.0);
+    vAt = at.xyz;
+    gl_Position = uViewProj * at;
     vNormal = mat3(m) * aNormal;
     vUv = aUv;
     vLayer = aLayer;
@@ -232,8 +235,28 @@ void main()
     vMark = id == uSelected || inGroup ? 2 : (id == uHover ? 1 : 0);
 }";
 
+        const string EffectLights = @"uniform int uLights;            // lights of a scene's effects
+uniform vec3 uLightAt[4];
+uniform vec3 uLightColour[4];
+uniform float uLightRadius[4];
+vec3 effectLight(vec3 at, vec3 n, float twoSided)
+{
+    vec3 sum = vec3(0.0);
+    for (int i = 0; i < uLights; i++)
+    {
+        vec3 d = uLightAt[i] - at;
+        float far = length(d) / uLightRadius[i];
+        if (far >= 1.0) continue;
+        float a = dot(n, normalize(d));
+        sum += uLightColour[i] * (1.0 - far) * (0.3 + 0.7 * (twoSided > 0.5 ? abs(a) : max(a, 0.0)));
+    }
+    return sum;
+}
+";
+
         public const string ModelFragment = @"
 in vec3 vNormal;
+in vec3 vAt;
 in vec2 vUv;
 in float vLayer;
 in vec4 vColour;
@@ -241,23 +264,32 @@ flat in int vMark;
 uniform sampler2DArray uTexA;
 uniform sampler2DArray uTexB;
 uniform int uSplit;
+uniform vec4 uTint;             // factors for the colours; the opacity
+uniform int uPiece;             // a piece of an effect: shines by itself, its texture says how much is seen
 out vec4 fragColour;
-void main()
+" + EffectLights + @"void main()
 {
     vec4 c = vColour;
     int layer = int(vLayer + 0.5);
     if (vLayer >= -0.5)
     {
         c = layer < uSplit ? texture(uTexA, vec3(vUv, float(layer))) : texture(uTexB, vec3(vUv, float(layer - uSplit)));
-        if (c.a < 0.5) discard;
+        if (uPiece == 0 && c.a < 0.5) discard;
+        if (uPiece == 1)
+        {
+            // pictures of brightness only (grey, as see-through as dark) say how much, the face's colour says what
+            if (c.r == c.g && c.g == c.b && abs(c.r - c.a) < 0.02) c.rgb = vec3(1.0);
+            c.rgb *= vColour.rgb;
+        }
     }
+    if (uPiece == 1) { fragColour = vec4(c.rgb * uTint.rgb, c.a * uTint.a); return; }
     vec3 n = normalize(vNormal);
     vec3 sun = normalize(vec3(-0.45, 0.8, 0.35));
     float light = 0.4 + 0.6 * abs(dot(n, sun));
-    vec3 col = c.rgb * light;
+    vec3 col = min(c.rgb * uTint.rgb * (light + effectLight(vAt, n, 1.0)), vec3(1.0));
     if (vMark == 2) col = mix(col, vec3(1.0, 0.2, 0.9), 0.55);
     else if (vMark == 1) col = mix(col, vec3(1.0), 0.35);
-    fragColour = vec4(col, 1.0);
+    fragColour = vec4(col, uTint.a);
 }";
 
         public const string WaterVertex = @"

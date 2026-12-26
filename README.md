@@ -111,8 +111,8 @@ Usable for object, link, terrain, contents and model editing on any map. Work is
 6. **New models through Blender** (done): import and export `sappear.flx` models via glTF.
 7. **Cutscene viewer and editor** (viewer done, editing done): play the game's in-engine cutscenes in the 3D view (starting
    with the first one, the camera entering the Avatar's house) with their characters, animations, subtitles
-   and voices, and edit their camera moves, their timing and what the characters do. Still to come: light and spell
-   effects. The trigger
+   voices, sounds and particle effects, and edit their camera moves, their timing and what the characters do. Still to
+   come: spells that are cast, ships, and objects that scripts activate (portcullises, lifts, braziers). The trigger
    scripts behind scenes, doors and map links read and write in a C-like language
    ([docs/trigger-language.md](docs/trigger-language.md)), in a script editor (Edit > Trigger scripts) with a live
    check, completion, find and replace, renaming and lists of globals and symbols.
@@ -367,8 +367,10 @@ While a scene plays, the editor also works out what else its scripts do: objects
 vanish, characters walk or run between markers, gesture, reach and face each other, the picture fades, and what
 is said shows as subtitles with the game's voices. The sound effects and music that the scripts start are heard as from
 the camera. Voices and Sounds each have a tick box; on Linux they need `pw-play`, `paplay` or `aplay`. Characters who are on the map in a new game stand where the game puts them. The line under the slider
-says who takes part and what is not shown: light effects and spells, ships, sitting and sleeping,
-and characters whom the story brings to the map later (they are heard, not seen). Where a script asks about the
+says who takes part and what is not shown: spells, ships, sitting and sleeping, objects that scripts activate,
+and characters whom the story brings to the map later (they are heard, not seen). The particle effects that scripts start are
+shown close to the game's: bubbles, lightning, fire, smoke, explosions, sparks, glows, whirls and the pillar of light in
+which an object appears, with the light they throw (the four strongest at a time). Where a script asks about the
 game so far, the way that leads to the camera moves is taken. Walks go straight, without looking for a way round.
 Nothing of this changes the map; an edit ends the scene. `u9 scenes` lists the lines and the rest with their times, and
 `u9 scene-sound <gamedata> <map> <scene> <wav>` writes what is heard to a file. Not heard: footsteps, doors, and what the

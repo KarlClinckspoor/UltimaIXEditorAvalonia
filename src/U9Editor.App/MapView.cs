@@ -426,6 +426,9 @@ namespace U9Editor.App
 
         public SceneStage Stage => stage;
 
+        /// <summary>The height and radius of the cylinder a model takes up, in object units.</summary>
+        public (float Height, float Radius) ModelBody(int model) => models?.Body(model) ?? (96, 24);
+
         public void ShowScene(double ms)
         {
             if (stage == null) return;
@@ -436,7 +439,9 @@ namespace U9Editor.App
                 int slot = models.SlotOf(o.Id);
                 if (slot >= 0) renderer.UpdateInstance(slot, m ?? Matrix4x4.CreateScale(0), o.Id);
             }
-            renderer.SetPosed(alone);
+            var (pieces, lights) = stage.EffectsAt(ms, Camera.Eye);
+            renderer.SetPosed(alone.Concat(pieces).ToList());
+            renderer.SetLights(lights.OrderBy(l => Vector3.DistanceSquared(l.Position, Camera.Target)).ToList());
             Redraw();
         }
 
@@ -447,6 +452,7 @@ namespace U9Editor.App
             var changed = stage.Changed.ToList();
             stage = null;
             renderer.SetPosed(null);
+            renderer.SetLights(null);
             HideObjects(changed, false);
         }
 

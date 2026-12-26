@@ -42,7 +42,7 @@ namespace U9Editor.Core
     public readonly record struct ScenePlayed(int Animation, double FromMs, bool Repeat);
 
     /// <summary>How an actor is drawn at one moment. Position in object units across the map.</summary>
-    public readonly record struct ActorPose(bool Shown, Vector3 Position, Quaternion Rotation, Vector3 Scale, int Model, int Animation, double AnimationMs, bool Repeat);
+    public readonly record struct ActorPose(bool Shown, Vector3 Position, Quaternion Rotation, Vector3 Scale, int Model, int Animation, double AnimationMs, bool Repeat, float Opacity = 1);
 
     /// <summary>An object that takes part in a scene: what it is at each moment, and (while the scene is worked out) what it is now.</summary>
     public sealed class SceneActor
@@ -64,11 +64,15 @@ namespace U9Editor.Core
         public SceneTrack<Vector3> Scale { get; internal init; }
         public SceneTrack<int> Model { get; internal init; }
         public SceneTrack<ScenePlayed> Animation { get; } = new(default);
+        /// <summary>1 for solid (property 0x20 the other way round).</summary>
+        public SceneTrack<float> Opacity { get; internal init; } = new(1);
+        /// <summary>Its picture bobs and circles from a moment on (command 38), while the object itself stays.</summary>
+        internal SceneTrack<SceneFloat> Floating { get; } = new(default);
 
         public ActorPose At(double ms)
         {
             var a = Animation.At(ms);
-            return new ActorPose(Shown.At(ms), Position.At(ms), Rotation.At(ms), Scale.At(ms), Model.At(ms), a.Animation, ms - a.FromMs, a.Repeat);
+            return new ActorPose(Shown.At(ms), Position.At(ms) + Floating.At(ms).Offset(ms), Rotation.At(ms), Scale.At(ms), Model.At(ms), a.Animation, ms - a.FromMs, a.Repeat, Opacity.At(ms));
         }
 
         /// <summary>Every model it has in the scene.</summary>
@@ -89,6 +93,17 @@ namespace U9Editor.Core
         internal bool IsDormant => (Flags & Dormant) == Dormant;
         internal int TimerRun, ScheduleRun;
         internal int[] Slots;
+    }
+
+    /// <summary>How a floating object's picture moves: once up and down in 3 s, once round in about 12.6 s. Object units.</summary>
+    internal readonly record struct SceneFloat(double FromMs, float Radius, float Height, bool Back, float Up, float Round)
+    {
+        public Vector3 Offset(double ms)
+        {
+            if (Radius == 0 && Height == 0) return Vector3.Zero;
+            float t = (float)((ms - FromMs) / 3000 + Up) * (Back ? -1 : 1), a = Round + (float)(ms - FromMs) * 0.0005f * (Back ? -1 : 1);
+            return new Vector3(-MathF.Sin(a) * Radius, MathF.Cos(a) * Radius, MathF.Sin(t * MathF.Tau) * Height);
+        }
     }
 
     public enum SceneEventKind { Sound, LoopSound, StopSound, Music, StopMusic, Talk, Effect, Movie, Armor, Schedule, Other }

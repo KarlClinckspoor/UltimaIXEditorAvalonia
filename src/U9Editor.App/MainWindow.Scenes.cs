@@ -75,7 +75,8 @@ namespace U9Editor.App
         {
             scenesStale = false;
             sceneWorld = editor?.Nonfixed != null && triggerScripts != null && sceneFiles != null
-                ? sceneFiles.World(editor.MapNumber, editor.Nonfixed, triggerScripts, View.Space, typeTable, (x, y) => editor.GroundZ(x, y)) : null;
+                ? sceneFiles.World(editor.MapNumber, editor.Nonfixed, triggerScripts, View.Space, typeTable, (x, y) => editor.GroundZ(x, y),
+                                   LocalWater.HeightOf(editor.Terrain, editor.Nonfixed, typeTable), View.ModelBody) : null;
         }
 
         /// <summary>The map is being edited: a scene shown ends (the view stays), and the next one starts from the map as it is then.</summary>
@@ -409,8 +410,9 @@ namespace U9Editor.App
                           + (sceneRun.Lines.Exists(l => l.Varies) ? " (what is said depends on the game so far)" : ""));
             if (sceneRun.Elsewhere.Count > 0)
                 parts.Add($"{string.Join(", ", sceneRun.Elsewhere.Select(sceneFiles.SpeakerName))} {(sceneRun.Elsewhere.Count == 1 ? "comes" : "come")} to this map later in the story: heard here, not seen");
-            var hidden = sceneRun.Events.Where(e => e.Kind is SceneEventKind.Effect or SceneEventKind.Movie or SceneEventKind.Other)
-                .Select(e => e.Kind == SceneEventKind.Effect ? "effects" : e.Kind == SceneEventKind.Movie ? "a movie" : e.Text.Replace('_', ' ')).Distinct().ToList();
+            if (sceneRun.Effects.Exists(e => SceneEffect.Knows(e.Number))) parts.Add("light and effects are shown close to the game's");
+            var hidden = sceneRun.Events.Where(e => e.Kind == SceneEventKind.Effect ? !SceneEffect.Knows(e.Value) : e.Kind is SceneEventKind.Movie or SceneEventKind.Other)
+                .Select(e => e.Kind == SceneEventKind.Effect ? $"effect {e.Value}" : e.Kind == SceneEventKind.Movie ? "a movie" : e.Text.Replace('_', ' ')).Distinct().ToList();
             if (hidden.Count > 0) parts.Add("not shown here: " + string.Join(", ", hidden));
             if (sceneRun.Guesses > 0) parts.Add("some of its scripts' tests depend on the game so far; the way with the camera moves is shown");
             return parts.Count == 0 ? "" : string.Join("; ", parts) + ".";

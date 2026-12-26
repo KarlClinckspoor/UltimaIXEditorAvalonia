@@ -215,29 +215,46 @@ namespace U9Editor.Render
         /// Models drawn for this moment only, each with vertices of its own (actors of a scene, their limbs posed): the
         /// vertices as in <see cref="ModelScene.Vertices"/>, the placement and the object's id. Null for none.
         /// </summary>
-        public void SetPosed(IReadOnlyList<(float[] Vertices, Matrix4x4 Placement, int ObjectId)> list)
+        public void SetPosed(IReadOnlyList<ModelDraw> list)
         {
-            lock (gate) pendingPosed = list ?? Array.Empty<(float[], Matrix4x4, int)>();
+            lock (gate) pendingPosed = list ?? Array.Empty<ModelDraw>();
         }
-        IReadOnlyList<(float[] Vertices, Matrix4x4 Placement, int ObjectId)> pendingPosed;
-        uint posedVao, posedVbo, posedInst;
-        readonly List<(int First, int Count)> posedDraws = new List<(int, int)>();
+        IReadOnlyList<ModelDraw> pendingPosed;
 
-        void UploadPosed(IReadOnlyList<(float[] Vertices, Matrix4x4 Placement, int ObjectId)> list)
+        /// <summary>Lights for this moment, the most important first (four are used). Null for none.</summary>
+        public void SetLights(IReadOnlyList<SceneLight> list) { lights = list ?? Array.Empty<SceneLight>(); }
+        volatile IReadOnlyList<SceneLight> lights = Array.Empty<SceneLight>();
+
+        void Lights(uint program)
+        {
+            var now = lights;
+            int n = Math.Min(4, now.Count);
+            gl.Uniform1(U(program, "uLights"), n);
+            for (int i = 0; i < n; i++)
+            {
+                gl.Uniform3(U(program, $"uLightAt[{i}]"), now[i].Position.X, now[i].Position.Y, now[i].Position.Z);
+                gl.Uniform3(U(program, $"uLightColour[{i}]"), now[i].Colour.X, now[i].Colour.Y, now[i].Colour.Z);
+                gl.Uniform1(U(program, $"uLightRadius[{i}]"), Math.Max(0.01f, now[i].Radius));
+            }
+        }
+        uint posedVao, posedVbo, posedInst;
+        readonly List<(int First, int Count, Vector4 Tint, ModelBlend Blend)> posedDraws = new();
+
+        void UploadPosed(IReadOnlyList<ModelDraw> list)
         {
             posedDraws.Clear();
             if (list.Count == 0) return;
             if (posedVao == 0) { posedVao = gl.GenVertexArray(); posedVbo = gl.GenBuffer(); posedInst = gl.GenBuffer(); }
             int total = 0;
-            foreach (var p in list) total += p.Vertices.Length;
+            var placed = new Dictionary<float[], int>(ReferenceEqualityComparer.Instance);      // the pieces of an effect share their vertices
+            foreach (var p in list) if (placed.TryAdd(p.Vertices, total)) total += p.Vertices.Length;
             var all = new float[total];
             var inst = new float[list.Count * ModelBatch.InstanceFloats];
-            int at = 0, k = 0;
+            int k = 0;
+            foreach (var (v, at) in placed) v.CopyTo(all, at);
             foreach (var p in list)
             {
-                p.Vertices.CopyTo(all, at);
-                posedDraws.Add((at / ModelScene.VertexFloats, p.Vertices.Length / ModelScene.VertexFloats));
-                at += p.Vertices.Length;
+                posedDraws.Add((placed[p.Vertices] / ModelScene.VertexFloats, p.Vertices.Length / ModelScene.VertexFloats, p.Tint, p.Blend));
                 var m = p.Placement;
                 new[] { m.M11, m.M12, m.M13, m.M14, m.M21, m.M22, m.M23, m.M24, m.M31, m.M32, m.M33, m.M34, m.M41, m.M42, m.M43, m.M44, p.ObjectId }.CopyTo(inst, k);
                 k += ModelBatch.InstanceFloats;
@@ -496,6 +513,7 @@ namespace U9Editor.Render
                 gl.Uniform1(U(terrainProg, "uUvFlipV"), st.UvFlipV ? 1 : 0);
                 gl.Uniform1(U(terrainProg, "uHideUnseen"), st.HideUnseen ? 1 : 0);
                 gl.Uniform1(U(terrainProg, "uShowTerrain"), st.ShowTerrain ? 1 : 0);
+                Lights(terrainProg);
                 gl.ActiveTexture(TextureUnit.Texture1);
                 gl.BindTexture(TextureTarget.Texture2DArray, terrainTex);
                 gl.Uniform1(U(terrainProg, "uTerrainTex"), 1);
@@ -534,6 +552,9 @@ namespace U9Editor.Render
                     gl.ActiveTexture(TextureUnit.Texture4);
                     gl.BindTexture(TextureTarget.Texture2DArray, modelTexB);
                     gl.Uniform1(U(modelProg, "uTexB"), 4);
+                    gl.Uniform4(U(modelProg, "uTint"), 1f, 1f, 1f, 1f);
+                    gl.Uniform1(U(modelProg, "uPiece"), 0);
+                    Lights(modelProg);
                     gl.BindVertexArray(modelVao);
                     gl.BindBuffer(BufferTargetARB.ArrayBuffer, instVbo);
                     foreach (var d in modelDraws)
@@ -541,16 +562,7 @@ namespace U9Editor.Render
                         InstanceAt(d.InstFirst);
                         gl.DrawArraysInstanced(PrimitiveType.Triangles, d.First, (uint)d.Count, (uint)d.InstCount);
                     }
-                    if (posedDraws.Count > 0)
-                    {
-                        gl.BindVertexArray(posedVao);
-                        gl.BindBuffer(BufferTargetARB.ArrayBuffer, posedInst);
-                        for (int i = 0; i < posedDraws.Count; i++)
-                        {
-                            InstanceAt(i);
-                            gl.DrawArraysInstanced(PrimitiveType.Triangles, posedDraws[i].First, (uint)posedDraws[i].Count, 1);
-                        }
-                    }
+                    DrawPosed(solid: true);
                     gl.BindVertexArray(0);
                 }
 
@@ -584,6 +596,18 @@ namespace U9Editor.Render
                     gl.DepthMask(true);
                     gl.Disable(EnableCap.Blend);
                 }
+                if (st.ShowModels && modelsReady && posedDraws.Exists(d => d.Blend != ModelBlend.Solid))
+                {
+                    gl.UseProgram(modelProg);
+                    gl.ActiveTexture(TextureUnit.Texture3);
+                    gl.BindTexture(TextureTarget.Texture2DArray, modelTexA);
+                    gl.ActiveTexture(TextureUnit.Texture4);
+                    gl.BindTexture(TextureTarget.Texture2DArray, modelTexB);
+                    gl.Enable(EnableCap.Blend);
+                    DrawPosed(solid: false);
+                    gl.DepthMask(true);
+                    gl.Disable(EnableCap.Blend);
+                }
                 gl.BindVertexArray(0);
                 gl.UseProgram(0);
                 Error = null;
@@ -591,6 +615,30 @@ namespace U9Editor.Render
             catch (Exception e)
             {
                 Error = e.Message;
+            }
+        }
+
+        /// <summary>Draws the solid models of the moment, or those that are seen through, in the order they were given.</summary>
+        void DrawPosed(bool solid)
+        {
+            if (posedDraws.Count == 0) return;
+            gl.BindVertexArray(posedVao);
+            gl.BindBuffer(BufferTargetARB.ArrayBuffer, posedInst);
+            for (int i = 0; i < posedDraws.Count; i++)
+            {
+                var d = posedDraws[i];
+                if ((d.Blend == ModelBlend.Solid) != solid) continue;
+                gl.Uniform4(U(modelProg, "uTint"), d.Tint.X, d.Tint.Y, d.Tint.Z, d.Tint.W);
+                if (!solid)
+                {
+                    gl.Uniform1(U(modelProg, "uPiece"), d.Blend == ModelBlend.SeeThrough ? 0 : 1);
+                    gl.DepthMask(d.Blend == ModelBlend.SeeThrough);
+                    // the picture itself must stay solid, or the window behind it shines through
+                    gl.BlendFuncSeparate(BlendingFactor.SrcAlpha, d.Blend == ModelBlend.Added ? BlendingFactor.One : BlendingFactor.OneMinusSrcAlpha,
+                                         BlendingFactor.One, BlendingFactor.OneMinusSrcAlpha);
+                }
+                InstanceAt(i);
+                gl.DrawArraysInstanced(PrimitiveType.Triangles, d.First, (uint)d.Count, 1);
             }
         }
 

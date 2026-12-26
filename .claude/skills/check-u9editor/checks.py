@@ -218,6 +218,30 @@ def scene(c):
     raise Look("2-first-line: Hairam in a purple robe with his line below; 3 and 4: a hellhound beside him, its legs in different places")
 
 
+@check("a scene's effects: a fire with its light, sparks around a sigil")
+def effects(c):
+    g = c.game()
+    view = (47, 65, 980, 820)
+
+    def fire(path):                                 # how many of the view's pixels are bright orange or yellow
+        p = pixels(path, view)
+        return sum(1 for i in range(0, len(p) - 2, 3) if p[i] > 200 and p[i + 1] > 110 and p[i + 2] < 120)
+    for number, total, moments in ((60, 10, (3, 8)), (56, 41, (14,))):
+        with Display(c.work) as d:
+            e = Editor(d, g, "--map", number)
+            e.click(1303, 219)                      # the Scenes tab
+            e.settle()
+            d.picture(f"{number}-before")
+            e.click(1200, 341)                      # the first scene
+            for s in moments:
+                Window.click(e, 1092 + 176 * s / total, 483)        # the slider
+                time.sleep(2)
+                d.picture(f"{number}-at-{s}")
+    before, burning = fire(c.work / "60-at-3.png"), fire(c.work / "60-at-8.png")
+    need(before < 300 and burning > 3000, f"no fire on map 60 at 8 s: {before} fiery pixels before it, {burning} then")
+    raise Look("60-at-8: a big fire over the water, the ground near it lit; 56-at-14: blue and yellow stars around a hexagonal sigil")
+
+
 @check("what characters do in a scene: a gesture and a walk added, one taken out again, saved and undone")
 def actions(c):
     g = c.game()

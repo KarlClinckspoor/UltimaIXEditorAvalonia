@@ -24,6 +24,14 @@ namespace U9Editor.Core
         /// <param name="Heights">Object units (4 x a point height), 8 rows of 8 points from the block's south-west one.</param>
         public sealed record Block(int X, int Y, int Kind, bool Always, short[] Heights);
 
+        /// <summary>The water's height at a place, both in object units; worked out when first asked for.</summary>
+        public static Func<int, int, int> HeightOf(TerrainMap terrain, ObjectMap nonfixed, TypeTable types)
+        {
+            var blocks = new Lazy<Dictionary<(int, int), Block>>(() => Of(terrain, nonfixed, types).ToDictionary(b => (b.X, b.Y)));
+            return (x, y) => x >= 0 && y >= 0 && blocks.Value.TryGetValue((x / BlockUnits, y / BlockUnits), out var b)
+                ? b.Heights[y % BlockUnits / 128 * BlockPoints + x % BlockUnits / 128] : terrain.WaterLevel;
+        }
+
         /// <summary>The blocks some water object changes, row by row.</summary>
         public static List<Block> Of(TerrainMap terrain, ObjectMap nonfixed, TypeTable types)
         {

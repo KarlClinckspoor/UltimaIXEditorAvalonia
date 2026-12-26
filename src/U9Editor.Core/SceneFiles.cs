@@ -116,9 +116,10 @@ namespace U9Editor.Core
         }
 
         /// <summary>What the scenes of a map are worked out from.</summary>
-        public SceneWorld World(int map, ObjectMap nonfixed, TriggerScripts scripts, MapSpace space, TypeTable types, Func<int, int, int> ground = null) => new()
+        public SceneWorld World(int map, ObjectMap nonfixed, TriggerScripts scripts, MapSpace space, TypeTable types, Func<int, int, int> ground = null,
+                                Func<int, int, int> water = null, Func<int, (float Height, float Radius)> modelBody = null) => new()
         {
-            Map = map, Characters = characters.Value, Objects = nonfixed, Scripts = scripts, Space = space, Ground = ground, Npcs = Npcs, Animation = Animation, Schedules = Schedules, LineSeconds = LineSeconds,
+            Map = map, Characters = characters.Value, Objects = nonfixed, Scripts = scripts, Space = space, Ground = ground, Water = water ?? ground, ModelBody = modelBody ?? (_ => (96, 24)), Npcs = Npcs, Animation = Animation, Schedules = Schedules, LineSeconds = LineSeconds,
             ClassOf = t => types != null && (uint)t < (uint)types.Count ? types[t].Usecode : t,
             DefaultModel = t => types != null && (uint)t < (uint)types.Count ? types[t].DefaultModel : 0,
             ModelOf = o => o.Model >= 0 ? o.Model : types?[o.Type].DefaultModel ?? 0,

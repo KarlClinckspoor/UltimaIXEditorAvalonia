@@ -16,6 +16,10 @@ namespace U9.Formats.Models
         public int Texture;
         /// <summary>Frame of the texture (the material's first animation frame).</summary>
         public int Frame;
+        /// <summary>The material's last animation frame, frames a second, and how they run: 1 once, 2 round and round.</summary>
+        public int LastFrame, FrameRate, FrameMode;
+        /// <summary>Flags of the material (+4): 8 see-through by its texture, 0x800 added to what is behind it (fire, sparks).</summary>
+        public int Material;
         /// <summary>Face colour, RGBA.</summary>
         public uint Colour;
         /// <summary>Face flags (+0x54).</summary>
@@ -52,6 +56,22 @@ namespace U9.Formats.Models
             if (r == null || r.Length < 0x90) return false;
             uint nm = BinaryPrimitives.ReadUInt32LittleEndian(r), nl = BinaryPrimitives.ReadUInt32LittleEndian(r.AsSpan(4));
             return nm > 0 && nm < 256 && nl > 0 && nl < 16 && 0x90 + 4L * nm * (nl + 1) <= r.Length;
+        }
+
+        /// <summary>How a model turns to the camera by itself: not, about its upright axis only, or fully (its -y side is the front).</summary>
+        public enum Facing { None, Upright, Full }
+
+        /// <summary>The upright cylinder a model takes up in the game: height (+0x14) and radius (+0x18).</summary>
+        public static (float Height, float Radius) BodyOf(byte[] r) => IsModel(r) ? (F(r, 0x14), F(r, 0x18)) : (0, 0);
+
+        /// <summary>From the flags of the first mesh (LOD block +4: 0x20 fully, 0x80 upright).</summary>
+        public static Facing FacingOf(byte[] r)
+        {
+            if (!IsModel(r)) return Facing.None;
+            int block = U32(r, 0x94);
+            if (block <= 0 || block + 8 > r.Length || U32(r, block) == 0) return Facing.None;
+            int flags = U32(r, block + 4);
+            return (flags & 0x80) != 0 ? Facing.Upright : (flags & 0x20) != 0 ? Facing.Full : Facing.None;
         }
 
         /// <summary>Number of LODs (header +0x04).</summary>
@@ -146,12 +166,14 @@ namespace U9.Formats.Models
                 for (int i = 0; i < verts; i++) v[i] = ToModel(limbs[m], V3(r, B + vo + 12 * i), false);
                 var tex = new int[faces];
                 var frame = new int[faces];
+                var material = new int[faces];
+                Array.Fill(material, -1);
                 Array.Fill(tex, -1);
                 for (int i = 0; i < mats; i++)
                 {
                     int mm = B + mo + 0x18 * i;
                     int t = U16(r, mm), first = U16(r, mm + 8), count = U16(r, mm + 0xA);
-                    for (int f = first; f < first + count && f < faces; f++) { tex[f] = t == 0xFFFF ? -1 : t; frame[f] = r[mm + 0xE]; }
+                    for (int f = first; f < first + count && f < faces; f++) { tex[f] = t == 0xFFFF ? -1 : t; frame[f] = r[mm + 0xE]; material[f] = mm; }
                 }
                 for (int i = 0; i < faces; i++)
                 {
@@ -161,6 +183,11 @@ namespace U9.Formats.Models
                         Texture = tex[i], Frame = frame[i], Colour = BinaryPrimitives.ReadUInt32LittleEndian(r.AsSpan(f + 0x70)),
                         Flags = BinaryPrimitives.ReadUInt32LittleEndian(r.AsSpan(f + 0x54)),
                     };
+                    if (material[i] >= 0)
+                    {
+                        int mm = material[i];
+                        t.Material = U16(r, mm + 4); t.LastFrame = r[mm + 0xF]; t.FrameRate = r[mm + 0x11]; t.FrameMode = r[mm + 0x12];
+                    }
                     for (int k = 0; k < 3; k++)
                     {
                         int c = f + 0x1C * k;

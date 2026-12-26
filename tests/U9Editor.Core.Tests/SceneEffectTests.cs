@@ -1,0 +1,241 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using U9.Formats.Flx;
+using U9.Formats.Models;
+using U9.Formats.Objects;
+using U9.Formats.Triggers;
+using U9Editor.Core;
+using U9.Mods;
+using Xunit;
+
+namespace U9Editor.Core.Tests
+{
+    /// <summary>The effects of scenes, each started on a chest of the opening's map by a command added to its first script.</summary>
+    public class SceneEffectTests
+    {
+        const int Chest = 807;
+
+        static string Root()
+        {
+            var g = GameFolder.FindNear(AppContext.BaseDirectory);
+            Assert.SkipWhen(g == null, "Ultima IX game data not found");
+            return g.Root;
+        }
+
+        static readonly Lazy<(SceneFiles Files, TypeTable Types)> game = new(() => (new SceneFiles(Root()), TypeTable.Load(GamePaths.Find(Root(), "static/types.dat"))));
+
+        /// <summary>B of the command for an effect with a style and two of the eight sizes.</summary>
+        static int B(int number, int style = 1, int size = 3, int size2 = 3, bool own = false) => (number - 1) | (own ? 0x40 : 0) | (style - 1) << 7 | size << 10 | size2 << 13;
+
+        static SceneRun With(params (int Command, int B)[] more)
+        {
+            string root = Root();
+            var scripts = TriggerScripts.Load(GamePaths.Find(root, "static/triggers.flx"));
+            int cls = game.Value.Types[Chest].Usecode;
+            scripts.Set(6323, scripts[6323].Where(x => x.Command != TriggerOp.End)
+                .Concat(more.Select(m => new TriggerOp((ushort)m.Command, (ushort)cls, (ushort)m.B))).Append(new TriggerOp(0x10FF, 0, 0)).ToArray());
+            var nf = ObjectMap.Load(GamePaths.Find(root, "runtime/nonfixed.14"), ObjectFileKind.Nonfixed);
+            var space = new MapSpace(1024, 1024);
+            var path = Cutscenes.Find(nf, scripts, space).First(p => p.Starter.Type == 1094 && p.Starter.Link == 1504);
+            return SceneRun.Of(path, game.Value.Files.World(14, nf, scripts, space, game.Value.Types, (_, _) => 0, (_, _) => 5000));
+        }
+
+        static SceneEffect One(int b) => With((0x0F, b)).Effects.First(e => e.Actor.Type == Chest);
+
+        [Fact]
+        public void TheCommandSaysNumberStyleAndSizes()
+        {
+            var e = One(B(21, style: 6, size: 5, size2: 2, own: false));
+            Assert.Equal((21, 6, 170, 20, false), (e.Number, e.Style, e.Size, e.Size2, e.OwnModel));
+            Assert.True(One(B(25, own: true)).OwnModel);
+            Assert.All(One(B(25, own: true)).PiecesAt(1500), p => Assert.Equal(Chest, p.Type));
+        }
+
+        [Theory]
+        [InlineData(2)] [InlineData(3)] [InlineData(6)] [InlineData(8)] [InlineData(10)] [InlineData(21)] [InlineData(25)] [InlineData(27)] [InlineData(28)] [InlineData(47)]
+        public void AMomentIsTheSameHoweverItIsReached(int number)
+        {
+            Assert.True(SceneEffect.Knows(number));
+            SceneEffect a = One(B(number)), b = One(B(number));
+            Assert.Empty(a.PiecesAt(-1));
+            var late = b.PiecesAt(4000).ToArray();
+            var seen = new HashSet<int>();
+            for (double ms = 0; ms <= 4000; ms += 50)
+            {
+                var pieces = a.PiecesAt(ms);
+                Assert.InRange(pieces.Count, 0, 1024);
+                foreach (var p in pieces)
+                {
+                    seen.Add(p.Type);
+                    Assert.True(float.IsFinite(p.Position.Length()) && float.IsFinite(p.Scale.Length()) && float.IsFinite(p.Rotation.Length()), $"at {ms} ms");
+                    Assert.InRange(p.Opacity, 0, 1);
+                }
+                if (ms == 1000) Assert.Equal(pieces, b.PiecesAt(1000));
+            }
+            Assert.NotEmpty(seen);
+            Assert.Subset(a.Types.ToHashSet(), seen);
+            Assert.Equal(late, a.PiecesAt(4000));
+        }
+
+        [Fact]
+        public void AFireStaysOverItsObjectAndGivesLight()
+        {
+            var e = One(B(6, size: 3));
+            var at = e.Actor.Position.At(0);
+            var pieces = e.PiecesAt(5000);
+            Assert.InRange(pieces.Count, 40, 120);              // five a step, each 12 to 18 steps long; the youngest and oldest are not seen
+            Assert.All(pieces, p => Assert.InRange(Vector2.Distance(new(p.Position.X, p.Position.Y), new(at.X, at.Y)), 0, 60));
+            Assert.All(pieces, p => Assert.True(p.Position.Z >= at.Z - 1));
+            Assert.Contains(pieces, p => p.Position.Z > at.Z + 20);
+            Assert.Equal(400, Assert.Single(e.LightsAt(5000)).Radius);
+        }
+
+        [Fact]
+        public void SparksFlyOffAndFall()
+        {
+            var pieces = One(B(21, style: 3)).PiecesAt(3000);
+            Assert.InRange(pieces.Count, 2, 8);                 // one every second step, 5 to 11 steps long
+            Assert.All(pieces, p => Assert.Equal(0x10A1, p.Type));
+        }
+
+        [Fact]
+        public void LightningIsOverAtOnceAndReachesItsTarget()
+        {
+            var e = One(B(3));
+            var p = e.PiecesAt(100);
+            Assert.Equal(3, p.Count);
+            foreach (var bolt in p)
+            {
+                // the models are 64 long, to the south
+                var end = bolt.Position + Vector3.Transform(new Vector3(0, -64 * bolt.Scale.Y, 0), bolt.Rotation);
+                Assert.InRange(Vector3.Distance(end, e.Target), 0, bolt.Scale.Y * 0.1f);
+            }
+            Assert.Equal(1500, Assert.Single(e.LightsAt(0)).Radius);
+            Assert.InRange(Assert.Single(e.LightsAt(100)).Radius, 1, 255);
+            Assert.Empty(e.PiecesAt(600));
+            Assert.Empty(e.LightsAt(600));
+        }
+
+        [Fact]
+        public void ExplosionsComeOneAfterAnother()
+        {
+            var e = One(B(10, size: 3, size2: 0));
+            Assert.InRange(Enumerable.Range(0, 20).Max(i => e.PiecesAt(i * 66).Count), 2, 3);
+            Assert.NotEmpty(e.LightsAt(500));
+            Assert.Empty(e.PiecesAt(3000));
+        }
+
+        [Fact]
+        public void BubblesBurstAtTheSurface()
+        {
+            var run = With((0x0F, B(2)));
+            var e = run.Effects.First(x => x.Actor.Type == Chest);
+            var seen = Enumerable.Range(0, 200).SelectMany(i => e.PiecesAt(i * 66)).ToList();
+            Assert.All(seen.Where(p => p.Type == 4470), p => Assert.Equal(4998, p.Position.Z));
+            Assert.All(seen.Where(p => p.Type == 4472), p => Assert.True(p.Position.Z < 5010 || p.Position.Z > e.Actor.Position.At(0).Z));
+        }
+
+        [Fact]
+        public void EndingEffectsLetsTheLastPiecesGo()
+        {
+            var run = With((0x0F, B(6)), (0x10, 0));
+            var e = run.Effects.First(x => x.Actor.Type == Chest);
+            Assert.Equal(e.StartMs, e.StopMs);
+            Assert.Empty(e.PiecesAt(e.StartMs + 3000));
+            Assert.Empty(e.LightsAt(e.StartMs + 3000));
+            Assert.NotEmpty(One(B(6)).PiecesAt(60000));         // without an end it goes on
+        }
+
+        [Fact]
+        public void AWhirlThatIsEndedFliesStraightOn()
+        {
+            var e = One(B(27, size: 3, size2: 2));
+            e.StopMs = e.StartMs + 3000;
+            Vector3 Of(double age, int i) => e.PiecesAt(e.StartMs + age)[i].Position;
+            int late = 3000 + 66 * 3;
+            Assert.NotEmpty(e.PiecesAt(e.StartMs + late + 132));
+            // the youngest is last in the list and still there two steps on
+            int back = e.PiecesAt(e.StartMs + late).Count, on = e.PiecesAt(e.StartMs + late + 66).Count, end = e.PiecesAt(e.StartMs + late + 132).Count;
+            Vector3 a = Of(late, back - 1), b = Of(late + 66, on - 1), c = Of(late + 132, end - 1);
+            Assert.True(Vector3.Distance(a, b) > 0.5f);
+            Assert.InRange(Vector3.Distance(b - a, c - b), 0, 0.01f);
+            Assert.Empty(e.PiecesAt(e.StartMs + 3000 + 66 * 50));
+        }
+
+        [Fact]
+        public void AnEndedPillarLeavesTheObjectSeen()
+        {
+            var e = One(B(47));
+            e.StopMs = e.StartMs + 400;
+            Assert.InRange(e.ObjectAt(e.StartMs + 330).Opacity, 0.3f, 0.7f);
+            Assert.Equal((1, Vector3.One), e.ObjectAt(e.StartMs + 500));
+            Assert.Empty(e.LightsAt(e.StartMs + 500));
+        }
+
+        [Fact]
+        public void AnObjectComesInAPillarOfLight()
+        {
+            var e = One(B(47));
+            Assert.True(e.ChangesObject && e.Actor.Touched);
+            Assert.Equal(0, e.ObjectAt(0).Opacity, 2);
+            Assert.InRange(e.ObjectAt(330).Opacity, 0.3f, 0.7f);
+            var (opacity, tint) = e.ObjectAt(700);
+            Assert.InRange(opacity, 0.98f, 1);
+            Assert.InRange(tint.Y, 5, 6.01f);
+            Assert.Contains(e.PiecesAt(700), p => p.Type == 3739);
+            var later = e.ObjectAt(5000);
+            Assert.InRange(later.Opacity, 0.98f, 1);
+            Assert.Equal(1, later.Tint.Y, 2);
+            Assert.Empty(e.PiecesAt(5000));
+        }
+
+        [Fact]
+        public void AFloatingObjectsPictureMovesAndTheObjectStays()
+        {
+            var run = With((0x38, 50 | 25 << 8));               // 10 units round, 5 up and down
+            var a = run.Actors.First(x => x.Source?.Type == Chest && x.Touched);
+            var home = a.Position.At(0);
+            var places = Enumerable.Range(0, 130).Select(i => a.At(100 + i * 100).Position - home).ToList();
+            Assert.All(places, p => Assert.Equal(10, new Vector2(p.X, p.Y).Length(), 1));
+            Assert.InRange(places.Max(p => p.Z), 4.5f, 5.01f);
+            Assert.InRange(places.Min(p => p.Z), -5.01f, -4.5f);
+            Assert.Equal(home, a.Position.At(9000));
+        }
+
+        [Fact]
+        public void PiecesTurnToTheCameraAndFireIsAddedToWhatIsBehind()
+        {
+            string root = Root();
+            using var sap = FlxArchive.Open(GamePaths.Find(root, "static/sappear.flx"));
+            using var bmp = FlxArchive.Open(GamePaths.Find(root, "static/bitmap16.flx"));
+            var nf = ObjectMap.Load(GamePaths.Find(root, "runtime/nonfixed.14"), ObjectFileKind.Nonfixed);
+            var space = new MapSpace(128, 128) { NorthIsRowZero = true };
+            var objects = SceneObjects.Build(null, nf, space, null);
+            var models = ModelScene.Build(objects, space, game.Value.Types, sap.Read, i => i < bmp.Count ? bmp.Read(i) : null);
+            foreach (var (number, blend) in new[] { (6, ModelBlend.Added), (8, ModelBlend.Over) })
+            {
+                var run = With((0x0F, B(number)));
+                run.Effects.RemoveAll(e => e.Actor.Type != Chest);
+                run.Effects.RemoveRange(1, run.Effects.Count - 1);
+                var stage = new SceneStage(run, objects, models, space, game.Value.Files.Animation);
+                var p = run.Effects[0].Actor.Position.At(0);
+                var eye = new Vector3(p.X / 128 + 3, p.Z / 128 + 4, space.WorldZ(p.Y / 128 - 5));
+                var pieces = stage.EffectsAt(4000, eye).Pieces;
+                Assert.NotEmpty(pieces);
+                float far = float.MaxValue;
+                foreach (var d in pieces)
+                {
+                    Assert.Equal(blend, d.Blend);
+                    var at = Vector3.Transform(Vector3.Zero, d.Placement);
+                    var front = Vector3.Normalize(Vector3.TransformNormal(-Vector3.UnitY, d.Placement));
+                    Assert.Equal(1, Vector3.Dot(front, Vector3.Normalize(eye - at)), 3);
+                    float now = Vector3.Distance(at, eye);
+                    Assert.True(now <= far + 0.001f, "not the furthest first");
+                    far = now;
+                }
+            }
+        }
+    }
+}

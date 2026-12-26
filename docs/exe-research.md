@@ -595,3 +595,37 @@ is in `src/U9.Formats/Sound` and `SceneSoundtrack.cs` (`src/U9Editor.Core`).
   for each number (tables 0x792F64 and 0x792FFC). What vanishes with a sound stays until 2, 3 or 5 s have passed (by the number),
   even without a fade.
 - **Music** (0x5393F0): each piece has an owner and a priority; the first of the list is heard and loops, the others fade out.
+
+## 11. Effects (read in the decompile and checked, 2026-12-26)
+
+The particle engine behind script commands 0F and 10. The code is in `SceneEffects.cs` (`src/U9Editor.Core`), written from
+the behaviour described here. Compared with the decompile by a second reader; not compared side by side with the running game.
+
+- **Pieces** are ordinary typed models. An effect moves in steps of 66 ms (update 0x513FD0, start 0x514AE0, stop 0x5147A0,
+  defaults 0x512850). A piece has a life, a speed, a size that can grow or shrink, and fades in and out. It can carry forces
+  (0x50C560), a light, and a piece that it sends out in turn; the senders are often not seen themselves. The game stops
+  effects that are off the screen; the editor does not.
+- **Recipes** (0x60CBE0), by number as commands count them (the byte's low 6 bits, + 1):
+
+| Effect | What is seen |
+|---|---|
+| 2 | bubbles that rise and burst at the water's surface (0x4B21F0: the water of that cell, local water too, never the ground) and leave a ripple |
+| 3 | lightning to the marker: three models for 5 steps, with a pale violet light. Its radius is 1500 for the first step; after that only the lowest byte of the radius worked out is kept, so it is 0 to 255 by chance |
+| 6 | fire: 5 pieces a step (type 4493), an orange light. With an odd second size it also smokes after 15 steps. It sits on the model's marker polygon 50 where there is one (the editor uses the object's place) |
+| 8 | smoke (type 4494), black by its model's face colour |
+| 10 | explosions (type 4253) every second step for 4 steps and 4 more for each step of the size, a light of radius 800 |
+| 21 | sparks that fly off and fall |
+| 25 | a glow rising in two heights; a third kind the game makes is never visible |
+| 27, 28 | pieces that whirl round the object, or into it. When the effect is ended they fly straight on |
+| 47 | the object fades in inside a pillar of light (type 3739) with a cyan tint and glitter (4383), and it fades out again when it is more than 99 units from the middle of where its body was. The pillar is as high and wide as the object's body (below); an effect ended by a script leaves the object seen (this depends on which slots of the piece table are free) |
+| 4 | the recipe of a spell (140, stage 3); not in the editor |
+
+- **Styles** 1 to 6 pick the piece: types 0x10DF, 0x111F, 0x10A1, 0x10AD, one of 0x11AE to 0x11B0, one of 0x1361 to 0x1363;
+  else 0x107E. With the object's own model (B & 0x40) that takes the first place; styles 5 and 6 keep their other two.
+- **A model's body** in the game is an upright cylinder, height at +0x14 and radius at +0x18 of its `sappear.flx` record
+  (0x5A5830). An object's scale does not change it, except for creatures (0x57C760).
+- **Models that face the camera**: in a `sappear.flx` model's level of detail, flag 0x20 at +4 turns it fully to the camera and
+  0x80 only about the upright (0x5A6680, 0x5A64B0).
+- **Materials** (+4 of a mesh's material): 4 colour key, 8 blended by the texture, 0x10 animated, 0x800 added to what is
+  behind (only together with 8 or 0x400, or an opacity below 255). An animated one has its first and last frame at +0xE and +0xF, frames a second at +0x11 and the way at +0x12
+  (1 once, 2 round and round) (0x576830). The face's colour multiplies the texture.
