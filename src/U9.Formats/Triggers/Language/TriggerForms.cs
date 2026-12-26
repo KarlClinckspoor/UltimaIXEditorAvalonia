@@ -140,11 +140,15 @@ namespace U9.Formats.Triggers.Language
             Form(0x5D, "npc_state", "PEACEFUL: neither fights nor is attacked; INVULNERABLE: cannot be hurt; what is not named is taken back", Flags(("PEACEFUL", 1), ("INVULNERABLE", 2))),
         };
 
+        // these are made when first asked for: they need the compiler's own tables, which are made from them
         /// <summary>The first word of statements that stand alone.</summary>
-        public static readonly string[] Statements = All.Where(f => f.Interpreted && !f.Test && !f.Name.Contains('.')).Select(f => f.Name).ToArray();
-        public static readonly string[] Actions = All.Where(f => !f.Interpreted).Select(f => f.Name).ToArray();
+        public static string[] Statements => madeStatements ??= All.Where(f => f.Interpreted && !f.Test && !f.Name.Contains('.')).Select(f => f.Name).ToArray();
+        static string[] madeStatements;
+        public static string[] Actions => madeActions ??= All.Where(f => !f.Interpreted).Select(f => f.Name).ToArray();
+        static string[] madeActions;
         /// <summary>What may follow "avatar.", without and with a test around it.</summary>
-        public static readonly string[] OfAvatar = All.Where(f => f.Name.StartsWith("avatar.", StringComparison.Ordinal)).Select(f => f.Name.Substring(7)).ToArray();
+        public static string[] OfAvatar => madeOfAvatar ??= All.Where(f => f.Name.StartsWith("avatar.", StringComparison.Ordinal)).Select(f => f.Name.Substring(7)).ToArray();
+        static string[] madeOfAvatar;
 
         /// <summary>The form of this name where it is used: alone, as each(...).name, or in a test.</summary>
         public static TriggerForm Find(string name, bool interpreted, bool test = false) =>

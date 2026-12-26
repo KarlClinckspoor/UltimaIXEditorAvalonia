@@ -123,7 +123,7 @@ namespace U9Editor.Cli
                                              corners, floor tiles inside (Shame: --types 666 --corner 664 --floor 663)
   u9 kit ... --thumbs DIR                    also writes a picture of each listed piece's model (and sheet.png)
   u9 scenes <gamedata> <map>                the map's in-engine scenes: camera points (type 2218) and the moves
-                                             the trigger scripts chain between them
+                                             the trigger scripts chain between them, what is said, heard and done
   u9 combat <gamedata>                       u9.exe's combat tables (weapons, armour, natural attacks, damage
                                              multipliers) with the pending patches, and those patches
   u9 combat-set <gamedata> <what:which.field=value>...
@@ -449,11 +449,21 @@ namespace U9Editor.Cli
             var space = new MapSpace(entry?.Width ?? 1024, entry?.Height ?? 1024);
             var paths = Cutscenes.Find(nonfixed, scripts, space);
             Console.WriteLine($"map {map}: {nonfixed.Objects.Count(o => o.Type == CameraPoint.Type)} camera points, {paths.Count} scenes");
+            var files = new SceneFiles(game.Root);
+            var world = files.World(map, nonfixed, scripts, space, U9.Formats.Models.TypeTable.Load(Directory.EnumerateFiles(game.StaticFolder, "types.dat", opt).First()));
             foreach (var p in paths)
             {
                 Console.WriteLine(p);
                 foreach (var s in p.Shots)
                     Console.WriteLine($"   {s}   {s.Point.Pose}   (script {s.Slot} op {s.OpIndex}{(s.Also.Length > 0 ? "; also " + s.Also : "")})");
+                var run = SceneRun.Of(p, world);
+                if (!run.CameraAgrees(p)) Console.WriteLine($"   played, the camera takes {run.Shots.Count} of these moves: the scripts' tests leave out the rest");
+                foreach (var l in run.Lines)
+                    Console.WriteLine($"   {l.StartMs / 1000.0,5:0.0} s  {files.SpeakerName(l.Speaker)} says line {l.Line} ({(l.EndMs - l.StartMs) / 1000.0:0.0} s): {files.Line(l.Line)}");
+                foreach (var e in run.Events.Where(e => e.Kind != SceneEventKind.Talk))
+                    Console.WriteLine($"   {e.Ms / 1000.0,5:0.0} s  {(e.Kind == SceneEventKind.Other ? e.Text : e.Kind.ToString().ToLowerInvariant())} {e.Value}{(e.Actor?.Source is { } o ? $" from type {o.Type} link {o.Link}" : "")}");
+                foreach (var a in run.Actors.Where(a => a.Touched && a.Source != null))
+                    Console.WriteLine($"   takes part: type {a.Source.Type} link {a.Source.Link}");
             }
             return 0;
         }

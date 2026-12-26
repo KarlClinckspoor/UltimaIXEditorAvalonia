@@ -7,4 +7,8 @@
     <ProjectReference Include="../U9.Formats/U9.Formats.csproj" />
     <ProjectReference Include="../U9.Mods/U9.Mods.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Data/talk.tsv" LogicalName="talk.tsv" />
+  </ItemGroup>
+
 </Project>

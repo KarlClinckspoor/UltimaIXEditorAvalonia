@@ -215,7 +215,8 @@ Research of 2026-11-25, audited the same day (confirmed, with the corrections fo
 
 ### Timing and sound
 
-- A line without voice (or with voices off) stays 10 s **per page**, a constant (0x615A86; the timer is re-armed at
+- A line without voice (or with voices off) stays 10 s **per page** unless its conversation gives it a time of its own:
+  10 is what a line object starts with (0x615A86), and some conversations set another number of seconds (the timer is re-armed at
   each page turn, FUN_0041BD50), or until a click or Enter.
 - A voiced line stays until its sound stops (FUN_0041C2E0 polls the DirectSound buffer), even if later pages were
   never shown: a voiced line longer than 13 lines loses its tail.
@@ -518,3 +519,53 @@ read from its memory soon after arrival). With the file written by the new code,
 the chunk's lists, pages and bags were all in order. With the same kind of edit written by the old code, the game had
 overwritten a page header, and the chunk's chain of pages led out of the file; after the repair, the old file held up too.
 Not tried: taking an item out of a copied bag by hand, saving from the game's journal, a pasted generator making its creatures.
+
+## 9. How characters move, gesture and speak in scenes (read in the decompile and checked, 2026-12-26)
+
+What the editor's scene player is built on. Tables were compared with the bytes of the exe, speeds and lengths with the
+animations themselves, and the speakers of all 581 lines with the names in their voice clips. What the game does with the
+same scenes has not been filmed and compared. The code is in `ModelAnimation.cs`, `NpcMotion.cs` and `NpcSchedules.cs`
+(`src/U9.Formats`), `SceneRun.cs` and `SceneTalk.cs` (`src/U9Editor.Core`).
+
+### Animations
+
+- `anim.flx` holds 857 animations: a track of turns and places for each limb of a `sappear.flx` model, and events with
+  times (the end, the point where it loops and how far back it goes). The layout is in the comment on `ModelAnimation`.
+- Models look along their −y. The body's own forward movement is in the root's track (limb 1), and it gives the walking
+  speed: the common walk (188) covers about 97 units/s, 705 56, 174 126, and the run 173 274.
+- A character's movement controller (`npc.flx` +0xB0) says what it stands and walks with (tables 0x78B330 and 0x78B360).
+  Gestures are numbered through a table of 121 entries (0x77F6E8); touching, taking and putting pick an animation by the
+  height of the thing (0x77FFA8, 0x780000, 0x780058).
+
+### Who is there
+
+- Unique characters (types below 0x200) are not in a map's own file. When a map loads, the game makes them from `npc.flx`
+  and map 0's file (0x4F2620, 0x4F2310): +0x58 is the map, +0x5C and +0x60 the place, the low 16 bits after it the height,
+  +0x24 the sex, +0x6C to +0x6E the size in percent along each axis. So a scene's speaker can be missing in the map file.
+
+### Activities (script command 0x40)
+
+- The number is B & 0x7F and the target (B >> 7) & 0x1FF. A character has one slot for an activity asked for: of several in
+  the same frame, the last counts.
+- 4, 35 and 36 walk the markers with the target's link, link + 1 and so on, looked for within 0x500 units; a marker is
+  reached at 64 units, and then its SF Trigger A runs. 24 makes gesture *target*; 25, 26 and 27 touch, take and put; 28 turns
+  to the target (when more than 30° off, 180° a second); 20 prays, 23 listens, 30 sails a ship, 31 sits, 32 sleeps, 3 wanders;
+  0 goes back to what the schedule says.
+- Schedules (`activity.flx`): an entry with tag 9 runs the character's own script of that number, tag 5 uses the character
+  with it.
+
+### Talk that scripts start
+
+- Command 0x30 with a number B starts the character's compiled conversation in state B. B = 0 cuts off what is being said.
+  With A = 0xD7 the voice is Hawkwind's: the Ankh in the opening speaks this way.
+- The conversations are code, so the editor carries a table of what the shipped scripts' numbers lead to: speakers, line
+  numbers and seconds, no text (`Data/talk.tsv`). Where a conversation asks about the game so far, the table holds the
+  way of a new game and marks the line.
+- A line lasts as long as its voice. Lines that are not marked as remarks take the camera to the speaker, which ends the
+  scene's running camera move *without* its script (the move's constructor is at 0x546FD0).
+
+### Timers
+
+- An object of type 1094 counts property 0x3F: A holds options (1 repeats, 2 waits for a script to start it, bits 4 to 7 a
+  pause in tenths of the time), B × 10 ms the time. Activating it with 0x8000 starts it, otherwise stops it. With a pause, OO
+  Trigger A runs after the pause and B after the rest; without one, A after the whole time.

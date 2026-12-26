@@ -35,8 +35,11 @@ namespace U9Editor.App
         readonly Stopwatch sceneClock = new Stopwatch();
         double sceneFromMs;
         CameraPose? viewBeforeScene;
-        List<SceneObject> hiddenPoints;
-        bool settingSceneTime;
+        SceneRun sceneRun;
+        SceneFiles sceneFiles;
+        SceneWorld sceneWorld;
+        SceneLine spokenLine;
+        bool settingSceneTime, scenesStale;
 
         /// <summary>Finds the current map's scenes again, keeping the selected scene and move where they still are.</summary>
         void ShowScenes()
@@ -44,6 +47,8 @@ namespace U9Editor.App
             var keep = scene;
             int keepShot = ShotsList.SelectedIndex;
             scenes = editor?.Nonfixed != null && triggerScripts != null ? Cutscenes.Find(editor.Nonfixed, triggerScripts, View.Space) : new List<CameraPath>();
+            sceneFiles ??= game != null ? new SceneFiles(game.Root) : null;
+            ReadSceneWorld();
             var items = scenes.Select(p => new SceneItem { Path = p }).ToList();
             ScenesList.ItemsSource = items;
             int points = editor?.Nonfixed?.Objects.Count(o => !o.Removed && o.Type == CameraPoint.Type) ?? 0;
@@ -58,19 +63,53 @@ namespace U9Editor.App
             }
         }
 
+        void ReadSceneWorld()
+        {
+            scenesStale = false;
+            sceneWorld = editor?.Nonfixed != null && triggerScripts != null && sceneFiles != null
+                ? sceneFiles.World(editor.MapNumber, editor.Nonfixed, triggerScripts, View.Space, typeTable, (x, y) => editor.GroundZ(x, y)) : null;
+        }
+
+        /// <summary>The map is being edited: a scene shown ends (the view stays), and the next one starts from the map as it is then.</summary>
+        void EndSceneForEdit()
+        {
+            if (sceneTimer != null || viewBeforeScene != null) StopScene(restore: false);
+            scenesStale = true;
+        }
+
+        /// <summary>Works the scene out again when the map was edited since, keeping the moment.</summary>
+        void FreshScene()
+        {
+            if (!scenesStale) return;
+            double at = SceneTime.Value;
+            ShowScenes();
+            settingSceneTime = true;
+            SceneTime.Value = Math.Min(at, SceneTime.Maximum);
+            settingSceneTime = false;
+        }
+
         void OnScriptsEdited() => Dispatcher.UIThread.Post(() => { ShowScenes(); scriptWindow?.ScriptsChanged(); });
 
         void OnSceneSelected(object sender, SelectionChangedEventArgs e)
         {
             if (ScenesList.SelectedItem is not SceneItem si) return;
             if (sceneTimer != null || viewBeforeScene != null) StopScene(restore: true);
+            if (scenesStale) ReadSceneWorld();
             scene = si.Path;
+            sceneRun = sceneWorld != null ? SceneRun.Of(scene, sceneWorld) : null;
+            if (sceneRun?.Shots.Count > 0)
+            {
+                // the moves of one real run: the list of scenes follows every way a script can go
+                scene = new CameraPath { Starter = si.Path.Starter, StarterScript = si.Path.StarterScript, StarterSlot = si.Path.StarterSlot };
+                scene.Shots.AddRange(sceneRun.Shots);
+            }
+            SceneNotes.Text = SceneSummary();
             ShotsList.ItemsSource = scene.Shots.Select(s => new ShotItem { Shot = s }).ToList();
             settingSceneTime = true;
-            SceneTime.Maximum = Math.Max(0.1, scene.TotalMs / 1000.0);
+            SceneTime.Maximum = Math.Max(0.1, SceneMs / 1000.0);
             SceneTime.Value = 0;
             settingSceneTime = false;
-            SceneClock.Text = $"0.0 / {scene.TotalMs / 1000.0:0.0} s";
+            SceneClock.Text = $"0.0 / {SceneMs / 1000.0:0.0} s";
             var starter = editor?.Objects.Of(scene.Starter);
             if (starter != null) View.SelectObject(starter);
             ShowScript(scene.StarterSlot, $"Script {scene.StarterSlot}: the scene's start ({CameraPath.ScriptName(scene.StarterScript)} of type {scene.Starter.Type} link {scene.Starter.Link})");
@@ -236,11 +275,12 @@ namespace U9Editor.App
         void OnScenePlay(object sender, RoutedEventArgs e)
         {
             if (sceneTimer != null) { StopScene(restore: true); return; }
+            FreshScene();
             if (scene == null) { StatusText.Text = "Pick a scene first."; return; }
             var c = View.Camera;
             viewBeforeScene ??= new CameraPose(c.Target, c.Yaw, c.Pitch, c.Distance);
-            HidePoints(true);
-            sceneFromMs = SceneTime.Value * 1000 >= scene.TotalMs - 1 ? 0 : SceneTime.Value * 1000;
+            BeginScene();
+            sceneFromMs = SceneTime.Value * 1000 >= SceneMs - 1 ? 0 : SceneTime.Value * 1000;
             sceneClock.Restart();
             sceneTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(15), DispatcherPriority.Render, (_, _) => SceneTick());
             sceneTimer.Start();
@@ -251,18 +291,23 @@ namespace U9Editor.App
         {
             if (scene == null) { StopScene(restore: true); return; }
             double ms = sceneFromMs + sceneClock.Elapsed.TotalMilliseconds;
-            ShowSceneAt(Math.Min(ms, scene.TotalMs));
-            if (ms > scene.TotalMs + 400) StopScene(restore: false);
+            ShowSceneAt(Math.Min(ms, SceneMs));
+            if (ms > SceneMs + 400) StopScene(restore: false);
         }
 
         void ShowSceneAt(double ms)
         {
             scene.Sample(ms).ApplyTo(View.Camera);
+            View.ShowScene(ms);
+            ShowTalk(ms);
+            float black = sceneRun?.Darkness.At(ms) ?? 0;
+            SceneBlack.IsVisible = black > 0;
+            SceneBlack.Opacity = black;
             View.Redraw();
             settingSceneTime = true;
             SceneTime.Value = ms / 1000;
             settingSceneTime = false;
-            SceneClock.Text = $"{ms / 1000:0.0} / {scene.TotalMs / 1000.0:0.0} s";
+            SceneClock.Text = $"{ms / 1000:0.0} / {SceneMs / 1000.0:0.0} s";
             int at = scene.Shots.FindLastIndex(s => s.StartMs <= ms);
             if (at >= 0 && ShotsList.SelectedIndex != at && sceneTimer != null) ShotsList.SelectedIndex = at;
         }
@@ -270,8 +315,10 @@ namespace U9Editor.App
         void OnSceneScrub(object sender, Avalonia.Controls.Primitives.RangeBaseValueChangedEventArgs e)
         {
             if (settingSceneTime || scene == null) return;
-            if (sceneTimer != null) { sceneFromMs = SceneTime.Value * 1000; sceneClock.Restart(); return; }
-            if (viewBeforeScene == null) { var c = View.Camera; viewBeforeScene = new CameraPose(c.Target, c.Yaw, c.Pitch, c.Distance); HidePoints(true); }
+            if (sceneTimer != null) { sceneFromMs = SceneTime.Value * 1000; sceneClock.Restart(); spokenLine = null; return; }
+            if (viewBeforeScene == null) FreshScene();
+            if (scene == null) return;
+            if (viewBeforeScene == null) { var c = View.Camera; viewBeforeScene = new CameraPose(c.Target, c.Yaw, c.Pitch, c.Distance); BeginScene(); }
             ShowSceneAt(SceneTime.Value * 1000);
         }
 
@@ -281,24 +328,54 @@ namespace U9Editor.App
             sceneTimer?.Stop();
             sceneTimer = null;
             ScenePlay.Content = "Play";
-            HidePoints(false);
+            View.EndScene();
+            SoundPlayback.Stop();
+            spokenLine = null;
+            SceneTalkBox.IsVisible = SceneBlack.IsVisible = false;
             if (restore && viewBeforeScene is CameraPose v) { v.ApplyTo(View.Camera); View.Redraw(); }
             viewBeforeScene = null;
         }
 
-        void HidePoints(bool hide)
+        int SceneMs => Math.Max(scene?.TotalMs ?? 0, sceneRun?.EndMs ?? 0);
+
+        void BeginScene()
         {
-            if (hide)
-            {
-                if (hiddenPoints != null || View.Objects == null) return;
-                hiddenPoints = View.Objects.All.Where(o => o.Kind == ObjectFileKind.Nonfixed && o.Source.Type == CameraPoint.Type).ToList();
-                View.HideObjects(hiddenPoints, true);
-            }
-            else if (hiddenPoints != null)
-            {
-                View.HideObjects(hiddenPoints, false);
-                hiddenPoints = null;
-            }
+            if (sceneRun != null) View.BeginScene(sceneRun, sceneFiles.Animation);
+        }
+
+        /// <summary>What is being said: the words under the picture, and the voice when a line starts while the scene plays.</summary>
+        void ShowTalk(double ms)
+        {
+            var lines = View.Stage?.LinesAt(ms).ToList();
+            SceneTalkBox.IsVisible = lines is { Count: > 0 };
+            if (lines is not { Count: > 0 }) return;
+            SceneTalkText.Text = string.Join("\n", lines.Select(l => $"{sceneFiles.SpeakerName(l.Speaker)}: {sceneFiles.Line(l.Line) ?? "(line " + l.Line + ")"}"));
+            var line = lines[^1];
+            if (sceneTimer == null || line == spokenLine || SceneVoices.IsChecked != true) return;
+            spokenLine = line;
+            // only from its start: a line the slider lands in stays silent
+            if (ms - line.StartMs < 400 && sceneFiles.Voice(line.Line) is byte[] wav) SoundPlayback.Play(wav);
+        }
+
+        /// <summary>What the scene has beside the camera, and what of it is not shown here.</summary>
+        string SceneSummary()
+        {
+            if (sceneRun == null) return "";
+            var parts = new List<string>();
+            int moved = sceneRun.Actors.Count(a => a.Touched);
+            if (moved > 0) parts.Add($"{moved} object{(moved == 1 ? "" : "s")} and characters take part");
+            if (sceneRun.Lines.Count > 0)
+                parts.Add($"{sceneRun.Lines.Count} line{(sceneRun.Lines.Count == 1 ? "" : "s")} said by {string.Join(", ", sceneRun.Lines.Select(l => sceneFiles.SpeakerName(l.Speaker)).Distinct())}"
+                          + (sceneRun.Lines.Exists(l => l.Varies) ? " (what is said depends on the game so far)" : ""));
+            if (sceneRun.Elsewhere.Count > 0)
+                parts.Add($"{string.Join(", ", sceneRun.Elsewhere.Select(sceneFiles.SpeakerName))} {(sceneRun.Elsewhere.Count == 1 ? "comes" : "come")} to this map later in the story: heard here, not seen");
+            int sounds = sceneRun.Events.Count(e => e.Kind is SceneEventKind.Sound or SceneEventKind.LoopSound or SceneEventKind.Music);
+            var hidden = sceneRun.Events.Where(e => e.Kind is SceneEventKind.Effect or SceneEventKind.Movie or SceneEventKind.Other)
+                .Select(e => e.Kind == SceneEventKind.Effect ? "effects" : e.Kind == SceneEventKind.Movie ? "a movie" : e.Text.Replace('_', ' ')).Distinct().ToList();
+            if (sounds > 0) hidden.Insert(0, sounds == 1 ? "1 sound" : sounds + " sounds");
+            if (hidden.Count > 0) parts.Add("not shown here: " + string.Join(", ", hidden));
+            if (sceneRun.Guesses > 0) parts.Add("some of its scripts' tests depend on the game so far; the way with the camera moves is shown");
+            return parts.Count == 0 ? "" : string.Join("; ", parts) + ".";
         }
     }
 }

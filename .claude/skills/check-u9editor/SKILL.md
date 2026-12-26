@@ -41,6 +41,7 @@ See in the picture which it is; correct the position in `checks.py`, or fix the 
 | `model` | A model replaced through the menu and file dialog |
 | `scripts` | Completion and a new line in the script window, applied, undone, done again, saved |
 | `windows` | Every tab and window opens and draws |
+| `scene` | Hairam's scene played: he speaks, a hellhound runs; after Stop the view and the files are as before |
 | `manager` | The mod manager applies a mod and puts the original game back |
 | `play_here` | A text mod exported, the port started with it by F5, its number read in the original and the rebuilt program |
 | `bag`, `generator` | A copied bag gives an item; a copied monster generator creates its monster, and nothing is there without it |

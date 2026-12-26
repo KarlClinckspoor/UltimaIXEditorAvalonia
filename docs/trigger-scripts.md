@@ -131,7 +131,7 @@ of the way each run and snaps within 0.05.
 | 2A | fire a missile † | a `FireMissleProcess` (0x657DA0) from the trigger. B >> 11 the kind (4 fireball, 5 arrow; 0 to 3 one family, 1 and 3 explode; the others not looked at); B & 0x600: 0x200 at the nearest object of class A with the op's link within 0x800 units, 0x600 at the Avatar, 0x400 straight ahead, 0 along the direction in B's low 9 bits (three signed 3-bit numbers x, y, z). Live: script 2499 (B 0x2600, at the Avatar) killed the Avatar within 2 s |
 | 2C | range | B × 128 units, or B & 0x7FFF with the top bit; 0 = 0x500 |
 | 2F | if link | compare as 0x15 |
-| 30 | A = 0xD7: use the trigger | needs the trigger's flag 0x10. B 0: 0x4BDC60 on it; B ≠ 0: global 0x837BA4 = B, the trigger retyped to 0xD7 for a moment and used (0x4BEE70). Other A: sent to objects |
+| 30 | A = 0xD7: use the trigger | needs the trigger's flag 0x10. B 0 silences what it is saying (0x4BDC60); B ≠ 0 starts Hawkwind's conversation in state B, with the trigger as the one who speaks: global 0x837BA4 = B, the trigger retyped to 0xD7 for a moment and used (0x4BEE70). Other A: sent to objects |
 | 31 | NPC schedule | NPC A (< 352); B & 0x100: push schedule B & 0xFF on its stack, else replace the current one |
 | 33 4C 4D | sound heard everywhere † | 33 once, 4C looped: sound B & 0x1FFF on channel B >> 13 (0: any free one); 4D ends the sound of channel B >> 13 |
 | 35 36 | music † | 35: piece B & 0xFF for the trigger's link, faded in over (B >> 8) × 0.1 s; 36: ends the piece of the trigger's link, over B × 0.1 s |
@@ -179,7 +179,7 @@ Property names are the editor's (`ObjectProperties.cs`).
 | 1C | put at a marker | at once at the marker with link B >> 4; B & 3: 0 no test, 1 or 3 only if free (else SF2), 2 looks for a free place 5 to 25 units round it; 4 takes the marker's rotation; 8 keeps the height |
 | 1E | push to a marker † | a physical push toward the marker with link B & 0xFF (0: no push, but the object can fall); (B >> 8) & 3: 1 a little random spin, 2 ten times as much; 0x400 level |
 | 1D | trigger faces the nearest | the trigger turns to the nearest of the objects, plus B & 0x1FF degrees, in (B >> 11) × 0.5 s |
-| 20 26 32 | sound | the object's sound, B its number (20 plays, 26 the same with a last argument 1 (looped?), 32 stops the object's sound: 0x538170) †. Heard in the game: 20(51) on the Rune of Compassion, a shimmering "magic" sound (at the same moment as a 0A fade-in, so the sound could also belong to the fade) |
+| 20 26 32 | sound | the object's sound, B a *category*, looked up through property 6 and `sfxassoc.flx`, not a sound number (20 plays, 26 the same with a last argument 1 (looped?), 32 stops the object's sound: 0x538170) †. Heard in the game: 20(51) on the Rune of Compassion, a shimmering "magic" sound (at the same moment as a 0A fade-in, so the sound could also belong to the fade) |
 | 22 24 25 | turn | round the upright axis (22), the object's x (24) or y axis (25): B & 0x1FF degrees, 0x200 the other way, in (B >> 11) × 0.5 s; 0 is at once, and then 0x400 makes it the new rotation instead of a turn (what a timed turn does with 0x400 is not settled). SF1 at the end, SF2 when blocked. Live †: 22 on Britannia's windvane (script 1427) kept changing its rotation for the next 6 s |
 | 28 | run script | the object's OO1, OO2, SF1 or SF2 (B & 3) |
 | 29 | if has any flags | flag set when the object has any of B's mapped flags (B & 0x1FFF) |
@@ -188,10 +188,10 @@ Property names are the editor's (`ObjectProperties.cs`).
 | 2E 54 | move along the axes † | an `AbsItemMover` (0x54B1D0): B & 3 x (1 +, 2 −), B & 0xC y (4, 8), B & 0x30 z (0x10, 0x20); (B >> 9) × 16 units; 4 units every 100 ms, 0x100 twice as fast; 54 is 2E four times as fast. 0x40 goes through everything, 0x80 waits at an obstacle, else SF2 and end; SF1 at the end. Live: 2E (script 4997, B 0x1F60) lowered three objects 232 units within 2 s |
 | 38 | float † | the drawn model bobs and circles for good: radius (B & 0x7F) × 0.2 units, 0x80 the other way round, height ((B >> 8) & 0x7F) × 0.2 units |
 | 39 | follow a path † | along the class 1134 objects with links B & 0x7FF, + 1, + 2 ..., then round again; B >> 11: ms for each unit of the way. SF1 of marker and object at each, SF2 when blocked |
-| 30 | use / talk | objects with flag 0x10 (A ≠ 0xD7): 0x4BDC60, and when B ≠ 0 also used with B in 0x837BA4. Live †: 30(100) on Barny (script 6771) started a conversation: global 680 set, the Avatar's record +0x4A gained 0x1000 for about 15 s |
+| 30 | use / talk | objects with flag 0x10 (A ≠ 0xD7): B 0 silences what they are saying (0x4BDC60); B ≠ 0 starts their conversation in state B (used with B in 0x837BA4; exe-research.md, section 9). Live †: 30(100) on Barny (script 6771) started a conversation: global 680 set, the Avatar's record +0x4A gained 0x1000 for about 15 s |
 | 3C | storm to the object † | the centre of the storm moves to the object in B & 0x7FF seconds of the game clock (at least 1), strength (B >> 12) / 15; B & 0x800 halves a second weather value (which one shows is open); not on map 61 |
 | 3D | special function | hard-coded function B of 0x548900 (shipped 0-23); 21 ends the calling script |
-| 40 | NPC activity | NPCs (types < 0x200): activity B & 0x7F, target (B >> 7) & 0x1FF |
+| 40 | NPC activity | NPCs (types < 0x200): activity B & 0x7F, target (B >> 7) & 0x1FF; the numbers are in exe-research.md, section 9 |
 | 41 | Translucency = | B & 0xFF (property 0x20) |
 | 43 | Translucency += | B & 0xFF; B & 0x8000 subtracts; 0 to 255 |
 | 45 | if Translucency | vs B & 0xFF |

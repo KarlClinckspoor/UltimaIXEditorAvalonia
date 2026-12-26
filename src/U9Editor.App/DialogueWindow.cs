@@ -230,7 +230,7 @@ namespace U9Editor.App
             {
                 var wav = ed.ClipWav(current);
                 if (wav == null) { status.Text = $"Line {current} has no voice clip."; return; }
-                status.Text = SoundPlayback.Play(wav) ? $"Playing {ed.ClipOf(current)?.Name} ({ed.SecondsOf(current):0.0} s)." : "Sound playback works on Windows only: save the WAV instead.";
+                status.Text = SoundPlayback.Play(wav) ? $"Playing {ed.ClipOf(current)?.Name} ({ed.SecondsOf(current):0.0} s)." : "No program to play it with (pw-play, paplay or aplay): save the WAV instead.";
             }
             catch (Exception ex) when (ex is IOException || ex is InvalidDataException) { status.Text = "Cannot play: " + ex.Message; }
         }

@@ -151,8 +151,7 @@ namespace U9Editor.Core
     /// "when done, run the point's script" flags; it starts from a script of some other object (the opening on Earth:
     /// a timer in the Avatar's house, link 1504, whose SF trigger moves the camera to point 71, which goes on to 72,
     /// 58 and 59). Scripts are followed as u9.exe runs them: the current link starts as the scripted object's link,
-    /// op 0x11 sets it, op 0x2C sets how far away the targets may be (here the nearest point with the link wins if
-    /// none is in range).
+    /// op 0x11 sets it, op 0x2C sets how far away the targets may be.
     /// </summary>
     public static class Cutscenes
     {
@@ -287,8 +286,8 @@ namespace U9Editor.Core
             }
         }
 
-        /// <summary>The camera point an op reaches: with the link (any when null), the nearest to the scripted object, preferring those in range.</summary>
-        static CameraPoint Target(List<CameraPoint> points, MapObject owner, int? link, int range)
+        /// <summary>The camera point an op reaches: with the link (any when null), the nearest to the scripted object of those in range (the game looks no further).</summary>
+        internal static CameraPoint Target(IReadOnlyList<CameraPoint> points, MapObject owner, int? link, int range)
         {
             CameraPoint best = null;
             long bestD = long.MaxValue;
@@ -296,11 +295,10 @@ namespace U9Editor.Core
             {
                 if (link is int l && p.Link != l) continue;
                 long dx = p.Object.MapX - owner.MapX, dy = p.Object.MapY - owner.MapY;
-                bool inRange = Math.Abs(dx) <= range && Math.Abs(dy) <= range;
-                long d = dx * dx + dy * dy + (inRange ? 0 : 1L << 40);
+                if (Math.Abs(dx) > range || Math.Abs(dy) > range) continue;
+                long d = dx * dx + dy * dy;
                 if (d < bestD) { bestD = d; best = p; }
             }
-            if (link == null && bestD >= 1L << 40) return null;   // "any camera point" only counts in range
             return best;
         }
     }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Diagnostics;
 using System.Numerics;
 using Avalonia;
@@ -407,6 +408,46 @@ namespace U9Editor.App
                     renderer.UpdateInstance(models.SlotOf(o.Id), hide ? Matrix4x4.CreateScale(0) : ModelScene.Placement(o.Source, space), o.Id);
             }
             Redraw();
+        }
+
+        // ---- a scene being played
+
+        SceneStage stage;
+
+        /// <summary>Starts showing a scene: what the game does not show is hidden, characters come to life. <see cref="ShowScene"/> then draws a moment of it.</summary>
+        public void BeginScene(SceneRun run, Func<int, U9.Formats.Models.ModelAnimation> animation)
+        {
+            EndScene();
+            if (models == null || objects == null) return;
+            stage = new SceneStage(run, objects, models, space, animation);
+            renderer.SetInstances(models);          // the models of the actors, where the map does not have them
+            HideObjects(stage.Unseen, true);
+        }
+
+        public SceneStage Stage => stage;
+
+        public void ShowScene(double ms)
+        {
+            if (stage == null) return;
+            var (instances, alone) = stage.At(ms, Camera.Target);
+            foreach (var (o, m) in instances)
+            {
+                renderer.UpdateMarker(o.Id, m == null ? new Vector3(-100000, -100000, -100000) : Vector3.Transform(Vector3.Zero, m.Value));
+                int slot = models.SlotOf(o.Id);
+                if (slot >= 0) renderer.UpdateInstance(slot, m ?? Matrix4x4.CreateScale(0), o.Id);
+            }
+            renderer.SetPosed(alone);
+            Redraw();
+        }
+
+        /// <summary>Puts everything back where the map has it.</summary>
+        public void EndScene()
+        {
+            if (stage == null) return;
+            var changed = stage.Changed.ToList();
+            stage = null;
+            renderer.SetPosed(null);
+            HideObjects(changed, false);
         }
 
         /// <summary>Draws an object at a position it does not have yet (object units across the map), as a drag shows it.</summary>

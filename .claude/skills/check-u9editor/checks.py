@@ -185,6 +185,35 @@ def windows(c):
     raise Look("tab-*.png and window-*.png: nothing cut off, empty or overlapping")
 
 
+@check("a scene played with its characters and what they say, stopped, and the view as it was before")
+def scene(c):
+    g = c.game()
+    view = (47, 65, 980, 820)                       # the 3D view, where the picture of the window has it
+    before = (g / "runtime").glob("*")
+    state = {f.name: f.read_bytes() for f in before if f.is_file()}
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 43, "--look", "63,80", "--distance", 40, "--pitch", 65)
+        e.click(1303, 219)                          # the Scenes tab
+        e.click(1200, 355)                          # Hairam's scene: he speaks at 8, 12, 20 and 28 s
+        e.settle()
+        d.picture("1-before")
+        Window.click(e, 1054, 483)                  # Play; the editor's own click would wait for a still picture
+        time.sleep(8)
+        d.picture("2-first-line")
+        Window.click(e, 1236, 483)                  # the slider, to about 28 s
+        time.sleep(0.8)
+        a = pixels(d.picture("3-hound"), view)
+        time.sleep(0.4)
+        need(pixels(d.picture("4-hound-later"), view) != a, "nothing moved while the scene played")
+        e.click(1054, 483)                          # Stop
+        e.settle()
+        need(still(pixels(d.picture("5-after"), view), pixels(c.work / "1-before.png", view)), "the view is not as it was before the scene")
+        e.key("ctrl+s")
+        time.sleep(3)
+    need(all((g / "runtime" / n).read_bytes() == b for n, b in state.items()), "playing a scene changed the map's files")
+    raise Look("2-first-line: Hairam in a purple robe with his line below; 3 and 4: a hellhound beside him, its legs in different places")
+
+
 @check("the mod manager's window: a mod ticked, applied, and the original game put back")
 def manager(c):
     g = c.game()

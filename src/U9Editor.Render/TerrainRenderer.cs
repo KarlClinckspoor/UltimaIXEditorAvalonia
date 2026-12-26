@@ -211,6 +211,66 @@ namespace U9Editor.Render
             lock (gate) pendingMarkerWrites.Add((slot, new[] { world.X, world.Y, world.Z }));
         }
 
+        /// <summary>
+        /// Models drawn for this moment only, each with vertices of its own (actors of a scene, their limbs posed): the
+        /// vertices as in <see cref="ModelScene.Vertices"/>, the placement and the object's id. Null for none.
+        /// </summary>
+        public void SetPosed(IReadOnlyList<(float[] Vertices, Matrix4x4 Placement, int ObjectId)> list)
+        {
+            lock (gate) pendingPosed = list ?? Array.Empty<(float[], Matrix4x4, int)>();
+        }
+        IReadOnlyList<(float[] Vertices, Matrix4x4 Placement, int ObjectId)> pendingPosed;
+        uint posedVao, posedVbo, posedInst;
+        readonly List<(int First, int Count)> posedDraws = new List<(int, int)>();
+
+        void UploadPosed(IReadOnlyList<(float[] Vertices, Matrix4x4 Placement, int ObjectId)> list)
+        {
+            posedDraws.Clear();
+            if (list.Count == 0) return;
+            if (posedVao == 0) { posedVao = gl.GenVertexArray(); posedVbo = gl.GenBuffer(); posedInst = gl.GenBuffer(); }
+            int total = 0;
+            foreach (var p in list) total += p.Vertices.Length;
+            var all = new float[total];
+            var inst = new float[list.Count * ModelBatch.InstanceFloats];
+            int at = 0, k = 0;
+            foreach (var p in list)
+            {
+                p.Vertices.CopyTo(all, at);
+                posedDraws.Add((at / ModelScene.VertexFloats, p.Vertices.Length / ModelScene.VertexFloats));
+                at += p.Vertices.Length;
+                var m = p.Placement;
+                new[] { m.M11, m.M12, m.M13, m.M14, m.M21, m.M22, m.M23, m.M24, m.M31, m.M32, m.M33, m.M34, m.M41, m.M42, m.M43, m.M44, p.ObjectId }.CopyTo(inst, k);
+                k += ModelBatch.InstanceFloats;
+            }
+            gl.BindVertexArray(posedVao);
+            gl.BindBuffer(BufferTargetARB.ArrayBuffer, posedVbo);
+            gl.BufferData<float>(BufferTargetARB.ArrayBuffer, all, BufferUsageARB.StreamDraw);
+            VertexLayout();
+            gl.BindBuffer(BufferTargetARB.ArrayBuffer, posedInst);
+            gl.BufferData<float>(BufferTargetARB.ArrayBuffer, inst, BufferUsageARB.StreamDraw);
+            for (uint i = 5; i <= 9; i++) { gl.EnableVertexAttribArray(i); gl.VertexAttribDivisor(i, 1); }
+            gl.BindVertexArray(0);
+        }
+
+        void VertexLayout()
+        {
+            int[] sizes = { 3, 3, 2, 1, 4 };
+            for (uint i = 0, off = 0; i < sizes.Length; off += (uint)sizes[i], i++)
+            {
+                gl.EnableVertexAttribArray(i);
+                gl.VertexAttribPointer(i, sizes[i], VertexAttribPointerType.Float, false, ModelScene.VertexFloats * 4, (void*)(off * 4));
+            }
+        }
+
+        /// <summary>Points the instance attributes of the bound buffer at one instance.</summary>
+        void InstanceAt(int first)
+        {
+            const uint stride = ModelBatch.InstanceFloats * 4;
+            long b = (long)first * stride;
+            for (uint c = 0; c < 4; c++) gl.VertexAttribPointer(5 + c, 4, VertexAttribPointerType.Float, false, stride, (void*)(b + c * 16));
+            gl.VertexAttribPointer(9, 1, VertexAttribPointerType.Float, false, stride, (void*)(b + 64));
+        }
+
         void UploadInstances(ModelScene m)
         {
             modelDraws.Clear();
@@ -228,12 +288,7 @@ namespace U9Editor.Render
             gl.BindVertexArray(modelVao);
             gl.BindBuffer(BufferTargetARB.ArrayBuffer, modelVbo);
             gl.BufferData<float>(BufferTargetARB.ArrayBuffer, m.Vertices, BufferUsageARB.StaticDraw);
-            int[] sizes = { 3, 3, 2, 1, 4 };
-            for (uint i = 0, off = 0; i < sizes.Length; off += (uint)sizes[i], i++)
-            {
-                gl.EnableVertexAttribArray(i);
-                gl.VertexAttribPointer(i, sizes[i], VertexAttribPointerType.Float, false, ModelScene.VertexFloats * 4, (void*)(off * 4));
-            }
+            VertexLayout();
             UploadInstances(m);
             for (uint i = 5; i <= 9; i++) { gl.EnableVertexAttribArray(i); gl.VertexAttribDivisor(i, 1); }
             gl.BindVertexArray(0);
@@ -341,6 +396,7 @@ namespace U9Editor.Render
                         gl.BufferSubData<float>(BufferTargetARB.ArrayBuffer, (nint)(w.Slot * ModelBatch.InstanceFloats * 4), w.Data);
                 }
                 pendingInstanceWrites.Clear();
+                if (pendingPosed != null) { UploadPosed(pendingPosed); pendingPosed = null; }
                 if (pendingMarkers != null)
                 {
                     gl.BindBuffer(BufferTargetARB.ArrayBuffer, markerVbo);
@@ -480,13 +536,20 @@ namespace U9Editor.Render
                     gl.Uniform1(U(modelProg, "uTexB"), 4);
                     gl.BindVertexArray(modelVao);
                     gl.BindBuffer(BufferTargetARB.ArrayBuffer, instVbo);
-                    const uint stride = ModelBatch.InstanceFloats * 4;
                     foreach (var d in modelDraws)
                     {
-                        long b = (long)d.InstFirst * stride;
-                        for (uint c = 0; c < 4; c++) gl.VertexAttribPointer(5 + c, 4, VertexAttribPointerType.Float, false, stride, (void*)(b + c * 16));
-                        gl.VertexAttribPointer(9, 1, VertexAttribPointerType.Float, false, stride, (void*)(b + 64));
+                        InstanceAt(d.InstFirst);
                         gl.DrawArraysInstanced(PrimitiveType.Triangles, d.First, (uint)d.Count, (uint)d.InstCount);
+                    }
+                    if (posedDraws.Count > 0)
+                    {
+                        gl.BindVertexArray(posedVao);
+                        gl.BindBuffer(BufferTargetARB.ArrayBuffer, posedInst);
+                        for (int i = 0; i < posedDraws.Count; i++)
+                        {
+                            InstanceAt(i);
+                            gl.DrawArraysInstanced(PrimitiveType.Triangles, posedDraws[i].First, (uint)posedDraws[i].Count, 1);
+                        }
                     }
                     gl.BindVertexArray(0);
                 }
@@ -588,6 +651,9 @@ namespace U9Editor.Render
             gl.DeleteVertexArray(markerVao); gl.DeleteBuffer(markerVbo);
             gl.DeleteProgram(modelProg); gl.DeleteVertexArray(modelVao); gl.DeleteBuffer(modelVbo); gl.DeleteBuffer(instVbo);
             gl.DeleteTexture(modelTexA); gl.DeleteTexture(modelTexB);
+            if (posedVao != 0) { gl.DeleteVertexArray(posedVao); gl.DeleteBuffer(posedVbo); gl.DeleteBuffer(posedInst); }
+            posedVao = 0;
+            posedDraws.Clear();
             modelsReady = false; modelDraws.Clear(); uploadedGeometry = -1;
             markerFixed = markerNonfixed = 0;
             gl.DeleteVertexArray(gridVao); gl.DeleteBuffer(gridVbo);

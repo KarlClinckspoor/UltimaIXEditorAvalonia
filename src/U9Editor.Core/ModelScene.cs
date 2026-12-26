@@ -106,11 +106,7 @@ namespace U9Editor.Core
                     tris.RemoveAll(t => t.Invisible);      // blocking walls, drawn magenta otherwise
                     foreach (var t in tris)
                     {
-                        int layer = Layer(t.Texture, t.Frame);
-                        float cr = (t.Colour & 0xFF) / 255f, cg = ((t.Colour >> 8) & 0xFF) / 255f, cb = ((t.Colour >> 16) & 0xFF) / 255f;
-                        Add(growing, t.P0, t.N0, t.T0, layer, cr, cg, cb);
-                        Add(growing, t.P1, t.N1, t.T1, layer, cr, cg, cb);
-                        Add(growing, t.P2, t.N2, t.T2, layer, cr, cg, cb);
+                        AddTriangle(growing, t);
                         min = Vector3.Min(min, Vector3.Min(t.P0, Vector3.Min(t.P1, t.P2)));
                         max = Vector3.Max(max, Vector3.Max(t.P0, Vector3.Max(t.P1, t.P2)));
                     }
@@ -123,6 +119,35 @@ namespace U9Editor.Core
             catch (System.IO.InvalidDataException e) { Failed[model] = e.Message; }
             geometry[model] = b;
             return b;
+        }
+
+        /// <summary>
+        /// The vertices of a model whose limbs stand as at a time in an animation, laid out as <see cref="Vertices"/>;
+        /// null when the model cannot be read. Texture frames not seen before go into <see cref="Layers"/>.
+        /// </summary>
+        public float[] Posed(int model, ModelAnimation animation, double ms)
+        {
+            if (model <= 0) return null;
+            if (!records.TryGetValue(model, out var rec)) records[model] = rec = readModel(model);
+            if (rec == null || !SappearModel.IsModel(rec)) return null;
+            List<ModelTriangle> tris;
+            try { tris = SappearModel.Triangles(rec, 0, animation, ms); }
+            catch (System.IO.InvalidDataException) { return null; }
+            var v = new List<float>(tris.Count * 3 * VertexFloats);
+            int before = Layers.Count;
+            foreach (var t in tris) if (!t.Invisible) AddTriangle(v, t);
+            if (Layers.Count != before) GeometryVersion++;
+            return v.ToArray();
+        }
+        readonly Dictionary<int, byte[]> records = new Dictionary<int, byte[]>();
+
+        void AddTriangle(List<float> v, in ModelTriangle t)
+        {
+            int layer = Layer(t.Texture, t.Frame);
+            float cr = (t.Colour & 0xFF) / 255f, cg = ((t.Colour >> 8) & 0xFF) / 255f, cb = ((t.Colour >> 16) & 0xFF) / 255f;
+            Add(v, t.P0, t.N0, t.T0, layer, cr, cg, cb);
+            Add(v, t.P1, t.N1, t.T1, layer, cr, cg, cb);
+            Add(v, t.P2, t.N2, t.T2, layer, cr, cg, cb);
         }
 
         int Layer(int tex, int frame)

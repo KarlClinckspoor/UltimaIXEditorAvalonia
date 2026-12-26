@@ -329,10 +329,14 @@
                            Text="Each scene is the camera moves one object's script starts. Click a scene to see where it starts, Play to watch it in the view; click a move to look from its camera point." />
                 <ListBox x:Name="ScenesList" FontSize="12" Height="110" SelectionChanged="OnSceneSelected" />
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                  <Button x:Name="ScenePlay" Content="Play" Click="OnScenePlay" ToolTip.Tip="Plays the scene in the 3D view (camera points hidden). Again: stop and put the view back." />
+                  <Button x:Name="ScenePlay" Content="Play" Click="OnScenePlay" ToolTip.Tip="Plays the scene in the 3D view: the camera, what its scripts move, show and hide, the characters and what they say. Again: stop and put the view back." />
                   <Slider x:Name="SceneTime" Width="190" Minimum="0" Maximum="1" ValueChanged="OnSceneScrub" ToolTip.Tip="Drag through the scene" />
                   <TextBlock x:Name="SceneClock" VerticalAlignment="Center" FontSize="12" />
                 </StackPanel>
+                <CheckBox x:Name="SceneVoices" Content="Voices" IsChecked="True" FontSize="12" ToolTip.Tip="Plays the voices of what is said while the scene plays" />
+                <ScrollViewer MaxHeight="70">
+                  <TextBlock x:Name="SceneNotes" FontSize="11" Opacity="0.7" TextWrapping="Wrap" />
+                </ScrollViewer>
                 <TextBlock Text="Moves" FontWeight="SemiBold" Margin="0,4,0,0" />
               </StackPanel>
               <StackPanel DockPanel.Dock="Bottom" Spacing="3" Margin="0,4,0,0">
@@ -554,6 +558,11 @@
       <Canvas IsHitTestVisible="False" ClipToBounds="True">
         <Rectangle x:Name="SelectBox" IsVisible="False" Stroke="#FFFF33E6" StrokeThickness="1.5" Fill="#22FF33E6" StrokeDashArray="4,3" />
       </Canvas>
+      <Border x:Name="SceneBlack" Background="Black" Opacity="0" IsVisible="False" IsHitTestVisible="False" />
+      <Border x:Name="SceneTalkBox" IsVisible="False" IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="20,0,20,24"
+              MaxWidth="720" Padding="14,8" CornerRadius="6" Background="#B0000000">
+        <TextBlock x:Name="SceneTalkText" Foreground="White" FontSize="16" TextWrapping="Wrap" TextAlignment="Center" />
+      </Border>
       <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10" Width="56" Height="56"
               CornerRadius="28" Background="#66000000" IsHitTestVisible="False">
         <Canvas x:Name="Compass" Width="56" Height="56">

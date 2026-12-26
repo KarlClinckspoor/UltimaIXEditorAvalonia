@@ -1,0 +1,96 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using U9.Formats.Objects;
+
+namespace U9Editor.Core
+{
+    /// <summary>
+    /// A value over the time of a scene: pieces, each from its start until the next one starts. A piece is a function of
+    /// how far along it is (0 to 1; 1 for good after its end), so any moment can be read, forwards and backwards.
+    /// </summary>
+    public sealed class SceneTrack<T>
+    {
+        readonly List<(double Start, double End, Func<double, T> Value)> pieces = new();
+        public T Initial { get; private set; }
+        public SceneTrack(T initial) { Initial = initial; }
+        public bool Changes => pieces.Count > 0;
+
+        /// <summary>What it starts with and is set to (the ends of the pieces).</summary>
+        public IEnumerable<T> Values { get { yield return Initial; foreach (var p in pieces) yield return p.Value(1); } }
+
+        public void Set(double ms, T value) => Add(ms, ms, _ => value);
+        public void Add(double start, double end, Func<double, T> value)
+        {
+            // what was to start later is replaced; pieces are added in the order of the scene's time
+            while (pieces.Count > 0 && pieces[^1].Start > start) pieces.RemoveAt(pieces.Count - 1);
+            pieces.Add((start, end, value));
+        }
+
+        public T At(double ms)
+        {
+            int lo = 0, hi = pieces.Count;
+            while (lo < hi) { int m = (lo + hi) / 2; if (pieces[m].Start <= ms) lo = m + 1; else hi = m; }
+            if (lo == 0) return Initial;
+            var p = pieces[lo - 1];
+            return p.Value(p.End <= p.Start ? 1 : Math.Clamp((ms - p.Start) / (p.End - p.Start), 0, 1));
+        }
+    }
+
+    /// <summary>An animation (record of anim.flx) from a moment on.</summary>
+    /// <param name="Repeat">Starts again at its end even when the file has no loop in it.</param>
+    public readonly record struct ScenePlayed(int Animation, double FromMs, bool Repeat);
+
+    /// <summary>How an actor is drawn at one moment. Position in object units across the map.</summary>
+    public readonly record struct ActorPose(bool Shown, Vector3 Position, Quaternion Rotation, Vector3 Scale, int Model, int Animation, double AnimationMs, bool Repeat);
+
+    /// <summary>An object that takes part in a scene: what it is at each moment, and (while the scene is worked out) what it is now.</summary>
+    public sealed class SceneActor
+    {
+        public const int Dormant = 0x40100;
+
+        /// <summary>The object on the map; the pattern for a copy; null for the Avatar, who is on no map file.</summary>
+        public MapObject Source { get; init; }
+        public bool IsCopy { get; init; }
+        public bool IsAvatar { get; init; }
+        /// <summary>Whether a script of the scene did something to it that can be seen.</summary>
+        public bool Touched { get; internal set; }
+        public bool IsNpc => Type < 0x200;
+
+        public SceneTrack<bool> Shown { get; internal init; }
+        public SceneTrack<Vector3> Position { get; internal init; }
+        public SceneTrack<Quaternion> Rotation { get; internal init; }
+        /// <summary>1 for full size.</summary>
+        public SceneTrack<Vector3> Scale { get; internal init; }
+        public SceneTrack<int> Model { get; internal init; }
+        public SceneTrack<ScenePlayed> Animation { get; } = new(default);
+
+        public ActorPose At(double ms)
+        {
+            var a = Animation.At(ms);
+            return new ActorPose(Shown.At(ms), Position.At(ms), Rotation.At(ms), Scale.At(ms), Model.At(ms), a.Animation, ms - a.FromMs, a.Repeat);
+        }
+
+        /// <summary>Every model it has in the scene.</summary>
+        public IEnumerable<int> Models => Model.Values;
+
+        // the state the scripts see
+        internal int Type, Link, Variable, Translucency, HitPoints;
+        internal uint Flags;
+        internal bool Gone;
+        /// <summary>Grows whenever what moves or plays on it is ended: what was started before must not go on.</summary>
+        internal int MoveRun, PlayRun;
+        /// <summary>The activity asked for in this moment (command 40), its target; the last one asked for counts.</summary>
+        internal (int Activity, int Target)? Asked;
+        internal bool TimerOn;
+        internal bool IsDormant => (Flags & Dormant) == Dormant;
+        internal int TimerRun, ScheduleRun;
+        internal int[] Slots;
+    }
+
+    public enum SceneEventKind { Sound, LoopSound, StopSound, Music, StopMusic, Talk, Effect, Movie, Armor, Schedule, Other }
+
+    /// <summary>Something of a scene that is heard or that the view does not draw: a sound, talk, an effect.</summary>
+    /// <param name="Actor">The object it comes from; null for what is heard everywhere.</param>
+    public sealed record SceneEvent(int Ms, SceneEventKind Kind, SceneActor Actor, int Value, string Text);
+}

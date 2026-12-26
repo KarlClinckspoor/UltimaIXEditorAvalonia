@@ -151,6 +151,7 @@ namespace U9Editor.App
 
         void OnTypeEdited(int type)
         {
+            EndSceneForEdit();
             if (editor != null) editors[editor.MapNumber] = editor;
             if (type == typeShown) ShowType(type);
             UpdateTitle();

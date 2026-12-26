@@ -128,7 +128,7 @@ namespace U9Editor.App
             if (!float.IsNaN(Program.Yaw)) View.Camera.Yaw = Program.Yaw;
             if (Program.SceneAtStart >= 0 && Program.SceneAtStart < scenes.Count)
             {
-                SideTabs.SelectedIndex = 4;
+                SideTabs.SelectedItem = SideTabs.Items.OfType<TabItem>().First(t => (t.Header as string) == "Scenes");
                 ScenesList.SelectedIndex = Program.SceneAtStart;
                 SceneTime.Value = Program.SceneTimeAtStart;
                 OnSceneScrub(null, null);      // shows that moment, camera points hidden (also at 0, where the slider does not change)
@@ -300,6 +300,7 @@ namespace U9Editor.App
         void OnObjectsChanged(IReadOnlyList<SceneObject> touched, bool structural)
         {
             editors[editor.MapNumber] = editor;
+            EndSceneForEdit();
             View.RefreshEdited(touched, structural);
             // zones, arrivals and scripts make the link list: rebuild it when one of them changed (undo included)
             if (current != null && (structural || touched.Any(o => o.IsLinkZone || o.IsArrival || o.Source.Type == 1111)))
@@ -1182,6 +1183,7 @@ namespace U9Editor.App
 
         void OnTerrainEdited(int x, int row, int w, int h)
         {
+            EndSceneForEdit();
             View.InvalidatePoints(x, row, w, h);
             if (editor == null || !editor.InStroke) return;
             var now = new HashSet<SceneObject>();
@@ -1535,6 +1537,7 @@ namespace U9Editor.App
         /// <summary>A model changed (replaced, undone, redone): the map is shown again the way it is opened (its edits are kept), the camera where it was.</summary>
         void OnModelReplaced(int model)
         {
+            EndSceneForEdit();
             kitThumbs.Remove(model);
             kitCache.Clear();
             editors[editor.MapNumber] = editor;

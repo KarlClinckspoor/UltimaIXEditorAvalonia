@@ -78,6 +78,28 @@ namespace U9.Formats.Combat
         /// </summary>
         public IEnumerable<int> MapRecordOffsets() => Enumerable.Range(0, Count).Select(i => I32(i, 0)).Where(o => o > 0);
 
+        /// <summary>
+        /// Where a new game puts a character that has an object record in runtime/nonfixed.0 (+0x00): the map (+0x58) and
+        /// the place on it (+0x5C, object units; of the height only the low 16 bits count). The game makes the object
+        /// when the map is loaded (0x4F2620). Null for a template without a record.
+        /// </summary>
+        public (int RecordOffset, int Map, int MapX, int MapY, int Z)? PlaceOf(int i)
+        {
+            if ((uint)i >= (uint)Count || I32(i, 0) <= 0) return null;
+            return (I32(i, 0), I32(i, 0x58), I32(i, 0x5C), I32(i, 0x60), U16(i, 0x64));
+        }
+
+        /// <summary>The movement controller (+0xB0), which says what animations the character stands and walks with.</summary>
+        public int ControllerOf(int i) => (uint)i < (uint)Count ? data[i * RecordSize + 0xB0] : -1;
+        public bool IsFemale(int i) => (uint)i < (uint)Count && data[i * RecordSize + 0x24] == 1;
+        /// <summary>The size of the character in percent along its model's axes (+0x6C to +0x6E, 0 for 100); the object's Scale property comes on top.</summary>
+        public (int X, int Y, int Z) ScaleOf(int i)
+        {
+            if ((uint)i >= (uint)Count) return (100, 100, 100);
+            int Of(int o) => data[i * RecordSize + o] is byte b && b != 0 ? b : 100;
+            return (Of(0x6C), Of(0x6D), Of(0x6E));
+        }
+
         public IEnumerable<NpcRecord> Records() => Enumerable.Range(0, Count).Select(i => this[i]);
 
         /// <summary>Where a field is: (offsets, size). HP writes current, maximum and base maximum; mana its maximum and base.</summary>

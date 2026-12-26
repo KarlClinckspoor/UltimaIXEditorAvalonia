@@ -81,8 +81,19 @@ namespace U9.Formats.Models
         static int U16(byte[] r, int o) => BinaryPrimitives.ReadUInt16LittleEndian(r.AsSpan(o));
         static Vector3 V3(byte[] r, int o) => new Vector3(F(r, o), F(r, o + 4), F(r, o + 8));
 
+        /// <summary>The ids of the model's limbs, in file order.</summary>
+        public static int[] LimbIds(byte[] r)
+        {
+            if (!IsModel(r)) return Array.Empty<int>();
+            var ids = new int[U32(r, 0)];
+            for (int m = 0; m < ids.Length; m++) ids[m] = U32(r, U32(r, 0x90 + 4 * (m * (U32(r, 4) + 1))));
+            return ids;
+        }
+
         /// <summary>The model's triangles at one LOD (0 = most detailed), in model space.</summary>
-        public static List<ModelTriangle> Triangles(byte[] r, int lod = 0)
+        /// <param name="animation">Turns the limbs as at <paramref name="ms"/> in this animation (null: as the model stands).
+        /// The root stays where the model has it: its way moves the object, not the model (see <see cref="ModelAnimation"/>).</param>
+        public static List<ModelTriangle> Triangles(byte[] r, int lod = 0, ModelAnimation animation = null, double ms = 0)
         {
             if (!IsModel(r)) throw new InvalidDataException("Not a sappear model record");
             int nm = U32(r, 0), nl = U32(r, 4);
@@ -98,6 +109,11 @@ namespace U9.Formats.Models
                     Id = U32(r, o), Parent = U32(r, o + 4), Scale = V3(r, o + 8), Position = V3(r, o + 0x14),
                     Rotation = new Quaternion(F(r, o + 0x24), F(r, o + 0x28), F(r, o + 0x2C), F(r, o + 0x20)),
                 };
+                if (animation?.At(l.Id, ms) is { } pose)
+                {
+                    l.Rotation = pose.Rotation;
+                    if (l.Id == ModelAnimation.Pelvis) l.Position = pose.Position;
+                }
                 limbs[m] = l;
                 byId[l.Id] = l;
             }
