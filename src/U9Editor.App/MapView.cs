@@ -728,9 +728,13 @@ namespace U9Editor.App
             e.Handled = true;
         }
 
+        /// <summary>Where the mouse is over the view; null when it is elsewhere.</summary>
+        public Point? MouseAt { get; private set; }
+
         protected override void OnPointerMoved(PointerEventArgs e)
         {
             base.OnPointerMoved(e);
+            MouseAt = e.GetPosition(this) is var at && HitTest(at) ? at : null;
             var p = e.GetPosition(this);
             if (anyDown)
             {
@@ -884,6 +888,7 @@ namespace U9Editor.App
         protected override void OnPointerExited(PointerEventArgs e)
         {
             base.OnPointerExited(e);
+            MouseAt = null;
             if (State.BrushRadius > 0 && !stroking) { State.BrushRadius = 0; Redraw(); }
             if (State.HoverX >= 0)
             {

@@ -143,3 +143,16 @@ as `u9.exe.patches.json`:
 
 `exe` is the `u9.exe` the patches were made for; a file for another executable is refused. Export changes as mod copies
 the patches, notes and all, into the mod's `exe` section (the file is deleted when no change is left).
+
+## Text mods
+
+The mod-friendly Linux port reads a second, simpler kind of mod: a folder in the game's `mods/` with text files that name
+only what changes. The port puts them over the program in memory, so no file of the game changes and they work with the
+original and the rebuilt program. File > Export changes as text mod writes two kinds of file:
+
+- `tables/NAME.txt`: `row | column | ...` and below it the changed rows. NAME is `weapons`, `weapons_bloody`,
+  `attack_modes`, `armor` or `natural_attacks`; the columns are those the combat window changes.
+- `texts/editor.txt`: `line N` (the number in `text.flx`), then `text ...` with `\n` for a new line.
+
+An export into the same folder replaces what the editor wrote there before. It refuses to overwrite a file it did not
+write. The port's `u9mods check`, started in the game folder, names mistakes in a mod.

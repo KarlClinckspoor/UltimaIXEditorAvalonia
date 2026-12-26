@@ -382,6 +382,13 @@ running game on 2026-11-25, on the test arena (map 91) and on Britannia, unless 
 - The same sequence called between frames moved the Avatar from map 91 to Britannia (64516, 67498, 2599). The game
   kept running.
 
+**A new game started somewhere else** (2026-12-26, in the Linux loader and under Wine with U9GL). With no save in the
+folder the game starts a new one by itself: it plays movie 0 (`column.dat`), then `intro.dat`, and leaves out either when
+its file is missing. The world is up when the first message loop runs; 0x4DF250 (a map by its number) and 0x49ED20 (the
+Avatar to a map and point) can be called 2 s later. The Avatar keeps the pose of the opening scene, lying down, until the
+first key. The game writes and removes files in `runtime/` as it starts. In a folder whose path had more than 120
+characters u9.exe crashed at 0x5DFF60, beside the function that joins paths; in a short one the same files ran.
+
 ### Combat facts seen live
 
 - **Npc_SubtractHP 0x4F1CC0** is a clamped u16 subtract on any record field. The damage paths use it on +0x34 (HP),

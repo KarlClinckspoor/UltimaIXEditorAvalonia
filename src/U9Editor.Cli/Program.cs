@@ -41,6 +41,7 @@ namespace U9Editor.Cli
                     case "script-uses" when args.Length >= 3: return ScriptUses.Run(args[1], args[2], args.Skip(3).ToArray());
                     case "script-compile" when args.Length == 4: return ScriptCompile(args[1], int.Parse(args[2]), args[3]);
                     case "objects" when args.Length >= 3: return Objects(args[1], int.Parse(args[2]), args.Skip(3).ToArray());
+                    case "links" when args.Length == 3: return Links(args[1], int.Parse(args[2]));
                     case "speech-wav" when args.Length == 4: return SpeechWav(args[1], int.Parse(args[2]), args[3]);
                     case "line" when args.Length == 3: return LinePrint(args[1], int.Parse(args[2]));
                     case "combat" when args.Length == 2: return CombatCommands.Print(args[1]);
@@ -100,9 +101,11 @@ namespace U9Editor.Cli
   u9 model-import <gamedata> <sappear record> <in.glb>
                                              replace a model with a .glb's triangles (static/sappear.flx; the first
                                              time the original is kept as sappear.flx.orig)
-  u9 objects <gamedata> <map> [fixed|nonfixed] [--type n] [--props]
+  u9 objects <gamedata> <map> [fixed|nonfixed] [--type n] [--props] [--contents]
                                              list a map's objects: file, type, name, point x / row, z, link, model,
-                                             and with --props their property segments
+                                             with --props their property segments and with --contents what is inside
+  u9 links <gamedata> <map>                  the map's ways to other maps:
+                                             zone, target map, link and marker type, trigger slot, where it arrives
   u9 kit <gamedata> <map> [--type N] [--max N] [nonfixed]
                                              the pieces a map is built from (its fixed objects by default): use
                                              counts, model bounds, and the joins that recur between them (offset
@@ -246,8 +249,24 @@ namespace U9Editor.Cli
                     if (props && !fixd && o.PropertyOffset != 0)
                         foreach (var p in m.PropertiesOf(o))
                             Console.WriteLine($"      {p}");
+                    if (opts.Contains("--contents") && !fixd)
+                        foreach (var c in m.ContentsOf(o))
+                            Console.WriteLine($"      inside: type {c.Type} {names?[c.Type]}");
                 }
             }
+            return 0;
+        }
+
+        static int Links(string gamedata, int map)
+        {
+            var game = GameFolder.TryOpen(gamedata) ?? throw new IOException("not a game folder: " + gamedata);
+            var any = new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive };
+            string triggers = Directory.EnumerateFiles(game.StaticFolder, "triggers.flx", any).FirstOrDefault() ?? throw new IOException("no static/TRIGGERS.FLX");
+            var links = new MapLinks(U9.Formats.Triggers.TriggerScripts.Load(triggers), n =>
+                Directory.EnumerateFiles(Path.Combine(game.Root, "runtime"), "nonfixed." + n, any).Select(f => U9.Formats.Objects.ObjectMap.Load(f, U9.Formats.Objects.ObjectFileKind.Nonfixed)).FirstOrDefault());
+            foreach (var l in links.From(map))
+                Console.WriteLine($"zone type {l.Zone.Type} at {l.Zone.PointX:F2} {l.Zone.PointRow:F2} z {l.Zone.Z} to map {l.DestinationMap} link {l.DestinationLink} marker {l.MarkerType} script {l.TriggerSlot}" +
+                                  (l.Arrival is { } a ? $" arrives {a.PointX:F2} {a.PointRow:F2} z {a.Object.Z}" : " arrives nowhere"));
             return 0;
         }
 

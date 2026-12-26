@@ -11,6 +11,7 @@
         <MenuItem Header="_Save map objects" InputGesture="Ctrl+S" Click="OnSave" />
         <Separator />
         <MenuItem Header="Save _picture of the view…" Click="OnSavePicture" />
+        <MenuItem Header="Export changes as _text mod…" Click="OnExportTextMod" ToolTip.Tip="Saved combat tables and spoken lines as text files, for the mods folder of the mod-friendly Linux port" />
         <MenuItem Header="Export changes as _mod…" Click="OnExportMod" ToolTip.Tip="A .u9mod of the saved changes (against the .orig copies the editor keeps), for the U9 Mod Manager; it holds differences only, never the game's files" />
           <Separator />
           <MenuItem Header="_Export selected object's model (glTF)…" Click="OnExportModel" ToolTip.Tip="A .glb for Blender: textures embedded, x east, y north, z up, one terrain point = 1 m" />
@@ -67,11 +68,27 @@
         </MenuItem>
         <MenuItem x:Name="NorthItem" Header="_North is point row 0 (debug: the game puts north at the last row)" ToggleType="CheckBox" Click="OnToggleNorth" />
       </MenuItem>
+      <MenuItem Header="_Play">
+        <MenuItem Header="Play from _here" InputGesture="F5" Click="OnPlayHere" ToolTip.Tip="Starts a new game in the middle of the view; F5 starts at the mouse. It runs in a folder of its own: the game folder and its saved games stay as they are" />
+        <Separator />
+        <MenuItem x:Name="PlayPortItem" Header="In the _Linux port" ToggleType="Radio" GroupName="playwith" Click="OnPlayWith" ToolTip.Tip="The game's own u9.exe in the u9linux loader, without Wine" />
+        <MenuItem x:Name="PlayRebuiltItem" Header="In the Linux port, _rebuilt program" ToggleType="Radio" GroupName="playwith" Click="OnPlayWith" ToolTip.Tip="u9_hybrid.exe in the same loader; it gets combat balance changes as a text mod, except damage multipliers" />
+        <MenuItem x:Name="PlayU9glItem" Header="Under _Wine with U9GL" ToggleType="Radio" GroupName="playwith" Click="OnPlayWith" ToolTip.Tip="u9.exe under Wine, with a U9GL build whose u9gl.ini has start_at" />
+        <Separator />
+        <MenuItem x:Name="PlaySafeItem" Header="_Invulnerable" ToggleType="CheckBox" Click="OnPlayCheats" />
+        <MenuItem x:Name="PlayFlyItem" Header="Start _flying" ToggleType="CheckBox" Click="OnPlayCheats" />
+        <MenuItem x:Name="PlayModsItem" Header="With text _mods (Linux port)" ToggleType="CheckBox" Click="OnPlayCheats" ToolTip.Tip="The mods in the game's mods folder, or in the folder chosen below" />
+        <Separator />
+        <MenuItem Header="Where the Linux _port is…" Click="OnPlayFindPort" />
+        <MenuItem Header="Where the _U9GL build is…" Click="OnPlayFindU9gl" />
+        <MenuItem Header="Where the _text mods are…" Click="OnPlayFindMods" />
+      </MenuItem>
     </Menu>
     <Border DockPanel.Dock="Top" Padding="6,3" BorderThickness="0,0,0,1" Classes="bar">
       <StackPanel Orientation="Horizontal" Spacing="8">
         <TextBlock Text="Map" VerticalAlignment="Center" />
         <ComboBox x:Name="MapBox" MinWidth="360" SelectionChanged="OnMapChanged" />
+        <Button x:Name="PlayHere" Content="▶ Play from here" Click="OnPlayHere" ToolTip.Tip="Starts a new game with the Avatar at the point in the middle of the view (F5: at the mouse). The Play menu says in which program." />
         <TextBlock x:Name="MapInfo" VerticalAlignment="Center" Opacity="0.75" />
       </StackPanel>
     </Border>

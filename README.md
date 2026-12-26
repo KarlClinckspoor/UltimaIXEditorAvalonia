@@ -55,6 +55,10 @@ More pictures: [Screenshots](#screenshots).
   merging their changes and refusing clashes, puts the original game back, downloads mods from a catalog and fetches
   U9GL. `u9.exe` is never changed: executable patches go into `u9-mod.exe`. See [docs/mod-format.md](docs/mod-format.md);
   what data can change and what needs the executable: [docs/modding.md](docs/modding.md).
+- **Text mods** (File > Export changes as text mod): the saved combat numbers and dialogue lines as small text files
+  that others can read and change, for the mod-friendly Linux port. Maps, scripts, models, voices and damage multipliers
+  do not fit in one; the export says what it left out, and a `.u9mod` carries the game files among them. Play > With text
+  mods starts the port with the mods of a folder of your choice. See [docs/mod-format.md](docs/mod-format.md).
 - **Look**: a light, compact, classic theme by default (framed lists and tabs, gradient buttons) and a dark one
   (View > Theme).
 - **Formats**: readers and writers for FLX archives, terrain, object files, types, models and bitmaps, tested
@@ -62,6 +66,12 @@ More pictures: [Screenshots](#screenshots).
 - Saving keeps each original file beside it as `.orig` the first time.
 - Maps saved by version 0.0.6 or older may hold objects where the game will put others. Opening such a map puts it right,
   the next save writes it, and the file as it was stays beside it as `.before-repair`.
+- **Play from here** (Linux): the button beside the map list starts a new game with the Avatar at the point in the middle
+  of the view, F5 at the mouse. The Play menu picks the program: the game's own `u9.exe` or a rebuilt one in the Linux
+  loader `u9linux`, or `u9.exe` under Wine with a U9GL build that has `start_at` (none of these come with the editor; it
+  asks once where they are). The Avatar lies down on arrival and gets up at the first key; he can start invulnerable or
+  flying, Ctrl+H passes an hour, Ctrl+Y flies. The run has a folder of its own under `~/.cache/U9Editor/play`, so the game
+  folder and its saved games stay as they are, and the run's own saves go at the next start.
 - **Testing in the game** (`tools/`, Python, the game under Wine): `arena_test.py` starts a new game on a small test
   map of your own (creatures set against each other, optional fly and invulnerability cheats) and puts the game
   folder back afterwards; `game_test.py` starts one at any map point with a locally built U9GL;

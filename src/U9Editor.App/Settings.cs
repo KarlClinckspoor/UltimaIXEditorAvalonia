@@ -13,6 +13,15 @@ namespace U9Editor.App
         public bool NorthIsRowZero { get; set; }
         /// <summary>View > Theme: "Light" (the default) or "Dark".</summary>
         public string Theme { get; set; } = "Light";
+        /// <summary>Play from here: what it starts, the cheats it switches on, and where the programs are (null: not said yet).</summary>
+        public U9Editor.Core.PlayWith PlayWith { get; set; } = U9Editor.Core.PlayWith.LinuxPort;
+        public bool PlayInvulnerable { get; set; } = true;
+        public bool PlayFlying { get; set; }
+        public string LinuxPort { get; set; }
+        public string U9glFolder { get; set; }
+        /// <summary>Whether the Linux port gets text mods, and from which folder (null: the game's own mods/).</summary>
+        public bool PlayTextMods { get; set; } = true;
+        public string TextModsFolder { get; set; }
         /// <summary>Named places; null until first used, then filled with a few starting ones.</summary>
         public List<Bookmark> Bookmarks { get; set; }
 

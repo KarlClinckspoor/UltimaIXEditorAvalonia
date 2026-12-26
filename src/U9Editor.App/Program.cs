@@ -135,10 +135,15 @@ namespace U9Editor.App
             return r;
         }
 
-        public static AppBuilder BuildAvaloniaApp() =>
-            AppBuilder.Configure<App>()
+        /// <summary>U9EDITOR_SOFTWARE_GL=1: take Mesa's software renderer too, which Avalonia refuses (the 3D view then stays
+        /// blank). For checks on a virtual display.</summary>
+        public static AppBuilder BuildAvaloniaApp()
+        {
+            var b = AppBuilder.Configure<App>()
                 .UsePlatformDetect()
                 .WithInterFont()
                 .LogToTrace(Avalonia.Logging.LogEventLevel.Warning);
+            return Environment.GetEnvironmentVariable("U9EDITOR_SOFTWARE_GL") == "1" ? b.With(new X11PlatformOptions { GlxRendererBlacklist = Array.Empty<string>() }) : b;
+        }
     }
 }

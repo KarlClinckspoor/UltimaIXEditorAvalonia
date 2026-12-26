@@ -86,6 +86,7 @@ namespace U9Editor.App
             View.PlaceAt += OnPlaceAt;
             View.PasteAt += OnPasteAt;
             InitKit();
+            InitPlay();
             RefreshPrefabList();
             ApplyTheme(Program.ThemeAtStart ?? settings.Theme, remember: Program.ThemeAtStart == null);
             View.ModeChanged += ShowMode;
@@ -1159,6 +1160,7 @@ namespace U9Editor.App
                 case Key.D4: SetMode(ViewMode.Place); return true;
                 case Key.D5: SetMode(ViewMode.Terrain); return true;
                 case Key.V: View.SetFlying(!View.Flying); return true;
+                case Key.F5: PlayAtMouse(); return true;
                 case Key.Delete: OnDelete(null, null); return true;
                 case Key.End: OnDropToGround(null, null); return true;
                 case Key.OemOpenBrackets when View.Paste != null: TurnPaste(+1); return true;
