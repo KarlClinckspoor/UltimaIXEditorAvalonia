@@ -374,7 +374,8 @@ and characters whom the story brings to the map later (they are heard, not seen)
 shown close to the game's: bubbles, lightning, fire, smoke, explosions, sparks, glows, whirls and the pillar of light in
 which an object appears, with the light they throw (the four strongest at a time).
 Objects that scripts activate do what they do in the game: portcullises and sliding gates, doors, lifts on their
-markers, force fields, braziers and torches. Nothing stops them, and what stands on a lift does not ride along. Where a script asks about the
+markers, force fields, braziers and torches. Nothing stops them (in the game an
+opening door turns until it hits something; here it stops at a quarter turn), and what stands on a lift does not ride along. Where a script asks about the
 game so far, the way that leads to the camera moves is taken. Walks go straight, without looking for a way round.
 Nothing of this changes the map; an edit ends the scene. `u9 scenes` lists the lines and the rest with their times, and
 `u9 scene-sound <gamedata> <map> <scene> <wav>` writes what is heard to a file. Not heard: footsteps, doors, and what the

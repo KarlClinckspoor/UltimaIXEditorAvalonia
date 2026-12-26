@@ -630,7 +630,7 @@ the behaviour described here. Compared with the decompile by a second reader; no
   behind (only together with 8 or 0x400, or an opacity below 255). An animated one has its first and last frame at +0xE and +0xF, frames a second at +0x11 and the way at +0x12
   (1 once, 2 round and round) (0x576830). The face's colour multiplies the texture.
 
-## 12. Activated objects (read in the decompile and checked, 2026-12-26)
+## 12. Activated objects (read in the decompile and measured in the game, 2026-12-26)
 
 Script command 01 sends an object usecode event 2 with B as the order. The handler is that of the object's type, else that
 of its class (0x624370). Object flags hold the state. The scene player works out the ones below
@@ -645,8 +645,10 @@ of its class (0x624370). Object flags hold the state. The scene player works out
   it moves (flag 0x20000). Flags 0x18000 give the way in its own axes: 0 up, 0x8000 down (240 units), 0x10000 +x,
   0x18000 -x; else 180 units; 50 units a second. "Open" or "Close" is looped meanwhile.
 - **Doors** (classes 0x448, 0x449, 0x44A; 0x63BD30). Order: 0 open, 1 shut, 2 the other way, + 0x8000 the other half too.
-  A quarter turn about the door's own axis: -z, +z, -y; the other way with flag 0x4000. It takes 1 s; 3 s for types 0x13F0
-  and 0x13F1, 4 s for 0x125C and 0x125D. Flag 0x20000 is "open". A door with flag 1 and no property 0x3D stays. Order 0
+  It turns about its own axis: -z, +z, -y; the other way with flag 0x4000; a quarter turn takes 1 s, 3 s for types 0x13F0
+  and 0x13F1, 4 s for 0x125C and 0x125D. An opening door does not stop at the quarter turn: that angle is given to the
+  mover, but not the flag (0x10) that makes the mover heed it, so the door turns until it hits something. Measured: 89,
+  95, 95, 110, 128, 146 and 175 degrees. A closing door has the flag, and stops when shut. Flag 0x20000 is "open". A door with flag 1 and no property 0x3D stays. Order 0
   starts a timer (0x63CC30) that shuts the door after 30 s; order 1 ends it, order 2 does not. "Transition" is cut off
   when the door is open; "Close" is played when it is shut.
 - **Lift** (class 0x7F0; 0x62AF30, track 0x505700, 0x506000, 0x5063F0). Order: bits 0-1 stop, start, the other way than it
@@ -665,8 +667,17 @@ of its class (0x624370). Object flags hold the state. The scene player works out
 - **Area of light or fog** (type 0x1495, 0x5E98B0): 0 on, else off. The view does not draw these, so "off" is as shown.
 
 Where the scene player differs, on purpose or because no shipped scene needs it: nothing stands in the way of what moves,
-and what stands on a lift does not ride along; the Avatar near a door does not keep it open. The game appears to turn
-trapdoors (0x44A) back the long way, 270 degrees; the player turns them back the way they came - not tried in the game.
+and what stands on a lift does not ride along; the Avatar near a door does not keep it open. For the same reason an
+opening door stops at the quarter turn here, where the game's goes on to the next obstacle.
 Fires of type 0x2ED and of torches are effect 6 in the game with `PoofFlames=1`, here the flame model that it has without.
 A lamp post's (0x66D) two hanging lanterns do not change. A door with its shut angle stored in property 0x3D goes back to
 where it stood. Levers (0x3FE), floating lanterns (0x3F7) and other lights are listed as "not shown".
+
+Measured on 2026-12-26 in the unchanged u9.exe and in a rebuilt one, run without a window at 30 pictures a second, the
+objects' records read ten times a second; the two gave the same numbers throughout. Against the scene player: lifts within
+6 units on a straight track (map 24) and 2 on a curved one (map 41) for as long as they run; portcullises (maps 35, 46)
+at the same height at the end, starting up to 0.3 s later; force fields and braziers in the same state; the trapdoor on
+map 9 opens, and after 30 s shuts the short way in a second. Under Wine u9.exe gave the same end places for a lift, a
+portcullis going down (it ends 3 units above its place when shut) and a sliding one, the same turn of a door within 2
+degrees, and lit the brazier. Not seen: the gate of the scene on map 50 that starts at marker 254; started by hand, the
+scene's camera did not get as far as the gate.
