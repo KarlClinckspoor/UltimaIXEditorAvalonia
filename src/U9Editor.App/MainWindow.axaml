@@ -340,7 +340,10 @@
                 <ScrollViewer MaxHeight="70">
                   <TextBlock x:Name="SceneNotes" FontSize="11" Opacity="0.7" TextWrapping="Wrap" />
                 </ScrollViewer>
-                <TextBlock Text="Moves" FontWeight="SemiBold" Margin="0,4,0,0" />
+                <StackPanel Orientation="Horizontal" Spacing="16" Margin="0,2,0,0">
+                  <RadioButton x:Name="SceneMovesPart" GroupName="ScenePart" Content="Camera moves" IsChecked="True" FontSize="12" IsCheckedChanged="OnScenePart" />
+                  <RadioButton x:Name="SceneActionsPart" GroupName="ScenePart" Content="Characters" FontSize="12" IsCheckedChanged="OnScenePart" ToolTip.Tip="What the scene's scripts tell characters to do and say, and when" />
+                </StackPanel>
               </StackPanel>
               <StackPanel DockPanel.Dock="Bottom" Spacing="3" Margin="0,4,0,0">
                 <Expander x:Name="ScriptExpander" Header="Script" FontSize="12" HorizontalAlignment="Stretch">
@@ -398,7 +401,29 @@
                 </WrapPanel>
                 <TextBlock x:Name="ShotInfo" FontSize="11" Opacity="0.7" TextWrapping="Wrap" />
               </StackPanel>
-              <ListBox x:Name="ShotsList" FontSize="12" SelectionChanged="OnShotSelected" />
+              <StackPanel DockPanel.Dock="Bottom" Spacing="4" Margin="0,6,0,0" x:Name="ActionEdit" IsVisible="False" IsEnabled="False">
+                <Grid ColumnDefinitions="Auto,60,Auto,Auto,*" ColumnSpacing="6">
+                  <TextBlock Text="At second" VerticalAlignment="Center" FontSize="12" />
+                  <TextBox x:Name="ActionSeconds" Grid.Column="1" FontSize="12" ToolTip.Tip="When it happens, from the start of the scene" />
+                  <Button Grid.Column="2" Content="Now" Click="OnActionNow" FontSize="12" ToolTip.Tip="The moment the slider is at" />
+                  <TextBlock Grid.Column="3" Text="who" VerticalAlignment="Center" FontSize="12" />
+                  <ComboBox x:Name="ActionWho" Grid.Column="4" FontSize="12" HorizontalAlignment="Stretch" SelectionChanged="OnActionWhat" ToolTip.Tip="The characters on this map" />
+                </Grid>
+                <Grid ColumnDefinitions="110,*" ColumnSpacing="6">
+                  <ComboBox x:Name="ActionDo" FontSize="12" HorizontalAlignment="Stretch" SelectionChanged="OnActionWhat" />
+                  <ComboBox x:Name="ActionWith" Grid.Column="1" FontSize="12" HorizontalAlignment="Stretch" MaxDropDownHeight="360" />
+                </Grid>
+                <WrapPanel>
+                  <Button Content="Add" Click="OnActionAdd" FontSize="12" Margin="0,0,4,4" ToolTip.Tip="A new action at that second (one undo step): a timer that the scene's first script starts, with a script of its own" />
+                  <Button x:Name="ActionSet" Content="Set" Click="OnActionSet" FontSize="12" Margin="0,0,4,4" ToolTip.Tip="Changes the selected action to this (one undo step). Every object running its script changes." />
+                  <Button x:Name="ActionRemove" Content="Remove" Click="OnActionRemove" FontSize="12" Margin="0,0,4,4" ToolTip.Tip="Takes the selected action out of its script (one undo step)" />
+                </WrapPanel>
+                <TextBlock x:Name="ActionInfo" MinHeight="44" FontSize="11" Opacity="0.7" TextWrapping="Wrap" />
+              </StackPanel>
+              <Panel>
+                <ListBox x:Name="ShotsList" FontSize="12" SelectionChanged="OnShotSelected" />
+                <ListBox x:Name="ActionsList" FontSize="12" IsVisible="False" SelectionChanged="OnActionSelected" />
+              </Panel>
             </DockPanel>
           </TabItem>
           <TabItem x:Name="TerrainTab" Header="Terrain" FontSize="13">

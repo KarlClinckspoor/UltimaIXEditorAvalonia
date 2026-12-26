@@ -42,6 +42,8 @@ See in the picture which it is; correct the position in `checks.py`, or fix the 
 | `scripts` | Completion and a new line in the script window, applied, undone, done again, saved |
 | `windows` | Every tab and window opens and draws |
 | `scene` | Hairam's scene played: he speaks (seen and in the sound given to the player), a hellhound runs; after Stop the view and the files are as before |
+| `actions` | A gesture and a walk added to Hairam's scene in the Characters list, the walk taken out, saved each time, all undone |
+| `acting` | A walk added to his scene with `u9 scene-do`; in the game he sets off at that second and stays at the place |
 | `manager` | The mod manager applies a mod and puts the original game back |
 | `play_here` | A text mod exported, the port started with it by F5, its number read in the original and the rebuilt program |
 | `bag`, `generator` | A copied bag gives an item; a copied monster generator creates its monster, and nothing is there without it |

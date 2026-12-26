@@ -148,6 +148,13 @@ namespace U9Editor.Core
                 if (scripts.Count > 0) scriptVersion++;
                 Publish(e);
             }
+            else if (scripts.Count > 0)
+            {
+                // only scripts changed
+                undo.Add(new Step { Description = description, Scripts = scripts });
+                redo.Clear();
+                scriptVersion++;
+            }
             return result;
         }
 

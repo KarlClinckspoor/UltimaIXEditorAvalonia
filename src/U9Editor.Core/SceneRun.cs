@@ -101,6 +101,8 @@ namespace U9Editor.Core
         /// <summary>How black the screen is, 0 to 1.</summary>
         public SceneTrack<float> Darkness { get; } = new(0);
         public List<CameraShot> Shots { get; } = new();
+        /// <summary>What scripts tell characters to do and say, in order; what a schedule makes them do is not among it.</summary>
+        public List<SceneAction> Actions { get; } = new();
         /// <summary>Tests whose outcome depends on the game's state, as the scene took them.</summary>
         public int Guesses { get; private set; }
         public SceneActor Avatar { get; private set; }
@@ -190,12 +192,12 @@ namespace U9Editor.Core
             int slot = owner.Slots[which & 3];
             if (slot <= 0 || !world.Scripts.IsUsed(slot) || ++runs > MaxScripts) return;
             var ops = world.Scripts[slot];
-            int link = owner.Link, range = TriggerOp.DefaultRange, options = 1, jumps = 0;
+            int link = owner.Link, range = TriggerOp.DefaultRange, options = 1, jumps = 0, place = 0;
             bool once = false;
             List<SceneActor> picked = null;
             for (int i = 0; i < ops.Length; i++)
             {
-                var op = ops[i];
+                var op = ops[place = i];
                 int b = op.B, count = 0;
                 bool? jump = null;
                 int label = b >> 13;
@@ -222,8 +224,11 @@ namespace U9Editor.Core
                         At(now, () => RunScript(owner, 2));      // its length is not known: it is over at once
                         continue;
                     case 0x3E: Hear(SceneEventKind.Armor, null, b); continue;
-                    case 0x31: FollowSchedule(op.A & 0x1FFF, b & 0xFF); continue;
+                    case 0x31:
+                        Note(op.A & 0x1FFF, OfClass(op.A & 0x1FFF).Find(x => x.Type == (op.A & 0x1FFF) && !x.Gone));
+                        FollowSchedule(op.A & 0x1FFF, b & 0xFF); continue;
                     case 0x30 when op.TargetType == SceneTalk.Hawkwind:
+                        Note(SceneTalk.Hawkwind, owner);
                         if (b != 0) StartTalk(owner, SceneTalk.Hawkwind, b);
                         continue;
                     case 0x63: Fade(b); continue;
@@ -276,10 +281,17 @@ namespace U9Editor.Core
                         case 0x4F: jump = Guess(ops, i, (b & 0x8000) != 0 ? 1 : 0, true); label = (b & 0x8000) != 0 ? 1 : 0; break;
                         case 0x1D: if (targets.Count > 0) FaceNearest(owner, targets, b); continue;
                         case 0x30 when targets.Count == 0 && b != 0 && op.TargetType < 0x200 && IsElsewhere(op.TargetType):
+                            Note(op.TargetType, null);
                             StartTalk(null, op.TargetType, b);
                             continue;
                         default:
-                            foreach (var t in targets) { Do(op.Command, b, t, owner); count++; }
+                            foreach (var t in targets)
+                            {
+                                if (op.Command == SceneAction.Activity ? t.IsNpc : op.Command == SceneAction.Talk) Note(t.Type, t);
+                                if (op.Command == TriggerOp.Activate) t.StartedBy = new SceneTimerStart(owner.Source, slot, i, (int)now);
+                                Do(op.Command, b, t, owner);
+                                count++;
+                            }
                             continue;
                     }
                 }
@@ -287,6 +299,12 @@ namespace U9Editor.Core
             }
             done:
             if (once) owner.Link = 0;
+
+            void Note(int who, SceneActor actor)
+            {
+                int at = Math.Min(place, ops.Length - 1);
+                Actions.Add(new SceneAction((int)now, who, actor, owner.Source, slot, at, ops[at], world.ClassOf(owner.Type) == TimerClass ? owner.StartedBy : null));
+            }
         }
 
         static bool Limit(double value, int limit, int b) => (b & 0x1000) != 0 ? value < limit : value > limit;
@@ -952,11 +970,14 @@ namespace U9Editor.Core
                 var m = Marker(from, link, reach);
                 if (m == null && link != first) m = Marker(from, link = first, reach);
                 if (m == null && a.IsAvatar && before == null) m = Actors.Find(x => !x.Gone && x.Link == first && world.ClassOf(x.Type) == MarkerClass);
-                if (m == null || m == before) { Idle(a); return; }
+                if (m == null) { Idle(a); return; }
+                // the only marker is walked to once more, now all the way
+                bool last = m == before;
+                double within = last ? 12 : ArrivedWithin;
                 var to = m.Position.At(now);
                 float way = new Vector2(to.X - from.X, to.Y - from.Y).Length();
-                double ms = Math.Max(0, way - ArrivedWithin) / speed * 1000;
-                float part = way < 1 ? 0 : (float)Math.Max(0, (way - ArrivedWithin) / way);
+                double ms = Math.Max(0, way - within) / speed * 1000;
+                float part = way < 1 ? 0 : (float)Math.Max(0, (way - within) / way);
                 if (ms > 0)
                 {
                     FaceTo(a, to, 0.02f);
@@ -966,6 +987,7 @@ namespace U9Editor.Core
                 At(now + ms, () =>
                 {
                     if (run != a.MoveRun || a.Gone) return;
+                    if (last) { Idle(a); return; }
                     RunScript(m, 2);
                     if (run == a.MoveRun && a.Asked == null && !a.Gone) Leg(link + 1, m);
                 });

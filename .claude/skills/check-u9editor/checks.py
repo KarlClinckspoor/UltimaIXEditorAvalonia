@@ -218,6 +218,83 @@ def scene(c):
     raise Look("2-first-line: Hairam in a purple robe with his line below; 3 and 4: a hellhound beside him, its legs in different places")
 
 
+@check("what characters do in a scene: a gesture and a walk added, one taken out again, saved and undone")
+def actions(c):
+    g = c.game()
+    files = [g / "static/TRIGGERS.FLX", g / "runtime/nonfixed.43"]
+    shipped = [f.read_bytes() for f in files]
+
+    def said():
+        """What the saved files make Hairam do beside talking, in his scene."""
+        text = cli("scenes", g, 43).split("type 1094 link 5 (")[1].split("\ntype ")[0]
+        return re.findall(r"([\d.]+) s  Hairam (makes a gesture: [a-z ]+|walks to marker \d+)", text)
+
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 43, "--look", "63,80", "--distance", 40, "--pitch", 65)
+        e.click(1303, 219)                          # the Scenes tab
+        e.click(1200, 355)                          # Hairam's scene
+        e.click(1200, 566)                          # Characters
+        need(said() == [], "the scene already has a gesture")
+
+        def at_second(t):
+            e.click(1125, 673, times=3)
+            e.type(t)
+
+        at_second("3")
+        e.click(1052, 729)                          # Add: a gesture, the first of the list
+        e.settle()
+        d.picture("1-gesture")
+        e.save()
+        now = said()
+        need(len(now) == 1 and now[0][0] == "3.0" and now[0][1].startswith("makes"), f"after adding a gesture at 3 s: {now}")
+        e.click(500, 415)                           # the island's ground, where he is to walk
+        e.click(1086, 701)                          # Gesture ...
+        e.key("Down", "Return")                     # ... Walk to
+        at_second("14")
+        d.picture("2-before-walk")
+        e.click(1052, 729)
+        e.settle()
+        d.picture("3-walk")
+        e.save()
+        now = said()
+        need([t for t, _ in now] == ["3.0", "14.0"] and now[1][1].startswith("walks"), f"after adding a walk at 14 s: {now}")
+        e.click(1151, 729)                          # Remove, the walk is the one selected
+        e.settle()
+        e.save()
+        need([t for t, _ in said()] == ["3.0"], f"after taking the walk out: {said()}")
+        for _ in range(3):
+            e.key("ctrl+z")
+        e.settle()
+        e.save()
+        d.picture("4-undone")
+        need(said() == [], f"after undoing all: {said()}")
+        need(objects(c.gamedata, 43, "nonfixed") == objects(g, 43, "nonfixed"), "undoing left objects behind")
+    raise Look("1-gesture and 3-walk: the list has the new entry, selected, and the line below says so")
+
+
+@check("a walk added to a scene: in the game the character goes there at that second, and stays", port=True)
+def acting(c):
+    def hairam(game, work):
+        """Where he stands each second from the start of his scene on."""
+        o = [o for o in objects(game, 43) if (o["type"], o["link"]) == (1094, 5)][0]
+        calls = at(2, 43, 63.9, 63.2, 1330) + look_for(8, o["x"], o["row"], o["z"], 20, 1094, 0x10000640) + ["8 54F850 ecx=*AE7C6C *10000640 0 0"]
+        ev, log = play(c.port, game, work, calls, frames=870)
+        need(shown(log)[0], "the scene's start is not in the game")
+        him = [e[2][1:] for e in ev if e[1] == "ai" and e[3:] == ["Hairam"]]
+        need(him, "Hairam is not in the game")
+        seen = [(int(e[0]) / 30 - 8, (int(e[3]) / UNITS, int(e[4]) / UNITS)) for e in ev if e[1] == "at" and e[2] == him[0]]
+        return [([seen[0][1]] + [place for t, place in seen if t <= second])[-1] for second in range(21)]      # he wakes when it starts
+
+    g = c.game()
+    still = hairam(g, c.work / "shipped")
+    need(all(abs(x - still[0][0]) < 0.1 for x, _ in still), "he walks in the scene as shipped")
+    cli("scene-do", g, 43, 1, 3, 96, "walk", 66, 80.1)
+    way = hairam(g, c.work / "walk")
+    need(abs(way[2][0] - still[2][0]) < 0.1 and way[5][0] > still[2][0] + 0.2, f"he does not set off at 3 s: {way}")
+    need(all(abs(way[t][0] - 66) < 0.6 and abs(way[t][1] - 80.1) < 0.3 for t in (16, 18, 20)), f"he is not at 66, 80.1 in the end: {way}")
+    return f"Hairam sets off at 3 s and stays at {way[20][0]:.1f}, {way[20][1]:.1f}"
+
+
 @check("the mod manager's window: a mod ticked, applied, and the original game put back")
 def manager(c):
     g = c.game()

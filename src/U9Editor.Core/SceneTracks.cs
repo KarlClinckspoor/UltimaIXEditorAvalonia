@@ -75,7 +75,9 @@ namespace U9Editor.Core
         public IEnumerable<int> Models => Model.Values;
 
         // the state the scripts see
-        internal int Type, Link, Variable, Translucency, HitPoints;
+        public int Type { get; internal set; }
+        public int Link { get; internal set; }
+        internal int Variable, Translucency, HitPoints;
         internal uint Flags;
         internal bool Gone;
         /// <summary>Grows whenever what moves or plays on it is ended: what was started before must not go on.</summary>
@@ -83,6 +85,7 @@ namespace U9Editor.Core
         /// <summary>The activity asked for in this moment (command 40), its target; the last one asked for counts.</summary>
         internal (int Activity, int Target)? Asked;
         internal bool TimerOn;
+        internal SceneTimerStart StartedBy;
         internal bool IsDormant => (Flags & Dormant) == Dormant;
         internal int TimerRun, ScheduleRun;
         internal int[] Slots;

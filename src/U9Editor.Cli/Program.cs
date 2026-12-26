@@ -32,6 +32,7 @@ namespace U9Editor.Cli
                     case "prefab-paste" when args.Length >= 6: return PrefabPaste(args);
                     case "camera-point" when args.Length >= 9: return CameraPointSet(args);
                     case "scene-sound" when args.Length == 5: return SceneSound(args[1], int.Parse(args[2]), int.Parse(args[3]), args[4]);
+                    case "scene-do" when args.Length >= 7: return SceneDo(args);
                     case "scenes" when args.Length == 3: return Scenes(args[1], int.Parse(args[2]));
                     case "script" when args.Length == 3: return ScriptPrint(args[1], int.Parse(args[2]));
                     case "wall" when args.Length >= 3: return KitCommands.Wall(args[1], int.Parse(args[2]), args.Skip(3).ToArray());
@@ -127,6 +128,9 @@ namespace U9Editor.Cli
                                              the trigger scripts chain between them, what is said, heard and done
   u9 scene-sound <gamedata> <map> <scene> <wav>
                                              writes what is heard in a scene (counted from 0) to a file
+  u9 scene-do <gamedata> <map> <scene> <second> <npc> gesture N | walk X ROW | turn LINK | say N | pray
+                                             a character (type below 512, 0 the Avatar) does something in a scene
+                                             (counted from 0); writes the map's nonfixed file and triggers.flx
   u9 combat <gamedata>                       u9.exe's combat tables (weapons, armour, natural attacks, damage
                                              multipliers) with the pending patches, and those patches
   u9 combat-set <gamedata> <what:which.field=value>...
@@ -469,6 +473,31 @@ namespace U9Editor.Cli
             return 0;
         }
 
+        static int SceneDo(string[] a)
+        {
+            var ci = System.Globalization.CultureInfo.InvariantCulture;
+            var game = GameFolder.TryOpen(a[1]) ?? throw new IOException("not a game folder: " + a[1]);
+            int map = int.Parse(a[2]), number = int.Parse(a[3]), ms = (int)Math.Round(double.Parse(a[4], ci) * 1000), who = int.Parse(a[5]);
+            var (ed, fxPath, nfPath) = OpenMap(game, map);
+            var paths = Cutscenes.Find(ed.Nonfixed, ed.Scripts, ed.Space);
+            if (number < 0 || number >= paths.Count) throw new ArgumentException($"map {map} has {paths.Count} scenes");
+            var types = U9.Formats.Models.TypeTable.Load(Directory.EnumerateFiles(game.StaticFolder, "types.dat", new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }).First());
+            var run = SceneRun.Of(paths[number], new SceneFiles(game.Root).World(map, ed.Nonfixed, ed.Scripts, ed.Space, types, (x, y) => ed.GroundZ(x, y)));
+            if (ms < 0 || ms > Math.Max(paths[number].TotalMs, run.EndMs)) throw new ArgumentException($"the scene lasts {Math.Max(paths[number].TotalMs, run.EndMs) / 1000.0:0.0} s");
+            var ask = a[6] switch
+            {
+                "gesture" when a.Length == 8 => SceneAsk.Do(who, SceneAction.Gesture, int.Parse(a[7])),
+                "turn" when a.Length == 8 => SceneAsk.Do(who, SceneAction.Turn, int.Parse(a[7])),
+                "pray" when a.Length == 7 => SceneAsk.Do(who, SceneAction.Pray),
+                "say" when a.Length == 8 => SceneAsk.Say(who, int.Parse(a[7])),
+                "walk" when a.Length == 9 => ed.AskToPlace(run, who, SceneAction.Walk, (int)(double.Parse(a[7], ci) * 128), (int)(double.Parse(a[8], ci) * 128), ms),
+                _ => throw new ArgumentException("gesture N, walk X ROW, turn LINK, say N or pray"),
+            };
+            ed.AddSceneAction(paths[number], ask, ms);
+            foreach (var w in ed.Save(fxPath, nfPath)) Console.WriteLine("wrote " + w);
+            return 0;
+        }
+
         static int Scenes(string gamedata, int map)
         {
             var (nonfixed, scripts, space, files, world) = SceneWorldOf(gamedata, map);
@@ -481,6 +510,8 @@ namespace U9Editor.Cli
                     Console.WriteLine($"   {s}   {s.Point.Pose}   (script {s.Slot} op {s.OpIndex}{(s.Also.Length > 0 ? "; also " + s.Also : "")})");
                 var run = SceneRun.Of(p, world);
                 if (!run.CameraAgrees(p)) Console.WriteLine($"   played, the camera takes {run.Shots.Count} of these moves: the scripts' tests leave out the rest");
+                foreach (var x in run.Actions.Where(x => x.Command != SceneAction.Talk))
+                    Console.WriteLine($"   {x.Ms / 1000.0,5:0.0} s  {(x.Who == 0 ? "The Avatar" : files.SpeakerName(x.Who))} {SceneAction.Describe(x.Command, x.Op.B, files.Animation)} (script {x.Slot} op {x.OpIndex})");
                 foreach (var l in run.Lines)
                     Console.WriteLine($"   {l.StartMs / 1000.0,5:0.0} s  {files.SpeakerName(l.Speaker)} says line {l.Line} ({(l.EndMs - l.StartMs) / 1000.0:0.0} s): {files.Line(l.Line)}");
                 foreach (var e in run.Events.Where(e => e.Kind != SceneEventKind.Talk))

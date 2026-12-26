@@ -25,8 +25,8 @@ More pictures: [Screenshots](#screenshots).
 - **Terrain**: brushes to raise, lower, smooth, flatten, roughen, paint textures (with the map's own blended
   edges) and cut holes; objects on the ground follow it. Change the sea level. Saves `terrain.N`.
 - **Scenes**: the game's in-engine scenes (camera moves chained by trigger scripts), listed per map and played
-  in the 3D view with their characters walking and gesturing, subtitles, voices, sound effects and music; change a move's duration and style, put a camera point where the view is, edit any script as
-  text, and make new scenes: a trigger zone and camera points from the view, move by move, or a camera circling an
+  in the 3D view with their characters walking and gesturing, subtitles, voices, sound effects and music; change a move's duration and style, put a camera point where the view is, tell
+  characters where to walk, what gesture to make and what to say at which second, edit any script as text, and make new scenes: a trigger zone and camera points from the view, move by move, or a camera circling an
   object. Saves `TRIGGERS.FLX` and `nonfixed.N`.
 - **Trigger scripts** (Edit > Trigger scripts, Ctrl+T): the scripts behind doors, levers, map links and scenes, read
   and written in a C-like language ([docs/trigger-language.md](docs/trigger-language.md)), with a live check,
@@ -109,10 +109,10 @@ Usable for object, link, terrain, contents and model editing on any map. Work is
 4. **Search and navigation** (done): find objects by type or name, jump to link destinations, bookmarks.
 5. **Object contents** (done): book texts, container contents, NPC and object properties.
 6. **New models through Blender** (done): import and export `sappear.flx` models via glTF.
-7. **Cutscene viewer and editor** (viewer done, camera editing done): play the game's in-engine cutscenes in the 3D view (starting
+7. **Cutscene viewer and editor** (viewer done, editing done): play the game's in-engine cutscenes in the 3D view (starting
    with the first one, the camera entering the Avatar's house) with their characters, animations, subtitles
-   and voices, and edit their camera moves and timing. Still to come: light and spell effects, and editing
-   what the characters do other than in the scripts' text. The trigger
+   and voices, and edit their camera moves, their timing and what the characters do. Still to come: light and spell
+   effects. The trigger
    scripts behind scenes, doors and map links read and write in a C-like language
    ([docs/trigger-language.md](docs/trigger-language.md)), in a script editor (Edit > Trigger scripts) with a live
    check, completion, find and replace, renaming and lists of globals and symbols.
@@ -373,6 +373,18 @@ game so far, the way that leads to the camera moves is taken. Walks go straight,
 Nothing of this changes the map; an edit ends the scene. `u9 scenes` lists the lines and the rest with their times, and
 `u9 scene-sound <gamedata> <map> <scene> <wav>` writes what is heard to a file. Not heard: footsteps, doors, and what the
 places themselves sound like (water, wind, birds).
+
+What the characters do (Scenes tab, Characters): everything the scene's scripts tell characters to do and say, by time.
+Clicking an entry shows the scene at that moment. Below the list are the second, who, and what: a gesture (named after
+its animation), walk to or turn to a place (the selected ground point, or a link), say one of the character's talks, or
+pray. Add makes a new entry, Set changes the selected one, Remove takes it out; each is one undo step. A new entry is a
+script of its own, run by a new timer beside the scene's start, so shipped scripts only get the line that starts the
+timer. A walk goes in a straight line between markers the editor places, so choose a place with nothing in the way.
+Two limits come from the game: a character can only say the talks compiled into it for scripts, and the scene must be
+long enough (make its last camera move longer first). Set and Remove on a shipped entry change its script for every
+object that runs it. `u9 scene-do <gamedata> <map> <scene> <second> <npc> walk X ROW` (or gesture N, turn LINK, say N,
+pray) adds an entry from the command line. In the game, a walk added this way started at its second and ended at its
+place (skill `check-u9editor`, check `acting`).
 
 Making scenes (Scenes tab, Make scenes): New scene here puts a trigger zone (a copy of one of the map's zones) at
 the selected ground point; walking into it cuts the camera to a new camera point where the view is now. Add move

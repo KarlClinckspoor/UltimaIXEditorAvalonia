@@ -51,6 +51,7 @@ namespace U9Editor.App
         {
             var keep = scene;
             int keepShot = ShotsList.SelectedIndex;
+            var keepAction = (ActionsList.SelectedItem as ActionItem)?.Action;
             scenes = editor?.Nonfixed != null && triggerScripts != null ? Cutscenes.Find(editor.Nonfixed, triggerScripts, View.Space) : new List<CameraPath>();
             sceneFiles ??= game != null ? new SceneFiles(game.Root) : null;
             ReadSceneWorld();
@@ -61,10 +62,12 @@ namespace U9Editor.App
             scene = null;
             ShotsList.ItemsSource = null;
             ShotEdit.IsEnabled = false;
+            ShowActions();
             if (keep != null && items.FirstOrDefault(i => i.Path.Starter == keep.Starter && i.Path.StarterScript == keep.StarterScript) is SceneItem again)
             {
                 ScenesList.SelectedItem = again;     // fills the moves (OnSceneSelected)
                 if (keepShot >= 0 && keepShot < again.Path.Shots.Count) ShotsList.SelectedIndex = keepShot;
+                if (keepAction != null) SelectAction(a => a.Slot == keepAction.Slot && a.OpIndex == keepAction.OpIndex && a.Who == keepAction.Who);
             }
         }
 
@@ -110,6 +113,7 @@ namespace U9Editor.App
             }
             SceneNotes.Text = SceneSummary();
             ShotsList.ItemsSource = scene.Shots.Select(s => new ShotItem { Shot = s }).ToList();
+            ShowActions();
             settingSceneTime = true;
             SceneTime.Maximum = Math.Max(0.1, SceneMs / 1000.0);
             SceneTime.Value = 0;

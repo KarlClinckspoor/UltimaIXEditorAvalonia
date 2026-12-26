@@ -547,8 +547,10 @@ same scenes has not been filmed and compared. The code is in `ModelAnimation.cs`
 
 - The number is B & 0x7F and the target (B >> 7) & 0x1FF. A character has one slot for an activity asked for: of several in
   the same frame, the last counts.
-- 4, 35 and 36 walk the markers with the target's link, link + 1 and so on, looked for within 0x500 units; a marker is
-  reached at 64 units, and then its SF Trigger A runs. 24 makes gesture *target*; 25, 26 and 27 touch, take and put; 28 turns
+- 4, 35 and 36 walk the markers with the target's link, link + 1 and so on, looked for within 0x500 units along x and
+  along y (a square); a marker is reached at 64 units, and then its SF Trigger A runs. When the next link is not in sight,
+  the first one is looked for again (0x407AA0): with one marker they walk all the way to it and stay, with several they
+  go round if the first is in sight of the last, else the activity ends. 24 makes gesture *target*; 25, 26 and 27 touch, take and put; 28 turns
   to the target (when more than 30° off, 180° a second); 20 prays, 23 listens, 30 sails a ship, 31 sits, 32 sleeps, 3 wanders;
   0 goes back to what the schedule says.
 - Schedules (`activity.flx`): an entry with tag 9 runs the character's own script of that number, tag 5 uses the character
