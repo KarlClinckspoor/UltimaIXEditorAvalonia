@@ -11,6 +11,9 @@ A desktop app (C# .NET 10, Avalonia 12, OpenGL; ANGLE on Windows). On Linux agen
 the window to PNG through user32. Paths below are relative to the repo root. It runs on the user's live desktop:
 **ask them to keep off the mouse and keyboard while you drive**, or their input mixes with yours.
 
+To check the editor without the user's screen (Linux), use the skill `check-u9editor`: it runs the window on a hidden
+display. Under Xvfb the 3D view stays blank unless `U9EDITOR_SOFTWARE_GL=1` is set.
+
 ## Prerequisites
 
 - Windows or Linux with the .NET 10 SDK (`dotnet --version` → 10.x).

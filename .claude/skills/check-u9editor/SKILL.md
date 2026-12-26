@@ -1,0 +1,70 @@
+---
+name: check-u9editor
+description: Check that the U9 Editor's window works and that the game accepts what it saved, on Linux, on hidden displays. Use after changes to the editor's UI, 3D view, script window, mod manager, saving, text mods or Play from here, before a release, or when asked to test the editor or run the open checks.
+---
+
+# Check the U9 Editor
+
+`checks.py` clicks, drags and types in the real editor and mod manager, saves, and compares the saved files with the
+command line tool. The game checks then start the game on those files through the Linux port and read back what is there.
+Every check has a hidden display, a game folder copy and settings of its own: the user's screen, mouse, settings and
+`gamedata/` are not touched (a run ends with FAIL if `gamedata/` changed).
+
+```bash
+dotnet build U9Editor.sln -v q -nologo
+s=.claude/skills/check-u9editor/checks.py
+python3 $s list
+python3 $s run --jobs 3 --out DIR                # all, about 3 minutes
+python3 $s run slope scripts --jobs 2 --out DIR  # some
+```
+
+Needs Xvfb, xdotool, ffmpeg, the .NET SDK and `gamedata/`. The game checks also need the port's loader `u9linux`: from
+`--port`, `U9_LINUX_PORT` or the editor's setting; without it they are SKIP. The port is private: never write its path
+into this repo.
+
+## Results
+
+| Word | Meaning |
+|---|---|
+| PASS | The saved files, or the game's memory, hold what they should. |
+| LOOK | It went through; open the pictures the line names and judge them. Do not report it as passed before. |
+| FAIL | Look at `DIR/NAME/when-it-failed.png` and the logs beside it. |
+| SKIP | Something it needs is missing. |
+
+A FAIL is not yet a fault of the editor: click positions are pixels in a 1400x900 window, so a moved button fails too.
+See in the picture which it is; correct the position in `checks.py`, or fix the editor and run the check again.
+
+| Check | What it does |
+|---|---|
+| `resized`, `slope` | An object at 400% size, and one on sloping ground, dragged in the 3D view, saved, taken back |
+| `links_game` | A map link given another target, undone, done again, saved, then taken in the game |
+| `model` | A model replaced through the menu and file dialog |
+| `scripts` | Completion and a new line in the script window, applied, undone, done again, saved |
+| `windows` | Every tab and window opens and draws |
+| `manager` | The mod manager applies a mod and puts the original game back |
+| `play_here` | A text mod exported, the port started with it by F5, its number read in the original and the rebuilt program |
+| `bag`, `generator` | A copied bag gives an item; a copied monster generator creates its monster, and nothing is there without it |
+| `savegame` | A changed map saved and loaded by the game's own functions |
+
+## Trying something by hand
+
+`do` starts the editor hidden and does steps; coordinates are those of the picture minus 10:
+
+```bash
+python3 $s do --out DIR --map 46 --look 58,6 --distance 14 -- click:22,12 shot:menu key:Escape shot:after
+```
+
+It leaves its game copy in DIR for you to look at. Remove it afterwards: the copies fill `/tmp`.
+
+## A new check
+
+Add a function with `@check("what it shows")` to `checks.py` (`port=True` if it needs the game). Return a sentence for
+PASS, raise `Look("which picture, what must be on it")` where only eyes can tell, use `need(condition, message)` for the
+rest. Compare files or memory rather than pictures where possible, and add a control run without the change if the
+result could come about by itself, as `generator` does.
+
+## What stays manual
+
+- Saving by clicking in the journal: `savegame` calls the save function itself. Ctrl+S opens no journal in a new game.
+- The user's graphics card and window manager: here Mesa draws in software (`U9EDITOR_SOFTWARE_GL=1`), without a desktop.
+- Sound, and how the game feels to play.

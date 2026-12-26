@@ -1,0 +1,460 @@
+#!/usr/bin/env python3
+"""Checks of the U9 Editor's window, the mod manager and what the game makes of the editor's changes. From the repo root:
+
+  python3 .claude/skills/check-u9editor/checks.py list
+  python3 .claude/skills/check-u9editor/checks.py run [NAME...] [--gamedata DIR] [--port U9LINUX] [--jobs 3] [--out DIR]
+  python3 .claude/skills/check-u9editor/checks.py do [editor options] -- STEP...
+
+`run` without names runs all of them, several at a time, on hidden displays, and ends with one line each: PASS, FAIL, LOOK (it
+worked, and a picture has to be looked at) or SKIP. Pictures and logs stay in --out. `do` starts the editor on a hidden
+display with these options and does the steps: click:X,Y rclick:X,Y dclick:X,Y drag:X,Y,X,Y move:X,Y key:ctrl+z type:TEXT
+wait:SECONDS save shot:NAME. Needs Xvfb, xdotool, ffmpeg and a built solution; the game checks need the Linux port's u9linux.
+"""
+import argparse
+import os
+import re
+import shutil
+import sys
+import tempfile
+import time
+import traceback
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from harness import *                                                                  # noqa: E402,F403
+from harness import CENTRE, CLI, EDITOR, MANAGER, MODCLI, REPO, UNITS, Display, Editor, Failed, Skipped, Window   # noqa: E402
+
+CHECKS = {}
+
+
+def check(text, port=False):
+    def add(f):
+        CHECKS[f.__name__] = (f, text, port)
+        return f
+    return add
+
+
+class Look(Exception):
+    """The check went through; what is left is to look at these pictures."""
+
+
+# ---- the editor's window
+
+def changed(c, game, number, *options):
+    return difference(objects(c.gamedata, number, *options), objects(game, number, *options))
+
+
+def drag_and_back(c, number, x, row, type_, click, to):
+    """Drags an object in the 3D view, saves, takes it back, saves; returns (before, after) as key_of tuples."""
+    g = c.game()
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", number, "--look", f"{x},{row}", "--distance", 8, "--pitch", 40)
+        e.click(*click)
+        d.picture("1-selected")
+        e.key("2")
+        e.drag(*click, *to)
+        d.picture("2-dragged")
+        files = e.save()
+        need(files == {f"nonfixed.{number}"}, f"saving wrote {sorted(files)}, not only nonfixed.{number}")
+        gone, new = changed(c, g, number, "nonfixed")
+        need(len(gone) == len(new) == 1, f"{len(gone)} objects changed instead of one")
+        need(gone[0][1] == new[0][1] == type_, f"type {gone[0][1]} was moved, not {type_}")
+        need(gone[0][5:] == new[0][5:], f"more than the place changed: {gone[0]} -> {new[0]}")
+        far = abs(gone[0][2] - new[0][2]) + abs(gone[0][3] - new[0][3])
+        need(0.3 < far < 12, f"it went {far:.2f} points")
+        e.key("ctrl+z")
+        e.save()
+        left = changed(c, g, number, "nonfixed")
+        need(left == ([], []), f"undo did not bring it back: {left}")
+    return gone[0], new[0]
+
+
+@check("an object at 400% size: clicked and dragged in the 3D view, saved with its size, taken back")
+def resized(c):
+    a, b = drag_and_back(c, 9, 594.55, 279.68, 3468, (528, 440), (440, 520))
+    need(any(l.startswith("Scale") for l in b[8]), "it has no Scale property")
+    raise Look(f"doll {a[2]},{a[3]} -> {b[2]},{b[3]}, {b[8][0]}: 1-selected and 2-dragged show it whole, on the ground, with the mark on it")
+
+
+@check("an object on sloping ground: dragged, follows the ground, saved, taken back")
+def slope(c):
+    a, b = drag_and_back(c, 9, 279.06, 430.75, 2079, (528, 460), (640, 560))
+    need(a[4] != b[4], "it kept its height on sloping ground")
+    return f"grave marker {a[2]},{a[3]} z {a[4]} -> {b[2]},{b[3]} z {b[4]}, and back"
+
+
+def retarget(c, g, d):
+    """Map 46, second link: to map 55 link 1135, undone and done again, saved."""
+    e = Editor(d, g, "--map", 46, "--select", "58.19,6.13")
+    for x, text in ((1113, "55"), (1222, "1135"), (1349, "1134")):
+        e.click(x, 796, times=2)
+        e.key("ctrl+a")
+        e.type(text)
+    d.picture("1-fields")
+    e.click(1098, 823)
+    e.key("ctrl+z", "ctrl+y")
+    d.picture("2-retargeted")
+    e.save()
+
+
+@check("a map link: another target typed in, undone, done again, saved; then taken in the game", port=True)
+def links_game(c):
+    g = c.game()
+    old = [l for l in links(g, 46) if (l["x"], l["row"]) == (58.19, 6.13)][0]
+    with Display(c.work) as d:
+        retarget(c, g, d)
+    now = [l for l in links(g, 46) if (l["x"], l["row"]) == (58.19, 6.13)][0]
+    need((old["map"], now["map"], now["link"]) == (9, 55, 1135), f"the link leads to map {now['map']} link {now['link']}")
+    need(now["arrives"], "the new target has no arrival")
+    same = [(a, b) for a, b in zip(links(c.gamedata, 46), links(g, 46)) if a != b]
+    need(len(same) == 1, f"{len(same)} links changed")
+    ev, log = play(c.port, g, c.work / "play", at(2, 46, 58.19, 6.13, old["z"]), frames=420)
+    maps = [" ".join(e[1:3]) for e in ev if e[1] == "map"]
+    need("map 55" in maps, f"in the game the Avatar came to {maps[-1:] or 'no other map'}")
+    return f"map 9 -> map 55 link 1135; in the game: {' '.join(maps)}"
+
+
+@check("a model replaced through the window: menu, file dialog, saved")
+def model(c):
+    g = c.game(models=True)
+    o = [o for o in objects(g, 4, "fixed", "--type", 2359)][0]
+    other = c.work / "other.glb"
+    cli("model-export", g, 2424, other)                                 # a goblin
+    size = lambda f: re.findall(r"(\d+) triangles", cli("model-info", f))[:1]
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 4, "--look", f"{o['x']},{o['row']}", "--distance", 14, "--pitch", 35, "--select", f"{o['x']},{o['row']}")
+        d.picture("1-before")
+        e.click(22, 12)
+        e.click(150, 200)
+        e.choose("model|glb|glTF|Open", other)
+        e.settle()
+        d.picture("2-replaced")
+        files = e.save()
+    need("sappear.flx" in {f.lower() for f in files}, f"saving wrote {sorted(files)}")
+    cli("model-export", g, 1178, c.work / "back.glb")       # the record this tree draws
+    need(size(c.work / "back.glb") == size(other), f"the saved model is {size(c.work / 'back.glb')}, not {size(other)}")
+    raise Look("1-before shows a tree in the middle, 2-replaced a goblin in its place")
+
+
+@check("the script window: script 617 in words, a new line typed, applied, undone, done again, saved")
+def scripts(c):
+    g = c.game()
+    was = cli("script", g, 617)
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 46, "--scripts", 617)
+        w = Window(d, e.p, "script")
+        w.click(500, 200)
+        w.key("ctrl+End")
+        w.type("each(class == 1029, link).")
+        time.sleep(0.6)
+        w.key("Down", "Down")                   # the meaning stands beside the entry that is picked
+        time.sleep(0.6)
+        d.picture("1-completion")
+        w.type("glide_to(7, 2.5s, LEVEL)")
+        w.key("Escape")
+        time.sleep(1)
+        d.picture("2-typed")
+        w.key("ctrl+Return")
+        time.sleep(0.5)
+        e.focus()
+        e.key("ctrl+z", "ctrl+y")
+        e.save()
+    now = cli("script", g, 617)
+    need(now.startswith(was.rstrip()) and "glide_to(7, 2.5s, LEVEL)" in now and len(now.splitlines()) == len(was.splitlines()) + 1, f"script 617 is now: {now}")
+    raise Look("1-completion lists the actions, with the picked one's meaning beside it; 2-typed has no red line and says OK")
+
+
+@check("every tab and the dialogue, combat and script windows open and draw")
+def windows(c):
+    g = c.game()
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 46)
+        seen = []
+        for name, x, y in (("place", 1100, 219), ("kit", 1143, 219), ("contents", 1195, 219), ("find", 1251, 219), ("scenes", 1303, 219),
+                           ("terrain", 1056, 243), ("prefabs", 1116, 243)):
+            e.click(x, y)
+            seen.append(pixels(d.picture("tab-" + name), (1040, 270, 370, 600)))
+        need(len(set(seen)) == len(seen), "two tabs look the same: a click missed its tab")
+        for name, key in (("dialogue", "ctrl+g"), ("combat", "ctrl+b"), ("scripts", "ctrl+t")):
+            before = pixels(d.picture("settling"))
+            e.focus()
+            e.key(key)
+            e.settle()
+            need(pixels(d.picture("window-" + name)) != before, f"{key} opened nothing")
+    raise Look("tab-*.png and window-*.png: nothing cut off, empty or overlapping")
+
+
+@check("the mod manager's window: a mod ticked, applied, and the original game put back")
+def manager(c):
+    g = c.game()
+    original = {n: (g / n).read_bytes() for n in ("static/TRIGGERS.FLX", "runtime/nonfixed.9")}
+    text = c.work / "script.txt"
+    text.write_text("global[500] = 1\n")
+    cli("script-compile", g, 617, text)
+    edited = (g / "static/TRIGGERS.FLX").read_bytes()
+    env = dict(os.environ, U9MM_HOME=str(c.work / "manager"))
+    run("dotnet", MODCLI, "make", g, c.work / "a.u9mod", "--id", "check", "--name", "Check", env=env)
+    (g / "static/TRIGGERS.FLX").write_bytes(original["static/TRIGGERS.FLX"])
+    (g / "static/TRIGGERS.FLX.orig").unlink()
+    run("dotnet", MODCLI, "import", c.work / "a.u9mod", env=env)
+    with Display(c.work) as d:
+        w = Window(d, d.start(MANAGER, "--game", g, "--home", c.work / "manager"), "U9 Mod Manager")
+        time.sleep(2)
+        w.click(550, 709)                               # the first click after the start does nothing
+        d.picture("1-library")
+        w.click(*TICK)
+        time.sleep(2)
+        d.picture("2-ticked")
+
+        def press(x, y, want, what):
+            w.click(x, y)
+            end = time.time() + 20
+            while time.time() < end and (g / "static/TRIGGERS.FLX").read_bytes() != want:
+                time.sleep(0.3)
+            time.sleep(1)
+            d.picture(what)
+            need((g / "static/TRIGGERS.FLX").read_bytes() == want, f"after \"{what}\" the file is not what it should be")
+        press(*APPLY, edited, "3-applied")
+        press(*ORIGINAL, original["static/TRIGGERS.FLX"], "4-original")
+    need((g / "runtime/nonfixed.9").read_bytes() == original["runtime/nonfixed.9"], "a file no mod names was changed")
+    raise Look("1 to 4: the list, the plan and the state above the tabs say what happened")
+
+
+TICK, APPLY, ORIGINAL = (41, 170), (471, 284), (575, 284)
+
+
+@check("a text mod exported through the window; Play from here (F5) starts the port with it; its number is in the game", port=True)
+def play_here(c):
+    g = c.game()
+    cli("combat-set", g, "weapon:1042.max=77")
+    mods = c.work / "mods"
+    mods.mkdir()
+    stand_in = c.work / "u9linux"                       # the port, without a window and as fast as it can
+    (c.work / "keys.txt").write_text("330 end\n")
+    stand_in.write_text(f"#!/bin/sh\nexport U9_SIM='{c.work}/keys.txt' U9_SIM_EVENTS='{c.work}/events.txt'\nexec '{c.port}' \"$@\"\n")
+    stand_in.chmod(0o755)
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 9, "--look", "467,507", "--distance", 14, port=stand_in, settings={"TextModsFolder": str(mods)})
+        e.click(22, 12)
+        e.click(150, 125)
+        e.choose("folder|mod", mods / "mine", folder=True)
+        d.picture("1-exported")
+        need((mods / "mine/tables").is_dir(), "File > Export changes as text mod wrote nothing")
+        e.move(*CENTRE)
+        e.key("F5")
+        end = time.time() + 40
+        while time.time() < end and "end" not in state(c.work):
+            time.sleep(0.5)
+        d.picture("2-played")
+        logs = list((c.work / "cache").rglob("mods/log.txt"))
+        report = logs[0].read_text(errors="replace") if logs else ""
+    ev = [l.split() for l in (c.work / "events.txt").read_text().splitlines()] if (c.work / "events.txt").exists() else []
+    jumps = [e for e in ev if e[1] == "jump"]
+    need(jumps, "the game did not start, or did not move the Avatar")
+    x, row = int(jumps[-1][2]) / UNITS, int(jumps[-1][3]) / UNITS
+    need(abs(x - 467) < 1.5 and abs(row - 507) < 1.5, f"the Avatar was put at {x:.1f},{row:.1f}, not 467,507")
+    need("1 mods, no problems" in report, f"the port says about the mod: {report.strip()[-300:] or 'nothing'}")
+    # the number itself, in the memory of the running game: the broadsword's most damage, 45 as shipped
+    (g / "mods").symlink_to(mods)
+    tool = c.port.parent / "u9mods"
+    if tool.exists():
+        said = run(tool, "check", cwd=g)
+        need("no problems" in said or not re.search("error|unknown|wrong", said, re.I), f"u9mods check: {said.strip()[-300:]}")
+    worked = []
+    for name, program in (("original", "u9.exe"), ("rebuilt", rebuilt(c.port))):
+        if program:
+            _, log = play(c.port, g, c.work / name, ["2 show *79F274"], frames=90, program=program)
+            need(shown(log) == [77], f"in the {name} program the damage is {shown(log)}, not 77")
+            worked.append(name)
+    return f"Avatar at {x:.1f},{row:.1f}; damage 77 read back in the {' and the '.join(worked)} program"
+
+
+def state(work):
+    f = Path(work) / "events.txt"
+    if not f.exists():
+        return ""
+    last = f.read_text(errors="replace").splitlines()[-1:]
+    return "end" if last and int(last[0].split()[0]) > 300 else ""
+
+
+# ---- what the game makes of it
+
+def look_for(t, x, row, z, radius, type_, slot):
+    """Script lines: the first object of a type near a point, its address kept at slot (0 when there is none)."""
+    return [f"{t} poke 10000600 {round(x * UNITS)}", f"{t} poke 10000604 {round(row * UNITS)}", f"{t} poke 10000608 {z}",
+            f"{t} 4C2090 ecx=0x10000500 0x10000600 {radius} {type_} 7", f"{t} poke {slot:x} $", f"{t} show $"]
+
+
+def paste(c, g, box, to):
+    """Copies the nonfixed objects of a box on map 9 and pastes them; returns the new objects."""
+    before = objects(g, 9, "nonfixed")
+    cli("prefab-copy", g, 9, *box, c.work / "a.u9prefab", "--no-ground", "--margin", 0)
+    cli("prefab-paste", g, 9, *to, c.work / "a.u9prefab", "--ground", "none")
+    known = {key_of(o) for o in before}
+    return [o for o in objects(g, 9, "nonfixed") if key_of(o) not in known]
+
+
+@check("a bag copied with its contents: an item taken out of the copy", port=True)
+def bag(c):
+    g = c.game()
+    b = [o for o in paste(c, g, (304, 169, 305, 170), (467, 505)) if o["type"] == 2342][0]
+    need(any("Coins" in l for l in b["lines"]), "the copy has no coins in it")
+    X, Y = round(b["x"] * UNITS), round(b["row"] * UNITS)
+    calls = at(2, 9, b["x"] + 2, b["row"] + 2, b["z"] + 60) + look_for(6, b["x"], b["row"], b["z"], 60, 2342, 0x10000640)
+    calls += ["6 4BFAB0 ecx=*10000640 1281", "6 poke 10000644 $", "6 show $",
+              f"6 4C0680 ecx=*10000644 1 {X + 40} {Y} {b['z'] + 40} 1", "7 4BFAB0 ecx=*10000640 1281", "7 show $"]
+    calls += look_for(7, b["x"], b["row"], b["z"], 200, 1281, 0x10000648)
+    ev, log = play(c.port, g, c.work / "play", calls, frames=330)
+    found, inside, after, outside = shown(log)[:4]
+    need(found, "the copied bag is not in the game")
+    need(inside, "the coins are not in the copied bag in the game")
+    need(not after, "the coins are still in the bag after taking them out")
+    need(outside == inside, "the coins are not lying beside the bag")
+    return "the coins were in the copied bag, came out of it and lie beside it"
+
+
+@check("a monster generator copied to another place: creates its monster there", port=True)
+def generator(c):
+    g = c.game()
+    n = [o for o in paste(c, g, (365, 547, 366, 548), (525, 472)) if o["type"] == 3803][0]
+    calls = at(2, 9, n["x"] + 3, n["row"] + 3, n["z"] + 100)
+
+    def skeletons(game, work):
+        ev, log = play(c.port, game, work, calls, frames=300)
+        names = {e[2][1:]: " ".join(e[3:]) for e in ev if e[1] == "ai" and e[2][0] == "+"}
+        return [e for e in ev if e[1] == "at" and e[0] == "90" and names.get(e[2]) == "Skeleton"
+                and abs(int(e[3]) / UNITS - n["x"]) < 3 and abs(int(e[4]) / UNITS - n["row"]) < 3]
+    need(not skeletons(c.game("game0"), c.work / "without"), "there is a skeleton there even without the copy: the check says nothing")
+    need(skeletons(g, c.work / "with"), "no skeleton at the copied generator")
+    return "a skeleton appears at the copy, none there without it"
+
+
+@check("a changed map saved in the game and loaded again", port=True)
+def savegame(c):
+    g = c.game()
+    n = paste(c, g, (304, 169, 305, 170), (467, 505))
+    b = [o for o in n if o["type"] == 2342][0]
+    spot = at(2, 9, b["x"] + 2, b["row"] + 2, b["z"] + 60)
+    play(c.port, g, c.work / "save", spot + ['8 51D250 ecx=*AD126C 4 "check" "x"'], frames=360)
+    f = g / "savegame/u9game4.sav"
+    need(f.exists() and f.stat().st_size > 10000, "no saved game was written")
+    ev, log = play(c.port, g, c.work / "load", ["3 51DD30 ecx=*AD126C 4"] + look_for(7, b["x"], b["row"], b["z"], 60, 2342, 0x10000640), frames=330)
+    need(shown(log)[-1], "the copied bag is not there after loading")
+    me = [e for e in ev if e[1] == "at" and e[2] == "0"][-1]
+    x, row = int(me[3]) / UNITS, int(me[4]) / UNITS
+    need(abs(x - b["x"]) < 5 and abs(row - b["row"]) < 5, f"after loading the Avatar is at {x:.1f},{row:.1f}")
+    return f"saved ({f.stat().st_size // 1024} KB), loaded: the Avatar and the copied bag are where they were"
+
+
+def do(options, steps, work, gamedata):
+    game = game_copy(gamedata, work / "game")
+    with Display(work) as d:
+        e = Editor(d, game, *options)
+        for s in steps:
+            what, _, arg = s.partition(":")
+            n = [int(v) for v in arg.split(",")] if what in ("click", "rclick", "dclick", "drag", "move") else None
+            if what == "click": e.click(*n)
+            elif what == "rclick": e.click(*n, button=3)
+            elif what == "dclick": e.click(*n, times=2)
+            elif what == "drag": e.drag(*n)
+            elif what == "move": e.move(*n)
+            elif what == "key": e.key(arg)
+            elif what == "type": e.type(arg)
+            elif what == "wait": time.sleep(float(arg))
+            elif what == "save": print("saved:", " ".join(sorted(e.save())))
+            elif what == "shot": print(d.picture(arg))
+            else: raise SystemExit(f"unknown step {s}")
+        print("game folder:", game)
+
+
+class Context:
+    def __init__(self, name, gamedata, port, out):
+        self.name, self.gamedata, self.port = name, Path(gamedata), port
+        self.work = Path(out) / name
+        self.work.mkdir(parents=True)
+
+    def game(self, name="game", models=False):
+        return game_copy(self.gamedata, self.work / name, models)
+
+
+def one(name, gamedata, port, out):
+    start = time.time()
+    f, _, needs_port = CHECKS[name]
+    try:
+        if needs_port and not port:
+            raise Skipped("needs the Linux port: --port PATH/u9linux or U9_LINUX_PORT")
+        c = Context(name, gamedata, port, out)
+        said = f(c)
+        result = ("PASS", said or "")
+    except Look as e:
+        result = ("LOOK", str(e))
+    except Skipped as e:
+        result = ("SKIP", str(e))
+    except Failed as e:
+        result = ("FAIL", str(e))
+    except Exception:
+        result = ("FAIL", "the check itself broke: " + traceback.format_exc(limit=-2).strip().replace("\n", " | "))
+    finally:
+        made = Path(out) / name                              # links and copies made here
+        for g in [*made.glob("game*"), made / "cache"]:
+            if g.is_dir() and not g.is_symlink() and result[0] in ("PASS", "LOOK"):
+                shutil.rmtree(g)
+    return (name, *result, time.time() - start)
+
+
+def main():
+    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    a.add_argument("command", choices=["list", "run", "do"])
+    a.add_argument("names", nargs="*")
+    a.add_argument("--gamedata", default=str(REPO / "gamedata"))
+    a.add_argument("--port")
+    a.add_argument("--jobs", type=int, default=3)
+    a.add_argument("--out")
+    argv, steps, options = sys.argv[1:], [], []
+    if argv[:1] == ["do"]:
+        i = argv.index("--") if "--" in argv else len(argv)
+        given, steps, argv = argv[1:i], argv[i + 1:], ["do"]
+        while given:                                    # what is not ours goes to the editor as it is
+            (argv if given[0] in ("--gamedata", "--port", "--out") else options).append(given[0])
+            if given[0] in ("--gamedata", "--port", "--out"):
+                argv.append(given[1])
+                given = given[1:]
+            given = given[1:]
+    o = a.parse_args(argv)
+    if o.command == "list":
+        for n, (_, text, port) in CHECKS.items():
+            print(f"{n:12} {text}{' (Linux port)' if port else ''}")
+        return 0
+    out = Path(o.out or tempfile.mkdtemp(prefix="u9checks-")).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    for tool in ("Xvfb", "xdotool", "ffmpeg", "dotnet"):
+        if not shutil.which(tool):
+            raise SystemExit(f"{tool} is not installed")
+    if not EDITOR.exists():
+        raise SystemExit("build first: dotnet build U9Editor.sln -v q")
+    if o.command == "do":
+        work = Path(tempfile.mkdtemp(prefix="do-", dir=out))
+        do(options, steps, work, o.gamedata)
+        return 0
+    unknown = [n for n in o.names if n not in CHECKS]
+    if unknown:
+        a.error("no such check: " + " ".join(unknown))
+    names = o.names or list(CHECKS)
+    port = find_port(o.port)
+    before = fingerprint(o.gamedata)
+    results = []
+    with ProcessPoolExecutor(o.jobs) as pool:
+        for f in [pool.submit(one, n, o.gamedata, port, out) for n in names]:
+            r = f.result()
+            results.append(r)
+            print(f"{r[1]} {r[0]:12} {r[3]:5.1f} s  {r[2]}", flush=True)
+    changed = [k for k, v in fingerprint(o.gamedata).items() if before.get(k) != v] + [k for k in before if not os.path.lexists(k)]
+    if changed:
+        print("FAIL gamedata: changed during the checks: " + ", ".join(changed[:5]))
+    print(f"pictures and logs: {out}")
+    return 1 if changed or any(r[1] == "FAIL" for r in results) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
