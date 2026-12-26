@@ -7,8 +7,9 @@ namespace U9Editor.Core
 {
     /// <summary>One piece of an effect at a moment: a type whose model is drawn. Position in object units across the map.</summary>
     /// <param name="Opacity">1 for solid.</param>
+    /// <param name="Model">The model itself, for a piece that has no type.</param>
     /// <param name="AgeMs">How long it is there; its texture's frames run from its start.</param>
-    public readonly record struct EffectPiece(int Type, Vector3 Position, Quaternion Rotation, Vector3 Scale, float Opacity, double AgeMs);
+    public readonly record struct EffectPiece(int Type, Vector3 Position, Quaternion Rotation, Vector3 Scale, float Opacity, double AgeMs, int Model = 0);
 
     /// <summary>A light of an effect. Position and radius in object units; colour 0 to 1.</summary>
     public readonly record struct EffectLight(Vector3 Position, Vector3 Colour, float Radius);
@@ -18,7 +19,7 @@ namespace U9Editor.Core
     /// (docs/exe-research.md, "Effects"): pieces with a life, a speed and forces, sent out by pieces that are not seen.
     /// Chance is the same each time, so any moment can be asked for in any order.
     /// </summary>
-    public sealed class SceneEffect
+    public sealed partial class SceneEffect
     {
         /// <summary>The engine makes one step in this time (ms).</summary>
         public const double StepMs = 66;
@@ -32,7 +33,7 @@ namespace U9Editor.Core
         /// <summary>Effects that go to a marker near the object when there is one.</summary>
         public static bool Aims(int number) => number is 3 or 11 or 13;
 
-        public int Number { get; }
+        public int Number { get; private init; }
         public int Style { get; }
         public int Size { get; }
         public int Size2 { get; }
@@ -44,7 +45,9 @@ namespace U9Editor.Core
         /// <summary>When a script ends it (command 10); pieces already sent out live on.</summary>
         public double? StopMs { get; set; }
         /// <summary>The effect shows, hides and tints the object itself.</summary>
-        public bool ChangesObject => Number == 47;
+        public bool ChangesObject => FadesObject || Spell == LightHeal;
+        public bool FadesObject => Number == 47;
+        public bool Known => Spell != 0 || Knows(Number);
 
         /// <param name="b">The command's B: number, own model, style and two sizes.</param>
         /// <param name="target">Where an aimed effect goes; the game takes the map's corner when no marker is near.</param>
@@ -75,7 +78,7 @@ namespace U9Editor.Core
 
         Moment At(double ms)
         {
-            if (ms < StartMs || !Knows(Number)) return nothing;
+            if (ms < StartMs || !Known) return nothing;
             int step = (int)((ms - StartMs) / StepMs);
             lock (moments)
             {
@@ -96,7 +99,7 @@ namespace U9Editor.Core
         public (float Opacity, Vector3 Tint) ObjectAt(double ms) { var m = At(ms); return (m.Opacity, m.Tint); }
 
         /// <summary>The types its pieces can have.</summary>
-        public IEnumerable<int> Types => !Knows(Number) ? Array.Empty<int>() : Number switch
+        public IEnumerable<int> Types => Spell != 0 ? SpellTypes : !Knows(Number) ? Array.Empty<int>() : Number switch
         {
             2 => new[] { Bubble, Ripple },
             3 => bolts.Concat(sparks).Append(BoltCore),
@@ -112,13 +115,17 @@ namespace U9Editor.Core
         const int Bubble = 4472, Ripple = 4470, BoltCore = 4354, Fire = 4493, Smoke = 4494, Explosion = 4253, Pillar = 3739, GlitterType = 4383;
         static readonly int[] bolts = { 4361, 4362, 4363, 4365, 4366, 4367, 4368 }, sparks = { 4370, 4371, 4372, 4373, 4374, 4375, 4376, 4377, 4378 };
 
-        enum Shape { Point, Ball, Ring }
+        enum Shape { Point, Box, Ball, Ring }
 
         /// <summary>What a kind of piece is like.</summary>
         sealed class Kind
         {
             /// <summary>One of these by chance; none for a piece that is not seen.</summary>
             public int[] Types = Array.Empty<int>();
+            /// <summary>A model without a type, held by a limb of the object.</summary>
+            public int Model;
+            /// <summary>Where the piece is held at a moment; null while it is held nowhere.</summary>
+            public Func<double, Vector3?> Held;
             /// <summary>Another of them each step.</summary>
             public bool Flickers;
             public int Life, LifeSpread;
@@ -128,6 +135,8 @@ namespace U9Editor.Core
             public float Speed, SpeedSpread;
             public Vector3 Velocity, Offset, Scale = Vector3.One;
             public float ScaleSpread;
+            /// <summary>Its size over its life, instead of <see cref="ScaleSpread"/>.</summary>
+            public (float From, float To)? Grow;
             /// <summary>Starts at <see cref="Offset"/> on the map, not from the piece that sends it out.</summary>
             public bool OnMap;
             /// <summary>Moves and turns with the piece it belongs to.</summary>
@@ -136,7 +145,7 @@ namespace U9Editor.Core
             // sends out pieces: how many a step, for how many steps, and how long not
             public Kind Birth, Child, Death;
             public Kind[] Parts = Array.Empty<Kind>();
-            public int PerStep = 1, On, Off;
+            public int PerStep = 1, On, Off, Births = 1;
             public bool Waits;
             /// <summary>See-through over its life (0 solid, 255 not seen), evenly spread or at certain ages.</summary>
             public int[] Fade, FadeAt;
@@ -161,6 +170,7 @@ namespace U9Editor.Core
             public int Life, Age, Count = 1, Type;
             public bool Sending, Dead;
             public Vector3 Position, Velocity, Scale;
+            public bool Lost;
             public Quaternion Rotation = Quaternion.Identity;
             public readonly List<Piece> Parts = new();
         }
@@ -183,6 +193,10 @@ namespace U9Editor.Core
             var p = new Piece { Kind = k, Parent = parent, Life = k.Life + (k.LifeSpread == 0 ? 0 : random.Next(-k.LifeSpread, k.LifeSpread + 1)), Sending = !k.Waits };
             switch (k.Shape)
             {
+                case Shape.Box:
+                    p.Position = new Vector3(Spread(k.Outer), Spread(k.Outer), Spread(k.Outer));
+                    p.Velocity = k.Velocity + new Vector3(Spread(k.SpeedSpread), Spread(k.SpeedSpread), Spread(k.SpeedSpread));
+                    break;
                 case Shape.Ball:
                     float round = Within(0, MathF.Tau), down = random.Next(0, 360) * MathF.PI / 180;
                     var way = new Vector3(MathF.Cos(round) * MathF.Sin(down), MathF.Sin(round) * MathF.Sin(down), MathF.Cos(down));
@@ -201,13 +215,22 @@ namespace U9Editor.Core
             p.Position += k.Offset;
             if (k.Bound) { p.Position = parent.Position; p.Rotation = parent.Rotation; p.Life = Endless; }
             else if (parent != null && !k.OnMap) p.Position += parent.Position;
+            Hold(p);
             p.Scale = k.Scale + new Vector3(Spread(k.ScaleSpread));
             p.Type = k.Types.Length == 0 ? 0 : k.Types[random.Next(k.Types.Length)];
             pieces.Add(p);
             k.AtStart?.Invoke(p);
-            if (k.Birth != null) Send(k.Birth, p);
+            if (k.Birth != null) for (int i = 0; i < k.Births; i++) Send(k.Birth, p);
             foreach (var part in k.Parts) if (Send(part, p) is { } made) p.Parts.Add(made);
             return p;
+        }
+
+        void Hold(Piece p)
+        {
+            if (p.Kind.Held == null) return;
+            var at = p.Kind.Held(Now);
+            p.Lost = at == null;
+            if (at is { } place) p.Position = place;
         }
 
         void End(Piece p, bool quietly = false)
@@ -240,6 +263,7 @@ namespace U9Editor.Core
                 k.Force?.Invoke(p);
                 if (k.Flickers) p.Type = k.Types[random.Next(k.Types.Length)];
                 if (k.Bound) { p.Position = p.Parent.Position; p.Rotation = p.Parent.Rotation; }
+                else if (k.Held != null) Hold(p);
                 else p.Position += p.Velocity;
                 if (k.Spin != 0) p.Rotation = Quaternion.Normalize(Quaternion.CreateFromAxisAngle(Vector3.UnitZ, k.Spin) * p.Rotation);
                 k.Late?.Invoke(p);
@@ -280,10 +304,10 @@ namespace U9Editor.Core
             foreach (var p in pieces)
             {
                 var k = p.Kind;
-                if (p.Type != 0)
+                if ((p.Type != 0 || k.Model != 0) && !p.Lost)
                 {
                     float opacity = k.Fade == null ? 1 : 1 - Along(k.Fade, k.FadeAt, p.Age, p.Life) / 255;
-                    if (opacity > 0.004f) seen.Add(new EffectPiece(p.Type, p.Position, p.Rotation, p.Scale, opacity, p.Age * StepMs));
+                    if (opacity > 0.004f) seen.Add(new EffectPiece(p.Type, p.Position, p.Rotation, k.Grow is { } g ? new Vector3(g.From + (g.To - g.From) * Math.Clamp(p.Age / (float)p.Life, 0, 1)) * k.Scale : p.Scale, opacity, p.Age * StepMs, k.Model));
                 }
                 if (k.LightColours != null)
                 {
@@ -388,6 +412,7 @@ namespace U9Editor.Core
 
         void Build()
         {
+            if (Spell != 0) { BuildSpell(); return; }
             var at = ObjectPosition;
             Action<Piece> follow = p => p.Position = ObjectPosition;
             Kind Sender(Kind child, int off, Vector3 where, int life = Endless) => new() { Life = life, Child = child, On = 1, Off = off, Offset = where };

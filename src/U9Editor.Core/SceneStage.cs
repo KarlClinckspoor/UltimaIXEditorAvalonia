@@ -57,6 +57,7 @@ namespace U9Editor.Core
             }
             // their textures go to the graphics card before the scene starts
             foreach (int m in alone.SelectMany(x => x.Actor.Models).Distinct()) Still(m);
+            foreach (int m in run.Effects.SelectMany(e => e.Models).Distinct()) models.Piece(m, 0);
             foreach (int t in run.Effects.SelectMany(e => e.Types).Concat(run.Flames.Select(f => f.Flame).Where(f => f != 0)).Distinct()) models.Piece(run.ModelOfType(t), 0);
             foreach (var a in Fields) models.Piece(a.Model.Initial, 0);
         }
@@ -97,7 +98,7 @@ namespace U9Editor.Core
                 if (!p.Shown || p.Model <= 0 || a.Touched && a.Type == SceneRun.ForceFieldType) continue;
                 var tint = Vector3.One;
                 foreach (var e in Run.Effects)
-                    if (e.Actor == a && e.ChangesObject && e.StartMs <= ms) { var (o, t) = e.ObjectAt(ms); p = p with { Opacity = o }; tint = t; }
+                    if (e.Actor == a && e.ChangesObject && e.StartMs <= ms) { var (o, t) = e.ObjectAt(ms); if (e.FadesObject) p = p with { Opacity = o }; tint *= t; }
                 if (p.Opacity <= 0.005f) continue;
                 near.Add((Vector3.Distance(Vector3.Transform(Vector3.Zero, Placement(p)), target), p, so, tint));
             }
@@ -158,7 +159,7 @@ namespace U9Editor.Core
             foreach (var e in Run.Effects)
             {
                 if (e.StartMs > ms) continue;
-                foreach (var p in e.PiecesAt(ms)) Draw(p);
+                foreach (var p in e.PiecesAt(ms)) Draw(p, p.Model);
                 foreach (var l in e.LightsAt(ms)) lights.Add(new SceneLight(World(l.Position), l.Colour, l.Radius / unit));
             }
             return (draws.OrderByDescending(d => d.Far).Select(d => d.Draw).ToList(), lights);

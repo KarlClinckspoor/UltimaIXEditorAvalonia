@@ -681,3 +681,31 @@ map 9 opens, and after 30 s shuts the short way in a second. Under Wine u9.exe g
 portcullis going down (it ends 3 units above its place when shut) and a sliding one, the same turn of a door within 2
 degrees, and lit the brazier. Not seen: the gate of the scene on map 50 that starts at marker 254; started by hand, the
 scene's camera did not get as far as the gate.
+
+## 13. Spells in scenes (read in the decompile and measured in the game, 2026-12-26)
+
+Script command 49 lets an object cast a spell. In the shipped scenes only two are cast: 15, Fireball (map 46), and 8, Light
+Heal (map 9). The code is in `SceneSpells.cs` (`src/U9Editor.Core`), written from the behaviour described here.
+
+- **Command.** The target is an object of type 0x6F6 made for 1 s at the marker, or the caster without a marker. For a
+  caster of a type below 0x200 the spell is cast with flag 1 (0x5ED950): no mana is needed, and there is no casting
+  gesture; only the effect of the spell is seen (0x5F5CB0, by spell and stage).
+- **Limbs** that effects hang on, by number in `sappear.flx` and `anim.flx`: 13 torso, 20 left hand, 24 right hand.
+- **Fireball** (0x64F840, stage 3). The ball (type 4252, half size, an orange light of radius 800) starts at the right hand
+  and flies 60 units a step for 25 steps, towards the marker and past it. Each step leaves a puff of smoke (4494). It bursts
+  after the last step or where it hits something: type 4253 for 15 steps, and 20 embers (4257). Then it harms what is within
+  70 units and throws things within 150. At a character, instead of a marker, it starts in a direction partly left to
+  chance and is drawn to its target; not in the editor.
+- **Light Heal** (0x6522E0, stage 2). It gives 30 hit points at once. For 12 steps both hands glow (model 2901) and shed
+  glitter (4269), and for the first 8 more of it comes to the body from 80 to 100 units around. After 10 steps the torso
+  gets a glow (model 2882) that grows from half to double size in 14 steps, the caster's colours brighten up to 3.5, 4.6 and
+  5 times and back over 50 steps, and four pieces of glitter circle the torso. When the glow ends, so does what holds
+  them, and they fly straight on.
+- **Sounds.** Templates "Spell 3F Fireball" (categories "Spell Pitch 1" in flight, "Spell Strike 1" at the burst), "Spell
+  1W Light Heal" and "Spell Summon Water" (both "Spell FX 1", heard everywhere).
+
+Measured by reading the engine's table of pieces (0x992138, 1024 pointers) at each step. Fireball: in the scene of map 46,
+in u9.exe and in a rebuilt one, which agreed in every number; the editor's ball starts, flies and bursts within 1 unit of
+it, 0.6 s earlier in the scene. Light Heal: command 49 sent to the caster by hand in u9.exe, with everything counted as on
+screen; the number of pieces at each of the first steps, the circle and the speed at which the pieces fly off are the
+same. Its scene was not seen to come as far as the spell when it was started by hand.

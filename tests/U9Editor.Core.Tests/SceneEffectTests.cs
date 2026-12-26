@@ -92,6 +92,52 @@ namespace U9Editor.Core.Tests
             Assert.Equal(400, Assert.Single(e.LightsAt(5000)).Radius);
         }
 
+        static SceneRun Shipped(int map, int type, int link)
+        {
+            var nf = ObjectMap.Load(GamePaths.Find(Root(), "runtime/nonfixed." + map), ObjectFileKind.Nonfixed);
+            var scripts = TriggerScripts.Load(GamePaths.Find(Root(), "static/triggers.flx"));
+            var space = new MapSpace(1024, 1024);
+            var path = Cutscenes.Find(nf, scripts, space).First(p => p.Starter.Type == type && p.Starter.Link == link);
+            return SceneRun.Of(path, game.Value.Files.World(map, nf, scripts, space, game.Value.Types));
+        }
+
+        [Fact]
+        public void AFireballFliesFromTheHandThroughItsMarkerAndBursts()
+        {
+            var run = Shipped(46, 1111, 4);
+            var e = Assert.Single(run.Effects, x => x.Spell == SceneEffect.Fireball);
+            Vector3 At(int step, int type) => Assert.Single(e.PiecesAt(e.StartMs + step * SceneEffect.StepMs + 1), p => p.Type == type).Position;
+            // as measured in the game
+            Assert.InRange(Vector3.Distance(new(7277.8f, 8325.2f, 1940.6f), At(1, 4252)), 0, 2);
+            Assert.InRange(Vector3.Distance(new(7590.7f, 6924.5f, 1823.8f), At(25, 4252)), 0, 2);
+            Assert.InRange(Vector3.Distance(new(7590.7f, 6924.5f, 1823.8f), At(26, 4253)), 0, 2);
+            Assert.Equal(20, e.PiecesAt(e.StartMs + 26 * SceneEffect.StepMs + 1).Count(p => p.Type == 4257));
+            Assert.Empty(e.PiecesAt(e.StartMs + 5000));
+            var sounds = run.Events.Where(x => x.Kind == SceneEventKind.Sound && x.Text?.StartsWith("Spell 3F Fireball/") == true).ToList();
+            Assert.Equal(2, sounds.Count);
+            Assert.Equal(1716, sounds[1].Ms - sounds[0].Ms);
+        }
+
+        [Fact]
+        public void HealingGlowsWhirlsAndLightsUpTheCaster()
+        {
+            var run = Shipped(9, 3400, 18);
+            var e = run.Effects.First(x => x.Spell == SceneEffect.LightHeal);
+            IReadOnlyList<EffectPiece> At(int step) => e.PiecesAt(e.StartMs + step * SceneEffect.StepMs + 1);
+            // pieces of glitter in the first steps, as counted in the game (later ones live by chance)
+            Assert.Equal(new[] { 0, 4, 8, 12, 16, 20, 24 }, Enumerable.Range(0, 7).Select(i => At(i).Count(p => p.Type == 4269)));
+            Assert.Equal(2, At(5).Count(p => p.Model == 2901));
+            Assert.Single(At(15), p => p.Model == 2882);
+            var chest = At(15).First(p => p.Model == 2882).Position;
+            float[] Away(int step) => At(step).Where(p => p.Type == 4269).Select(p => Vector2.Distance(new(p.Position.X, p.Position.Y), new(chest.X, chest.Y))).ToArray();
+            Assert.All(Away(24), r => Assert.InRange(r, 40, 52));
+            Assert.Equal(4, Away(40).Length);
+            Assert.All(Away(40).Zip(Away(44)), r => Assert.InRange(r.Second - r.First, 70, 80));
+            Assert.InRange(e.ObjectAt(e.StartMs + 36 * SceneEffect.StepMs).Tint.Z, 4.5f, 5);
+            Assert.Equal(Vector3.One, e.ObjectAt(e.StartMs + 80 * SceneEffect.StepMs).Tint);
+            Assert.DoesNotContain(run.Events, x => x.Kind == SceneEventKind.Other && x.Text == "cast");
+        }
+
         [Fact]
         public void SparksFlyOffAndFall()
         {

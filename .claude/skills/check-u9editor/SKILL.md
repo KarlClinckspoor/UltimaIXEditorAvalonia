@@ -44,6 +44,7 @@ See in the picture which it is; correct the position in `checks.py`, or fix the 
 | `scene` | Hairam's scene played: he speaks (seen and in the sound given to the player), a hellhound runs; after Stop the view and the files are as before |
 | `effects` | A fire with its light on map 60 and the sparks around a sigil on map 56, at set moments of their scenes |
 | `gate`, `doors`, `lift` | A sliding portcullis, double doors and a lift that scenes on maps 50, 126 and 24 activate |
+| `fireball`, `healing` | The two spells cast in scenes: the Guardian's on map 46, Light Heal on map 9 |
 | `actions` | A gesture and a walk added to Hairam's scene in the Characters list, the walk taken out, saved each time, all undone |
 | `acting` | A walk added to his scene with `u9 scene-do`; in the game he sets off at that second and stays at the place |
 | `manager` | The mod manager applies a mod and puts the original game back |

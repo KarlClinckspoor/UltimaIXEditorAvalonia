@@ -39,6 +39,9 @@ namespace U9Editor.Core
         /// <summary>The height and radius of the cylinder a model takes up, in object units.</summary>
         public Func<int, (float Height, float Radius)> ModelBody { get; init; } = _ => (96, 24);
 
+        /// <summary>Where a limb is in its model: model, limb, animation (0: none), its time in ms and whether it repeats.</summary>
+        public Func<int, int, int, double, bool, Vector3?> LimbPlace { get; init; } = (_, _, _, _, _) => null;
+
         /// <summary>What a scene starts from: each object as the map file has it, read once for all scenes of the map.</summary>
         internal sealed record Start(MapObject Object, int Variable, int Translucency, int HitPoints, bool Shown, Vector3 Position, Quaternion Rotation, Vector3 Scale, int Model, int[] Slots);
         Start[] starts;
@@ -521,6 +524,7 @@ namespace U9Editor.Core
                 case 0x43: SeeThrough(a, Math.Clamp(a.Translucency + ((b & 0x8000) != 0 ? -(b & 0xFF) : b & 0xFF), 0, 255)); break;
                 case 0x42: case 0x44: Resize(a, b, add: command == 0x44); break;
                 case 0x56: Face(a, b); break;
+                case 0x49 when Cast(a, b): break;
                 case 0x3C: case 0x3D: case 0x49: case 0x50: case 0x55: case 0x59:
                     Hear(SceneEventKind.Other, a, b, TriggerForm.All.FirstOrDefault(f => f.Command == command && f.FixedMask == 0)?.Name ?? $"command {command:X2}");
                     break;

@@ -71,6 +71,13 @@ namespace U9Editor.Core
                 }
                 if (e.Kind is not (SceneEventKind.Sound or SceneEventKind.LoopSound)) continue;
                 bool loop = e.Kind == SceneEventKind.LoopSound;
+                if (e.Actor == null && e.Text != null)
+                {
+                    // a spell's sound that is heard everywhere
+                    if (Pick(e, new Random(HashCode(e))) is var (_, spell) && Effect(spell.Sample) is { } h)
+                        Add(h, e.Ms, until, loop, 1, _ => (Math.Min(spell.Volume, 100) / 100f, Math.Min(spell.Volume, 100) / 100f));
+                    continue;
+                }
                 if (e.Actor == null)
                 {
                     if (e.Extra != 0 && events.Skip(i + 1).FirstOrDefault(n => n.Actor == null
@@ -85,7 +92,7 @@ namespace U9Editor.Core
         }
 
         /// <summary>The same scene sounds the same each time, although the game picks anew.</summary>
-        static int HashCode(SceneEvent e) => unchecked(e.Ms * 31 + e.Value * 7919 + (e.Actor.Source?.FileOffset ?? 0));
+        static int HashCode(SceneEvent e) => unchecked(e.Ms * 31 + e.Value * 7919 + (e.Actor?.Source?.FileOffset ?? 0));
 
         void AddObjectSound(SceneEvent e, double until, bool loop, Random random)
         {
@@ -105,6 +112,11 @@ namespace U9Editor.Core
         (SoundTemplate, TemplateSound)? Pick(SceneEvent e, Random random)
         {
             if (files.Sounds is not { } all) return null;
+            if (e.Text != null && e.Value == SceneRun.SpellSound)
+            {
+                var parts = e.Text.Split('/');
+                return all.Named(parts[0]) is { } spell && spell.Pick(all.CategoryNamed(parts[1]), Hour, random) is { } found ? (spell, found) : null;
+            }
             var o = e.Actor.Source;
             // a sound with a name is one of the object's own, or that of appearing or vanishing, from a template for these
             var t = e.Text != null && e.Value == SceneRun.LightSound ? all.Named("Torch")

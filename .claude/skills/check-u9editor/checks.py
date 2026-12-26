@@ -280,6 +280,32 @@ def lift(c):
     raise Look("chains without the lift, then the lift between them")
 
 
+def cast(c, number, scene, moments):
+    """The view of a scene at exact moments, each from a start of the editor there; two moments, which must differ."""
+    view = (47, 65, 980, 820)
+    game = c.game()
+    for s in moments:
+        with Display(c.work) as d:
+            Editor(d, game, "--map", number, "--scene", scene, "--scene-time", s).settle()
+            time.sleep(2)
+            d.picture(f"at-{s}")
+    before, after = (pixels(c.work / f"at-{s}.png", view) for s in moments)
+    differ = sum(1 for i in range(0, len(before) - 2, 3) if abs(before[i] - after[i]) > 24)
+    need(differ > 2000, f"only {differ} pixels of the view differ between {moments[0]} and {moments[1]} s")
+
+
+@check("a character casts a fireball in a scene: it flies from his hand")
+def fireball(c):
+    cast(c, 46, 3, (39.51, 40.2))
+    raise Look("the hall with the Guardian on his dais, then a ball of fire coming from him, its light on the floor")
+
+
+@check("a character is healed by a spell in a scene: his hands and body glow")
+def healing(c):
+    cast(c, 9, 12, (7.3, 8.6))
+    raise Look("Meranthon at his bed, then a glow around his chest, glitter around him, his colours brighter")
+
+
 @check("what characters do in a scene: a gesture and a walk added, one taken out again, saved and undone")
 def actions(c):
     g = c.game()

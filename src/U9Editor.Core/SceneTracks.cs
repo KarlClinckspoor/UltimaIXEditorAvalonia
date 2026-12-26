@@ -112,7 +112,7 @@ namespace U9Editor.Core
         }
     }
 
-    public enum SceneEventKind { Sound, LoopSound, StopSound, Music, StopMusic, Talk, Effect, Movie, Armor, Schedule, Other }
+    public enum SceneEventKind { Sound, LoopSound, StopSound, Music, StopMusic, Talk, Effect, Spell, Movie, Armor, Schedule, Other }
 
     /// <summary>Something of a scene that is heard or that the view does not draw: a sound, talk, an effect.</summary>
     /// <param name="Actor">The object it comes from; null for what is heard everywhere.</param>

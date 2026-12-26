@@ -137,6 +137,14 @@ namespace U9.Formats.Models
             return ids;
         }
 
+        /// <summary>Where a limb starts, in model space, at a moment of an animation (null: as the model stands); null without that limb.</summary>
+        public static Vector3? LimbPlace(byte[] r, int limb, ModelAnimation animation = null, double ms = 0)
+        {
+            if (!IsModel(r)) return null;
+            var (limbs, toModel) = LimbsOf(r, animation, ms);
+            return Array.Find(limbs, l => l.Id == limb) is { } found ? toModel(found, Vector3.Zero, false) : null;
+        }
+
         /// <summary>The model's triangles at one LOD (0 = most detailed), in model space.</summary>
         /// <param name="animation">Turns the limbs as at <paramref name="ms"/> in this animation (null: as the model stands).
         /// The root stays where the model has it: its way moves the object, not the model (see <see cref="ModelAnimation"/>).</param>

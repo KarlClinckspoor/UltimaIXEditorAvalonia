@@ -410,7 +410,7 @@ namespace U9Editor.App
                           + (sceneRun.Lines.Exists(l => l.Varies) ? " (what is said depends on the game so far)" : ""));
             if (sceneRun.Elsewhere.Count > 0)
                 parts.Add($"{string.Join(", ", sceneRun.Elsewhere.Select(sceneFiles.SpeakerName))} {(sceneRun.Elsewhere.Count == 1 ? "comes" : "come")} to this map later in the story: heard here, not seen");
-            if (sceneRun.Effects.Exists(e => SceneEffect.Knows(e.Number))) parts.Add("light and effects are shown close to the game's");
+            if (sceneRun.Effects.Exists(e => e.Known)) parts.Add("light and effects are shown close to the game's");
             var hidden = sceneRun.Events.Where(e => e.Kind == SceneEventKind.Effect ? !SceneEffect.Knows(e.Value) : e.Kind is SceneEventKind.Movie or SceneEventKind.Other)
                 .Select(e => e.Kind == SceneEventKind.Effect ? $"effect {e.Value}" : e.Kind == SceneEventKind.Movie ? "a movie" : e.Text.Replace('_', ' ')).Distinct().ToList();
             if (hidden.Count > 0) parts.Add("not shown here: " + string.Join(", ", hidden));
