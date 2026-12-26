@@ -154,7 +154,6 @@ Map 9 is Britannia. Developed and tested on Windows; the editor needs OpenGL 3.3
 | `tests/U9.Formats.Tests` | Round-trip tests over every shipped file. |
 | `tests/U9Editor.Core.Tests` | Picking and map-space tests. |
 | `tests/U9.Mods.Tests` | Mods made, applied, stacked and taken back on copies of the game's files. |
-| `analysis/` | Survey notes on `u9.exe`. |
 | `tools/` | Helper scripts (in-game testing). |
 | `gamedata/` | Your copy of the GOG install (not committed). Or set `U9_GAMEDATA`. |
 

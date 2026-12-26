@@ -32,7 +32,7 @@ They run between two frames (at the end of Game_FrameUpdate 0x49F610), on the ga
                                    through Trigger_RunScript, from entry label `label` (0: the start)
   where                            the current map
   global <n> [value]               read (or set) script global n (0..511 used): the byte table at [0x1333E64]
-Caller names come from analysis/u9exe/index/functions.tsv when that private index is present.
+Caller names come from the decompilation's functions.tsv (private) when U9_FUNCTIONS names it.
 Ctrl+C stops and detaches; the game keeps running.
 """
 import argparse, json, os, re, sys, threading, time
@@ -372,7 +372,7 @@ send({ ev: 'ready', hooks: Array.from(only) });
 
 
 def load_names():
-    path = os.path.join(REPO, "analysis", "u9exe", "index", "functions.tsv")
+    path = os.environ.get("U9_FUNCTIONS", "")
     starts = []
     if not os.path.exists(path):
         return lambda a: hex(a)

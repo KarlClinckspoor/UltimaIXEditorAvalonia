@@ -27,7 +27,7 @@ documents build on it and do not repeat it.
   but the meaning is an inference from context (names, how values are used); **[L]** a guess. In running text,
   *(unsure)* means the statement is plausible but not read, and *(inference)* means it follows from other facts that
   were read. Anything with no tag in a bullet that names its function is a direct reading.
-* **Sources.** The decompile is a private working tree (`analysis/u9exe`, not in the repository). Cross-checks use the game
+* **Sources.** The decompile is private and kept in a repository of its own. Cross-checks use the game
   data under `gamedata/` (`runtime/NPC.FLX`, `static/misctext.flx`, `static/TYPENAME.FLX`). The statements about spell
   names, circle headings and ritual text come from `misctext.flx`.
 * **What was not done.** No claim here was verified by running the game. A reviewer should treat every **[M]**, **[L]**
