@@ -159,7 +159,7 @@ Property names are the editor's (`ObjectProperties.cs`).
 
 | Cmd | Name | B |
 |---|---|---|
-| 01 | activate | the object's usecode event 2; camera points: `CameraMove` |
+| 01 | activate | the object's usecode event 2 with B as the order; camera points: `CameraMove`. Orders of gates, doors, lifts, force fields and lights: [exe-research.md](exe-research.md), section 12 |
 | 02 | set link | B; on the trigger it also changes the script's link |
 | 03 | set property | property `[Quantity, Hit Points, Owner, Hint Level][B & 3]` = B >> 4 (table 0x793138; the shipped scripts use Hit Points and Hint Level) |
 | 04 | set type | B |

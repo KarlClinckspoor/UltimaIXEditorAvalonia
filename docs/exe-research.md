@@ -629,3 +629,44 @@ the behaviour described here. Compared with the decompile by a second reader; no
 - **Materials** (+4 of a mesh's material): 4 colour key, 8 blended by the texture, 0x10 animated, 0x800 added to what is
   behind (only together with 8 or 0x400, or an opacity below 255). An animated one has its first and last frame at +0xE and +0xF, frames a second at +0x11 and the way at +0x12
   (1 once, 2 round and round) (0x576830). The face's colour multiplies the texture.
+
+## 12. Activated objects (read in the decompile and checked, 2026-12-26)
+
+Script command 01 sends an object usecode event 2 with B as the order. The handler is that of the object's type, else that
+of its class (0x624370). Object flags hold the state. The scene player works out the ones below
+(`SceneActivation.cs`, `SceneLift.cs`).
+
+- **Portcullis** (class 0x409, process 0x631910, on appearing 0x6313E0). Order: bit 0 down, else up; bits 1-2 speed, a
+  step every 100, 50, 33 or 25 ms; bit 4 the other way than it is. Flag 0x4000 is "raised"; an order for the state it is
+  in does nothing. A step is 3.2 units, cut to a whole number from its start; a full rise has 39 (124 units), counted
+  from the height it had when it appeared (kept in property 0x3D). A full rise first plays "Open" to its end and only
+  then moves, with "Transition" looped; all other moves start at once. "Close" ends the way down.
+- **Sliding portcullis** (type 0xCD4, 0x632180, 0x632270, 0x632450). Order: 0 open, 1 shut, 2 the other way; nothing while
+  it moves (flag 0x20000). Flags 0x18000 give the way in its own axes: 0 up, 0x8000 down (240 units), 0x10000 +x,
+  0x18000 -x; else 180 units; 50 units a second. "Open" or "Close" is looped meanwhile.
+- **Doors** (classes 0x448, 0x449, 0x44A; 0x63BD30). Order: 0 open, 1 shut, 2 the other way, + 0x8000 the other half too.
+  A quarter turn about the door's own axis: -z, +z, -y; the other way with flag 0x4000. It takes 1 s; 3 s for types 0x13F0
+  and 0x13F1, 4 s for 0x125C and 0x125D. Flag 0x20000 is "open". A door with flag 1 and no property 0x3D stays. Order 0
+  starts a timer (0x63CC30) that shuts the door after 30 s; order 1 ends it, order 2 does not. "Transition" is cut off
+  when the door is open; "Close" is played when it is shut.
+- **Lift** (class 0x7F0; 0x62AF30, track 0x505700, 0x506000, 0x5063F0). Order: bits 0-1 stop, start, the other way than it
+  is, start on a new track; bits 2-3 at the end of the track 1 stop, 2 back and forth (as without an order), 3 from the
+  start again; bits 4-7 speed in tens of units a second (70 without); bits 8-9 forward, back, turned round; bits 10-15
+  added to the link of the first marker, which is property 0x3C if set, else the lift's own link. The track goes through
+  the markers (class 0x46E) within 0xF00 units whose links count up from there: one Bezier curve over them all, each inner
+  marker twice. The lift turns from marker to marker as they are turned. Further than 16 units (24 in height) from the
+  track, it goes there first. At an end it runs that marker's script 2. "Reserved 0", then "Spell FX 1" looped.
+- **Force field** (type 0x8EB; 0x635850, 0x635940). 0 waiting (translucency 0xE6), 1 lit up (0x80), 2 gone (0xFF).
+- **Lights** (class 0x240; 0x6247D0). 0 the other way, 1 out, 2 lit, 4 flicker, 8 burnt out, 16 fuel. Flag 0x4000 is "lit".
+  Going on runs the light's script 0, going out script 1; the sounds are "Reserved 0" and "Reserved 1" of the template
+  "Torch" for every light. The flame hangs where the model marks it: the right-angled corner of a mount face of type 0x32
+  (in a part's detail level: number of these faces +0x40, of their points +0x48, offsets +0x58 and +0x60, 0x7C bytes a
+  face, type at +0x7A).
+- **Area of light or fog** (type 0x1495, 0x5E98B0): 0 on, else off. The view does not draw these, so "off" is as shown.
+
+Where the scene player differs, on purpose or because no shipped scene needs it: nothing stands in the way of what moves,
+and what stands on a lift does not ride along; the Avatar near a door does not keep it open. The game appears to turn
+trapdoors (0x44A) back the long way, 270 degrees; the player turns them back the way they came - not tried in the game.
+Fires of type 0x2ED and of torches are effect 6 in the game with `PoofFlames=1`, here the flame model that it has without.
+A lamp post's (0x66D) two hanging lanterns do not change. A door with its shut angle stored in property 0x3D goes back to
+where it stood. Levers (0x3FE), floating lanterns (0x3F7) and other lights are listed as "not shown".

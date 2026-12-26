@@ -30,6 +30,8 @@ namespace U9Editor.Core
         public Func<int, IReadOnlyList<NpcSchedule>> Schedules { get; init; } = _ => Array.Empty<NpcSchedule>();
         /// <summary>How long a line's voice lasts in seconds; null without one.</summary>
         public Func<int, double?> LineSeconds { get; init; } = _ => null;
+        /// <summary>How long a sound of an object lasts, in seconds: the object, its type and the category's name.</summary>
+        public Func<MapObject, int, string, double?> SoundSeconds { get; init; } = (_, _, _) => null;
         /// <summary>The ground's height in object units at a place in object units.</summary>
         public Func<int, int, int> Ground { get; init; }
         /// <summary>The same of the water, under the ground too.</summary>
@@ -61,8 +63,9 @@ namespace U9Editor.Core
             var props = o.Map.PropertiesOf(o);
             int Prop(int id) => props.Find(p => p.Id == id)?.Offset32 is int v ? v : 0;
             var s = o.Map.ScaleOf(o);
-            return new Start(o, Prop(0x3C), Prop(0x20), Prop(0x10), (o.Flags & SceneActor.Dormant) != SceneActor.Dormant && !o.Map.IsUnseen(o),
-                             new Vector3(o.MapX, o.MapY, o.Z), o.Rotation.LengthSquared() < 1e-6f ? Quaternion.Identity : Quaternion.Normalize(o.Rotation),
+            var turn = o.Rotation.LengthSquared() < 1e-6f ? Quaternion.Identity : Quaternion.Normalize(o.Rotation);
+            return new Start(o, Prop(0x3C), o.Type == SceneRun.ForceFieldType ? SceneRun.FieldTranslucency(o.Flags) : Prop(0x20), Prop(0x10), (o.Flags & SceneActor.Dormant) != SceneActor.Dormant && !o.Map.IsUnseen(o),
+                             SceneRun.GatePlace(o, ClassOf(o.Type), new Vector3(o.MapX, o.MapY, o.Z), turn), turn,
                              new Vector3(s.X, s.Y, s.Z) / 100 * NpcScale(o.Type), ModelOf(o), Cutscenes.ScriptSlots(o));
         }
 
@@ -82,7 +85,7 @@ namespace U9Editor.Core
     /// such a test goes the way that leads to the camera moves, else as at the start of a new game. Obstacles are not
     /// looked at: what moves always arrives.</para>
     /// </summary>
-    public sealed class SceneRun
+    public sealed partial class SceneRun
     {
         const int MarkerClass = 1134, TimerClass = 1094, NearMarker = 0x500, MaxScripts = 3000, Frame = 33, MaxJumps = 50, TimerProperty = 0x3F;
         const double ArrivedWithin = 64, TurnPerSecond = 180;
@@ -471,7 +474,7 @@ namespace U9Editor.Core
             {
                 case TriggerOp.Activate:
                     if (world.ClassOf(a.Type) == TimerClass) Timer(a, (b & 0x8000) != 0);
-                    else Hear(SceneEventKind.Other, a, b, "activate");
+                    else if (!Activate(a, b)) Hear(SceneEventKind.Other, a, b, "activate");
                     break;
                 case 0x02: a.Link = b; break;
                 case 0x04:

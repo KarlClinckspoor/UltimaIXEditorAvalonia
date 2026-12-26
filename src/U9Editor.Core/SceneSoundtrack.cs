@@ -106,8 +106,9 @@ namespace U9Editor.Core
         {
             if (files.Sounds is not { } all) return null;
             var o = e.Actor.Source;
-            // a sound with a name is that of appearing or vanishing, from a template of its own
-            var t = e.Text != null ? all.Named(SceneRun.AppearTemplate)
+            // a sound with a name is one of the object's own, or that of appearing or vanishing, from a template for these
+            var t = e.Text != null && e.Value == SceneRun.LightSound ? all.Named("Torch")
+                : e.Text != null && e.Value != SceneRun.OwnSound ? all.Named(SceneRun.AppearTemplate)
                 : all.Of(o?.Map.PropertiesOf(o).Find(p => p.Id == 6)?.Offset32, e.Actor.Type, world.ClassOf(e.Actor.Type));
             int category = e.Text != null ? all.CategoryNamed(e.Text) : e.Value;
             return t?.Pick(category, Hour, random) is { } s ? (t, s) : null;

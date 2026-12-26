@@ -99,6 +99,13 @@ namespace U9Editor.Core
         /// <summary>Which sound belongs to what; null when the files are not there.</summary>
         public SoundTemplates Sounds => sounds.Value;
 
+        /// <summary>How long the first sound of a category of an object's own template lasts, in seconds.</summary>
+        double? SoundSeconds(MapObject o, int type, int usecodeClass, string category)
+        {
+            var t = Sounds?.Of(o?.Map.PropertiesOf(o).Find(p => p.Id == 6)?.Offset32, type, usecodeClass);
+            return t != null && t.Categories.TryGetValue(Sounds.CategoryNamed(category), out var all) && all.Count > 0 && Effect(all[0].Sample) is { } s ? s.Frames / (double)s.Rate : null;
+        }
+
         static Sound Decode(byte[] r, int record)
         {
             if (r == null || SpeechClip.Parse(record, r, r.Length) is not SpeechClip c || c.Rate <= 0 || c.Channels is not (1 or 2)) return null;
@@ -120,6 +127,7 @@ namespace U9Editor.Core
                                 Func<int, int, int> water = null, Func<int, (float Height, float Radius)> modelBody = null) => new()
         {
             Map = map, Characters = characters.Value, Objects = nonfixed, Scripts = scripts, Space = space, Ground = ground, Water = water ?? ground, ModelBody = modelBody ?? (_ => (96, 24)), Npcs = Npcs, Animation = Animation, Schedules = Schedules, LineSeconds = LineSeconds,
+            SoundSeconds = (o, t, name) => SoundSeconds(o, t, types != null && (uint)t < (uint)types.Count ? types[t].Usecode : t, name),
             ClassOf = t => types != null && (uint)t < (uint)types.Count ? types[t].Usecode : t,
             DefaultModel = t => types != null && (uint)t < (uint)types.Count ? types[t].DefaultModel : 0,
             ModelOf = o => o.Model >= 0 ? o.Model : types?[o.Type].DefaultModel ?? 0,

@@ -64,6 +64,33 @@ namespace U9.Formats.Models
         /// <summary>The upright cylinder a model takes up in the game: height (+0x14) and radius (+0x18).</summary>
         public static (float Height, float Radius) BodyOf(byte[] r) => IsModel(r) ? (F(r, 0x14), F(r, 0x18)) : (0, 0);
 
+        /// <summary>
+        /// The places a model marks for something else, such as its flames (0x32): the right-angled corners of the mount
+        /// faces with that number (+0x7A), in model space.
+        /// </summary>
+        public static List<Vector3> Marks(byte[] r, int number)
+        {
+            var found = new List<Vector3>();
+            if (!IsModel(r)) return found;
+            var (limbs, toModel) = LimbsOf(r, null, 0);
+            int nl = U32(r, 4);
+            for (int m = 0; m < limbs.Length; m++)
+            {
+                int L = U32(r, 0x90 + 4 * (m * (nl + 1) + 1));
+                if (L <= 0 || L + 0x7C > r.Length || U32(r, L) == 0) continue;
+                int faces = U32(r, L + 0x40), verts = U32(r, L + 0x48), fo = L + 4 + U32(r, L + 0x58), vo = L + 4 + U32(r, L + 0x60);
+                if (faces <= 0 || verts <= 0 || fo < 0 || vo < 0 || fo + 0x7CL * faces > r.Length || vo + 12L * verts > r.Length) continue;
+                for (int i = 0; i < faces; i++)
+                {
+                    int f = fo + 0x7C * i, a = U32(r, f), b = U32(r, f + 0x1C), c = U32(r, f + 0x38);
+                    if (r[f + 0x7A] != number || (uint)a >= (uint)verts || (uint)b >= (uint)verts || (uint)c >= (uint)verts) continue;
+                    Vector3 p = V3(r, vo + 12 * a), q = V3(r, vo + 12 * b), s = V3(r, vo + 12 * c);
+                    found.Add(toModel(limbs[m], Vector3.Dot(q - p, s - p) < 0.001f ? p : Vector3.Dot(p - q, s - q) < 0.001f ? q : s, false));
+                }
+            }
+            return found;
+        }
+
         /// <summary>From the flags of the first mesh (LOD block +4: 0x20 fully, 0x80 upright).</summary>
         public static Facing FacingOf(byte[] r)
         {
@@ -118,38 +145,7 @@ namespace U9.Formats.Models
             if (!IsModel(r)) throw new InvalidDataException("Not a sappear model record");
             int nm = U32(r, 0), nl = U32(r, 4);
             lod = Math.Clamp(lod, 0, nl - 1);
-            var limbs = new Limb[nm];
-            var byId = new Dictionary<int, Limb>();
-            for (int m = 0; m < nm; m++)
-            {
-                int o = U32(r, 0x90 + 4 * (m * (nl + 1)));
-                if (o < 0 || o + 0x30 > r.Length) throw new InvalidDataException($"Submesh {m} header lies outside the record");
-                var l = new Limb
-                {
-                    Id = U32(r, o), Parent = U32(r, o + 4), Scale = V3(r, o + 8), Position = V3(r, o + 0x14),
-                    Rotation = new Quaternion(F(r, o + 0x24), F(r, o + 0x28), F(r, o + 0x2C), F(r, o + 0x20)),
-                };
-                if (animation?.At(l.Id, ms) is { } pose)
-                {
-                    l.Rotation = pose.Rotation;
-                    if (l.Id == ModelAnimation.Pelvis) l.Position = pose.Position;
-                }
-                limbs[m] = l;
-                byId[l.Id] = l;
-            }
-
-            Vector3 ToModel(Limb l, Vector3 v, bool isNormal)
-            {
-                for (int guard = 0; guard < 32; guard++)
-                {
-                    if (!isNormal) v *= l.Scale;
-                    v = Vector3.Transform(v, l.Rotation);
-                    if (!isNormal) v += l.Position;
-                    if (l.Parent == l.Id || !byId.TryGetValue(l.Parent, out var p)) break;
-                    l = p;
-                }
-                return v;
-            }
+            var (limbs, ToModel) = LimbsOf(r, animation, ms);
 
             var tris = new List<ModelTriangle>();
             for (int m = 0; m < nm; m++)
@@ -205,6 +201,45 @@ namespace U9.Formats.Models
                 }
             }
             return tris;
+        }
+
+        /// <summary>The parts of a model, turned as at a moment of an animation, and what takes a point of one to model space.</summary>
+        static (Limb[], Func<Limb, Vector3, bool, Vector3>) LimbsOf(byte[] r, ModelAnimation animation, double ms)
+        {
+            int nm = U32(r, 0), nl = U32(r, 4);
+            var limbs = new Limb[nm];
+            var byId = new Dictionary<int, Limb>();
+            for (int m = 0; m < nm; m++)
+            {
+                int o = U32(r, 0x90 + 4 * (m * (nl + 1)));
+                if (o < 0 || o + 0x30 > r.Length) throw new InvalidDataException($"Submesh {m} header lies outside the record");
+                var l = new Limb
+                {
+                    Id = U32(r, o), Parent = U32(r, o + 4), Scale = V3(r, o + 8), Position = V3(r, o + 0x14),
+                    Rotation = new Quaternion(F(r, o + 0x24), F(r, o + 0x28), F(r, o + 0x2C), F(r, o + 0x20)),
+                };
+                if (animation?.At(l.Id, ms) is { } pose)
+                {
+                    l.Rotation = pose.Rotation;
+                    if (l.Id == ModelAnimation.Pelvis) l.Position = pose.Position;
+                }
+                limbs[m] = l;
+                byId[l.Id] = l;
+            }
+
+            Vector3 ToModel(Limb l, Vector3 v, bool isNormal)
+            {
+                for (int guard = 0; guard < 32; guard++)
+                {
+                    if (!isNormal) v *= l.Scale;
+                    v = Vector3.Transform(v, l.Rotation);
+                    if (!isNormal) v += l.Position;
+                    if (l.Parent == l.Id || !byId.TryGetValue(l.Parent, out var p)) break;
+                    l = p;
+                }
+                return v;
+            }
+            return (limbs, ToModel);
         }
     }
 }

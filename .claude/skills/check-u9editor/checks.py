@@ -242,6 +242,44 @@ def effects(c):
     raise Look("60-at-8: a big fire over the water, the ground near it lit; 56-at-14: blue and yellow stars around a hexagonal sigil")
 
 
+def activated(c, number, row, total, moments):
+    """The view at two moments of a scene's shot whose camera stands still, so that only what moves in it differs."""
+    view = (47, 65, 980, 820)
+    with Display(c.work) as d:
+        e = Editor(d, c.game(), "--map", number)
+        e.click(1303, 219)                      # the Scenes tab
+        e.settle()
+        e.click(1200, 341)                      # the first scene, then down to the one wanted
+        for _ in range(row):
+            Window.key(e, "Down")
+        time.sleep(2)
+        for s in moments:
+            Window.click(e, 1092 + 176 * s / total, 483)        # the slider
+            time.sleep(2)
+            d.picture(f"at-{s}")
+    before, after = (pixels(c.work / f"at-{s}.png", view) for s in moments)
+    differ = sum(1 for i in range(0, len(before) - 2, 3) if abs(before[i] - after[i]) > 24)
+    need(differ > 2000, f"only {differ} pixels of the view differ between {moments[0]} and {moments[1]} s")
+
+
+@check("a scene activates a gate: it opens")
+def gate(c):
+    activated(c, 50, 1, 5.5, (1.7, 5))
+    raise Look("a sliding portcullis shut, then up")
+
+
+@check("a scene activates double doors: they open")
+def doors(c):
+    activated(c, 126, 0, 8, (3, 4.5))
+    raise Look("double doors half open or less, then open")
+
+
+@check("a scene activates a lift: it comes down on its chains")
+def lift(c):
+    activated(c, 24, 1, 10, (1, 8))
+    raise Look("chains without the lift, then the lift between them")
+
+
 @check("what characters do in a scene: a gesture and a walk added, one taken out again, saved and undone")
 def actions(c):
     g = c.game()

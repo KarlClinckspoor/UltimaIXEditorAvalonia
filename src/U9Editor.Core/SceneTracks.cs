@@ -92,6 +92,12 @@ namespace U9Editor.Core
         internal SceneTimerStart StartedBy;
         internal bool IsDormant => (Flags & Dormant) == Dormant;
         internal int TimerRun, ScheduleRun;
+        // activated: the timer that shuts a door, how it stands when shut, and a lift's track
+        internal int DoorTimer;
+        internal bool DoorTimed;
+        internal float? ShutAt;
+        internal Quaternion? Shut;
+        internal SceneLift Lift;
         internal int[] Slots;
     }
 

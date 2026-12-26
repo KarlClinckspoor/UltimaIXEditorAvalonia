@@ -57,8 +57,12 @@ namespace U9Editor.Core
             }
             // their textures go to the graphics card before the scene starts
             foreach (int m in alone.SelectMany(x => x.Actor.Models).Distinct()) Still(m);
-            foreach (int t in run.Effects.SelectMany(e => e.Types).Distinct()) models.Piece(run.ModelOfType(t), 0);
+            foreach (int t in run.Effects.SelectMany(e => e.Types).Concat(run.Flames.Select(f => f.Flame).Where(f => f != 0)).Distinct()) models.Piece(run.ModelOfType(t), 0);
+            foreach (var a in Fields) models.Piece(a.Model.Initial, 0);
         }
+
+        /// <summary>Force fields: panes whose picture moves, so they are drawn like the pieces of effects.</summary>
+        IEnumerable<SceneActor> Fields => alone.Where(x => x.Actor.Touched && x.Actor.Type == SceneRun.ForceFieldType).Select(x => x.Actor);
 
         float[] Still(int model) => still.TryGetValue(model, out var v) ? v : still[model] = models.Posed(model, null, 0);
 
@@ -90,7 +94,7 @@ namespace U9Editor.Core
             {
                 if (so != null) Place(so, null);
                 var p = a.At(ms);
-                if (!p.Shown || p.Model <= 0) continue;
+                if (!p.Shown || p.Model <= 0 || a.Touched && a.Type == SceneRun.ForceFieldType) continue;
                 var tint = Vector3.One;
                 foreach (var e in Run.Effects)
                     if (e.Actor == a && e.ChangesObject && e.StartMs <= ms) { var (o, t) = e.ObjectAt(ms); p = p with { Opacity = o }; tint = t; }
@@ -124,22 +128,37 @@ namespace U9Editor.Core
             const float unit = MapSpace.ObjectUnitsPerPoint;
             var from = new Vector3(eye.X * unit, space.Row(eye.Z) * unit, MapSpace.ObjectZFromWorld(eye.Y));
             Vector3 World(Vector3 p) => new(p.X / unit, MapSpace.WorldYFromObject(p.Z), space.WorldZ(p.Y / unit));
+            void Draw(EffectPiece p, int model = 0)
+            {
+                if (models.Piece(model != 0 ? model : Run.ModelOfType(p.Type), p.AgeMs) is not { } m) return;
+                var way = from - p.Position;
+                var turn = m.Facing switch
+                {
+                    SappearModel.Facing.Full => SceneEffect.Towards(way),
+                    SappearModel.Facing.Upright => SceneEffect.Towards(way with { Z = 0 }),
+                    _ => p.Rotation,
+                };
+                var at = Matrix4x4.CreateScale(p.Scale) * ModelScene.Placement(p.Position.X, p.Position.Y, p.Position.Z, turn, space);
+                draws.Add((way.LengthSquared(), new ModelDraw(m.Vertices, at, -1, new Vector4(1, 1, 1, p.Opacity), m.Adds ? ModelBlend.Added : ModelBlend.Over)));
+            }
+            foreach (var field in Fields)
+            {
+                var a = field.At(ms);
+                if (a.Shown && a.Opacity > 0.005f) Draw(new EffectPiece(field.Type, a.Position, a.Rotation, a.Scale, a.Opacity, ms), a.Model);
+            }
+            foreach (var f in Run.Flames)
+            {
+                var a = f.Actor.At(ms);
+                if (!a.Shown || !f.Lit.At(ms)) continue;
+                if (f.Flame != 0)
+                    foreach (var mark in models.FlameMarks(a.Model).DefaultIfEmpty(Vector3.Zero).Take(f.Count))
+                        Draw(new EffectPiece(f.Flame, a.Position + Vector3.Transform(mark * a.Scale, a.Rotation), a.Rotation, a.Scale, 1, ms));
+                lights.Add(new SceneLight(World(a.Position + new Vector3(0, 0, f.Up)), f.Colour, f.Radius / unit));
+            }
             foreach (var e in Run.Effects)
             {
                 if (e.StartMs > ms) continue;
-                foreach (var p in e.PiecesAt(ms))
-                {
-                    if (models.Piece(Run.ModelOfType(p.Type), p.AgeMs) is not { } m) continue;
-                    var way = from - p.Position;
-                    var turn = m.Facing switch
-                    {
-                        SappearModel.Facing.Full => SceneEffect.Towards(way),
-                        SappearModel.Facing.Upright => SceneEffect.Towards(way with { Z = 0 }),
-                        _ => p.Rotation,
-                    };
-                    var at = Matrix4x4.CreateScale(p.Scale) * ModelScene.Placement(p.Position.X, p.Position.Y, p.Position.Z, turn, space);
-                    draws.Add((way.LengthSquared(), new ModelDraw(m.Vertices, at, -1, new Vector4(1, 1, 1, p.Opacity), m.Adds ? ModelBlend.Added : ModelBlend.Over)));
-                }
+                foreach (var p in e.PiecesAt(ms)) Draw(p);
                 foreach (var l in e.LightsAt(ms)) lights.Add(new SceneLight(World(l.Position), l.Colour, l.Radius / unit));
             }
             return (draws.OrderByDescending(d => d.Far).Select(d => d.Draw).ToList(), lights);

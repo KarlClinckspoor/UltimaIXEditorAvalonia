@@ -162,6 +162,15 @@ namespace U9Editor.Core
             return rec == null ? (0, 0) : SappearModel.BodyOf(rec);
         }
 
+        readonly Dictionary<int, List<Vector3>> flameMarks = new();
+        /// <summary>Where a model marks its flames, in model space.</summary>
+        public IReadOnlyList<Vector3> FlameMarks(int model)
+        {
+            if (flameMarks.TryGetValue(model, out var m)) return m;
+            if (model > 0 && !records.ContainsKey(model)) records[model] = readModel(model);
+            return flameMarks[model] = model > 0 && records[model] is { } rec ? SappearModel.Marks(rec, 0x32) : new();
+        }
+
         PieceModel ReadPiece(int model)
         {
             if (model <= 0) return null;
