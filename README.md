@@ -126,6 +126,8 @@ Usable for object, link, terrain, contents and model editing on any map. Work is
 10. **Highway editor** (planned): the road network NPCs travel between places on (`static/highway.dat`, its points
     being placed markers; [docs/mechanics/npc-movement.md](docs/mechanics/npc-movement.md)). Show it over the map,
     add and move points (marker and file entry together), join them into highways, and recompute each highway's cost.
+11. **Own dialogue in any version of the game** (planned): a small DLL that leads conversations to text files
+    ([docs/dialogue-plan.md](docs/dialogue-plan.md)).
 
 ## Getting started
 
