@@ -5,6 +5,7 @@ using U9.Formats.Combat;
 using U9.Formats.Flx;
 using U9.Formats.Models;
 using U9.Formats.Objects;
+using U9.Formats.Sound;
 using U9.Formats.Text;
 using U9.Formats.Triggers;
 using U9.Mods;
@@ -26,6 +27,7 @@ namespace U9Editor.Core
         readonly Lazy<TextTable> text;
         readonly Lazy<ObjectMap> characters;
         readonly Dictionary<int, double?> seconds = new();
+        readonly Lazy<SoundTemplates> sounds;
 
         public SceneFiles(string gameRoot)
         {
@@ -34,8 +36,12 @@ namespace U9Editor.Core
             npcs = new(() => Read("runtime/npc.flx", NpcTable.Load));
             schedules = new(() => Read("static/activity.flx", NpcSchedules.Load) ?? new());
             text = new(() => Read("static/text.flx", TextTable.Load));
+            sounds = new(() => Path("sound/sfxcat.flx") is string c && Path("sound/sfxtmpl.flx") is string t && Path("sound/sfxassoc.flx") is string a
+                ? Read("sound/sfx.flx", _ => SoundTemplates.Load(c, t, a)) : null);
             characters = new(() => Read("runtime/nonfixed.0", p => ObjectMap.Load(p, ObjectFileKind.Nonfixed)));
         }
+
+        string Path(string file) => GamePaths.Find(root, file);
 
         T Read<T>(string file, Func<string, T> read) where T : class
         {
@@ -79,12 +85,34 @@ namespace U9Editor.Core
         /// <summary>A line's voice as the bytes of a WAV file, or null.</summary>
         public byte[] Voice(int line)
         {
-            if (Clip(line) is not byte[] r || SpeechClip.Parse(line, r, r.Length) is not SpeechClip c) return null;
-            if (c.Codec == 2) return MicroTalk.Wav(MicroTalk.Decode(r, SpeechClip.HeaderSize), c.Rate);
-            if (c.Codec != 0 || c.Bits != 16) return null;
-            var samples = new short[Math.Min(c.DataLength, r.Length - SpeechClip.HeaderSize) / 2];
-            Buffer.BlockCopy(r, SpeechClip.HeaderSize, samples, 0, samples.Length * 2);
-            return MicroTalk.Wav(samples, c.Rate, c.Channels);
+            return VoiceSamples(line) is { } s ? MicroTalk.Wav(s.Samples, s.Rate, s.Channels) : null;
+        }
+
+        /// <summary>Samples of a clip, channels interleaved.</summary>
+        public sealed record Sound(string Name, short[] Samples, int Rate, int Channels) { public int Frames => Samples.Length / Channels; }
+
+        public Sound VoiceSamples(int line) => Decode(Clip(line), line);
+        /// <summary>A record of sfx.flx.</summary>
+        public Sound Effect(int record) => Decode(Read("sound/sfx.flx", p => SpeechTable.ReadRecord(p, record)), record);
+        public Sound Music(int record) => Decode(Read("sound/music.flx", p => SpeechTable.ReadRecord(p, record)), record);
+
+        /// <summary>Which sound belongs to what; null when the files are not there.</summary>
+        public SoundTemplates Sounds => sounds.Value;
+
+        static Sound Decode(byte[] r, int record)
+        {
+            if (r == null || SpeechClip.Parse(record, r, r.Length) is not SpeechClip c || c.Rate <= 0 || c.Channels is not (1 or 2)) return null;
+            int bytes = Math.Min(c.DataLength, r.Length - SpeechClip.HeaderSize);
+            switch (c.Codec)
+            {
+                case 2 when c.Channels == 1: return new(c.Name, MicroTalk.Decode(r, SpeechClip.HeaderSize), c.Rate, 1);
+                case 1: return new(c.Name, EaXa.Decode(r.AsSpan(SpeechClip.HeaderSize, bytes), c.Channels), c.Rate, c.Channels);
+                case 0 when c.Bits == 16:
+                    var samples = new short[bytes / 2 / c.Channels * c.Channels];
+                    Buffer.BlockCopy(r, SpeechClip.HeaderSize, samples, 0, samples.Length * 2);
+                    return new(c.Name, samples, c.Rate, c.Channels);
+                default: return null;
+            }
         }
 
         /// <summary>What the scenes of a map are worked out from.</summary>

@@ -333,7 +333,10 @@
                   <Slider x:Name="SceneTime" Width="190" Minimum="0" Maximum="1" ValueChanged="OnSceneScrub" ToolTip.Tip="Drag through the scene" />
                   <TextBlock x:Name="SceneClock" VerticalAlignment="Center" FontSize="12" />
                 </StackPanel>
-                <CheckBox x:Name="SceneVoices" Content="Voices" IsChecked="True" FontSize="12" ToolTip.Tip="Plays the voices of what is said while the scene plays" />
+                <StackPanel Orientation="Horizontal" Spacing="16">
+                  <CheckBox x:Name="SceneVoices" IsCheckedChanged="OnSceneSoundChoice" Content="Voices" IsChecked="True" FontSize="12" ToolTip.Tip="Plays the voices of what is said while the scene plays" />
+                  <CheckBox x:Name="SceneSounds" IsCheckedChanged="OnSceneSoundChoice" Content="Sounds" IsChecked="True" FontSize="12" ToolTip.Tip="Plays the sound effects and music the scene's scripts start" />
+                </StackPanel>
                 <ScrollViewer MaxHeight="70">
                   <TextBlock x:Name="SceneNotes" FontSize="11" Opacity="0.7" TextWrapping="Wrap" />
                 </ScrollViewer>

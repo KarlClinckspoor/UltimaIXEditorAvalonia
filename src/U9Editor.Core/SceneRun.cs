@@ -212,11 +212,11 @@ namespace U9Editor.Core
                         picked = b is >= 1 and <= 1023 ? Targets(owner, op, link, range, options).Take(b).ToList() : null;
                         continue;
                     case 0x2F: jump = Compare(link + op.LinkOffset, b >> 8, b & 7); label = (b >> 5) & 7; break;
-                    case 0x33: Hear(SceneEventKind.Sound, null, b & 0x1FFF); continue;
-                    case 0x4C: Hear(SceneEventKind.LoopSound, null, b & 0x1FFF); continue;
+                    case 0x33: Hear(SceneEventKind.Sound, null, b & 0x1FFF, extra: b >> 13); continue;
+                    case 0x4C: Hear(SceneEventKind.LoopSound, null, b & 0x1FFF, extra: b >> 13); continue;
                     case 0x4D: Hear(SceneEventKind.StopSound, null, b >> 13); continue;
-                    case 0x35: Hear(SceneEventKind.Music, null, b & 0xFF); continue;
-                    case 0x36: Hear(SceneEventKind.StopMusic, null, 0); continue;
+                    case 0x35: Hear(SceneEventKind.Music, null, b & 0xFF, extra: (b >> 8) * 100); continue;
+                    case 0x36: Hear(SceneEventKind.StopMusic, null, 0, extra: b * 100); continue;
                     case 0x37:
                         Hear(SceneEventKind.Movie, null, b, b < TriggerNames.Movies.Length ? TriggerNames.Movies[b] : null);
                         At(now, () => RunScript(owner, 2));      // its length is not known: it is over at once
@@ -407,7 +407,7 @@ namespace U9Editor.Core
             return r;
         }
 
-        void Hear(SceneEventKind kind, SceneActor actor, int value, string text = null) => Events.Add(new SceneEvent((int)now, kind, actor, value, text));
+        void Hear(SceneEventKind kind, SceneActor actor, int value, string text = null, int extra = 0) => Events.Add(new SceneEvent((int)now, kind, actor, value, text, extra));
 
         void Fade(int b)
         {
@@ -496,15 +496,21 @@ namespace U9Editor.Core
 
         static int FadeMs(int b) => Math.Max((b & 3) switch { 1 => 4000, 2 => 2000, _ => 0 }, (b & 0xC) switch { 4 => 4000, 8 => 2000, _ => 0 });
         static readonly Vector3 Tiny = new(0.01f);
-        /// <summary>How long a conceal with a sound and no fade waits, by the sound's number (0x54F350).</summary>
+        /// <summary>The template with the sounds of appearing and vanishing, and its categories for the numbers 1 to 8 (0x792F64, 0x792FFC).</summary>
+        public const string AppearTemplate = "Appear Disappear";
+        static readonly string[] AppearSounds = { "Transition", "Use", "Shoot", "Reserved 0", "Reserved 1", "Reserved 2", "Reserved 3", "Notice" };
+        static readonly string[] VanishSounds = { "Targeted", "Victory", "Attack 2", "Attack 3", "Attack 4", "Attack 5", "Threaten", "Movement" };
+        /// <summary>How long what vanishes with a sound stays at least, by the sound's number (0x54F350).</summary>
         static readonly int[] SoundWait = { 0, 2000, 2000, 3000, 3000, 3000, 3000, 5000, 5000 };
 
         void Conceal(SceneActor a, int b, bool destroy)
         {
             if (a.Type is 1111 or 5608) return;
             Touch(a);
-            int wait = FadeMs(b);
-            if (wait > 0)
+            int sound = (b >> 4) & 0xF;
+            if (sound is > 0 and < 9) Hear(SceneEventKind.Sound, a, 0, VanishSounds[sound - 1]);
+            int fade = FadeMs(b), wait = Math.Max(fade, sound < SoundWait.Length ? SoundWait[sound] : 0);
+            if (fade > 0)
             {
                 Stop(a);
                 if ((b & 0xC) != 0) Grow(a, a.Scale.At(now), Tiny, (b & 0xC) == 4 ? 4000 : 2000);
@@ -531,6 +537,8 @@ namespace U9Editor.Core
         {
             Touch(a);
             a.Shown.Set(now, a.Source == null || !UnseenKind(a));
+            int sound = (b >> 4) & 0xF;
+            if (sound is > 0 and < 9) Hear(SceneEventKind.Sound, a, 0, AppearSounds[sound - 1]);
             if ((b & 0xC) != 0) Grow(a, Tiny, size, (b & 0xC) == 4 ? 4000 : 2000);
             else a.Scale.Set(now, size);
         }

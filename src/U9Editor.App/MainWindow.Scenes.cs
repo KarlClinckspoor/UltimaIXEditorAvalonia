@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
+using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -38,7 +39,11 @@ namespace U9Editor.App
         SceneRun sceneRun;
         SceneFiles sceneFiles;
         SceneWorld sceneWorld;
-        SceneLine spokenLine;
+        /// <summary>The scene's sound, mixed in the background when Play is pressed, and what it was mixed from.</summary>
+        Task<SceneSoundtrack> soundtrack;
+        (SceneRun Run, bool Voices, bool Sounds) soundtrackOf;
+        /// <summary>When (on the scene's clock) the sound is to start from where the scene is; NaN while it plays.</summary>
+        double soundAt = double.NaN;
         bool settingSceneTime, scenesStale;
 
         /// <summary>Finds the current map's scenes again, keeping the selected scene and move where they still are.</summary>
@@ -283,6 +288,7 @@ namespace U9Editor.App
             sceneFromMs = SceneTime.Value * 1000 >= SceneMs - 1 ? 0 : SceneTime.Value * 1000;
             sceneClock.Restart();
             sceneTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(15), DispatcherPriority.Render, (_, _) => SceneTick());
+            PrepareSound();
             sceneTimer.Start();
             ScenePlay.Content = "Stop";
         }
@@ -290,7 +296,10 @@ namespace U9Editor.App
         void SceneTick()
         {
             if (scene == null) { StopScene(restore: true); return; }
+            // the picture waits for the sound to be ready, or both would not start together
+            if (soundAt == 0 && soundtrack is { IsCompleted: false } && soundWait.ElapsedMilliseconds < 3000) sceneClock.Restart();
             double ms = sceneFromMs + sceneClock.Elapsed.TotalMilliseconds;
+            PlaySound(ms);
             ShowSceneAt(Math.Min(ms, SceneMs));
             if (ms > SceneMs + 400) StopScene(restore: false);
         }
@@ -315,7 +324,7 @@ namespace U9Editor.App
         void OnSceneScrub(object sender, Avalonia.Controls.Primitives.RangeBaseValueChangedEventArgs e)
         {
             if (settingSceneTime || scene == null) return;
-            if (sceneTimer != null) { sceneFromMs = SceneTime.Value * 1000; sceneClock.Restart(); spokenLine = null; return; }
+            if (sceneTimer != null) { sceneFromMs = SceneTime.Value * 1000; sceneClock.Restart(); SoundPlayback.Stop(); soundAt = 150; return; }
             if (viewBeforeScene == null) FreshScene();
             if (scene == null) return;
             if (viewBeforeScene == null) { var c = View.Camera; viewBeforeScene = new CameraPose(c.Target, c.Yaw, c.Pitch, c.Distance); BeginScene(); }
@@ -330,7 +339,7 @@ namespace U9Editor.App
             ScenePlay.Content = "Play";
             View.EndScene();
             SoundPlayback.Stop();
-            spokenLine = null;
+            soundAt = double.NaN;
             SceneTalkBox.IsVisible = SceneBlack.IsVisible = false;
             if (restore && viewBeforeScene is CameraPose v) { v.ApplyTo(View.Camera); View.Redraw(); }
             viewBeforeScene = null;
@@ -350,11 +359,38 @@ namespace U9Editor.App
             SceneTalkBox.IsVisible = lines is { Count: > 0 };
             if (lines is not { Count: > 0 }) return;
             SceneTalkText.Text = string.Join("\n", lines.Select(l => $"{sceneFiles.SpeakerName(l.Speaker)}: {sceneFiles.Line(l.Line) ?? "(line " + l.Line + ")"}"));
-            var line = lines[^1];
-            if (sceneTimer == null || line == spokenLine || SceneVoices.IsChecked != true) return;
-            spokenLine = line;
-            // only from its start: a line the slider lands in stays silent
-            if (ms - line.StartMs < 400 && sceneFiles.Voice(line.Line) is byte[] wav) SoundPlayback.Play(wav);
+        }
+
+        readonly Stopwatch soundWait = new Stopwatch();
+
+        /// <summary>Mixes the scene's sound unless it is there already, to be played from the moment the scene is at.</summary>
+        void PrepareSound()
+        {
+            soundWait.Restart();
+            soundAt = 0;
+            var of = (sceneRun, SceneVoices.IsChecked == true, SceneSounds.IsChecked == true);
+            if (soundtrack != null && of == soundtrackOf) return;
+            soundtrackOf = of;
+            soundtrack = null;
+            if (sceneRun == null || sceneWorld == null || !SoundPlayback.Available || !(of.Item2 || of.Item3)) return;
+            var (path, world, files, length) = (scene, sceneWorld, sceneFiles, SceneMs);
+            soundtrack = Task.Run(() => new SceneSoundtrack(of.sceneRun, path, world, files, length, of.Item2, of.Item3));
+        }
+
+        void PlaySound(double ms)
+        {
+            if (double.IsNaN(soundAt) || sceneClock.ElapsedMilliseconds < soundAt || soundtrack is not { IsCompleted: true }) return;
+            soundAt = double.NaN;
+            if (soundtrack.IsCompletedSuccessfully) SoundPlayback.Play(soundtrack.Result.Wav(ms));
+            else StatusText.Text = "The scene's sound could not be read: " + soundtrack.Exception?.GetBaseException().Message;
+        }
+
+        void OnSceneSoundChoice(object sender, RoutedEventArgs e)
+        {
+            if (sceneTimer == null) return;
+            SoundPlayback.Stop();
+            PrepareSound();
+            soundAt = 1;        // the scene goes on meanwhile
         }
 
         /// <summary>What the scene has beside the camera, and what of it is not shown here.</summary>
@@ -369,10 +405,8 @@ namespace U9Editor.App
                           + (sceneRun.Lines.Exists(l => l.Varies) ? " (what is said depends on the game so far)" : ""));
             if (sceneRun.Elsewhere.Count > 0)
                 parts.Add($"{string.Join(", ", sceneRun.Elsewhere.Select(sceneFiles.SpeakerName))} {(sceneRun.Elsewhere.Count == 1 ? "comes" : "come")} to this map later in the story: heard here, not seen");
-            int sounds = sceneRun.Events.Count(e => e.Kind is SceneEventKind.Sound or SceneEventKind.LoopSound or SceneEventKind.Music);
             var hidden = sceneRun.Events.Where(e => e.Kind is SceneEventKind.Effect or SceneEventKind.Movie or SceneEventKind.Other)
                 .Select(e => e.Kind == SceneEventKind.Effect ? "effects" : e.Kind == SceneEventKind.Movie ? "a movie" : e.Text.Replace('_', ' ')).Distinct().ToList();
-            if (sounds > 0) hidden.Insert(0, sounds == 1 ? "1 sound" : sounds + " sounds");
             if (hidden.Count > 0) parts.Add("not shown here: " + string.Join(", ", hidden));
             if (sceneRun.Guesses > 0) parts.Add("some of its scripts' tests depend on the game so far; the way with the camera moves is shown");
             return parts.Count == 0 ? "" : string.Join("; ", parts) + ".";

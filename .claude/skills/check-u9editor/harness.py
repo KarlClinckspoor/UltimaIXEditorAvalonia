@@ -2,6 +2,7 @@
 to, the editor's window driven by the mouse and keys, and the Linux port run fast and without a window.
 
 Nothing here touches the user's screen, settings or game folder, and only programs started here are ever stopped."""
+import array
 import json
 import os
 import re
@@ -10,6 +11,7 @@ import signal
 import struct
 import subprocess
 import time
+import wave
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
@@ -139,6 +141,12 @@ class Display:
         self.name = ":" + number
         self.started = []
         self.env = {k: v for k, v in os.environ.items() if k not in ("WAYLAND_DISPLAY", "XAUTHORITY", "XDG_SESSION_TYPE")}
+        # nothing is to be heard on the user's speakers: a stand-in for the sound player keeps what it is given, heard-*.wav
+        player = self.work / "player/pw-play"
+        player.parent.mkdir(parents=True, exist_ok=True)
+        player.write_text(f'#!/bin/sh\ncp "$1" "{self.work}/heard-$(date +%s%N).wav"\n')
+        player.chmod(0o755)
+        self.env["PATH"] = f"{player.parent}:{self.env.get('PATH', '')}"
         for d in ("config", "cache", "data"):
             (self.work / d).mkdir(exist_ok=True)
         self.env.update(DISPLAY=self.name, LIBGL_ALWAYS_SOFTWARE="1", __GLX_VENDOR_LIBRARY_NAME="mesa", U9EDITOR_SOFTWARE_GL="1", SDL_AUDIODRIVER="dummy", LP_NUM_THREADS="2",
@@ -185,6 +193,17 @@ def stop(p):
         except subprocess.TimeoutExpired:
             p.kill()
             p.wait()
+
+
+def heard(work):
+    """What the program gave the sound player, in order: for each, how loud each tenth of a second is (0 to 1)."""
+    out = []
+    for f in sorted(Path(work).glob("heard-*.wav")):
+        with wave.open(str(f)) as w:
+            n, step = w.getnchannels(), w.getframerate() // 10
+            s = array.array("h", w.readframes(w.getnframes()))
+        out.append([max(map(abs, s[i:i + step * n])) / 32768 for i in range(0, len(s), step * n)])
+    return out
 
 
 def alike(a, b):

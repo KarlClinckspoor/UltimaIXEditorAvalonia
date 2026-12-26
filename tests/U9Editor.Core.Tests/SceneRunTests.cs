@@ -131,6 +131,55 @@ namespace U9Editor.Core.Tests
             Assert.Equal(p0.Position, a.At(-1).Position);       // and back
         }
 
+        /// <summary>The opening, its first script ending with more commands (for objects of a class nearby).</summary>
+        static (SceneRun Run, CameraPath Path) OpeningWith(params (int Command, int Type, int B)[] more) => Scene(14, 1094, 1504, s =>
+            s.Set(6323, s[6323].Where(x => x.Command != TriggerOp.End)
+                .Concat(more.Select(m => new TriggerOp((ushort)m.Command, (ushort)m.Type, (ushort)m.B))).Append(new TriggerOp(0x10FF, 0, 0)).ToArray()));
+
+        [Fact]
+        public void WhatVanishesWithASoundStaysUntilItIsOver()
+        {
+            Root();
+            var (run, _) = OpeningWith((0x09, game.Value.Types[807].Usecode, 0x30));      // scripts name classes
+            var a = run.Actors.First(x => x.Source?.Type == 807 && x.Touched);
+            Assert.Contains(run.Events, e => e.Actor == a && e.Kind == SceneEventKind.Sound && e.Text == "Attack 2" && e.Ms == 0);
+            Assert.True(a.At(2900).Shown);
+            Assert.False(a.At(3100).Shown);
+        }
+
+        static SceneSoundtrack Sound((SceneRun Run, CameraPath Path) s, int map, bool voices, bool sounds)
+        {
+            var nf = s.Path.Starter.Map;
+            return new SceneSoundtrack(s.Run, s.Path, game.Value.Files.World(map, nf, game.Value.Scripts, new MapSpace(1024, 1024), game.Value.Types), game.Value.Files, Math.Max(s.Path.TotalMs, s.Run.EndMs), voices, sounds);
+        }
+
+        static int Loudest(SceneSoundtrack t, double from, double to) =>
+            t.Samples[(2 * (int)(from * SceneSoundtrack.Rate))..(2 * (int)(to * SceneSoundtrack.Rate))].Max(v => Math.Abs((int)v));
+
+        [Fact]
+        public void VoicesAreHeardWhenTheirLinesAreSaid()
+        {
+            var t = Sound(Scene(43, 1094, 5), 43, true, true);
+            Assert.Equal(34 * SceneSoundtrack.Rate, t.Samples.Length / 2, 2.0);
+            Assert.Equal(0, Loudest(t, 0, 7.9));
+            foreach (double at in new[] { 8.0, 12, 20, 28 }) Assert.InRange(Loudest(t, at, at + 1.2), 3000, 32767);
+            Assert.Equal(0, Loudest(t, 15, 19.9));
+            Assert.Equal(44 + 4 * 6 * SceneSoundtrack.Rate, t.Wav(28000).Length, 8.0);
+            Assert.Equal(0, Loudest(Sound(Scene(43, 1094, 5), 43, false, true), 0, 33.9));
+        }
+
+        [Fact]
+        public void SoundsStartLoopAndStopOnTheirChannel()
+        {
+            // sound 14 (2.3 s) in a loop on channel 2 for as long as another does not take the channel
+            var with = Sound(OpeningWith((0x4C, 0, 2 << 13 | 14)), 14, false, true);
+            var without = Sound(OpeningWith(), 14, false, true);
+            double Sum(SceneSoundtrack t, double from, double to) { double s = 0; for (int i = 2 * (int)(from * 22050); i < 2 * (int)(to * 22050); i++) s += Math.Abs((int)t.Samples[i]); return s; }
+            Assert.True(Sum(with, 8, 10.4) > Sum(without, 8, 10.4) * 1.5 + 1e6);
+            var ended = Sound(OpeningWith((0x4C, 0, 2 << 13 | 14), (0x4D, 0, 2 << 13)), 14, false, true);
+            Assert.Equal(without.Samples, ended.Samples);
+        }
+
         [Fact]
         public void EveryTalkLineHasItsTextAndTheVoiceOfItsSpeaker()
         {

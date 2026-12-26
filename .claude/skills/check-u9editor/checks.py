@@ -211,6 +211,10 @@ def scene(c):
         e.key("ctrl+s")
         time.sleep(3)
     need(all((g / "runtime" / n).read_bytes() == b for n, b in state.items()), "playing a scene changed the map's files")
+    sound = heard(c.work)
+    need(len(sound) == 2, f"the sound started {len(sound)} times, not at Play and after the slider")
+    need(330 < len(sound[0]) < 345 and max(sound[0][:75]) == 0 and max(sound[0][78:95]) > 0.1, "Hairam's first line is not heard at 8 s of 34")
+    need(40 < len(sound[1]) < 75 and max(sound[1][:20]) > 0.1, "after the slider the sound does not go on from there")
     raise Look("2-first-line: Hairam in a purple robe with his line below; 3 and 4: a hellhound beside him, its legs in different places")
 
 

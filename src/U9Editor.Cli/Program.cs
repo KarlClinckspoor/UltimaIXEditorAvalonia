@@ -31,6 +31,7 @@ namespace U9Editor.Cli
                     case "prefab-copy" when args.Length >= 8: return PrefabCopy(args);
                     case "prefab-paste" when args.Length >= 6: return PrefabPaste(args);
                     case "camera-point" when args.Length >= 9: return CameraPointSet(args);
+                    case "scene-sound" when args.Length == 5: return SceneSound(args[1], int.Parse(args[2]), int.Parse(args[3]), args[4]);
                     case "scenes" when args.Length == 3: return Scenes(args[1], int.Parse(args[2]));
                     case "script" when args.Length == 3: return ScriptPrint(args[1], int.Parse(args[2]));
                     case "wall" when args.Length >= 3: return KitCommands.Wall(args[1], int.Parse(args[2]), args.Skip(3).ToArray());
@@ -124,6 +125,8 @@ namespace U9Editor.Cli
   u9 kit ... --thumbs DIR                    also writes a picture of each listed piece's model (and sheet.png)
   u9 scenes <gamedata> <map>                the map's in-engine scenes: camera points (type 2218) and the moves
                                              the trigger scripts chain between them, what is said, heard and done
+  u9 scene-sound <gamedata> <map> <scene> <wav>
+                                             writes what is heard in a scene (counted from 0) to a file
   u9 combat <gamedata>                       u9.exe's combat tables (weapons, armour, natural attacks, damage
                                              multipliers) with the pending patches, and those patches
   u9 combat-set <gamedata> <what:which.field=value>...
@@ -437,7 +440,7 @@ namespace U9Editor.Cli
             return 0;
         }
 
-        static int Scenes(string gamedata, int map)
+        static (U9.Formats.Objects.ObjectMap, U9.Formats.Triggers.TriggerScripts, MapSpace, SceneFiles, SceneWorld) SceneWorldOf(string gamedata, int map)
         {
             var game = GameFolder.TryOpen(gamedata) ?? throw new IOException("not a game folder: " + gamedata);
             var opt = new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive };
@@ -447,10 +450,30 @@ namespace U9Editor.Cli
             var scripts = U9.Formats.Triggers.TriggerScripts.Load(Directory.EnumerateFiles(game.StaticFolder, "triggers.flx", opt).First());
             var entry = game.Maps().FirstOrDefault(m => m.Number == map);
             var space = new MapSpace(entry?.Width ?? 1024, entry?.Height ?? 1024);
-            var paths = Cutscenes.Find(nonfixed, scripts, space);
-            Console.WriteLine($"map {map}: {nonfixed.Objects.Count(o => o.Type == CameraPoint.Type)} camera points, {paths.Count} scenes");
             var files = new SceneFiles(game.Root);
             var world = files.World(map, nonfixed, scripts, space, U9.Formats.Models.TypeTable.Load(Directory.EnumerateFiles(game.StaticFolder, "types.dat", opt).First()));
+            return (nonfixed, scripts, space, files, world);
+        }
+
+        static int SceneSound(string gamedata, int map, int number, string wav)
+        {
+            var (nonfixed, scripts, space, files, world) = SceneWorldOf(gamedata, map);
+            var paths = Cutscenes.Find(nonfixed, scripts, space);
+            if (number < 0 || number >= paths.Count) throw new ArgumentException($"map {map} has {paths.Count} scenes");
+            var run = SceneRun.Of(paths[number], world);
+            var path = new CameraPath { Starter = paths[number].Starter, StarterScript = paths[number].StarterScript, StarterSlot = paths[number].StarterSlot };
+            path.Shots.AddRange(run.Shots);
+            var track = new SceneSoundtrack(run, path, world, files, Math.Max(path.TotalMs, run.EndMs));
+            foreach (var (ms, name, volume) in track.Heard.OrderBy(h => h.Ms)) Console.WriteLine($"{ms / 1000,6:0.0} s  {name}  (volume {volume * 100:0}%)");
+            File.WriteAllBytes(wav, track.Wav(0));
+            return 0;
+        }
+
+        static int Scenes(string gamedata, int map)
+        {
+            var (nonfixed, scripts, space, files, world) = SceneWorldOf(gamedata, map);
+            var paths = Cutscenes.Find(nonfixed, scripts, space);
+            Console.WriteLine($"map {map}: {nonfixed.Objects.Count(o => o.Type == CameraPoint.Type)} camera points, {paths.Count} scenes");
             foreach (var p in paths)
             {
                 Console.WriteLine(p);

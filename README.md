@@ -25,7 +25,7 @@ More pictures: [Screenshots](#screenshots).
 - **Terrain**: brushes to raise, lower, smooth, flatten, roughen, paint textures (with the map's own blended
   edges) and cut holes; objects on the ground follow it. Change the sea level. Saves `terrain.N`.
 - **Scenes**: the game's in-engine scenes (camera moves chained by trigger scripts), listed per map and played
-  in the 3D view with their characters walking and gesturing, subtitles and voices; change a move's duration and style, put a camera point where the view is, edit any script as
+  in the 3D view with their characters walking and gesturing, subtitles, voices, sound effects and music; change a move's duration and style, put a camera point where the view is, edit any script as
   text, and make new scenes: a trigger zone and camera points from the view, move by move, or a camera circling an
   object. Saves `TRIGGERS.FLX` and `nonfixed.N`.
 - **Trigger scripts** (Edit > Trigger scripts, Ctrl+T): the scripts behind doors, levers, map links and scenes, read
@@ -111,7 +111,7 @@ Usable for object, link, terrain, contents and model editing on any map. Work is
 6. **New models through Blender** (done): import and export `sappear.flx` models via glTF.
 7. **Cutscene viewer and editor** (viewer done, camera editing done): play the game's in-engine cutscenes in the 3D view (starting
    with the first one, the camera entering the Avatar's house) with their characters, animations, subtitles
-   and voices, and edit their camera moves and timing. Still to come: sound effects and light effects, and editing
+   and voices, and edit their camera moves and timing. Still to come: light and spell effects, and editing
    what the characters do other than in the scripts' text. The trigger
    scripts behind scenes, doors and map links read and write in a C-like language
    ([docs/trigger-language.md](docs/trigger-language.md)), in a script editor (Edit > Trigger scripts) with a live
@@ -365,12 +365,14 @@ command line, `u9 scenes <gamedata> <map>` lists the scenes and `u9 camera-point
 
 While a scene plays, the editor also works out what else its scripts do: objects slide, turn, grow, appear and
 vanish, characters walk or run between markers, gesture, reach and face each other, the picture fades, and what
-is said shows as subtitles with the game's voices (untick Voices for silence; on Linux they need `pw-play`, `paplay`
-or `aplay`). Characters who are on the map in a new game stand where the game puts them. The line under the slider
-says who takes part and what is not shown: sound effects, light effects and spells, ships, sitting and sleeping,
+is said shows as subtitles with the game's voices. The sound effects and music that the scripts start are heard as from
+the camera. Voices and Sounds each have a tick box; on Linux they need `pw-play`, `paplay` or `aplay`. Characters who are on the map in a new game stand where the game puts them. The line under the slider
+says who takes part and what is not shown: light effects and spells, ships, sitting and sleeping,
 and characters whom the story brings to the map later (they are heard, not seen). Where a script asks about the
 game so far, the way that leads to the camera moves is taken. Walks go straight, without looking for a way round.
-Nothing of this changes the map; an edit ends the scene. `u9 scenes` lists the lines and the rest with their times.
+Nothing of this changes the map; an edit ends the scene. `u9 scenes` lists the lines and the rest with their times, and
+`u9 scene-sound <gamedata> <map> <scene> <wav>` writes what is heard to a file. Not heard: footsteps, doors, and what the
+places themselves sound like (water, wind, birds).
 
 Making scenes (Scenes tab, Make scenes): New scene here puts a trigger zone (a copy of one of the map's zones) at
 the selected ground point; walking into it cuts the camera to a new camera point where the view is now. Add move

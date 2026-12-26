@@ -92,5 +92,6 @@ namespace U9Editor.Core
 
     /// <summary>Something of a scene that is heard or that the view does not draw: a sound, talk, an effect.</summary>
     /// <param name="Actor">The object it comes from; null for what is heard everywhere.</param>
-    public sealed record SceneEvent(int Ms, SceneEventKind Kind, SceneActor Actor, int Value, string Text);
+    /// <param name="Extra">Sounds heard everywhere: the channel (0 for none of its own); music: how long it fades in or out, in ms.</param>
+    public sealed record SceneEvent(int Ms, SceneEventKind Kind, SceneActor Actor, int Value, string Text, int Extra = 0);
 }

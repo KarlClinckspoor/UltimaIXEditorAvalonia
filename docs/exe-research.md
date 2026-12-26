@@ -569,3 +569,27 @@ same scenes has not been filmed and compared. The code is in `ModelAnimation.cs`
 - An object of type 1094 counts property 0x3F: A holds options (1 repeats, 2 waits for a script to start it, bits 4 to 7 a
   pause in tenths of the time), B × 10 ms the time. Activating it with 0x8000 starts it, otherwise stops it. With a pause, OO
   Trigger A runs after the pause and B after the rest; without one, A after the whole time.
+
+## 10. Sounds (read in the decompile and checked, 2026-12-26)
+
+The decoder was compared with a second one written apart from it. The tables were read whole: every sound that scripts start
+in the 519 scenes was looked up and mixed. How loud things are next to the running game has not been compared by ear. The code
+is in `src/U9.Formats/Sound` and `SceneSoundtrack.cs` (`src/U9Editor.Core`).
+
+- `sfx.flx` (1,750 sounds) and `music.flx` (40 pieces) have the 0x3C-byte clip header of `Speech.flx`. Codec 0 is plain 16-bit,
+  codec 1 is EA-XA ADPCM (0x43B210): 28 samples in 15 bytes a channel; the layout is in the comment on `EaXa`. All are 22,050 Hz.
+  Sounds with a place must be mono.
+- **From an object to a sound** (0x4C0D30, 0x531D60). The object has a template: its own (property 6, when the top bit is set),
+  else that of its type in `sfxassoc.flx`, else that of its type's usecode class. A template (`SFXTMPL.FLX`) has sounds by
+  category (`sfxcat.flx`: "Open", "Idle", "Spell FX 1"). Among those for the hour of the day one is picked by weight. Its
+  pitch is off by a random part of the sound's spread, within 70 to 130 percent. An object has one sound at a time.
+- **How loud** (0x535B20, 0x532970). Volumes are percents, half as many being 6 dB less. A sound with a place uses DirectSound's
+  3D with 64 object units to the metre: full up to the template's near distance (at least `MinDist`), then near / distance,
+  silent beyond the far distance (25 m, so 12.5 points, for most). The Avatar's own sounds are `AvatarOffset` quieter. The ear is
+  at the Avatar's head, during camera moves and talk at the camera (0x53AE60).
+- `Options.ini` limits how many play at once: 9 of objects (ASoundCount) and 3 at fixed places (NASoundCount), the nearest first.
+  The editor plays them all.
+- **Appearing and vanishing** (script commands 09 to 0C, bits 4 to 7 of B) take the template "Appear Disappear", with a category
+  for each number (tables 0x792F64 and 0x792FFC). What vanishes with a sound stays until 2, 3 or 5 s have passed (by the number),
+  even without a fade.
+- **Music** (0x5393F0): each piece has an owner and a priority; the first of the list is heard and loops, the others fade out.
