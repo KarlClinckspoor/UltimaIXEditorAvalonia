@@ -54,6 +54,8 @@
         <MenuItem x:Name="HolesItem" Header="Show _holes in magenta" ToggleType="CheckBox" Click="OnToggleHoles" />
         <MenuItem x:Name="GridItem" Header="Tile _grid (16 points)" ToggleType="CheckBox" Click="OnToggleGrid" />
         <Separator />
+        <MenuItem Header="_Object viewer…" InputGesture="F3" Click="OnOpenViewer" ToolTip.Tip="Any object type or model by itself, and where the game uses it. Opens at the selected object" />
+        <Separator />
         <MenuItem x:Name="FlyItem" Header="_Fly camera" ToggleType="CheckBox" InputGesture="V" Click="OnToggleFly" />
         <MenuItem x:Name="TopDownItem" Header="Top-_down map" ToggleType="CheckBox" InputGesture="Tab" Click="OnToggleTopDown" />
         <MenuItem Header="_Frame the whole map" InputGesture="Home" Click="OnFrame" />
@@ -164,6 +166,7 @@
           <TabItem x:Name="PlaceTab" Header="Place" FontSize="13" ToolTip.Tip="Place a new object of any type">
             <DockPanel>
               <TextBox x:Name="PlaceSearch" DockPanel.Dock="Top" Watermark="Search types by name or number" FontSize="12" TextChanged="OnPlaceSearch" Margin="0,0,0,4" />
+              <ComboBox x:Name="PlaceCategory" DockPanel.Dock="Top" FontSize="12" HorizontalAlignment="Stretch" SelectionChanged="OnPlaceCategory" Margin="0,0,0,4" />
               <StackPanel DockPanel.Dock="Bottom" Spacing="4" Margin="0,6,0,0">
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <TextBlock Text="File" VerticalAlignment="Center" FontSize="12" />
@@ -173,6 +176,7 @@
                     <ComboBoxItem Content="nonfixed (items, NPCs)" />
                   </ComboBox>
                   <Button x:Name="PlaceButton" Content="Place" Click="OnPlace" />
+                  <Button Content="View…" Click="OnViewPlaced" ToolTip.Tip="The type in the object viewer (F3)" />
                 </StackPanel>
                 <TextBlock Opacity="0.6" FontSize="11" TextWrapping="Wrap"
                            Text="Pick a type, press Place, then click the ground. Esc cancels. The new object takes its flags from one of its kind already on the map, or on another map." />
@@ -238,7 +242,7 @@
               <ListBox x:Name="KitList" FontSize="12" SelectionChanged="OnKitPicked" DoubleTapped="OnKitPlace" />
             </DockPanel>
           </TabItem>
-          <TabItem Header="Contents" FontSize="13">
+          <TabItem x:Name="ContentsTab" Header="Contents" FontSize="13">
             <ScrollViewer>
               <StackPanel Spacing="4">
                 <TextBlock x:Name="PropHeader" FontSize="12" TextWrapping="Wrap" Text="Select a nonfixed object to see its properties and what is inside it." />
@@ -282,7 +286,8 @@
                   <WrapPanel x:Name="TypeFlagPanel" />
                   <StackPanel Orientation="Horizontal" Spacing="6">
                     <Button Content="Set type" Click="OnTypeSet" FontSize="12" ToolTip.Tip="Writes the changed values into TYPES.DAT for every object of this type on every map (one undo step; Ctrl+S saves, the first time keeping TYPES.DAT.orig)" />
-                    <TextBlock Opacity="0.6" FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap" Width="250" Text="Type-wide: every object of this type, on every map." />
+                    <Button Content="View…" Click="OnViewType" FontSize="12" ToolTip.Tip="The type in the object viewer: its model, and where the game uses it" />
+                    <TextBlock Opacity="0.6" FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap" Width="190" Text="For every object of this type, on every map." />
                   </StackPanel>
                 </StackPanel>
                 <StackPanel x:Name="BookPanel" Spacing="4" IsVisible="False">
@@ -298,13 +303,36 @@
               </StackPanel>
             </ScrollViewer>
           </TabItem>
-          <TabItem Header="Find" FontSize="13">
+          <TabItem x:Name="FindTab" Header="Find" FontSize="13">
             <DockPanel>
               <StackPanel DockPanel.Dock="Top" Spacing="4">
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                  <TextBox x:Name="FindText" Width="230" FontSize="12" Watermark="name, type number, #id, link:n, fixed" KeyDown="OnFindKey"
-                           ToolTip.Tip="All words must match: words in the type's name, a type number, #id of an object here, link:n of a nonfixed object, fixed or nonfixed. Enter searches." />
-                  <CheckBox x:Name="FindAllMaps" Content="All maps" FontSize="12" Click="OnFind" ToolTip.Tip="Search every map's object files (the first time reads them all, a second or two)" />
+                  <TextBox x:Name="FindText" Width="200" FontSize="12" VerticalAlignment="Center" Watermark="Name or type number" KeyDown="OnFindKey"
+                           ToolTip.Tip="All words must match. Besides names and type numbers: #id of an object on this map, fixed or nonfixed, and the terms in the By menu. Enter searches." />
+                  <DropDownButton Content="By" FontSize="12" Padding="8,2" VerticalAlignment="Center" ToolTip.Tip="Search by what an object carries">
+                    <DropDownButton.Flyout>
+                      <MenuFlyout Placement="BottomEdgeAlignedRight">
+                        <MenuItem Header="Link number (link:12)" Tag="link:" Click="OnFindBy" />
+                        <MenuItem Header="Model (model:566)" Tag="model:" Click="OnFindBy" />
+                        <MenuItem Header="Property (prop:quantity)" Tag="prop:" Click="OnFindBy" />
+                        <MenuItem Header="Property and value (prop:quantity&gt;5)" Tag="prop:quantity&gt;" Click="OnFindBy" />
+                        <MenuItem Header="What is inside (holds:key)" Tag="holds:" Click="OnFindBy" />
+                        <MenuItem Header="Trigger script (script:3197)" Tag="script:" Click="OnFindBy" />
+                        <MenuItem Header="Script command (command:39)" Tag="command:" Click="OnFindBy" />
+                      </MenuFlyout>
+                    </DropDownButton.Flyout>
+                  </DropDownButton>
+                  <ComboBox x:Name="FindWhere" SelectedIndex="0" FontSize="12" VerticalAlignment="Center" SelectionChanged="OnFindWhere" ToolTip.Tip="All maps: the first search reads them, which takes a second or two. Nearby: around the selected object, or the middle of the view">
+                    <ComboBoxItem Content="This map" />
+                    <ComboBoxItem Content="All maps" />
+                    <ComboBoxItem Content="Nearby" />
+                  </ComboBox>
+                </StackPanel>
+                <StackPanel x:Name="FindRadiusRow" Orientation="Horizontal" Spacing="6" IsVisible="False">
+                  <TextBlock Text="Within" VerticalAlignment="Center" FontSize="12" />
+                  <TextBox x:Name="FindRadius" Width="55" VerticalAlignment="Center" FontSize="12" Text="10" KeyDown="OnFindKey" />
+                  <TextBlock Text="points" VerticalAlignment="Center" FontSize="12" />
+                  <Button Content="List again" Click="OnFind" FontSize="12" />
                 </StackPanel>
                 <TextBlock x:Name="FindHeader" FontSize="11" Opacity="0.7" TextWrapping="Wrap" Text="Double-click a result to go there (and select it on this map)." />
               </StackPanel>
@@ -323,7 +351,7 @@
                   <Button Content="Delete" Click="OnBookmarkDelete" FontSize="12" />
                 </StackPanel>
               </StackPanel>
-              <ListBox x:Name="FindResults" FontSize="12" DoubleTapped="OnFindGo" />
+              <ListBox x:Name="FindResults" FontSize="12" SelectionChanged="OnFindSelected" DoubleTapped="OnFindGo" />
             </DockPanel>
           </TabItem>
           <TabItem Header="Scenes" FontSize="13" ToolTip.Tip="In-engine scenes: camera moves between camera points (type 2218) that trigger scripts chain">

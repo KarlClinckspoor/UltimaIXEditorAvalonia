@@ -72,7 +72,7 @@ namespace U9Editor.App
         readonly Dictionary<int, Avalonia.Media.Imaging.WriteableBitmap> kitThumbs = new();
         System.Threading.CancellationTokenSource kitThumbJob;
 
-        static Avalonia.Media.Imaging.WriteableBitmap ToBitmap(byte[] rgba, int size)
+        internal static Avalonia.Media.Imaging.WriteableBitmap ToBitmap(byte[] rgba, int size)
         {
             var bmp = new Avalonia.Media.Imaging.WriteableBitmap(new Avalonia.PixelSize(size, size), new Avalonia.Vector(96, 96),
                                                                  Avalonia.Platform.PixelFormat.Rgba8888, Avalonia.Platform.AlphaFormat.Unpremul);

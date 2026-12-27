@@ -115,10 +115,9 @@ Usable for object, link, terrain, contents and model editing on any map. Work is
    scripts behind scenes, doors and map links read and write in a C-like language
    ([docs/trigger-language.md](docs/trigger-language.md)), in a script editor (Edit > Trigger scripts) with a live
    check, completion, find and replace, renaming and lists of globals and symbols.
-8. **Object viewer, browser and properties**: any object in its own 3D view; the objects around the selection or
-   camera; an add-object tool that filters the types; finding objects by property, model or contents; and editing
-   properties, both type-wide in `TYPES.DAT` (a sword's damage and damage type, health) and per object, every field
-   with a tooltip.
+8. **Object viewer, browser and properties** (done): any type or model in its own view, with where the game uses it;
+   the objects around the selection or the camera; types with pictures, by kind; finding objects by property, model,
+   contents or trigger script; and editing properties, type-wide in `TYPES.DAT` and per object.
 9. **Kit building** (done): build from the pieces a map is made of, snapped where its pieces join; walls, floors and
    rooms ([docs/level-kits.md](docs/level-kits.md)). Checked in the game: a room of Shame's pieces on a new map
    closes and its walls stop the Avatar.

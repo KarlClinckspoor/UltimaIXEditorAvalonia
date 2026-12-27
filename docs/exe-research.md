@@ -641,6 +641,12 @@ the behaviour described here. Compared with the decompile by a second reader; no
 
 ## 12. Activated objects (read in the decompile and measured in the game, 2026-12-26)
 
+The handlers stand in lists of pairs (Usecode_AddHandlers, 0x623CB0): event << 16 | type, then the handler's address. The
+event is 0 examine, 2 a trigger's order, 3 use, 4 touch, 5 appear and leave, 6 damage, 12 dropped. So the "use" handlers tell
+kinds of types apart, and types that share a usecode class (`TYPES.DAT` +4) share them: 0x63B8E0 opens doors (1096, 1097,
+1098), 0x658060 containers (590, 1221, 1887, 1888, 2342, 3321), 0x5E8D40 is eating (40 types). The editor's kinds of types
+come from here, the rest from names. High.
+
 Script command 01 sends an object usecode event 2 with B as the order. The handler is that of the object's type, else that
 of its class (0x624370). Object flags hold the state. The scene player works out the ones below
 (`SceneActivation.cs`, `SceneLift.cs`).

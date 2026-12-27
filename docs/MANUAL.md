@@ -138,9 +138,9 @@ seen from above). Enter or Apply writes them. Its buttons put the object on the 
 
 ## Placing objects
 
-1. Open the Place tab. It lists every type, those already on the map first, with how many there are. Type a name or the
-   start of a number to shorten the list.
-2. Double-click a type, or pick it and press Place.
+1. Open the Place tab. It lists every type with its picture, those already on the map first, with how many there are.
+   Type a name or the start of a number to shorten the list, or pick a kind: weapons, containers, doors and so on.
+2. Double-click a type, or pick it and press Place. **View…** shows it in [the object viewer](#the-object-viewer).
 3. Click the ground, once for each object. Esc stops.
 
 The new object copies its flags and model from one of its kind on this map, or else on any other map. **File** says which
@@ -157,7 +157,8 @@ Percent and so on. Picking one shows what its values mean, and whether that was 
 from the name.
 
 - **Set** (or Enter) writes the two values, 0 to 65535. **Remove** takes the property off.
-- The row below adds one the object does not have; an empty field counts as 0. A fourth property needs a second piece of
+- The row below adds one the object does not have; an empty field counts as 0. What others of its type carry on this map
+  comes first in the list, with their most common values filled in. A fourth property needs a second piece of
   storage. Such an object stays in its 32-point chunk when you move it.
 
 **Inside** lists what a container holds or a character carries. Pick an item to see and change its properties, such as
@@ -185,13 +186,37 @@ In the Find tab, type and press Enter. All words must match:
 | `#1234` | the object with that id, on this map |
 | `link:71` | nonfixed objects with that link number |
 | `fixed`, `nonfixed` | objects of that file |
+| `model:566` | objects shown with that model |
+| `prop:quantity` | objects with that property: part of its name, or its number, as in `prop:0x11` |
+| `prop:quantity>5` | those where its first value is above 5; `<` is below, and `=` looks at both values |
+| `holds:key`, `holds:573` | containers and characters with such a thing inside, at any depth |
+| `script:3197` | objects that run that trigger script |
+| `command:1f` | objects with a script that uses that command (its number in the [list of commands](trigger-scripts.md)) |
 
-- **All maps** searches every map; the first time takes a second or two. At most 2,000 results are listed.
-- Double-click a result to go there, opening its map if needed.
+The **By** menu writes the last six for you. Quotes keep a space: `prop:"book number"=12`.
+
+- **This map** or **All maps**. The first search of all maps takes a second or two. At most 2,000 results are listed.
+- **Nearby** lists what stands around the selected object, nearest first, or around the middle of the view when nothing is
+  selected. Words in the field narrow the list; **Within** sets the distance. The list follows the selection.
+- Click a result to select it, or double-click to go there, opening its map if needed.
 - **Select all found here** selects the results on this map, to move or delete together.
 - **Go to** takes `x, row`, or `map, x, row`.
 - **Bookmarks** keep a map, a place and the camera angle. **Add** stores the present view and a double-click goes back to
   it. A few are there from the start.
+
+## The object viewer
+
+View > Object viewer… (F3) shows any type by itself. It opens at the selected object, and **View…** in the Place and
+Contents tabs opens it at a type.
+
+- **The list** is the Place tab's: a name or number, and the kind.
+- **The model:** drag to turn it, Shift+drag or right-drag to move it, wheel to zoom, double-click to start again.
+- **Detail** picks one of the model's levels. The game shows the coarser ones farther away.
+- **Texture frame** steps through the pictures of a texture that has several, and **Play** runs them.
+- **Model** shows any model by its number, and the types that have it.
+- **Where it is used** counts the type on every map and inside containers, and lists the trigger scripts that name it and
+  the properties its objects carry. Double-click a map to list them all in the Find tab, or a script to open it.
+- **Place** goes to the Place tab with the type picked, and **Change values…** to its values in the Contents tab.
 
 ## Map links
 
@@ -533,7 +558,7 @@ More: [what mods can change](modding.md), [the mod formats and the rules for cla
 
 ## Keys
 
-F1 opens this manual, in the main window and in the script, dialogue and combat windows.
+F1 opens this manual, in the main window and in the script, dialogue, combat and viewer windows.
 
 | Key | In the main window |
 |---|---|
@@ -551,6 +576,7 @@ F1 opens this manual, in the main window and in the script, dialogue and combat 
 | Esc | stop what is under way, or clear the selection |
 | Ctrl+S | save |
 | Ctrl+T, Ctrl+G, Ctrl+B | trigger scripts, dialogue, combat balance |
+| F3 | the object viewer |
 | F5 | play from the mouse |
 
 The script window's keys are under [Trigger scripts](#trigger-scripts). In this manual, Ctrl+F searches, Enter goes to the

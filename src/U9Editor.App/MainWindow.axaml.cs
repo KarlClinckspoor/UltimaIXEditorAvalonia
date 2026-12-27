@@ -41,13 +41,6 @@ namespace U9Editor.App
         bool closeAnyway;
         (double X, double Row)? lookAfterLoad;
 
-        sealed class TypeItem
-        {
-            public int Type;
-            public string Name;
-            public int Here;
-            public override string ToString() => $"{Type,5}  {Name ?? "(no name)"}" + (Here > 0 ? $"  ({Here} here)" : "");
-        }
         List<TypeItem> allTypes = new List<TypeItem>();
         TriggerScripts triggerScripts;
 
@@ -86,6 +79,7 @@ namespace U9Editor.App
             View.FollowTerrain = true;
             View.PlaceAt += OnPlaceAt;
             View.PasteAt += OnPasteAt;
+            InitTypeLists();
             InitKit();
             InitPlay();
             RefreshPrefabList();
@@ -103,7 +97,7 @@ namespace U9Editor.App
             AddHandler(KeyUpEvent, (s, e) => View.CameraKeyUp(e), RoutingStrategies.Tunnel);
             Opened += (s, e) => { OpenAtStart(); ShowBookmarks(); };
             Closing += OnClosing;
-            Closed += (s, e) => { Dispatcher.UIThread.UnhandledException -= OnUnexpected; bitmaps?.Dispose(); models?.Dispose(); };
+            Closed += (s, e) => { Dispatcher.UIThread.UnhandledException -= OnUnexpected; bitmaps?.Dispose(); models?.Dispose(); pictures?.Dispose(); };
             Dispatcher.UIThread.UnhandledException += OnUnexpected;
         }
 
@@ -167,11 +161,8 @@ namespace U9Editor.App
             LoadTriggerNames();
             // the editors' own copies come first, so links see unsaved edits in other maps
             mapLinks = triggerScripts != null ? new MapLinks(triggerScripts, n => editors.TryGetValue(n, out var ed) ? ed.Nonfixed : LoadObjectFile("runtime", "nonfixed", n, ObjectFileKind.Nonfixed)) : null;
-            allTypes = new List<TypeItem>();
-            if (typeTable != null)
-                for (int t = 0; t < typeTable.Count; t++)
-                    if (t != TypeTable.PlaceholderType && (typeNames?[t] != null || typeTable[t].DefaultModel > 0))
-                        allTypes.Add(new TypeItem { Type = t, Name = typeNames?[t] });
+            viewerWindow?.Close();
+            ListTypes();
             maps = g.Maps();
             KitGameOpened();
             MapBox.ItemsSource = maps;
@@ -338,6 +329,7 @@ namespace U9Editor.App
             bool on = o != null && editor != null;
             ObjectFields.IsEnabled = ObjectButtons.IsEnabled = on;
             ShowContents(on ? o : null, sameObject: propOwner == o);
+            NearFollows();
             if (!on)
             {
                 ObjectTitle.Text = "Click an object to select it; the Move tool (2) drags it.";
@@ -717,27 +709,28 @@ namespace U9Editor.App
         {
             if (editor == null || game == null) return;
             var q = ObjectQuery.Parse(FindText.Text);
-            if (q.IsEmpty) { FindResults.ItemsSource = null; FindHeader.Text = "Type a name, a type number, #id or link:n, then Enter."; return; }
+            if (q.Error != null) { FindResults.ItemsSource = null; FindHeader.Text = q.Error; return; }
+            if (FindWhere.SelectedIndex == Near) { ListNear(q); return; }
+            if (q.IsEmpty) { FindResults.ItemsSource = null; FindHeader.Text = "Type a name or a type number, or pick a term from the By menu, then press Enter."; return; }
             List<FoundObject> found;
-            if (FindAllMaps.IsChecked == true)
+            if (FindWhere.SelectedIndex == AllMaps)
             {
-                search ??= new ObjectSearch(game.Root, typeNames);
-                found = search.AllMaps(q, maps, n => editors.TryGetValue(n, out var ed) ? (ed.Fixed, ed.Nonfixed) : null);
+                found = Searcher.AllMaps(q, maps, n => OpenFiles(n));
                 // the open map's results know their scene objects, so they can be selected
-                var here = ObjectSearch.InMap(editor.Objects, q);
+                var here = ObjectSearch.InMap(editor.Objects, q, Lookup);
                 found = found.Where(f => f.Map != editor.MapNumber).ToList();
                 found.InsertRange(0, here.Select(o => Found(o)));
             }
-            else found = ObjectSearch.InMap(editor.Objects, q).Select(o => Found(o)).ToList();
+            else found = ObjectSearch.InMap(editor.Objects, q, Lookup).Select(o => Found(o)).ToList();
             FindResults.ItemsSource = found;
             int hereCount = found.Count(f => f.Object != null);
             FindHeader.Text = found.Count == 0 ? "Nothing found." :
                 $"{found.Count} found{(found.Count >= 2000 ? " (the first 2000)" : "")}, {hereCount} on this map. Double-click one to go there.";
         }
 
-        FoundObject Found(SceneObject o) => new FoundObject
+        FoundObject Found(SceneObject o, float? distance = null) => new FoundObject
         {
-            Map = editor.MapNumber, Kind = o.Kind, Type = o.Source.Type, Name = o.Name, Object = o,
+            Distance = distance, Map = editor.MapNumber, Kind = o.Kind, Type = o.Source.Type, Name = o.Name, Object = o,
             X = o.Source.MapX / MapSpace.ObjectUnitsPerPoint, Row = o.Source.MapY / MapSpace.ObjectUnitsPerPoint, Z = o.Source.Z,
         };
 
@@ -862,15 +855,13 @@ namespace U9Editor.App
 
         void OnPlaceSearch(object sender, TextChangedEventArgs e)
         {
-            string q = PlaceSearch.Text?.Trim() ?? "";
-            IEnumerable<TypeItem> list = allTypes;
-            if (q.Length > 0)
-                list = int.TryParse(q, out int num)
-                    ? allTypes.Where(t => t.Type.ToString().StartsWith(q, StringComparison.Ordinal))
-                    : allTypes.Where(t => t.Name != null && t.Name.Contains(q, StringComparison.OrdinalIgnoreCase));
             // what the map already has first: those place with the flags the game gave them
-            PlaceList.ItemsSource = list.OrderByDescending(t => t.Here > 0).ThenBy(t => t.Type).Take(2000).ToList();
+            var keep = PlaceList.SelectedItem;
+            PlaceList.ItemsSource = TypeItem.Filter(allTypes, PlaceSearch.Text, ModelPictures.KindAt(PlaceCategory.SelectedIndex));
+            PlaceList.SelectedItem = keep;
         }
+
+        void OnPlaceCategory(object sender, SelectionChangedEventArgs e) => OnPlaceSearch(null, null);
 
         void OnPlace(object sender, RoutedEventArgs e)
         {
@@ -1170,6 +1161,7 @@ namespace U9Editor.App
                 case Key.D5: SetMode(ViewMode.Terrain); return true;
                 case Key.V: View.SetFlying(!View.Flying); return true;
                 case Key.F5: PlayAtMouse(); return true;
+                case Key.F3: OnOpenViewer(null, null); return true;
                 case Key.Delete: OnDelete(null, null); return true;
                 case Key.End: OnDropToGround(null, null); return true;
                 case Key.OemOpenBrackets when View.Paste != null: TurnPaste(+1); return true;

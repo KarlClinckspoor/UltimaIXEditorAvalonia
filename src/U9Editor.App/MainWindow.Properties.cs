@@ -15,7 +15,9 @@ namespace U9Editor.App
         sealed class PropChoice
         {
             public int Id;
-            public override string ToString() => $"{PropertyNames.NameOf(Id)} (0x{Id:X2})";
+            /// <summary>What other objects of the type have there most often; null when none has the property.</summary>
+            public (int A, int B)? Usual;
+            public override string ToString() => $"{PropertyNames.NameOf(Id)} (0x{Id:X2})" + (Usual is var (a, b) ? $": usual here, {a}, {b}" : "");
         }
 
         static readonly (int Bit, string Name, string Tip)[] typeFlags =
@@ -39,15 +41,21 @@ namespace U9Editor.App
             PropAddRow.IsEnabled = canAdd;
             if (!canAdd) { PropAddId.ItemsSource = null; return; }
             var have = editor.PropertiesOf(target).Select(p => p.Id).ToHashSet();
+            // what its kind carries on this map comes first, with the commonest values
+            var usual = ObjectSearch.UsualProperties(editor.Nonfixed.Objects.Where(x => x.Type == target.Type));
             PropAddId.ItemsSource = PropertyNames.All.Keys
                 .Where(id => id != PropertyNames.Contents && id != PropertyNames.NextPropertyPointer && !have.Contains(id))
-                .OrderBy(id => PropertyNames.NameOf(id), StringComparer.OrdinalIgnoreCase)
-                .Select(id => new PropChoice { Id = id }).ToList();
+                .Select(id => (Id: id, At: usual.FindIndex(u => u.Id == id)))
+                .OrderBy(x => x.At < 0 ? int.MaxValue : x.At).ThenBy(x => PropertyNames.NameOf(x.Id), StringComparer.OrdinalIgnoreCase)
+                .Select(x => new PropChoice { Id = x.Id, Usual = x.At < 0 ? null : (usual[x.At].A, usual[x.At].B) }).ToList();
         }
 
         void OnPropAddPicked(object sender, SelectionChangedEventArgs e)
         {
-            if (PropAddId.SelectedItem is PropChoice c) PropHelpText.Text = PropertyHelp.Of(c.Id);
+            if (PropAddId.SelectedItem is not PropChoice c) return;
+            PropHelpText.Text = PropertyHelp.Of(c.Id);
+            PropAddA.Text = c.Usual?.A.ToString() ?? "";
+            PropAddB.Text = c.Usual?.B.ToString() ?? "";
         }
 
         void OnPropAdd(object sender, RoutedEventArgs e)

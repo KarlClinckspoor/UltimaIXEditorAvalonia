@@ -39,6 +39,8 @@ See in the picture which it is; correct the position in `checks.py`, or fix the 
 | `resized`, `slope` | An object at 400% size, and one on sloping ground, dragged in the 3D view, saved, taken back |
 | `links_game` | A map link given another target, undone, done again, saved, then taken in the game |
 | `model` | A model replaced through the menu and file dialog |
+| `viewer` | The object viewer: a type found, turned, and one placed from there |
+| `nearby` | The Find tab's Nearby list: the nearest marker clicked and deleted |
 | `scripts` | Completion and a new line in the script window, applied, undone, done again, saved |
 | `names` | A class named with F2 in the script window, and its name taken away again |
 | `mods_folder` | The Play menu goes back from a chosen folder of text mods to the game's own |

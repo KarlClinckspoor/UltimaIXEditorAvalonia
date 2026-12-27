@@ -167,6 +167,58 @@ def scripts(c):
     raise Look("1-completion lists the actions, with the picked one's meaning beside it; 2-typed has no red line and says OK")
 
 
+@check("the object viewer: a campfire found and turned, one placed from there")
+def viewer(c):
+    g = c.game()
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 9, "--look", "719,424", "--distance", 12)
+        e.key("F3")
+        time.sleep(1.5)
+        e.type("fire")
+        time.sleep(1)
+        e.click(290, 270)
+        time.sleep(1.5)
+        e.drag(600, 400, 700, 300)
+        time.sleep(1)
+        d.picture("1-viewer")
+        e.click(1002, 216)
+        time.sleep(1)
+        e.key("Escape")
+        e.click(1238, 821)
+        e.click(620, 600)
+        d.picture("2-placed")
+        files = e.save()
+        gone, new = changed(c, g, 9)
+        need(not gone and len(new) == 1 and new[0][1] == 1701, f"not one new campfire: {gone} -> {new}")
+    raise Look(f"placed at {new[0][2]},{new[0][3]} ({', '.join(files)}); 1-viewer shows the campfire turned, its values and the maps that have it")
+
+
+@check("what is near, from the Find tab: the nearest marker clicked in the list and deleted")
+def nearby(c):
+    g = c.game()
+    x, row = 719, 424
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 9, "--look", f"{x},{row}", "--distance", 12)
+        e.click(1263, 229)
+        e.click(1140, 292)
+        e.type("1134")
+        e.click(1350, 292)
+        time.sleep(0.7)
+        e.click(1340, 353)
+        time.sleep(1)
+        d.picture("1-near")
+        e.click(1150, 372)
+        time.sleep(1)
+        d.picture("2-selected")
+        e.click(1278, 174)
+        e.save()
+        gone, new = changed(c, g, 9)
+        nearest = min((o for o in objects(c.gamedata, 9, "nonfixed") if o["type"] == 1134), key=lambda o: (o["x"] - x) ** 2 + (o["row"] - row) ** 2)
+        need(not new and len(gone) == 1, f"not one marker gone: {gone} -> {new}")
+        need(gone[0][2:4] == (nearest["x"], nearest["row"]), f"{gone[0]} went, not the nearest, {nearest}")
+    return f"the marker at {gone[0][2]},{gone[0][3]}"
+
+
 @check("a class renamed with F2 and its name taken away again")
 def names(c):
     g = c.game()

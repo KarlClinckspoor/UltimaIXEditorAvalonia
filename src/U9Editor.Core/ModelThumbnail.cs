@@ -8,7 +8,7 @@ namespace U9Editor.Core
 {
     /// <summary>
     /// A small picture of a model, drawn on the CPU (no GL needed): orthographic, seen from the south-east and above
-    /// (models face south), textured and lit, on a transparent background. For lists of pieces.
+    /// (models face south), textured and lit, on a transparent background. For lists of pieces and the object viewer.
     /// </summary>
     public static class ModelThumbnail
     {
@@ -17,12 +17,18 @@ namespace U9Editor.Core
         /// model or has nothing to draw. <paramref name="readBitmap"/> reads a bitmap16.flx record (null: faces
         /// in their colours); <paramref name="textures"/> may be shared between calls.
         /// </summary>
+        /// <param name="lod">Level of detail, 0 the finest.</param>
+        /// <param name="frame">Shows this frame of every texture that has several (null: each material's first).</param>
+        /// <param name="zoom">0 fills the picture with the model as seen; otherwise the model keeps its size when turned, times this.</param>
+        /// <param name="pan">Moves the picture, in parts of its size; only with a zoom.</param>
+        /// <param name="samples">2 smooths the edges, 1 is quicker.</param>
         public static byte[] Render(byte[] model, Func<int, byte[]> readBitmap, int size,
-                                    Dictionary<(int, int), BitmapFrame> textures = null, float azimuth = 30, float elevation = 35)
+                                    Dictionary<(int, int), BitmapFrame> textures = null, float azimuth = 30, float elevation = 35,
+                                    int lod = 0, int? frame = null, float zoom = 0, Vector2 pan = default, int samples = 2)
         {
             if (model == null || !SappearModel.IsModel(model) || size < 4) return null;
             List<ModelTriangle> tris;
-            try { tris = SappearModel.Triangles(model, 0); }
+            try { tris = SappearModel.Triangles(model, lod); }
             catch (System.IO.InvalidDataException) { return null; }
             tris.RemoveAll(t => t.Invisible);
             if (tris.Count == 0) return null;
@@ -37,17 +43,27 @@ namespace U9Editor.Core
             var light = Vector3.Normalize(toEye + new Vector3(-0.3f, 0.2f, 0.6f));
 
             // fit the projected corners into the picture, with a small margin
+            var low = new Vector3(float.MaxValue); var high = new Vector3(float.MinValue);
             float minX = float.MaxValue, maxX = float.MinValue, minY = float.MaxValue, maxY = float.MinValue;
             foreach (var t in tris)
                 foreach (var p in new[] { t.P0, t.P1, t.P2 })
                 {
                     float sx = Vector3.Dot(p, right), sy = Vector3.Dot(p, up);
+                    low = Vector3.Min(low, p); high = Vector3.Max(high, p);
                     minX = Math.Min(minX, sx); maxX = Math.Max(maxX, sx); minY = Math.Min(minY, sy); maxY = Math.Max(maxY, sy);
                 }
-            int s2 = size * 2;                                          // drawn at twice the size, then averaged down
+            int s2 = size * samples;                                    // drawn larger, then averaged down
             float span = Math.Max(maxX - minX, maxY - minY);
             if (span <= 0) return null;
             float scale = s2 * 0.9f / span, cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+            if (zoom > 0)
+            {
+                // about the middle of its box, at a size that fits from every side
+                var middle = (low + high) / 2;
+                scale = s2 * 0.95f / Vector3.Distance(low, high) * zoom;
+                cx = Vector3.Dot(middle, right) - pan.X * s2 / scale;
+                cy = Vector3.Dot(middle, up) + pan.Y * s2 / scale;
+            }
             Vector3 Screen(Vector3 p) => new Vector3(s2 / 2f + (Vector3.Dot(p, right) - cx) * scale, s2 / 2f - (Vector3.Dot(p, up) - cy) * scale, Vector3.Dot(p, forward));
 
             var colour = new byte[s2 * s2 * 4];
@@ -61,15 +77,15 @@ namespace U9Editor.Core
                 var n = Vector3.Cross(t.P1 - t.P0, t.P2 - t.P0);
                 float shade = n.LengthSquared() > 0 ? 0.35f + 0.65f * Math.Abs(Vector3.Dot(Vector3.Normalize(n), light)) : 0.7f;
                 BitmapFrame tex = null;
-                if (t.Texture >= 0 && readBitmap != null && !textures.TryGetValue((t.Texture, t.Frame), out tex))
+                if (t.Texture >= 0 && readBitmap != null && !textures.TryGetValue((t.Texture, frame ?? t.Frame), out tex))
                 {
                     try
                     {
                         var rec = readBitmap(t.Texture);
-                        if (rec != null && Bitmap16.FrameCount(rec) > 0) tex = Bitmap16.ReadFrame(rec, Math.Min(t.Frame, Bitmap16.FrameCount(rec) - 1));
+                        if (rec != null && Bitmap16.FrameCount(rec) > 0) tex = Bitmap16.ReadFrame(rec, frame is int f ? f % Bitmap16.FrameCount(rec) : Math.Min(t.Frame, Bitmap16.FrameCount(rec) - 1));
                     }
                     catch (System.IO.InvalidDataException) { tex = null; }
-                    textures[(t.Texture, t.Frame)] = tex;
+                    textures[(t.Texture, frame ?? t.Frame)] = tex;
                 }
                 float fr = (t.Colour & 0xFF) / 255f, fg = ((t.Colour >> 8) & 0xFF) / 255f, fb = ((t.Colour >> 16) & 0xFF) / 255f;
                 int x0 = Math.Max(0, (int)MathF.Floor(Math.Min(a.X, Math.Min(b.X, c.X)))), x1 = Math.Min(s2 - 1, (int)MathF.Ceiling(Math.Max(a.X, Math.Max(b.X, c.X))));
@@ -102,22 +118,23 @@ namespace U9Editor.Core
                         colour[k * 4 + 3] = 255;
                     }
             }
-            // average each 2x2 block (colour weighted by coverage)
+            if (samples == 1) return colour;
+            // average each block (colour weighted by coverage)
             var o = new byte[size * size * 4];
             for (int y = 0; y < size; y++)
                 for (int x = 0; x < size; x++)
                 {
                     int r = 0, g = 0, b = 0, cover = 0;
-                    for (int dy = 0; dy < 2; dy++)
-                        for (int dx = 0; dx < 2; dx++)
+                    for (int dy = 0; dy < samples; dy++)
+                        for (int dx = 0; dx < samples; dx++)
                         {
-                            int k = ((2 * y + dy) * s2 + 2 * x + dx) * 4;
+                            int k = ((samples * y + dy) * s2 + samples * x + dx) * 4;
                             if (colour[k + 3] == 0) continue;
                             r += colour[k]; g += colour[k + 1]; b += colour[k + 2]; cover++;
                         }
                     if (cover == 0) continue;
                     int q = (y * size + x) * 4;
-                    o[q] = (byte)(r / cover); o[q + 1] = (byte)(g / cover); o[q + 2] = (byte)(b / cover); o[q + 3] = (byte)(cover * 255 / 4);
+                    o[q] = (byte)(r / cover); o[q + 1] = (byte)(g / cover); o[q + 2] = (byte)(b / cover); o[q + 3] = (byte)(cover * 255 / (samples * samples));
                 }
             return o;
         }
