@@ -8,9 +8,11 @@ fetches U9GL. Both use `src/U9.Mods`. The design follows the Underworld editor's
 
 ## Rules
 
-1. **A mod changes files the game already has.** It may change `u9.exe` (as patches, below) and files under
-   `static/` and `runtime/`. Nothing else: not `savegame/`, the options and key maps, `sound/` or `Movies/`. A mod never
-   adds, deletes or renames a file.
+1. **A mod changes files the game already has, and may add maps.** It may change `u9.exe` (as patches, below) and files under
+   `static/` and `runtime/`. Nothing else: not `savegame/`, the options and key maps, `sound/` or `Movies/`. A mod
+   never deletes or renames a file. It may add the files of a map whose number the game's own maps do not use, up to 255:
+   `static/terrain.N`, `static/fixed.N`, `runtime/nonfixed.N`, and the far pictures `static/texture8.N` and `texture16.N`. Two
+   mods that add the same file clash, unless it is the same to the byte.
 2. **A mod carries differences, never an original file.** Each changed file is a delta: runs to copy from the original
    and the mod's own new bytes.
 3. **A delta applies to one exact original.** Each file names the SHA-256 and size of the original it was made from
@@ -71,6 +73,8 @@ deltas/runtime/nonfixed.9.u9d
 }
 ```
 
+- `format`: 2 when the mod adds files, else 1, which managers up to version 0.0.6 read too.
+- An added file has `"base": null`; its delta is made from an empty file.
 - `id`: lower case letters, digits, `.`, `_` and `-`, 3 to 64 characters; `version` free text.
 - `path`: lower case, `/`-separated, relative to the game folder, under `static/` or `runtime/`, no `..`. On disk the
   file is found whatever its case (the GOG release has `FIXED.140` beside `fixed.0`).
@@ -116,7 +120,7 @@ edited, and the editor says so.
   beside their targets as `*.u9mm-new`, records the set and the new `.u9mm-target.json` in a journal, then renames them
   into place. A change cut off half way (a crash, a power cut, a locked file) is finished the next time the folder is opened
   or anything is applied (`u9mod recover`); while a file is still locked nothing else is done. Files no active mod changes are put back
-  from the vault. "The original game" is applying no mods.
+  from the vault; files that mods added are deleted. A file of that name which no mod put there is never overwritten. "The original game" is applying no mods.
 - **Saved games** are not touched. A new game copies `runtime/nonfixed.N`, so changes to nonfixed objects show in new
   games; a saved game keeps its own copy.
 - **Catalog:** a JSON file at a URL set in the manager:
@@ -133,8 +137,8 @@ edited, and the editor says so.
 
 ## The editor's pending executable changes
 
-The editor never writes `u9.exe`. Its changes to the executable's tables (Edit > Combat balance) are saved beside it
-as `u9.exe.patches.json`:
+The editor never writes `u9.exe`. Its changes to the executable's tables (Edit > Combat balance) and to the start of a
+new game (Play > Where a new game starts) are saved beside it as `u9.exe.patches.json`:
 
 ```json
 { "format": 1, "exe": { "sha256": "…", "size": 4593152 },
@@ -148,10 +152,12 @@ the patches, notes and all, into the mod's `exe` section (the file is deleted wh
 
 The mod-friendly Linux port reads a second, simpler kind of mod: a folder in the game's `mods/` with text files that name
 only what changes. The port puts them over the program in memory, so no file of the game changes and they work with the
-original and the rebuilt program. File > Export changes as text mod writes two kinds of file:
+original and the rebuilt program. File > Export changes as text mod writes three kinds of file:
 
 - `tables/NAME.txt`: `row | column | ...` and below it the changed rows. NAME is `weapons`, `weapons_bloody`,
   `attack_modes`, `armor` or `natural_attacks`; the columns are those the combat window changes.
+- `tables/settings.txt`: `name | value`, with `start_map`, `start_x`, `start_y`, `start_z` (object units) and `start_time`
+  (minutes of the day) when new games start elsewhere. The port does not know these yet; it reports and skips them.
 - `texts/editor.txt`: `line N` (the number in `text.flx`), then `text ...` with `\n` for a new line.
 
 An export into the same folder replaces what the editor wrote there before. It refuses to overwrite a file it did not

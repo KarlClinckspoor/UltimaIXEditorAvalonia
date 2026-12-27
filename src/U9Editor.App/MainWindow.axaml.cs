@@ -275,6 +275,8 @@ namespace U9Editor.App
             editor.ModelFile = models;
             editor.Highways = highways;
             editor.Schedules = npcSchedules;
+            editor.Characters = characters;
+            editor.TypeNames = typeNames;
             editor.HighwayPlaces = highwayPlaces;
             editor.Terrain = terrain;
             editor.TerrainPath = current?.TerrainPath;
@@ -293,10 +295,10 @@ namespace U9Editor.App
         void Listen(MapEditor ed, bool on)
         {
             ed.Changed -= OnObjectsChanged; ed.TerrainEdited -= OnTerrainEdited; ed.WaterEdited -= OnWaterEdited; ed.BookEdited -= OnBookEdited;
-            ed.HighwaysEdited -= OnHighwaysEdited; ed.SchedulesEdited -= OnSchedulesEdited; ed.ScriptsEdited -= OnScriptsEdited; ed.TypeEdited -= OnTypeEdited; ed.ModelReplaced -= OnModelReplaced;
+            ed.HighwaysEdited -= OnHighwaysEdited; ed.SchedulesEdited -= OnSchedulesEdited; ed.CharacterEdited -= OnCharacterEdited; ed.TypeRenamed -= OnTypeRenamed; ed.ScriptsEdited -= OnScriptsEdited; ed.TypeEdited -= OnTypeEdited; ed.ModelReplaced -= OnModelReplaced;
             if (!on) return;
             ed.Changed += OnObjectsChanged; ed.TerrainEdited += OnTerrainEdited; ed.WaterEdited += OnWaterEdited; ed.BookEdited += OnBookEdited;
-            ed.HighwaysEdited += OnHighwaysEdited; ed.SchedulesEdited += OnSchedulesEdited; ed.ScriptsEdited += OnScriptsEdited; ed.TypeEdited += OnTypeEdited; ed.ModelReplaced += OnModelReplaced;
+            ed.HighwaysEdited += OnHighwaysEdited; ed.SchedulesEdited += OnSchedulesEdited; ed.CharacterEdited += OnCharacterEdited; ed.TypeRenamed += OnTypeRenamed; ed.ScriptsEdited += OnScriptsEdited; ed.TypeEdited += OnTypeEdited; ed.ModelReplaced += OnModelReplaced;
         }
 
         // ---- editing

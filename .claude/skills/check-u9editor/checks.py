@@ -285,13 +285,124 @@ def highways(c):
     return f"point {moved[0]} moved, {len(new)} made, highways {', '.join(f'{a} to {b}' for a, b in extra)}"
 
 
+@check("an adventure of its own: a new map, start and character made into a mod, installed on a clean copy, played, and taken out again")
+def adventure(c):
+    maker, player = c.game("maker"), c.game("player")
+    cli("new-map", maker, 91, "The Isle", "--size", 128)
+    cli("room", maker, 91, "--kit", 10, "--types", 666, "--corner", 664, "--floor", 663, "--z", 1028, "5120,5120", "6272,5120", "5120,6272")
+    cli("start", maker, 91, 64, 70, 1040, "20:15")
+    cli("character", maker, 91, "name", "Mira of the Isle")
+    cli("character", maker, 91, "home", 91, 66, 74, 1024)
+    env = dict(os.environ, U9MM_HOME=str(c.work / "manager"))
+    mods = lambda *a: run("dotnet", MODCLI, *a, env=env)
+    mods("make", maker, c.work / "isle.u9mod", "--id", "check.isle", "--name", "The Isle")
+    files_of = lambda folder: {str(p.relative_to(folder)): os.readlink(p) if p.is_symlink() else p.read_bytes() for p in (folder / "static").iterdir()}
+    clean = files_of(player)
+    mods("import", c.work / "isle.u9mod")
+    mods("apply", player, "check.isle")
+    need(all((player / f).is_file() for f in ("static/terrain.91", "static/fixed.91", "runtime/nonfixed.91", "u9-mod.exe")), "the mod's files are not all there")
+    said = ""
+    if c.port:
+        ev, _ = play(c.port, player, c.work / "play", [], frames=360, program="u9-mod.exe", timeout=100)
+        me = [e for e in ev if e[1] == "at" and e[2] == "0"]
+        need(me and math.dist((int(me[0][3]) / UNITS, int(me[0][4]) / UNITS), (64, 70)) < 1, f"the Avatar is not at the new start: {me[:2]}")
+        her = [e[2].lstrip("+") for e in ev if e[1] == "ai" and "Mira" in e[3:]]
+        need(her, f"the character is not there; seen: {[e for e in ev if e[1] == 'ai'][:5]}")
+        at_ = [e for e in ev if e[1] == "at" and e[2] == her[0]]
+        need(not at_ or math.dist((int(at_[0][3]) / UNITS, int(at_[0][4]) / UNITS), (66, 74)) < 6, f"she is elsewhere: {at_[:1]}")
+        said = f"; a new game starts at {int(me[0][3]) / UNITS:.1f}, {int(me[0][4]) / UNITS:.1f} on the new map with her there"
+        for f in (player / "savegame").glob("*"):
+            f.unlink()
+    mods("original", player)
+    need(not (player / "static/terrain.91").exists() and not (player / "u9-mod.exe").exists(), "the mod's files are still there")
+    now = files_of(player)
+    changed = [f for f in set(clean) | set(now) if now.get(f) != clean.get(f)]
+    need(not changed, f"not as before: {changed[:5]}")
+    return "installed and taken out again" + said
+
+
+@check("the windows for an adventure of its own: a new map made, a character renamed and moved there, the start set")
+def adventure_windows(c):
+    g = c.game()
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 140, "--look", "27,107", "--distance", 14)
+        e.click(19, 12)
+        e.click(46, 63)
+        w = Window(d, e.p, "New map")
+        w.type("The Isle")
+        d.picture("1-new-map")
+        w.key("Return")
+        time.sleep(1)
+        e.focus()
+        e.settle()
+        need((g / "static/terrain.91").is_file(), "no terrain.91 was made")
+        d.picture("2-made")
+        e.key("ctrl+n")
+        w = Window(d, e.p, "Characters and schedules")
+        w.click(130, 19)
+        w.type("91")
+        time.sleep(1)
+        w.click(130, 67)
+        w.click(330, 43)
+        w.key("ctrl+a")
+        w.type("Mira")
+        w.click(480, 43)
+        time.sleep(0.5)
+        w.click(545, 43)
+        time.sleep(0.8)
+        d.picture("3-character")
+        w.key("ctrl+s")
+        time.sleep(1.5)
+        d.xdo("windowclose", w.id, check=False)
+        time.sleep(1)
+        e.focus()
+        e.click(152, 12)
+        d.picture("4-play-menu")
+        e.click(210, 85)
+        w = Window(d, e.p, "Where a new game starts")
+        d.picture("5-start")
+        w.key("Tab")
+        w.click(50, 170)
+        time.sleep(1)
+        d.picture("6-set")
+    said = cli("character", g, 91)
+    need("Mira" in said and "map 91" in said, f"the character: {said}")
+    raise Look(f"{said.strip()}; start: {cli('start', g).strip()}; 1 to 6: the windows, nothing cut off")
+
+
+@check("Play from the start, with the start moved: the game begins there")
+def play_start(c):
+    if not c.port:
+        raise Skipped("needs --port")
+    g = c.game()
+    cli("start", g, 140, 27, 107, 200, "12:00")
+    stand_in = c.work / "u9linux"
+    (c.work / "keys.txt").write_text("150 end\n")
+    stand_in.write_text(f"#!/bin/sh\nexport U9_SIM='{c.work}/keys.txt' U9_SIM_EVENTS='{c.work}/events.txt'\nexec '{c.port}' \"$@\"\n")
+    stand_in.chmod(0o755)
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 140, "--look", "60,60", "--distance", 14, port=stand_in)
+        e.click(152, 12)
+        e.click(230, 63)
+        end = time.time() + 40
+        while time.time() < end and "end" not in state(c.work):
+            time.sleep(0.5)
+        d.picture("1-played")
+    ev = [l.split() for l in (c.work / "events.txt").read_text().splitlines()] if (c.work / "events.txt").exists() else []
+    me = [e for e in ev if e[1] == "at" and e[2] == "0"]
+    need(me, "the game did not start")
+    x, row = int(me[0][3]) / UNITS, int(me[0][4]) / UNITS
+    need(math.dist((x, row), (27, 107)) < 1.5, f"the Avatar began at {x:.1f},{row:.1f}, not 27,107")
+    return f"the game began at {x:.1f},{row:.1f}"
+
+
 @check("NPC schedules: a character's empty schedule filled in the window, undone, redone and saved; with the Linux port also followed in the game")
 def schedules(c):
     g = c.game()
     with Display(c.work) as d:
         e = Editor(d, g, "--map", 140, "--look", "24,107", "--distance", 14)
         e.key("ctrl+n")
-        w = Window(d, e.p, "NPC schedules")
+        w = Window(d, e.p, "Characters and schedules")
         w.click(130, 19)
         w.type("222")
         time.sleep(1)

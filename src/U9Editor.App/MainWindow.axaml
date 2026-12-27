@@ -7,6 +7,7 @@
     <Menu DockPanel.Dock="Top">
       <MenuItem Header="_File">
         <MenuItem Header="_Open game folder…" Click="OnOpenFolder" />
+        <MenuItem Header="_New map…" Click="OnNewMap" ToolTip.Tip="Makes a flat, empty map with a number the game does not use" />
         <Separator />
         <MenuItem Header="_Save" InputGesture="Ctrl+S" Click="OnSave" ToolTip.Tip="Saves the changes on every map: objects, terrain, scripts, highways, books, types and models. The dialogue and combat windows have their own Save." />
         <Separator />
@@ -35,7 +36,7 @@
         <Separator />
         <MenuItem Header="Trigger _scripts…" InputGesture="Ctrl+T" Click="OnOpenScriptEditor" ToolTip.Tip="Every script in TRIGGERS.FLX, in the trigger language" />
         <MenuItem Header="_Dialogue…" InputGesture="Ctrl+G" Click="OnOpenDialogue" ToolTip.Tip="The lines of every conversation (static/text.flx), with their voice clips (sound/Speech.flx)" />
-        <MenuItem Header="_NPC schedules…" InputGesture="Ctrl+N" Click="OnOpenSchedules" ToolTip.Tip="What each character does through the day (static/activity.flx). Opens at the selected character." />
+        <MenuItem Header="_Characters and schedules…" InputGesture="Ctrl+N" Click="OnOpenSchedules" ToolTip.Tip="Characters' names and homes, and what each does through the day. Opens at the selected character." />
         <MenuItem Header="Combat _balance…" InputGesture="Ctrl+B" Click="OnOpenCombat" ToolTip.Tip="How many hits each fight takes, and the numbers behind it: weapons, armour and creatures (u9.exe's tables and NPC.FLX)" />
         <Separator />
         <MenuItem x:Name="FollowItem" Header="Dragged objects _follow the terrain" ToggleType="CheckBox" IsChecked="True" Click="OnToggleFollow" />
@@ -74,9 +75,11 @@
       </MenuItem>
       <MenuItem Header="_Play">
         <MenuItem Header="Play from _here" InputGesture="F5" Click="OnPlayHere" ToolTip.Tip="Starts a new game at the middle of the view; F5 starts at the mouse. It runs in its own folder: the game folder and its saved games stay as they are." />
+        <MenuItem Header="Play from the _start" Click="OnPlayStart" ToolTip.Tip="Starts a new game where new games start, in its own folder too" />
+        <MenuItem Header="Where a new game _starts…" Click="OnNewGameStart" ToolTip.Tip="The map, place and time a new game begins with; for the original program and mods" />
         <Separator />
         <MenuItem x:Name="PlayPortItem" Header="In the _Linux port" ToggleType="Radio" GroupName="playwith" Click="OnPlayWith" ToolTip.Tip="The game's own u9.exe in the u9linux loader, without Wine" />
-        <MenuItem x:Name="PlayRebuiltItem" Header="In the Linux port, _rebuilt program" ToggleType="Radio" GroupName="playwith" Click="OnPlayWith" ToolTip.Tip="u9_hybrid.exe in the same loader. Combat changes reach it as a text mod, except damage multipliers." />
+        <MenuItem x:Name="PlayRebuiltItem" Header="In the Linux port, _rebuilt program" ToggleType="Radio" GroupName="playwith" Click="OnPlayWith" ToolTip.Tip="u9_clang.exe in the same loader. Combat changes reach it as a text mod, except damage multipliers." />
         <MenuItem x:Name="PlayWineItem" Header="Under Wine, the _original game" ToggleType="Radio" GroupName="playwith" Click="OnPlayWith" ToolTip.Tip="The game's own u9.exe (1.19f) under Wine, drawn as its Options.ini says. U9GL is left out even if it is installed." />
         <MenuItem x:Name="PlayU9glItem" Header="Under _Wine with U9GL" ToggleType="Radio" GroupName="playwith" Click="OnPlayWith" ToolTip.Tip="u9.exe under Wine, with a U9GL build whose u9gl.ini has start_at" />
         <Separator />
@@ -271,6 +274,10 @@
                 <ListBox x:Name="ContentsList" FontSize="12" MaxHeight="130" SelectionChanged="OnContentSelected" />
                 <StackPanel x:Name="TypePanel" Spacing="4" IsVisible="False" Margin="0,6,0,0">
                   <TextBlock x:Name="TypeHeader" FontWeight="SemiBold" TextWrapping="Wrap" />
+                  <DockPanel>
+                    <TextBlock Text="Name" VerticalAlignment="Center" FontSize="12" Margin="0,0,4,0" />
+                    <TextBox x:Name="TypeNameBox" FontSize="12" ToolTip.Tip="TYPENAME.FLX: what the game calls every object of this type" />
+                  </DockPanel>
                   <Grid ColumnDefinitions="Auto,70,Auto,70,Auto,70" RowDefinitions="Auto,Auto,Auto" >
                     <TextBlock Grid.Row="0" Grid.Column="0" Text="Hit points" VerticalAlignment="Center" FontSize="12" Margin="0,0,4,0" ToolTip.Tip="TYPES.DAT +0xD: the type's hit points (0-255)" />
                     <TextBox Grid.Row="0" Grid.Column="1" x:Name="TypeHp" FontSize="12" ToolTip.Tip="TYPES.DAT +0xD: the type's hit points (0-255)" />

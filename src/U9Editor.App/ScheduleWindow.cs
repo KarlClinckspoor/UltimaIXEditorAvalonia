@@ -26,10 +26,13 @@ namespace U9Editor.App
         /// <summary>Runs an edit as one undo step of the open map; the reason it failed, or null.</summary>
         string RunEdit(Action a);
         void ShowPlace(ScheduleEntry e);
+        /// <summary>A place for a home: the map, the position, and what it is.</summary>
+        (int Map, int X, int Y, int Z, string What)? PlaceForHome();
+        void ShowHome(int npc);
     }
 
     /// <summary>
-    /// What each NPC does through the day (static/activity.flx): its schedules, their entries in words, and a form to add and
+    /// The characters: name and home (runtime/NPC.FLX), and what each does through the day (static/activity.flx): its schedules, their entries in words, and a form to add and
     /// change them. Every change is an undo step of the open map, saved with Ctrl+S there.
     /// </summary>
     public sealed class ScheduleWindow : Window
@@ -37,8 +40,11 @@ namespace U9Editor.App
         readonly IScheduleHost host;
         readonly TextBox filter = new() { PlaceholderText = "Filter by name or number", FontSize = 12 };
         readonly CheckBox onlyWith = new() { Content = "Only those with schedules", FontSize = 12 };
-        readonly ListBox npcs = new() { FontSize = 12 }, schedules = new() { FontSize = 12, Height = 150 }, entries = new() { FontSize = 12 };
+        readonly ListBox npcs = new() { FontSize = 12 }, schedules = new() { FontSize = 12, Height = 120 }, entries = new() { FontSize = 12 };
         readonly TextBlock title = new() { FontWeight = FontWeight.SemiBold, FontSize = 14, Margin = new Thickness(0, 0, 0, 4) };
+        readonly TextBox who = new() { FontSize = 12, Width = 170, MaxLength = NpcTable.MaxName, PlaceholderText = "name" };
+        readonly TextBlock home = new() { FontSize = 12, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
+        readonly Button homeHere, homeShow, rename;
         readonly TextBox name = new() { FontSize = 12, Width = 150, MaxLength = NpcSchedules.MaxName, PlaceholderText = "name" };
         readonly ComboBox kind = new() { FontSize = 12, HorizontalAlignment = HorizontalAlignment.Stretch }, choice = new() { FontSize = 12, HorizontalAlignment = HorizontalAlignment.Stretch, MaxDropDownHeight = 420 };
         readonly TextBlock help = new() { FontSize = 12, TextWrapping = TextWrapping.Wrap, Opacity = 0.8, MinHeight = 66 };
@@ -56,10 +62,10 @@ namespace U9Editor.App
         public ScheduleWindow(IScheduleHost host)
         {
             this.host = host;
-            Title = "NPC schedules";
+            Title = "Characters and schedules";
             Width = 1120; Height = 720; MinWidth = 900; MinHeight = 560;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
-            ManualWindow.Attach(this, "NPC schedules");
+            ManualWindow.Attach(this, "Characters and schedules");
 
             Button B(string text, string tip, Action act)
             {
@@ -102,13 +108,17 @@ namespace U9Editor.App
                 },
             };
 
+            rename = B("Rename", "Gives the character this name. The game finds their spoken lines by name and text: the shipped ones lose their voices and changed wording.", RenameCharacter);
+            homeHere = B("Home here", "A new game puts the character where the selected object is, or in the middle of the view", HomeHere);
+            homeShow = B("Show home", "Goes to where a new game puts the character", () => host.ShowHome(npc));
+
             // the schedules and their entries
             var middle = new DockPanel { Margin = new Thickness(0, 8) };
             var top = new StackPanel
             {
                 Children =
                 {
-                    title, schedules,
+                    title, Row(who, rename, homeHere, homeShow), home, new TextBlock { Text = "Schedules", FontWeight = FontWeight.SemiBold, FontSize = 12, Margin = new Thickness(0, 6, 0, 4) }, schedules,
                     Row(B("New schedule", "Adds a schedule with the first free number", NewSchedule), B("Delete schedule", "Deletes the schedule picked in the list", DeleteSchedule), name, B("Rename", "Gives the schedule this name, which only the editor shows", Rename)),
                     new TextBlock { Text = "Its entries, in order; after the last, the first again", FontWeight = FontWeight.SemiBold, FontSize = 12, Margin = new Thickness(0, 6, 0, 4) },
                 },
@@ -197,6 +207,13 @@ namespace U9Editor.App
         void ShowNpc(int schedule, int entry)
         {
             title.Text = npc < 0 ? "Pick a character" : $"{NameOf(npc)} (NPC {npc})" + (List.Count == 0 ? ": no schedules. They keep to their Default Activity." : "");
+            var c = host.Editor?.Characters;
+            var at = npc > 0 && npc < c?.Count ? c.PlaceOf(npc) : null;
+            who.Text = npc > 0 ? host.NpcName(npc) : "";
+            who.IsEnabled = rename.IsEnabled = npc > 0 && npc < c?.Count;
+            homeHere.IsEnabled = homeShow.IsEnabled = at != null;
+            home.Text = npc < 0 ? "" : at is { } p ? $"A new game puts them on map {p.Map} at {p.MapX / 128.0:0.0}, {p.MapY / 128.0:0.0}."
+                : "The world has no single one of them: place objects of this type on the maps.";
             filling = true;
             schedules.ItemsSource = List.Select((s, i) => $"{s.Number}  {s.Name}   {s.Entries.Count} {(s.Entries.Count == 1 ? "entry" : "entries")}" + (i == 0 && s.Number == 1 ? "   the one they start with" : "")).ToList();
             schedules.SelectedIndex = Math.Min(Math.Max(0, schedule), List.Count - 1);
@@ -300,6 +317,26 @@ namespace U9Editor.App
         }
 
         // ---- edits
+
+        void EditCharacter(Func<bool> act, string done)
+        {
+            bool changed = false;
+            string no = host.RunEdit(() => changed = act());
+            if (no != null) { status.Text = "Not done: " + no; return; }
+            status.Text = changed ? done + " Ctrl+Z undoes it, Ctrl+S saves." : "Nothing changed.";
+        }
+
+        void RenameCharacter()
+        {
+            string was = NameOf(npc), to = who.Text;
+            EditCharacter(() => host.Editor.RenameCharacter(npc, to), $"{was} is now called {to?.Trim()}.");
+        }
+
+        void HomeHere()
+        {
+            if (host.PlaceForHome() is not { } p) { status.Text = "Not done: There is no ground in the middle of the view."; return; }
+            EditCharacter(() => host.Editor.MoveCharacter(npc, p.Map, p.X, p.Y, p.Z), $"A new game puts {NameOf(npc)} on map {p.Map} at {p.X / 128.0:0.0}, {p.Y / 128.0:0.0}, {p.What}.");
+        }
 
         void Run(string what, Func<IReadOnlyList<NpcSchedule>> make, int schedule, Func<int> entry = null)
         {

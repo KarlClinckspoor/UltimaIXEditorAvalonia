@@ -53,7 +53,7 @@ u9.exe is never changed: executable patches go into u9-mod.exe.";
                         var m = ModPackage.Read(a[1]);
                         Console.WriteLine($"{m.Name} {m.Version} ({m.Id}) by {string.Join(", ", m.Authors)}");
                         if (m.Description.Length > 0) Console.WriteLine(m.Description);
-                        foreach (var f in m.Files) Console.WriteLine($"  {f.Path}: {f.Base.Size} -> {f.Target.Size} bytes, delta {f.Delta.Length}");
+                        foreach (var f in m.Files) Console.WriteLine($"  {f.Path}: {(f.Added ? "new," : f.Base.Size + " ->")} {f.Target.Size} bytes, delta {f.Delta.Length}");
                         foreach (var p in m.ExePatches) Console.WriteLine($"  u9.exe {p}");
                         return 0;
                     }
@@ -75,7 +75,7 @@ u9.exe is never changed: executable patches go into u9-mod.exe.";
                             i++;
                         }
                         var m = ModMaker.FromEditorCopies(a[1], meta);
-                        if (m.Files.Count == 0 && !m.ChangesExe) throw new InvalidOperationException("Nothing changed: the folder's files match their .orig copies.");
+                        if (m.Files.Count == 0 && !m.ChangesExe) throw new InvalidOperationException("Nothing changed: the folder's files match their .orig copies, and it has no new map.");
                         m.Write(a[2]);
                         Console.WriteLine($"{m}: {m.Summary()} -> {a[2]} ({new FileInfo(a[2]).Length} bytes)");
                         return 0;

@@ -35,6 +35,10 @@ their own Save, undo and redo.
 | Object types | `static/TYPES.DAT` |
 | Highways | `static/highway.dat` |
 | NPC schedules | `static/activity.flx` |
+| Characters' names and homes | `runtime/NPC.FLX` |
+| Types' names | `static/TYPENAME.FLX` |
+| New maps | `static/terrain.N`, `static/fixed.N`, `runtime/nonfixed.N` |
+| Where a new game starts | `u9.exe.patches.json`, never `u9.exe` itself |
 | Models | `static/sappear.flx` |
 | Dialogue | `static/text.flx`; a replaced voice `sound/Speech.flx` |
 | Creatures' numbers | `runtime/NPC.FLX` |
@@ -167,8 +171,9 @@ from its name.
 **Inside** lists what a container holds or a character carries. Pick an item to see and change its properties, such as
 the number of coins in a bag. **Back to the object** returns.
 
-**The type's values** (from `TYPES.DAT`) apply to every object of the type on every map: hit points, weight (objects of
-254 and 255 cannot be picked up), volume, book, model, usecode class (which code in the game runs it) and seven flags.
+**The type's values** (from `TYPES.DAT`) apply to every object of the type on every map: hit points, weight (objects of 254 and
+255 cannot be picked up), volume, book, model, usecode class (which code in the game runs it) and seven flags. The type's
+name comes from `TYPENAME.FLX`; a type that has none there cannot get one.
 **Set type** writes them.
 
 **Book text:** anything with a Book Number (books, plaques, signs, grave markers) shows its title and text. **Set text**
@@ -246,6 +251,27 @@ To join two maps:
    the field.
 4. For the way back, do the same in the other direction. Leave some room between a zone and an arrival.
 
+## New maps
+
+File > New map… makes a flat, empty map. Give it a name and a size, and choose the height and texture of its ground and the
+height of the water. The number is one the game does not use: scripts and links name a map by it. The files are written at
+once and the map opens. Its size cannot be changed later.
+
+- To get there in the game, make a [map link](#map-links) to it, or let a new game start there (below).
+- **Export changes as mod** puts new maps into the mod in whole.
+- To take a map away, delete its three files: `static/terrain.N`, `static/fixed.N` and `runtime/nonfixed.N`.
+
+### Where a new game starts
+
+Play > Where a new game starts… lets new games begin in the middle of the view, at the time of day you give. **As the game
+came** undoes it. Saved games go on as before. **Play from the start** in the same menu tries it.
+
+- The fortune teller who gives the Avatar attributes and things is on map 14. On other maps the Avatar starts without them,
+  so put what is needed near the start.
+- The opening film still plays first.
+- The start reaches players through a mod, for the original program (version 1.19f). The Linux port's rebuilt program
+  cannot use it yet. A text mod already names it, so it will work once the port knows these settings.
+
 ## Terrain
 
 Turn the brush on (B, tool 5, or Brush in the Terrain tab) and drag with the left button. A right drag still turns the
@@ -321,16 +347,25 @@ order. Double-click it, or one of its points, to go there.
 - A highway goes one way. **And the way back** makes a second one with the same points in reverse.
 - The first and last points cannot be taken out, because schedules ask for a highway by its ends. To send travellers another
   way, change the points of their highway.
-- Nobody uses a new highway until a schedule sends them along it: see [NPC schedules](#npc-schedules).
+- Nobody uses a new highway until a schedule sends them along it: see [Characters and schedules](#characters-and-schedules).
 - The cost is the length of the highway. The game divides it by the time a schedule allows to get the walking speed. The
   editor works it out again for each highway you change.
 - If you delete a point's marker as an object, the point stays in the network, at its old place.
 
-## NPC schedules
+## Characters and schedules
 
-Edit > NPC schedules (Ctrl+N) shows and changes what each character does through the day. It opens at the character you have
-selected. On the left are the characters with their number of schedules, in the middle the character's schedules and the
-entries of the one you pick, on the right the form for an entry.
+Edit > Characters and schedules (Ctrl+N) shows who the characters are, where they live and what they do through the day. It
+opens at the character you have selected. On the left are the characters with their number of schedules, in the middle the
+character's name, home, schedules and the entries of the one you pick, on the right the form for an entry.
+
+**Name.** Type another one and press **Rename**. The game finds a character's spoken lines by name and text, so the
+shipped lines of a renamed character lose their voices and any changed wording.
+
+**Home** is where a new game puts the character. **Home here** moves it to the selected object, or to the middle of the view
+when nothing is selected. A schedule may send the character elsewhere at once: look at its first entries. Creatures such
+as bandits have no home; place them on the maps as objects.
+
+### Schedules
 
 A character starts with schedule 1 and does its entries in order. After the last, they begin again. Another schedule
 takes over when an entry or a trigger script (`npc[12].schedule = 3`) says so.
@@ -562,7 +597,7 @@ the mouse. The Avatar starts lying down and gets up when you press a key.
 The Play menu picks the program. The Linux port and U9GL do not come with the editor, which asks once where they are:
 
 - **In the Linux port:** the game's own `u9.exe` in the loader `u9linux`.
-- **In the Linux port, rebuilt program:** `u9_hybrid.exe` in the same loader. Changed damage multipliers do not work there;
+- **In the Linux port, rebuilt program:** `u9_clang.exe` in the same loader. Changed damage multipliers do not work there;
   other combat changes do.
 - **Under Wine, the original game:** the game's own `u9.exe` as on Windows, drawn as its `Options.ini` says but in a
   window of 1280 x 960. It needs only Wine and version 1.19f of the game, and leaves U9GL out even if it is installed. The
@@ -642,7 +677,7 @@ F1 opens this manual, in the main window and in the script, dialogue, combat and
 | Enter, Backspace | build the wall, floor, room or highway; remove its last point |
 | Esc | stop what is under way, or clear the selection |
 | Ctrl+S | save |
-| Ctrl+T, Ctrl+G, Ctrl+N, Ctrl+B | trigger scripts, dialogue, NPC schedules, combat balance |
+| Ctrl+T, Ctrl+G, Ctrl+N, Ctrl+B | trigger scripts, dialogue, characters and schedules, combat balance |
 | F3 | the object viewer |
 | F5 | play from the mouse |
 
@@ -708,6 +743,7 @@ copies, as the editor does.
 | Look at a map | `objects`, `links`, `scenes`, `terrain-info` |
 | Prefabs | `prefab-copy`, `prefab-paste` |
 | Kit building | `kit`, `wall`, `floor`, `room` |
+| An adventure of its own | `new-map`, `start`, `character` |
 | Scenes | `camera-point`, `orbit-scene`, `scene-do`, `scene-sound` |
 | Scripts | `script`, `script-compile`, `script-uses`, `script-places` |
 | Models | `model-export`, `model-import`, `model-info` |
@@ -724,6 +760,8 @@ u9 prefab-copy <gamedata> <map> <x0> <row0> <x1> <row1> <out.u9prefab> [--margin
 u9 wall <gamedata> <map> --types 666 --corner 664 --z 1073 [--kit N] [--dry-run] x,y x,y ...
 u9 room <gamedata> <map> --types 666 --corner 664 --floor 663 --z 1073 a b c
 u9 scene-do <gamedata> <map> <scene> <second> <npc> walk X ROW
+u9 new-map <gamedata> 91 "The Isle" --size 256
+u9 character <gamedata> 91 home <map> <x> <row> <z>
 ```
 
 `export-web` converts maps for the WebGL viewer in UltimaCartographer and prints how big they are: Britannia alone is 73 MB,

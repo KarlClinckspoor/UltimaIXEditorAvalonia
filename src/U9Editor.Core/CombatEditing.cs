@@ -46,7 +46,7 @@ namespace U9Editor.Core
             if (why != null) throw new InvalidDataException(why);
             var tables = CombatTables.Read(bytes);
             var pending = ExePatchFile.Load(ExePatchFile.PathIn(root), bytes);
-            if (pending != null) foreach (var p in pending) tables.WriteBytes(p.Offset, p.New);
+            if (pending != null) foreach (var p in pending.Where(p => !NewGameStart.IsStart(p))) tables.WriteBytes(p.Offset, p.New);
             string npc = GamePaths.Find(root, "runtime/npc.flx") ?? throw new FileNotFoundException("No runtime/NPC.FLX in " + root);
             var ed = new CombatEditing(root, exe, tables, NpcTable.Load(npc), FileId.Of(bytes));
             if (GamePaths.Find(root, "static/typename.flx") is string tn)
@@ -101,7 +101,7 @@ namespace U9Editor.Core
             switch (s)
             {
                 case ExeStep e: Tables.WriteBytes(e.Offset, forward ? e.After : e.Before); break;
-                case NpcStep n: Npcs.PutRecord(n.Index, forward ? n.After : n.Before); break;
+                case NpcStep n: Npcs.PutRecord(n.Index, forward ? n.Before : n.After, forward ? n.After : n.Before); break;
             }
         }
 
@@ -129,7 +129,7 @@ namespace U9Editor.Core
         public List<ExePatch> ExePatchList(Func<int, string> kindNames = null) =>
             Tables.Changes(TypeNames, kindNames).Select(c => new ExePatch { Offset = c.Offset, Old = c.Old, New = c.New, Note = c.Note }).ToList();
 
-        public bool NpcsChanged => !File.Exists(NpcPath) || !Npcs.ToBytes().AsSpan().SequenceEqual(File.ReadAllBytes(NpcPath));
+        public bool NpcsChanged => !File.Exists(NpcPath) || Npcs.Changed;
 
         /// <summary>
         /// Writes u9.exe.patches.json (deleted when nothing is left) and NPC.FLX (keeping NPC.FLX.orig the first time).
@@ -138,7 +138,8 @@ namespace U9Editor.Core
         public List<string> Save(Func<int, string> kindNames = null)
         {
             var written = new List<string>();
-            var patches = ExePatchList(kindNames);
+            // the start of a new game is kept in the same file
+            var patches = ExePatchList(kindNames).Concat((ExePatchFile.Load(ExePatchFile.PathIn(Root), Tables.Original) ?? new List<ExePatch>()).Where(NewGameStart.IsStart)).ToList();
             var clashes = ExePatches.U9glClashes(Tables.Original, patches);
             if (clashes.Count > 0) throw new InvalidOperationException("The executable changes touch the code U9GL checks: " + string.Join("; ", clashes));
             string patchPath = ExePatchFile.PathIn(Root);

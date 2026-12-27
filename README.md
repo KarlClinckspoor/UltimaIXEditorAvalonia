@@ -48,7 +48,7 @@ It reads and writes the game's own files, so changes show up in the real game.
   weapon, and how many each creature needs to kill the Avatar in each armour set, worked out from the game's own
   tables and damage rules; and editing of weapons, shields, armour, creatures' natural attacks and damage multipliers
   (tables in `u9.exe`, kept as patches) and creatures' HP, defence and kind (`runtime/NPC.FLX`).
-- **NPC schedules** (Edit > NPC schedules, Ctrl+N): what each character does through the day, entry by entry, with undo, and
+- **NPC schedules** (Edit > Characters and schedules, Ctrl+N): who the characters are, where they live and what each does through the day, entry by entry, with undo, and
   a list of what will not work in the game.
 - **Dialogue** (Edit > Dialogue, Ctrl+G): every conversation line (`static/text.flx`) by conversation, with its voice
   clip (`sound/Speech.flx`, EA MicroTalk, decoded to play or save as WAV); edit lines with a live check of what the
@@ -129,13 +129,16 @@ Usable for object, link, terrain, contents and model editing on any map. Work is
     placed markers; [docs/mechanics/npc-movement.md](docs/mechanics/npc-movement.md)), drawn over the map with who
     travels where. Add and move points (marker and file entry together) and join them into highways; each changed
     highway's cost is worked out again.
-11. **Own dialogue in any version of the game** (planned): a small DLL that leads conversations to text files
-    ([docs/dialogue-plan.md](docs/dialogue-plan.md)).
+11. **Own dialogue** (planned): an editor for the text files the Linux port reads conversations from. A DLL for the original
+    program was planned before ([docs/dialogue-plan.md](docs/dialogue-plan.md)) and will not be made: it would leave out Linux.
 12. **Play from here** (done on Linux, Windows planned): start the game at a point of the map: the original `u9.exe` or U9GL
     under Wine, or the Linux port.
 13. **NPC schedules** (done): what each character does through the day (`static/activity.flx`): travel, activities, times of
     day ([docs/mechanics/npc-schedules.md](docs/mechanics/npc-schedules.md)). Checked in the Linux port: a character
     with a new schedule walks its highway.
+14. **An adventure of its own** (begun): new blank maps, mods that add maps, another start for new games, characters and
+    types with other names, characters with other homes. Checked in the game, from the editor to a player's clean copy.
+    Still missing: conversations for new characters, which the game's program holds. They are to come with the Linux port.
 
 ## Getting started
 
@@ -194,6 +197,7 @@ it with `.claude/skills/check-u9editor/` (see their `SKILL.md`).
 | Fixed / nonfixed objects (`fixed.N`, `nonfixed.N`) | yes | move, turn, copy, delete, place, paste whole trees (with undo) | all shipped files |
 | Object types (`TYPES.DAT`, `TYPENAME.FLX`) | yes | TYPES.DAT fields (with undo) | unchanged when not edited |
 | Highways (`highway.dat`) | yes | points and highways (with undo) | the shipped file |
+| Type names (`TYPENAME.FLX`) | yes | yes (with undo) | the shipped file |
 | NPC schedules (`activity.flx`) | yes | yes (with undo) | all 215 records |
 | Models (`sappear.flx`) | yes (all 3,748 models, every LOD) | one limb, one LOD, from glTF (checked in the game) | — |
 | Trigger scripts (`TRIGGERS.FLX`) | yes; map changes and camera moves understood | map-change scripts, camera moves | unchanged slots kept |

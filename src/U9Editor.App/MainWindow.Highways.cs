@@ -23,7 +23,6 @@ namespace U9Editor.App
     {
         HighwayFile highways;
         HighwayPlaces highwayPlaces;
-        NpcTable highwayNpcs;
 
         enum HighwayPick { None, Way, Insert, Point }
         HighwayPick highwayPick;
@@ -51,7 +50,6 @@ namespace U9Editor.App
             StopHighwayPick(null);
             highways = null;
             highwayPlaces = null;
-            highwayNpcs = null;
             string root = game.Root, path = GamePaths.Find(root, "static/highway.dat");
             if (path == null) return;
             HighwayFile file;
@@ -65,15 +63,12 @@ namespace U9Editor.App
                         .Select(f => (File: f, Map: int.TryParse(Path.GetExtension(f).TrimStart('.'), out int n) ? n : -1)).Where(f => f.Map >= 0)
                         .Select(f => { try { return (f.Map, Objects: ObjectMap.Load(f.File, ObjectFileKind.Nonfixed)); } catch (InvalidDataException) { return (f.Map, null); } })
                         .Where(f => f.Objects != null);
-                    string npc = GamePaths.Find(root, "runtime/npc.flx");
                     var places = HighwayPlaces.Find(file, maps, null);
-                    var people = npc != null ? NpcTable.Load(npc) : null;
                     Dispatcher.UIThread.Post(() =>
                     {
                         if (highways != file) return;      // another game was opened meanwhile
                         places.Take(npcSchedules?.All);        // as edited meanwhile
                         highwayPlaces = places;
-                        highwayNpcs = people;
                         foreach (var ed in editors.Values.Append(editor).Where(x => x != null)) ed.HighwayPlaces = places;
                         ShowHighways();
                     });
@@ -89,7 +84,7 @@ namespace U9Editor.App
         void OnHighwaysEdited() { if (editor != null) editors[editor.MapNumber] = editor; ShowHighways(); UpdateTitle(); }
         void OnHighwayFilter(object sender, TextChangedEventArgs e) => ShowHighways();
 
-        string PeopleOf(IEnumerable<int> npcs) => string.Join(", ", npcs.Select(n => highwayNpcs != null && n < highwayNpcs.Count && highwayNpcs[n].Name is { Length: > 0 } name ? name : "NPC " + n));
+        string PeopleOf(IEnumerable<int> npcs) => string.Join(", ", npcs.Select(n => characters != null && n < characters.Count && characters[n].Name is { Length: > 0 } name ? name : "NPC " + n));
 
         /// <summary>The highways of the open map in the list, the picked one's points, and the lines in the view.</summary>
         void ShowHighways()

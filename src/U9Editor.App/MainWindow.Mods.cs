@@ -35,19 +35,20 @@ namespace U9Editor.App
             }
             System.Collections.Generic.List<(string Path, string Original, string Edited)> changed;
             System.Collections.Generic.List<string> carried;
-            try { changed = ModMaker.ChangedByEditor(game.Root); carried = ModMaker.CarriedMods(game.Root); }
+            int added;
+            try { added = ModMaker.NewMapFiles(game.Root).Select(f => Path.GetExtension(f.Path)).Distinct().Count(); changed = ModMaker.ChangedByEditor(game.Root); carried = ModMaker.CarriedMods(game.Root); }
             catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is InvalidOperationException || ex is UnauthorizedAccessException)
             {
                 StatusText.Text = "No mod made: " + ex.Message;
                 return;
             }
             bool exe = GamePaths.FindExe(game.Root) is string x && (File.Exists(x + ".orig") || File.Exists(ExePatchFile.PathIn(game.Root)));
-            if (changed.Count == 0 && !exe)
+            if (changed.Count == 0 && added == 0 && !exe)
             {
-                StatusText.Text = "Nothing to export: no file has a .orig copy (the first save of a file keeps one), and no combat changes to u9.exe are saved.";
+                StatusText.Text = "Nothing to export: no file has a .orig copy (the first save of a file keeps one), no new map was made, and no changes to u9.exe are saved.";
                 return;
             }
-            var meta = await AskModDetails(changed.Count, exe, carried);
+            var meta = await AskModDetails(changed.Count, added, exe, carried);
             if (meta == null) return;
             var f = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
@@ -72,7 +73,7 @@ namespace U9Editor.App
         }
 
         /// <summary>The mod's id, name, version, author and description; null when cancelled.</summary>
-        async Task<ModPackage> AskModDetails(int files, bool exe, System.Collections.Generic.List<string> carried)
+        async Task<ModPackage> AskModDetails(int files, int maps, bool exe, System.Collections.Generic.List<string> carried)
         {
             var dlg = new Window { Title = "Export changes as mod", Width = 520, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false };
             TextBox Box(string text, string placeholder) => new TextBox { Text = text, PlaceholderText = placeholder, FontSize = 12 };
@@ -123,7 +124,8 @@ namespace U9Editor.App
             {
                 TextWrapping = Avalonia.Media.TextWrapping.Wrap, FontSize = 12,
                 Text = (files > 0 ? $"The mod holds only the differences between {files} file{(files == 1 ? "" : "s")} and the original{(files == 1 ? "" : "s")} the editor kept (.orig), never the files themselves." : "") +
-                       (exe ? (files > 0 ? " " : "") + "Changes to u9.exe's tables go in as patches, which the mod manager writes into a copy, u9-mod.exe." : "") +
+                       (maps > 0 ? $"{(files > 0 ? " " : "")}{(maps == 1 ? "The new map goes" : $"{maps} new maps go")} in whole." : "") +
+                       (exe ? (files + maps > 0 ? " " : "") + "Changes to u9.exe go in as patches, which the mod manager writes into a copy, u9-mod.exe." : "") +
                        (carried.Count > 0 ? $"\n\nThe game has mods applied ({string.Join(", ", carried)}), and you edited files they changed: the new mod carries their changes to those files too." : ""),
             });
             panel.Children.Add(grid);

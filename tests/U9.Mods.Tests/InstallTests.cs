@@ -41,6 +41,85 @@ namespace U9.Mods.Tests
 
         string JournalFile() => Directory.EnumerateFiles(Home, "journal-*.json").Single();
 
+        // ---- maps of their own
+
+        const string T = "static/terrain.91", N = "runtime/nonfixed.91";
+
+        static ModPackage Adding(string id, params (string Path, byte[] Content)[] files) =>
+            ModMaker.Make(new ModPackage { Id = id, Name = id }, Array.Empty<(string, Func<byte[]>, Func<byte[]>)>(), null, null,
+                files.Select(f => (f.Path, (Func<byte[]>)(() => f.Content))));
+
+        [Fact]
+        public void ANewMapIsPutInAndTakenOutAgain()
+        {
+            string dir = Folder("game");
+            Directory.CreateDirectory(Path.Combine(dir, "Runtime"));
+            var ms = new MemoryStream();
+            Adding("mod.map", (T, Fill(3, 5000)), (N, Fill(4))).Write(ms);
+            ms.Position = 0;
+            var map = ModPackage.Read(ms);
+            Assert.Equal("new map 91", map.Summary());
+            var g = new GameInstall(dir, Home);
+            AssertOk(g.Apply(new[] { map, Mod("mod.a", (A, Fill(1), Fill(9))) }));
+            Assert.Equal(Fill(3, 5000), Bytes(dir, T));
+            Assert.Equal(Fill(4), Bytes(dir, "Runtime/nonfixed.91"));      // in the folder that is there, whatever its case
+            Assert.Empty(new GameInstall(dir, Home).ChangedSince());
+            AssertOk(new GameInstall(dir, Home).Apply(new[] { map }));      // again, by another run of the manager
+            Assert.Equal(Fill(1), Bytes(dir, A));
+            Assert.True(File.Exists(Path.Combine(dir, T)));
+
+            File.WriteAllBytes(Path.Combine(dir, T), Fill(8));              // edited since: not thrown away unasked
+            Assert.Equal(new[] { T }, g.Original().Drifted);
+            Assert.Equal(new[] { T }, ModMaker.NewMapFiles(dir, Home).Select(f => f.Path));
+            File.Delete(Path.Combine(dir, "Runtime/nonfixed.91"));          // deleted by hand: no trouble
+            AssertOk(g.Original(overwriteChanged: true));
+            Assert.False(File.Exists(Path.Combine(dir, T)));
+            Assert.False(File.Exists(Path.Combine(dir, GameInstall.MarkerName)));
+        }
+
+        [Fact]
+        public void ANewMapTakesNoOnesPlace()
+        {
+            string dir = Folder("game");
+            var g = new GameInstall(dir, Home);
+            var one = Adding("mod.one", (T, Fill(3)));
+            Assert.Contains("another map number", g.Apply(new[] { one, Adding("mod.two", (T, Fill(4))) }).Clashes.Single());
+            AssertOk(g.Apply(new[] { one, Adding("mod.same", (T, Fill(3))) }));
+            AssertOk(g.Original());
+            File.WriteAllBytes(Path.Combine(dir, T), Fill(5));
+            Assert.Contains("already has", g.Apply(new[] { one }, overwriteChanged: true).Clashes.Single());
+            Assert.Equal(Fill(5), Bytes(dir, T));
+            foreach (var no in new[] { "static/terrain.9", "static/terrain.256", "static/terrain.091", "static/extra.flx", "static/sub/terrain.91" })
+                Assert.Throws<InvalidDataException>(() => Adding("mod.no", (no, Fill(1))));
+        }
+
+        [Fact]
+        public void TakingAMapOutCutOffHalfWayIsFinished()
+        {
+            string dir = Folder("game");
+            var g = new GameInstall(dir, Home);
+            AssertOk(g.Apply(new[] { Adding("mod.map", (T, Fill(3))), Mod("mod.a", (A, Fill(1), Fill(9))) }));
+            g.BeforeRename = _ => throw new IOException("locked");
+            Assert.Throws<IOException>(() => g.Original());
+            Assert.True(File.Exists(Path.Combine(dir, T)));
+            var again = new GameInstall(dir, Home);
+            Assert.False(File.Exists(Path.Combine(dir, T)));
+            Assert.Equal(Fill(1), Bytes(dir, A));
+            Assert.Empty(again.Read().Written);
+        }
+
+        [Fact]
+        public void AFolderWithANewMapMakesAModThatAddsIt()
+        {
+            string dir = Folder("maker"), other = Folder("player");
+            File.WriteAllBytes(Path.Combine(dir, T), Fill(6));
+            File.WriteAllBytes(Path.Combine(dir, T + ".orig"), Fill(2));    // the editor keeps one of its first save too
+            var mod = ModMaker.FromEditorCopies(dir, new ModPackage { Id = "mod.map", Name = "Map" }, Home);
+            Assert.True(mod.Files.Single().Added);
+            AssertOk(new GameInstall(other, Home).Apply(new[] { mod }));
+            Assert.Equal(Fill(6), Bytes(other, T));
+        }
+
         // ---- H2
 
         [Fact]

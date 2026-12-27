@@ -41,6 +41,9 @@ See in the picture which it is; correct the position in `checks.py`, or fix the 
 | `model` | A model replaced through the menu and file dialog |
 | `viewer` | The object viewer: a type found, turned, and one placed from there |
 | `nearby` | The Find tab's Nearby list: the nearest marker clicked and deleted |
+| `adventure` | From nothing to a player: new map, start and character made into a mod, installed on a clean copy, taken out again; with `--port` also played |
+| `adventure_windows` | The windows for the same: File > New map, Edit > Characters and schedules, Play > Where a new game starts |
+| `play_start` | Play > Play from the start with a moved start; needs `--port` |
 | `schedules` | The NPC schedules window: entries added, undone, redone, saved; with `--port`, the character walks the way in the game |
 | `highways` | The Highways tab: a point dragged, a highway made with its way back, a point put in and one taken out |
 | `scripts` | Completion and a new line in the script window, applied, undone, done again, saved |

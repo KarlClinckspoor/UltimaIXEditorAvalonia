@@ -55,6 +55,10 @@ namespace U9Editor.Core
             public (int Number, byte[] Before, byte[] After)? Model;
             /// <summary>All of highway.dat before and after.</summary>
             public (byte[] Before, byte[] After)? Highways;
+            /// <summary>A character's record of NPC.FLX.</summary>
+            public (int Npc, byte[] Before, byte[] After)? Character;
+            /// <summary>A type's record of TYPENAME.FLX.</summary>
+            public (int Type, byte[] Before, byte[] After)? TypeName;
             /// <summary>An NPC's record of activity.flx.</summary>
             public (int Npc, byte[] Before, byte[] After)? Schedules;
         }
@@ -104,7 +108,7 @@ namespace U9Editor.Core
         public bool FixedChanged => FixedTop != fixedSavedAt;
         public bool NonfixedChanged => NonfixedTop != nonfixedSavedAt;
         public bool ScriptsChanged => ScriptsTop != scriptsSavedAt;
-        public bool HasChanges => FixedChanged || NonfixedChanged || ScriptsChanged || TerrainChanged || BooksChanged || TypesChanged || ModelsChanged || HighwaysChanged || SchedulesChanged;
+        public bool HasChanges => FixedChanged || NonfixedChanged || ScriptsChanged || TerrainChanged || BooksChanged || TypesChanged || ModelsChanged || HighwaysChanged || SchedulesChanged || CharactersChanged || TypeNamesChanged;
         public string UndoDescription => undo.Count > 0 ? undo[^1].Description : null;
         public string RedoDescription => redo.Count > 0 ? redo[^1].Description : null;
 
@@ -241,6 +245,8 @@ namespace U9Editor.Core
             if (s.Model is { } m && !SameBytes(ModelFile.Read(m.Number), undoing ? m.After : m.Before)) stale = $"Model {m.Number}";
             if (s.Highways is { } w && !SameBytes(Highways.ToBytes(), undoing ? w.After : w.Before)) stale = "The highways";
             if (s.Schedules is { } n && !SameBytes(Schedules.Record(n.Npc), undoing ? n.After : n.Before)) stale = $"What NPC {n.Npc} does";
+            if (s.TypeName is { } tn && !SameBytes(TypeNames.Record(tn.Type), undoing ? tn.After : tn.Before)) stale = $"The name of type {tn.Type}";
+            if (s.Character is { } ch && !Characters.Has(ch.Npc, undoing ? ch.Before : ch.After, undoing ? ch.After : ch.Before)) stale = $"NPC {ch.Npc}";
             if (stale != null)
                 throw new InvalidOperationException($"{stale} {(s.Highways != null && stale == "The highways" ? "were" : "was")} changed on another map since \"{s.Description}\". Undo that change on its map first.");
         }
@@ -264,6 +270,8 @@ namespace U9Editor.Core
             if (s.Model is { } mu) PutModel(mu.Number, mu.Before);
             if (s.Highways is { } hu) Highways.Put(hu.Before);
             if (s.Schedules is { } nu) PutSchedules(nu.Npc, nu.Before);
+            if (s.Character is { } cu) PutCharacter(cu.Npc, cu.After, cu.Before);
+            if (s.TypeName is { } tu) PutTypeName(tu.Type, tu.Before);
             if (s.Types != null) for (int i = s.Types.Count - 1; i >= 0; i--) PutType(s.Types[i].Type, s.Types[i].Field, s.Types[i].Before);
             // scripts first: listeners of Changed rebuild the link list from them
             if (s.Scripts != null) { foreach (var sc in Enumerable.Reverse(s.Scripts)) Scripts.Set(sc.Slot, sc.Before); scriptVersion--; RaiseScriptsEdited(); }
@@ -287,6 +295,8 @@ namespace U9Editor.Core
             redo.RemoveAt(redo.Count - 1);
             if (s.Highways is { } hr) Highways.Put(hr.After);
             if (s.Schedules is { } nr) PutSchedules(nr.Npc, nr.After);
+            if (s.Character is { } cr) PutCharacter(cr.Npc, cr.Before, cr.After);
+            if (s.TypeName is { } tr) PutTypeName(tr.Type, tr.After);
             if (s.Scripts != null) { foreach (var sc in s.Scripts) Scripts.Set(sc.Slot, sc.After); scriptVersion++; RaiseScriptsEdited(); }
             if (s.Map != null)
             {
@@ -481,6 +491,19 @@ namespace U9Editor.Core
                 Types.Save();
                 written.Add(Types.Path);
                 typesSavedAt = TypesTop;
+            }
+            if (CharactersChanged && Characters?.Path != null)
+            {
+                SafeFiles.KeepCopy(Characters.Path);
+                Characters.Save();
+                written.Add(Characters.Path);
+                charactersSavedAt = CharactersTop;
+            }
+            if (TypeNamesChanged && TypeNames?.Path != null)
+            {
+                Write(TypeNames.ToBytes(), TypeNames.Path);
+                written.Add(TypeNames.Path);
+                typeNamesSavedAt = TypeNamesTop;
             }
             if (SchedulesChanged && Schedules?.Path != null)
             {

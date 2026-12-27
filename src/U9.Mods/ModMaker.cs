@@ -29,7 +29,7 @@ namespace U9.Mods
                 {
                     string edited = orig[..^5];
                     string rel = GamePaths.Relative(gameRoot, edited);
-                    if (rel == null || !File.Exists(edited)) continue;
+                    if (rel == null || !File.Exists(edited) || GamePaths.IsNewMapFile(rel)) continue;
                     if (state != null && state.Written.TryGetValue(rel, out var written))
                     {
                         if (FileId.Hash(File.ReadAllBytes(edited)) == written) continue;
@@ -43,6 +43,19 @@ namespace U9.Mods
         }
 
         /// <summary>
+        /// The files of new maps in a game folder (mod path, file), which a mod made from it adds. Those just as an applied
+        /// mod left them are not listed.
+        /// </summary>
+        public static List<(string Path, string File)> NewMapFiles(string gameRoot, string home = null)
+        {
+            var state = File.Exists(Path.Combine(gameRoot, GameInstall.MarkerName)) ? new GameInstall(gameRoot, home).Read() : null;
+            return Directory.EnumerateDirectories(gameRoot).Where(d => Path.GetFileName(d).ToLowerInvariant() is "static" or "runtime").SelectMany(d => Directory.EnumerateFiles(d))
+                .Select(f => (Path: GamePaths.Relative(gameRoot, f), File: f)).Where(f => GamePaths.IsNewMapFile(f.Path))
+                .Where(f => state == null || !state.Written.TryGetValue(f.Path, out var written) || FileId.Hash(File.ReadAllBytes(f.File)) != written)
+                .OrderBy(f => f.Path, StringComparer.Ordinal).ToList();
+        }
+
+        /// <summary>
         /// The mods applied to a folder whose changes a mod made from it would carry too, because they are in files edited
         /// since (names; empty for none).
         /// </summary>
@@ -50,7 +63,7 @@ namespace U9.Mods
         {
             if (!File.Exists(Path.Combine(gameRoot, GameInstall.MarkerName))) return new List<string>();
             var state = new GameInstall(gameRoot, home).Read();
-            return ChangedByEditor(gameRoot, home).Any(c => state.Written.ContainsKey(c.Path)) ? state.Active.Select(a => a.Name).ToList() : new List<string>();
+            return ChangedByEditor(gameRoot, home).Select(c => c.Path).Concat(NewMapFiles(gameRoot, home).Select(f => f.Path)).Any(state.Written.ContainsKey) ? state.Active.Select(a => a.Name).ToList() : new List<string>();
         }
 
         /// <summary>
@@ -69,12 +82,12 @@ namespace U9.Mods
                 pending = ExePatchFile.Load(ExePatchFile.PathIn(gameRoot), original);
                 if (exePair == null) exePair = (original, original);
             }
-            return Make(meta, files, exePair, pending);
+            return Make(meta, files, exePair, pending, NewMapFiles(gameRoot, home).Select(f => (f.Path, (Func<byte[]>)(() => File.ReadAllBytes(f.File)))));
         }
 
         /// <summary>A mod from (path, original, edited) triples and an optional (original, edited) executable.</summary>
         public static ModPackage Make(ModPackage meta, IEnumerable<(string Path, Func<byte[]> Original, Func<byte[]> Edited)> files, (byte[] Original, byte[] Edited)? exe,
-            IReadOnlyList<ExePatch> exePatches = null)
+            IReadOnlyList<ExePatch> exePatches = null, IEnumerable<(string Path, Func<byte[]> Content)> added = null)
         {
             var m = new ModPackage
             {
@@ -91,6 +104,15 @@ namespace U9.Mods
                 {
                     Path = rel, Base = FileId.Of(original), Target = FileId.Of(edited),
                     DeltaPath = "deltas/" + rel + ".u9d", Delta = Delta.Make(original, edited),
+                });
+            }
+            foreach (var (path, read) in added ?? Array.Empty<(string, Func<byte[]>)>())
+            {
+                var content = read();
+                m.Files.Add(new ModFile
+                {
+                    Path = path, Added = true, Base = FileId.Of(Array.Empty<byte>()), Target = FileId.Of(content),
+                    DeltaPath = "deltas/" + path + ".u9d", Delta = Delta.Make(Array.Empty<byte>(), content),
                 });
             }
             if (exe is { } e && (!e.Original.AsSpan().SequenceEqual(e.Edited) || exePatches?.Count > 0))

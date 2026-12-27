@@ -120,6 +120,8 @@ namespace U9Editor.App
             var t = types[type];
             int count = editor.Objects.All.Count(o => !o.Source.Removed && o.Source.Type == type);
             TypeHeader.Text = $"Type {type} ({typeNames?[type] ?? "no name"}): {count} on this map";
+            TypeNameBox.Text = typeNames?[type] ?? "";
+            TypeNameBox.IsEnabled = typeNames?.Record(type) != null;
             TypeHp.Text = t.HitPoints.ToString();
             TypeWeight.Text = t.Weight.ToString();
             TypeVolume.Text = t.Volume.ToString();
@@ -150,10 +152,14 @@ namespace U9Editor.App
             values.Add((TypeField.Flags, flags));
             int type = typeShown;
             string before = editor.UndoDescription;
+            string name = TypeNameBox.Text ?? "";
+            bool renamed = false;
+            // the name first: only it can be refused now
+            if (TypeNameBox.IsEnabled && !Edit(() => renamed = editor.RenameType(type, name))) return;
             Edit(() => editor.SetTypeFields(type, values));
             editors[editor.MapNumber] = editor;
-            StatusText.Text = editor.UndoDescription != before
-                ? $"Changed type {type} for all its objects. Ctrl+S writes TYPES.DAT, Ctrl+Z undoes it." : "Nothing changed.";
+            StatusText.Text = renamed || editor.UndoDescription != before
+                ? $"Changed type {type} for all its objects. Ctrl+S saves it, Ctrl+Z undoes it{(renamed && editor.UndoDescription != $"rename type {type}" ? ", the name with a second Ctrl+Z" : "")}." : "Nothing changed.";
             UpdateTitle();
         }
 

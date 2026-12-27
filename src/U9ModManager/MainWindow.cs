@@ -289,7 +289,7 @@ namespace U9ModManager
                 $"{m.Name} {m.Version} ({m.Id})", m.Authors.Count > 0 ? "by " + string.Join(", ", m.Authors) : "", m.Description, "",
                 $"Changes {m.Summary()}:",
             };
-            lines.AddRange(m.Files.Select(f => $"  {f.Path}  ({f.Base.Size:N0} -> {f.Target.Size:N0} bytes)"));
+            lines.AddRange(m.Files.Select(f => $"  {f.Path}  ({(f.Added ? "new," : $"{f.Base.Size:N0} ->")} {f.Target.Size:N0} bytes)"));
             lines.AddRange(m.ExePatches.Select(p => $"  u9.exe at 0x{p.Offset:X}: {p.New.Length} bytes{(p.Note.Length > 0 ? "  " + p.Note : "")}"));
             if (m.MadeWith.Length > 0) lines.Add($"\nMade with {m.MadeWith}.");
             details.Text = string.Join("\n", lines.Where((l, i) => i > 2 || l.Length > 0));

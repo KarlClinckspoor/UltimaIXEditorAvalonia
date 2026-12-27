@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace U9.Mods
 {
@@ -27,6 +29,30 @@ namespace U9.Mods
         }
 
         public static bool IsAllowed(string path) => Normalise(path) == path;
+
+        /// <summary>The maps the game came with (by static/terrain.N; the same in every release).</summary>
+        static readonly HashSet<int> ShippedMaps = Numbers("0,2-58,60-68,70,77,80-87,89-90,98-105,107,118-131,140-176,179-180,184,186-187,189,192-193,195-196,198-202,205,207,211,213-216,227,230,233,235,237-239");
+        static readonly Regex MapFile = new(@"^(?:static/(?:terrain|fixed|texture8|texture16)|runtime/nonfixed)\.(0|[1-9][0-9]{0,2})\z");
+
+        static HashSet<int> Numbers(string runs) => runs.Split(',').Select(r => r.Split('-').Select(int.Parse).ToArray()).SelectMany(r => Enumerable.Range(r[0], r[^1] - r[0] + 1)).ToHashSet();
+
+        /// <summary>The game takes map numbers up to this.</summary>
+        public const int LastMap = 255;
+        public static bool IsShippedMap(int map) => ShippedMaps.Contains(map);
+
+        /// <summary>A file a mod may add: one of a map whose number the game's own maps do not use.</summary>
+        public static bool IsNewMapFile(string path) =>
+            path != null && MapFile.Match(path) is { Success: true } m && int.Parse(m.Groups[1].Value) is <= LastMap and int n && !IsShippedMap(n);
+
+        /// <summary>Where a file that is not there yet goes, in the game's own folder whatever its case.</summary>
+        public static string PlaceFor(string gameRoot, string modPath)
+        {
+            string at = gameRoot;
+            var parts = modPath.Split('/');
+            foreach (var part in parts[..^1])
+                at = (Directory.Exists(at) ? Directory.EnumerateDirectories(at).FirstOrDefault(e => string.Equals(Path.GetFileName(e), part, StringComparison.OrdinalIgnoreCase)) : null) ?? Path.Combine(at, part);
+            return Path.Combine(at, parts[^1]);
+        }
 
         /// <summary>The file on disk for a mod path (any case), or null when the game has no such file.</summary>
         public static string Find(string gameRoot, string modPath)

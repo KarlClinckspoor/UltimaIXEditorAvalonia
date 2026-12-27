@@ -77,6 +77,7 @@ namespace U9Editor.Core
                         int at = t.Offset + r * t.Size + c.At, n = c.Kind == Cell.U8 ? 1 : 4;
                         image.AsSpan(at, n).CopyTo(a.AsSpan(at));
                     }
+            NewGameStart.Copy(image, a);
             const int header = 0x400;
             return !a.AsSpan(header).SequenceEqual(image.AsSpan(header));
         }
@@ -114,12 +115,14 @@ namespace U9Editor.Core
                     var image = (byte[])original.Clone();
                     ExePatches.Apply(image, patches);
                     files.AddRange(CombatFiles(original, image).Select(f => (Path.Combine("tables", f.Name), f.Content)));
+                    if (NewGameStart.Settings(original, image) is string start) files.Add((Path.Combine("tables", "settings.txt"), start));
                     if (OtherChanges(original, image)) left.Add("damage multipliers");
                 }
             }
             var changed = ModMaker.ChangedByEditor(gameRoot);
             foreach (var c in changed.Where(c => c.Path.Equals("static/text.flx", StringComparison.OrdinalIgnoreCase)))
                 if (TextFile(TextTable.Load(c.Original), TextTable.Load(c.Edited)) is string text) files.Add((Path.Combine("texts", "editor.txt"), text));
+            if (ModMaker.NewMapFiles(gameRoot).Count > 0) left.Add("new maps (Export changes as mod carries those)");
             var others = changed.Where(c => !c.Path.Equals("static/text.flx", StringComparison.OrdinalIgnoreCase)).Select(c => Path.GetFileName(c.Edited)).ToList();
             if (others.Count > 0) left.Add($"{string.Join(", ", others)} (Export changes as mod carries those)");
             if (GamePaths.Find(gameRoot, "sound/speech.flx.orig") != null) left.Add("voices");

@@ -1,7 +1,7 @@
 # What NPCs do through the day
 
 From reading the decompiled source (2026-12-27) and checking the shipped file in full. Addresses are in
-[exe-research.md](../exe-research.md) section 15. The editor shows and edits all of this (Edit > NPC schedules).
+[exe-research.md](../exe-research.md) section 15. The editor shows and edits all of this (Edit > Characters and schedules).
 
 ## The file
 

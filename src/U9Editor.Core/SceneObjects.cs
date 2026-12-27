@@ -12,7 +12,8 @@ namespace U9Editor.Core
         public ObjectFileKind Kind { get; init; }
         public MapObject Source { get; init; }
         public Vector3 World { get; set; }
-        public string Name { get; init; }
+        /// <summary>The type's name; changes with it.</summary>
+        public string Name { get; set; }
         /// <summary>A trigger zone that changes map (see <see cref="MapLinks"/>).</summary>
         public bool IsLinkZone { get; set; }
         /// <summary>An arrival marker (nonfixed type 1134), where map changes land.</summary>

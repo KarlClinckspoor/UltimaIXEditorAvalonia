@@ -383,7 +383,7 @@ def find_port(given=None):
 
 def rebuilt(port):
     """The port's rebuilt program, where the editor looks for it too."""
-    return next((p for p in (port.parent / "u9_hybrid.exe", port.parent / "../../u9_hybrid.exe") if p.is_file()), None)
+    return next((p for n in ("u9_clang.exe", "u9_hybrid.exe") for p in (port.parent / n, port.parent / "../.." / n) if p.is_file()), None)
 
 
 def at(t, map_number, x, row, z):

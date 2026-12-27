@@ -25,10 +25,13 @@ namespace U9.Mods
         public FileId Base, Target;
         public string DeltaPath;
         public byte[] Delta;
+        /// <summary>A file the game does not have (of a new map): made from nothing.</summary>
+        public bool Added;
 
         /// <summary>The changed file from its original, every hash checked.</summary>
         public byte[] ApplyTo(byte[] original)
         {
+            if (Added) original = Array.Empty<byte>();
             if (!Base.Matches(original)) throw new InvalidDataException($"{Path} is not the file the mod was made from (another version of the game, or already changed).");
             var result = Mods.Delta.Apply(original, Delta, Target.Size);
             if (!Target.Matches(result)) throw new InvalidDataException($"{Path}: the mod's delta does not give the file it promises.");
@@ -42,7 +45,8 @@ namespace U9.Mods
     /// </summary>
     public sealed class ModPackage
     {
-        public const int Format = 1;
+        /// <summary>The newest format; a mod that adds no file is written as format 1, which older managers read.</summary>
+        public const int Format = 2;
         public const string Extension = ".u9mod";
         const long MaxEntry = 512L << 20, MaxTotal = 1L << 30;
         static readonly Regex IdRule = new Regex("^[a-z0-9._-]{3,64}$");
@@ -63,7 +67,10 @@ namespace U9.Mods
         public string Summary()
         {
             var parts = new List<string>();
-            if (Files.Count > 0) parts.Add(Files.Count == 1 ? $"1 file ({Files[0].Path})" : $"{Files.Count} files");
+            var maps = Files.Where(f => f.Added).Select(f => f.Path[(f.Path.LastIndexOf('.') + 1)..]).Distinct().Select(int.Parse).OrderBy(n => n).ToList();
+            var changed = Files.Where(f => !f.Added).ToList();
+            if (maps.Count > 0) parts.Add($"new map{(maps.Count == 1 ? "" : "s")} {string.Join(", ", maps)}");
+            if (changed.Count > 0) parts.Add(changed.Count == 1 ? $"1 file ({changed[0].Path})" : $"{changed.Count} files");
             if (ChangesExe) parts.Add($"{ExePatches.Count} executable patch{(ExePatches.Count == 1 ? "" : "es")}");
             return parts.Count == 0 ? "nothing" : string.Join(", ", parts);
         }
@@ -93,12 +100,12 @@ namespace U9.Mods
         {
             var o = new JsonObject
             {
-                ["format"] = Format, ["game"] = "u9", ["id"] = Id, ["name"] = Name, ["version"] = Version,
+                ["format"] = Files.Any(f => f.Added) ? 2 : 1, ["game"] = "u9", ["id"] = Id, ["name"] = Name, ["version"] = Version,
                 ["authors"] = new JsonArray(Authors.Select(a => (JsonNode)a).ToArray()),
                 ["description"] = Description, ["made_with"] = MadeWith,
                 ["files"] = new JsonArray(Files.Select(f => (JsonNode)new JsonObject
                 {
-                    ["path"] = f.Path, ["base"] = IdJson(f.Base), ["target"] = IdJson(f.Target),
+                    ["path"] = f.Path, ["base"] = f.Added ? null : IdJson(f.Base), ["target"] = IdJson(f.Target),
                     ["delta"] = new JsonObject { ["path"] = f.DeltaPath, ["sha256"] = FileId.Hash(f.Delta) },
                 }).ToArray()),
             };
@@ -125,6 +132,7 @@ namespace U9.Mods
             foreach (var f in Files)
             {
                 if (!GamePaths.IsAllowed(f.Path)) throw new InvalidDataException($"A mod may not change \"{f.Path}\" (only files under static/ and runtime/, and u9.exe by patches).");
+                if (f.Added && !GamePaths.IsNewMapFile(f.Path)) throw new InvalidDataException($"A mod may not add \"{f.Path}\" (only the files of a map with a number the game does not use, up to {GamePaths.LastMap}).");
                 if (!seen.Add(f.Path)) throw new InvalidDataException($"{f.Path} is in the mod twice.");
                 if (f.DeltaPath != "deltas/" + f.Path + ".u9d") throw new InvalidDataException($"{f.Path}'s delta is not where it belongs.");
                 if (f.Delta == null) throw new InvalidDataException($"{f.Path} has no delta.");
@@ -191,7 +199,7 @@ namespace U9.Mods
                 catch (JsonException ex) { throw new InvalidDataException("mod.json is not valid JSON: " + ex.Message); }
                 try
                 {
-                    if ((int?)j["format"] != Format) throw new InvalidDataException($"This mod is format {(int?)j["format"]}; this program reads format {Format}.");
+                    if ((int?)j["format"] is not (1 or Format)) throw new InvalidDataException($"This mod is format {(int?)j["format"]}; this program reads formats 1 to {Format}. A newer version may read it.");
                     if ((string)j["game"] != "u9") throw new InvalidDataException($"This mod is for \"{(string)j["game"]}\", not Ultima IX.");
                     var m = new ModPackage
                     {
@@ -201,9 +209,10 @@ namespace U9.Mods
                     };
                     foreach (var f in j["files"]?.AsArray() ?? new JsonArray())
                     {
+                        bool added = (int)j["format"] >= 2 && f["base"] == null;
                         var mf = new ModFile
                         {
-                            Path = (string)f["path"], Base = IdFrom(f["base"]), Target = IdFrom(f["target"]),
+                            Path = (string)f["path"], Added = added, Base = added ? FileId.Of(Array.Empty<byte>()) : IdFrom(f["base"]), Target = IdFrom(f["target"]),
                             DeltaPath = (string)f["delta"]["path"],
                         };
                         if (mf.DeltaPath == null || !entries.TryGetValue(mf.DeltaPath, out var de)) throw new InvalidDataException($"{mf.Path}'s delta is missing.");

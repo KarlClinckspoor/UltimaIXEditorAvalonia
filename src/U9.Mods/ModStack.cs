@@ -10,6 +10,8 @@ namespace U9.Mods
     public sealed class StackResult
     {
         public Dictionary<string, byte[]> Files = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+        /// <summary>Those of the files that the game does not have.</summary>
+        public HashSet<string> Added = new HashSet<string>(StringComparer.Ordinal);
         public List<ExePatch> ExePatches = new List<ExePatch>();
         /// <summary>Why the set cannot be applied (empty when it can).</summary>
         public List<string> Clashes = new List<string>();
@@ -38,6 +40,22 @@ namespace U9.Mods
             foreach (var path in mods.SelectMany(m => m.Files).Select(f => f.Path).Distinct(StringComparer.Ordinal).OrderBy(p => p, StringComparer.Ordinal))
             {
                 var original = readOriginal(path);
+                var adding = mods.Where(m => m.Files.Any(f => f.Path == path && f.Added)).ToList();
+                if (adding.Count > 0)
+                {
+                    if (original != null) { r.Clashes.Add($"{string.Join(" and ", adding.Select(m => m.Name))} would add {path}, but the game folder already has a file of that name that no mod put there. Move it away first."); continue; }
+                    if (mods.Any(m => m.Files.Any(f => f.Path == path && !f.Added))) { r.Clashes.Add($"The mods do not agree whether the game has {path}."); continue; }
+                    var given = new List<byte[]>();
+                    foreach (var m in adding)
+                        try { given.Add(m.Files.First(f => f.Path == path).ApplyTo(null)); }
+                        catch (InvalidDataException ex) { r.Clashes.Add($"{m.Name}: {ex.Message}"); }
+                    if (given.Count < adding.Count) continue;
+                    if (given.Any(b => !b.AsSpan().SequenceEqual(given[0]))) { r.Clashes.Add($"{string.Join(" and ", adding.Select(m => m.Name))} each add their own {path}. One of them needs another map number."); continue; }
+                    r.Files[path] = given[0];
+                    r.Added.Add(path);
+                    r.How[path] = "added by " + string.Join(", ", adding.Select(m => m.Name));
+                    continue;
+                }
                 if (original == null) { r.Clashes.Add($"The game has no {path}, which these mods change: {string.Join(", ", mods.Where(m => m.Files.Any(f => f.Path == path)).Select(m => m.Name))}."); continue; }
                 var results = new List<(ModPackage Mod, byte[] Bytes)>();
                 foreach (var m in mods)

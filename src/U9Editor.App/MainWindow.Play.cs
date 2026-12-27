@@ -120,13 +120,22 @@ namespace U9Editor.App
             else OnPlayHere(null, null);
         }
 
-        async Task PlayFrom(Point at, string where)
+        async void OnPlayStart(object sender, RoutedEventArgs e) => await PlayFrom(null, null);
+
+        /// <summary>At a point of the view, or (null) as any new game starts.</summary>
+        async Task PlayFrom(Point? at, string where)
         {
             if (game == null || current == null || startingPlay) return;
             if (playing is { HasExited: false }) { StatusText.Text = "The game started from here is still running: close it first."; return; }
             DropKitTemporaries();       // a ghost or wall preview is nothing to stand on
-            if (View.KitPointAt(at) is not { } k) { StatusText.Text = $"There is no ground {where} to start on."; return; }
-            var spot = new PlaySpot(current.Number, (int)MathF.Round(k.MapX), (int)MathF.Round(k.MapY), (int)MathF.Round(k.Z));
+            PlaySpot? spot = null;
+            string begins = "as set in Where a new game starts";
+            if (at is { } point)
+            {
+                if (View.KitPointAt(point) is not { } k) { StatusText.Text = $"There is no ground {where} to start on."; return; }
+                spot = new PlaySpot(current.Number, (int)MathF.Round(k.MapX), (int)MathF.Round(k.MapY), (int)MathF.Round(k.Z));
+                begins = $"at ({k.MapX / 128:0.0}, {k.MapY / 128:0.0}) z {spot.Value.Z}{(k.On != null ? $", on {k.On.Name ?? "type " + k.On.Source.Type}" : "")}, {where}";
+            }
             startingPlay = true;
             try
             {
@@ -137,6 +146,11 @@ namespace U9Editor.App
                     Loader = settings.LinuxPort ?? GamePaths.Find(game.Root, "u9linux"), U9glFolder = settings.U9glFolder,
                     Mods = settings.PlayWith is PlayWith.U9gl or PlayWith.Wine ? null : TextMods(),
                 };
+                if (spot == null && NewGameStart.Of(game.Root) is { } start)
+                {
+                    begins = $"on {start.Place}";
+                    if (start.Changed && maps.All(m => m.Number != start.Place.Map)) { StatusText.Text = $"Not started: There is no map {start.Place.Map}, where a new game is to start."; return; }
+                }
                 if (OperatingSystem.IsLinux() && o.With != PlayWith.Wine && (o.With == PlayWith.U9gl ? o.U9glFolder == null || !Directory.Exists(o.U9glFolder) : o.Loader == null || !File.Exists(o.Loader)))
                 {
                     if (!await FindLoader(o.With)) { StatusText.Text = $"Not started: Set the program's place first, with Play > {(o.With == PlayWith.U9gl ? "Where the U9GL build is…" : "Where the Linux port is…")}"; return; }
@@ -152,7 +166,7 @@ namespace U9Editor.App
                 p.Start();
                 playing = p;
                 bool multipliers = o.With == PlayWith.LinuxPortRebuilt && TextMod.OtherChanges(File.ReadAllBytes(GamePaths.FindExe(root)), File.ReadAllBytes(Path.Combine(folder, "u9.exe")));
-                StatusText.Text = $"A new game starts at ({k.MapX / 128:0.0}, {k.MapY / 128:0.0}) z {spot.Z}{(k.On != null ? $", on {k.On.Name ?? "type " + k.On.Source.Type}" : "")}, {where}. Any key gets the Avatar up; {PlayTest.CheatKeysHelp}. Games saved in it are not kept." +
+                StatusText.Text = $"A new game starts {begins}. Any key gets the Avatar up; {PlayTest.CheatKeysHelp}. Games saved in it are not kept." +
                                   (multipliers ? " The rebuilt program does not use changed damage multipliers." : "");
                 if (Directory.Exists(Path.Combine(folder, "mods"))) ShowModReport(p, folder);
             }

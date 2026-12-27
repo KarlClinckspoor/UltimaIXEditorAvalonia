@@ -771,3 +771,16 @@ What it means for editing is in [mechanics/npc-schedules.md](mechanics/npc-sched
 
 In the Linux port, the test character of map 140 got "be at point 50003, walk to 50007, stand". They were on the way when the
 Avatar came to the map 2 s after the start, strayed from the straight line, and stood at 50007 after 49 s.
+
+## 16. The start of a new game (read in the decompile and tried in the Linux port, 2026-12-27)
+
+- 0x553E70 starts play. It asks 0x51E770 for the saved game to go on with. With none, that function gives the start of a new
+  game from five numbers in its own code: x, y and z as floats at 0x51EBD0, 0x51EBD7 and 0x51EBDE (6155, 10125, 1942), the
+  map at 0x51EBF3 (14) and the clock at 0x51EBFA (3,240,000, which is 6:00 at 9000 a minute). The direction is always 0.
+- Then the opening film plays, unless its file is missing, and the saved objects of the last game are deleted.
+- `Start=` in `Options.ini` names a text file with place, belongings and story flags instead (0x554160). With it every launch
+  begins anew, also when there is a saved game, so it is for tests only.
+- A map is found by its number alone: 1 to 255, with the three files above. 0x4F2620 puts on it the characters whose record
+  in `NPC.FLX` names it (map +0x58, place +0x5C to +0x64), if they have an object of their own (+0x00).
+- Tried: with those five numbers changed, a new game began at (64, 70) on a new map 91, and a character moved to that map
+  was there.

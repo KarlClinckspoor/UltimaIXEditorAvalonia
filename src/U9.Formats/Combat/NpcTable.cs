@@ -34,13 +34,16 @@ namespace U9.Formats.Combat
         public const int RecordSize = 316, NameOffset = 4, NameLength = 0x20;
         readonly FlxArchive flx;
         readonly byte[] data;
+        /// <summary>As it was when loaded or last saved: what differs is this copy's own change.</summary>
+        byte[] saved;
         public string Path { get; }
 
         NpcTable(FlxArchive archive, string path)
         {
             flx = archive;
             Path = path;
-            data = archive.Read(0) ?? throw new InvalidDataException("NPC.FLX has no record 0.");
+            saved = archive.Read(0);
+            data = (byte[])saved?.Clone() ?? throw new InvalidDataException("NPC.FLX has no record 0.");
             if (data.Length % RecordSize != 0) throw new InvalidDataException($"NPC.FLX record 0 is {data.Length} bytes, not a whole number of {RecordSize}-byte records.");
         }
 
@@ -126,9 +129,41 @@ namespace U9.Formats.Combat
 
         /// <summary>The bytes of a record (for undo).</summary>
         public byte[] RecordBytes(int i) => data.AsSpan(i * RecordSize, RecordSize).ToArray();
-        public void PutRecord(int i, byte[] bytes) { bytes.CopyTo(data.AsSpan(i * RecordSize)); Changed = true; }
+        /// <summary>Takes a change of a record from one state to another: only the bytes that differ, so that other changes stay.</summary>
+        public void PutRecord(int i, byte[] from, byte[] to)
+        {
+            for (int b = 0; b < RecordSize; b++) if (from[b] != to[b]) data[i * RecordSize + b] = to[b];
+        }
 
-        public bool Changed { get; private set; }
+        /// <summary>Whether a record holds this state where it differs from another.</summary>
+        public bool Has(int i, byte[] other, byte[] state)
+        {
+            for (int b = 0; b < RecordSize; b++) if (other[b] != state[b] && data[i * RecordSize + b] != state[b]) return false;
+            return true;
+        }
+
+        /// <summary>Whether something differs from the file as loaded or last saved.</summary>
+        public bool Changed => !data.AsSpan().SequenceEqual(saved);
+
+        /// <summary>The longest name: one byte of its field ends it.</summary>
+        public const int MaxName = NameLength - 1;
+
+        public void Rename(int i, string name)
+        {
+            var raw = data.AsSpan(i * RecordSize + NameOffset, NameLength);
+            raw.Clear();
+            Encoding.Latin1.GetBytes(name.Length > MaxName ? name[..MaxName] : name).CopyTo(raw);
+        }
+
+        /// <summary>Where a new game puts a character (see <see cref="PlaceOf"/>), in object units.</summary>
+        public void SetPlace(int i, int map, int mapX, int mapY, int z)
+        {
+            if (PlaceOf(i) == null) throw new InvalidOperationException("This record has no character of its own in the world.");
+            BinaryPrimitives.WriteInt32LittleEndian(data.AsSpan(i * RecordSize + 0x58), map);
+            BinaryPrimitives.WriteInt32LittleEndian(data.AsSpan(i * RecordSize + 0x5C), mapX);
+            BinaryPrimitives.WriteInt32LittleEndian(data.AsSpan(i * RecordSize + 0x60), mapY);
+            BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(i * RecordSize + 0x64), checked((ushort)z));
+        }
 
         public void Set(int i, NpcField f, int value)
         {
@@ -142,7 +177,6 @@ namespace U9.Formats.Combat
                 else if (size == 2) BinaryPrimitives.WriteUInt16LittleEndian(span, (ushort)value);
                 else BinaryPrimitives.WriteInt32LittleEndian(span, value);
             }
-            Changed = true;
         }
 
         public byte[] ToBytes()
@@ -153,14 +187,23 @@ namespace U9.Formats.Combat
             return ms.ToArray();
         }
 
-        /// <summary>Writes the file (through a temporary file).</summary>
+        /// <summary>
+        /// Writes the file (through a temporary file). What another window changed in it since it was loaded is taken in first,
+        /// so that only this copy's own changes are written over it.
+        /// </summary>
         public void Save(string path = null)
         {
             path ??= Path ?? throw new InvalidOperationException("Loaded from bytes: give a path");
+            if (path == Path && File.Exists(path))
+            {
+                using var now = FlxArchive.Open(new MemoryStream(File.ReadAllBytes(path)));
+                if (now.Read(0) is { } other && other.Length == data.Length)
+                    for (int b = 0; b < data.Length; b++) if (data[b] == saved[b]) data[b] = other[b];
+            }
             string temp = path + ".new";
             File.WriteAllBytes(temp, ToBytes());
             File.Move(temp, path, true);
-            Changed = false;
+            saved = (byte[])data.Clone();
         }
     }
 }

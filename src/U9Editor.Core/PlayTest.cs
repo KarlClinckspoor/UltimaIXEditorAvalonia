@@ -15,7 +15,7 @@ namespace U9Editor.Core
     {
         /// <summary>The game's own u9.exe in the Linux loader (u9linux), without Wine.</summary>
         LinuxPort,
-        /// <summary>The rebuilt program (u9_hybrid.exe) in the same loader.</summary>
+        /// <summary>The rebuilt program (u9_clang.exe) in the same loader.</summary>
         LinuxPortRebuilt,
         /// <summary>u9.exe under Wine with a U9GL build that knows start_at.</summary>
         U9gl,
@@ -50,7 +50,8 @@ namespace U9Editor.Core
     public static class PlayTest
     {
         const string Marker = "u9editor-play.txt", LogName = "play.log", CallsName = "play.calls";
-        const string RebuiltName = "u9_hybrid.exe";
+        /// <summary>The rebuilt program; until December 2026 it was called u9_hybrid.exe.</summary>
+        const string RebuiltName = "u9_clang.exe", OldRebuiltName = "u9_hybrid.exe";
         /// <summary>The text mod a run of the rebuilt program gets with the combat changes; it loads last.</summary>
         public const string CombatMod = "zz_editor_combat";
         /// <summary>Seconds after the game's first message loop (the world is up well before) to the teleport.</summary>
@@ -73,7 +74,7 @@ namespace U9Editor.Core
         public static string RebuiltProgram(string loader)
         {
             string dir = Path.GetDirectoryName(Path.GetFullPath(loader));
-            return new[] { Path.Combine(dir, RebuiltName), Path.GetFullPath(Path.Combine(dir, "..", "..", RebuiltName)) }.FirstOrDefault(File.Exists);
+            return new[] { RebuiltName, OldRebuiltName }.SelectMany(n => new[] { Path.Combine(dir, n), Path.GetFullPath(Path.Combine(dir, "..", "..", n)) }).FirstOrDefault(File.Exists);
         }
 
         /// <summary>Why this cannot be started, or null.</summary>
@@ -101,8 +102,8 @@ namespace U9Editor.Core
         static string FindProgram(string name) => name.Contains('/') ? (File.Exists(name) ? name : null)
             : (Environment.GetEnvironmentVariable("PATH") ?? "").Split(':', StringSplitOptions.RemoveEmptyEntries).Select(d => Path.Combine(d, name)).FirstOrDefault(File.Exists);
 
-        /// <summary>Makes the folder for a run, a new one under <paramref name="playRoot"/>, and removes those of runs that have ended.</summary>
-        public static string Prepare(string gameRoot, string playRoot, PlaySpot spot, PlayOptions o)
+        /// <summary>Makes the folder for a run, a new one under <paramref name="playRoot"/>, and removes those of runs that have ended. Without a spot the game begins as any new game does.</summary>
+        public static string Prepare(string gameRoot, string playRoot, PlaySpot? spot, PlayOptions o)
         {
             gameRoot = Path.GetFullPath(gameRoot);
             RemoveEnded(playRoot);
@@ -142,11 +143,11 @@ namespace U9Editor.Core
                 }
                 Directory.CreateDirectory(Path.Combine(folder, "savegame"));
                 var program = Program(gameRoot, out var original);
-                File.WriteAllBytes(Path.Combine(folder, "u9.exe"), o.With == PlayWith.Wine ? PlayStart.Add(program, spot with { Z = spot.Z + Above }, o.Invulnerable, o.Fly) : program);
-                if (o.With is PlayWith.LinuxPort or PlayWith.LinuxPortRebuilt) WriteMods(folder, o, original, program);
+                File.WriteAllBytes(Path.Combine(folder, "u9.exe"), o.With == PlayWith.Wine && spot is { } at ? PlayStart.Add(program, at with { Z = at.Z + Above }, o.Invulnerable, o.Fly) : program);
+                if (o.With is PlayWith.LinuxPort or PlayWith.LinuxPortRebuilt) WriteMods(folder, o, original, program, spot == null);
                 WriteSettings(gameRoot, folder, o);
                 if (o.With == PlayWith.U9gl) WriteU9gl(folder, spot, o);
-                else if (o.With != PlayWith.Wine) File.WriteAllText(Path.Combine(folder, CallsName), Calls(spot, o));
+                else if (o.With != PlayWith.Wine) File.WriteAllText(Path.Combine(folder, CallsName), spot is { } to ? Calls(to, o) : "");
             }
             catch { Directory.Delete(folder, true); throw; }
             return folder;
@@ -166,10 +167,11 @@ namespace U9Editor.Core
         /// The text mods, in a mods/ of the run's own (the loader writes its log there): links to the mods, a copy of
         /// load.txt, and for the rebuilt program the changes to u9.exe's tables, which it would not have otherwise.
         /// </summary>
-        static void WriteMods(string folder, PlayOptions o, byte[] original, byte[] program)
+        static void WriteMods(string folder, PlayOptions o, byte[] original, byte[] program, bool fromStart)
         {
             string mods = Path.Combine(folder, "mods");
             var combat = o.With == PlayWith.LinuxPortRebuilt && original.Length == program.Length && CombatTablesFit(original) ? TextMod.CombatFiles(original, program) : null;
+            if (fromStart && combat != null && NewGameStart.Settings(original, program) is string start) combat.Add(("settings.txt", start));
             if (o.Mods == null && !(combat?.Count > 0)) return;
             Directory.CreateDirectory(mods);
             string load = null;
@@ -253,7 +255,7 @@ namespace U9Editor.Core
         }
 
         /// <summary>What tools/game_test.py sets too: U9GL's own window and renderer under Wine, then the start.</summary>
-        static void WriteU9gl(string folder, PlaySpot s, PlayOptions o)
+        static void WriteU9gl(string folder, PlaySpot? spot, PlayOptions o)
         {
             string dir = Path.Combine(folder, "u9gl"), from = o.U9glFolder;
             Directory.CreateDirectory(dir);
@@ -275,7 +277,7 @@ namespace U9Editor.Core
                 gl_window_x = 0
                 gl_window_y = 0
                 gl_background_play = 1
-                start_at = {s.Map},{s.X},{s.Y},{s.Z + Above}
+                start_at = {(spot is { } s ? $"{s.Map},{s.X},{s.Y},{s.Z + Above}" : "")}
                 start_fly = {(o.Fly ? 1 : 0)}
                 start_god = {(o.Invulnerable ? 1 : 0)}
 

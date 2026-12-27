@@ -82,6 +82,8 @@ namespace U9.Mods
             public List<(string Id, string Version, string Name)> Active = new List<(string, string, string)>();
             /// <summary>Every file the manager wrote, with the hash it wrote.</summary>
             public Dictionary<string, string> Written = new Dictionary<string, string>(StringComparer.Ordinal);
+            /// <summary>Those of them that the game did not have: taken away again instead of put back.</summary>
+            public HashSet<string> Added = new HashSet<string>(StringComparer.Ordinal);
             public bool ExeCopy;
             /// <summary>The vault the originals of the written files are in (null in a marker of version 0.0.6 or older).</summary>
             internal string Vault;
@@ -104,6 +106,7 @@ namespace U9.Mods
             var s = new State();
             foreach (var a in j["active"]?.AsArray() ?? new JsonArray()) s.Active.Add(((string)a["id"], (string)a["version"], (string)a["name"]));
             foreach (var kv in j["written"]?.AsObject() ?? new JsonObject()) s.Written[kv.Key] = (string)kv.Value;
+            foreach (var a in j["added"]?.AsArray() ?? new JsonArray()) s.Added.Add((string)a);
             s.ExeCopy = (bool?)j["exe_copy"] ?? false;
             s.Vault = (string)j["vault"];
             return s;
@@ -114,6 +117,7 @@ namespace U9.Mods
             ["format"] = 1, ["exe"] = ExeId.Sha256, ["vault"] = Key,
             ["active"] = new JsonArray(s.Active.Select(a => (JsonNode)new JsonObject { ["id"] = a.Id, ["version"] = a.Version, ["name"] = a.Name }).ToArray()),
             ["written"] = new JsonObject(s.Written.OrderBy(k => k.Key, StringComparer.Ordinal).Select(kv => KeyValuePair.Create(kv.Key, (JsonNode)kv.Value))),
+            ["added"] = new JsonArray(s.Added.Where(s.Written.ContainsKey).OrderBy(p => p, StringComparer.Ordinal).Select(p => (JsonNode)p).ToArray()),
             ["exe_copy"] = s.ExeCopy,
         };
 
@@ -123,9 +127,13 @@ namespace U9.Mods
             WriteJson(Marker, ToJson(s));
         }
 
-        /// <summary>The original of a mod path: the vault's copy when the manager changed it, else the game's file (null if none).</summary>
+        /// <summary>
+        /// The original of a mod path: the vault's copy when the manager changed it, else the game's file (null if none, and
+        /// for a file that a mod added).
+        /// </summary>
         public byte[] ReadOriginal(string path)
         {
+            if (GamePaths.IsNewMapFile(path) && Read().Added.Contains(path)) return null;
             string v = InVault(Key, path);
             if (File.Exists(v)) return File.ReadAllBytes(v);
             var f = GamePaths.Find(Root, path);
@@ -143,6 +151,7 @@ namespace U9.Mods
             foreach (var kv in s.Written)
             {
                 var f = GamePaths.Find(Root, kv.Key);
+                if (f == null && s.Added.Contains(kv.Key)) continue;       // deleted by hand: nothing to lose
                 if (f == null || FileId.Hash(File.ReadAllBytes(f)) != kv.Value) list.Add(kv.Key);
             }
             return list;
@@ -185,7 +194,7 @@ namespace U9.Mods
             var plan = Plan(mods);
             // without its original a file still as the manager wrote it cannot go back; one put back by hand counts as changed
             var changed = ChangedSince();
-            var lost = state.Written.Keys.Where(p => !File.Exists(InVault(Key, p)) && !changed.Contains(p)).ToList();
+            var lost = state.Written.Keys.Where(p => !state.Added.Contains(p) && !File.Exists(InVault(Key, p)) && !changed.Contains(p)).ToList();
             if (lost.Count > 0)
                 plan.Clashes.Add($"The originals of {string.Join(", ", lost)} are missing from {Vault}: copy those files from a clean copy of the game, then try again.");
             else if (!overwriteChanged)
@@ -198,13 +207,16 @@ namespace U9.Mods
             if (!plan.Ok) return plan;
             // what every touched file must become
             var want = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+            var drop = new List<string>();
             foreach (var path in state.Written.Keys.Union(plan.Files.Keys))
             {
+                if (plan.Added.Contains(path)) { want[path] = plan.Files[path]; continue; }
+                if (state.Added.Contains(path)) { if (GamePaths.Find(Root, path) is string gone) drop.Add(gone); continue; }
                 var target = GamePaths.Find(Root, path) ?? throw new FileNotFoundException($"The game has no {path}.");
                 want[path] = plan.Files.TryGetValue(path, out var b) ? b : ReadOriginal(path);
             }
             // originals into the vault before anything changes
-            foreach (var path in plan.Files.Keys)
+            foreach (var path in plan.Files.Keys.Where(p => !plan.Added.Contains(p)))
             {
                 string v = InVault(Key, path);
                 if (!File.Exists(v)) SafeCopy(GamePaths.Find(Root, path), v);
@@ -213,8 +225,8 @@ namespace U9.Mods
             var steps = new List<(string Temp, string Target)>();
             foreach (var kv in want)
             {
-                string target = GamePaths.Find(Root, kv.Key);
-                if (SameBytes(target, kv.Value)) continue;
+                string target = GamePaths.Find(Root, kv.Key) ?? GamePaths.PlaceFor(Root, kv.Key);
+                if (File.Exists(target) && SameBytes(target, kv.Value)) continue;
                 string temp = target + NewSuffix;
                 WriteThrough(temp, kv.Value);
                 steps.Add((temp, target));
@@ -232,11 +244,13 @@ namespace U9.Mods
             var next = new State { ExeCopy = modExe != null };
             next.Active.AddRange(mods.Select(m => (m.Id, m.Version, m.Name)));
             foreach (var kv in plan.Files) next.Written[kv.Key] = FileId.Hash(kv.Value);
+            next.Added.UnionWith(plan.Added);
             Directory.CreateDirectory(Home);
             WriteJson(Journal, new JsonObject
             {
                 ["root"] = Root,
                 ["steps"] = new JsonArray(steps.Select(s => (JsonNode)new JsonObject { ["temp"] = s.Temp, ["target"] = s.Target }).ToArray()),
+                ["drop"] = new JsonArray(drop.Select(p => (JsonNode)p).ToArray()),
                 ["drop_exe"] = modExe == null && state.ExeCopy,
                 ["next"] = ToJson(next),
             });
@@ -261,15 +275,18 @@ namespace U9.Mods
 
         void Finish(string journal, bool old)
         {
-            var (steps, next, dropExe) = Parsed(journal, j => (
+            var (steps, next, dropExe, drop) = Parsed(journal, j => (
                 (j["steps"]?.AsArray() ?? new JsonArray()).Select(s => (Temp: (string)s["temp"], Target: (string)s["target"])).ToList(),
-                j["next"] is JsonNode n ? StateFrom(n) : null, (bool?)j["drop_exe"] ?? false));
+                j["next"] is JsonNode n ? StateFrom(n) : null, (bool?)j["drop_exe"] ?? false,
+                (j["drop"]?.AsArray() ?? new JsonArray()).Select(p => (string)p).ToList()));
             foreach (var (temp, target) in steps)
             {
                 if (!File.Exists(temp)) continue;
                 BeforeRename?.Invoke(target);
                 File.Move(temp, target, true);
             }
+            foreach (var path in drop)
+                if (GamePaths.IsNewMapFile(GamePaths.Relative(Root, path))) File.Delete(path);
             string modExe = Path.Combine(Root, GamePaths.ModdedExe);
             if (dropExe && File.Exists(modExe)) File.Delete(modExe);
             if (next == null)
