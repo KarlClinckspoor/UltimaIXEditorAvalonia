@@ -40,6 +40,8 @@ See in the picture which it is; correct the position in `checks.py`, or fix the 
 | `links_game` | A map link given another target, undone, done again, saved, then taken in the game |
 | `model` | A model replaced through the menu and file dialog |
 | `scripts` | Completion and a new line in the script window, applied, undone, done again, saved |
+| `names` | A class named with F2 in the script window, and its name taken away again |
+| `mods_folder` | The Play menu goes back from a chosen folder of text mods to the game's own |
 | `windows` | Every tab and window opens and draws |
 | `manual` | The manual opened with F1 and the Help menu, at the section of the Scenes tab and of each window, and searched |
 | `scene` | Hairam's scene played: he speaks (seen and in the sound given to the player), a hellhound runs; after Stop the view and the files are as before |

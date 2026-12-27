@@ -50,10 +50,10 @@ deltas/runtime/nonfixed.9.u9d
 {
   "format": 1,
   "game": "u9",
-  "id": "karl.moonglow-garden",
+  "id": "yourname.moonglow-garden",
   "name": "Moonglow garden",
   "version": "1.0.0",
-  "authors": ["Karl"],
+  "authors": ["Your name"],
   "description": "",
   "made_with": "U9 Editor 0.0.5",
   "files": [

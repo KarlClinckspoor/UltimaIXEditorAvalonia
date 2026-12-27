@@ -12,6 +12,33 @@ namespace U9.Formats.Tests
 {
     public class TriggerLanguageTests
     {
+        [Fact]
+        public void AClassLosesOnlyTheUsersName()
+        {
+            var shipped = new TriggerNames();
+            shipped.SetClass(5, "Door"); shipped.SetClass(6, "Lever");
+            var n = new TriggerNames();
+            n.SetClass(5, "Door"); n.SetClass(6, "Lever");
+            Assert.False(n.ResetClass(5, shipped));         // the shipped name stays
+            Assert.False(n.ResetClass(7, shipped));         // nothing to take away
+
+            n.SetClass(7, "Bell");
+            Assert.True(n.ResetClass(7, shipped));
+            Assert.Null(n.ClassName(7));
+            Assert.False(n.TryClass("Bell", out _));
+
+            n.SetClass(5, "Lever");                         // taken from class 6
+            Assert.Null(n.ClassName(6));
+            Assert.True(n.ResetClass(5, shipped));
+            Assert.Equal(("Door", "Lever"), (n.ClassName(5), n.ClassName(6)));
+            Assert.Empty(n.Lines(shipped));
+
+            n.SetClass(5, "Gate"); n.SetClass(6, "Door");   // the shipped name is in use: as when the file is read again
+            Assert.True(n.ResetClass(5, shipped));
+            Assert.Equal((null, "Door"), (n.ClassName(5), n.ClassName(6)));
+            Assert.True(n.TryClass("Door", out int c) && c == 6);
+        }
+
         readonly ITestOutputHelper output;
         public TriggerLanguageTests(ITestOutputHelper o) { output = o; }
 

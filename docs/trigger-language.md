@@ -335,6 +335,7 @@ Edit > Trigger scripts (Ctrl+T) in the main window, or Script editor on the Scen
 - **Find** (Ctrl+F) and **Replace** (Ctrl+H).
 - **Rename** (F2) on a label renames it in the script (Apply stores the name); on a class (after `class ==` or
   `A=`), a global (in `global[...]`) or a flag, it names it for every script and saves the user's names file.
+  An empty name takes the user's name of a class away: the one it came with is back, or its number.
 - **Globals** lists the globals the scripts set and test, how many scripts do each, and their names;
   double-click inserts one, F2 names it. **Symbols** lists this script's labels, classes and constants and
   every named class; double-click goes to a label or inserts a name.

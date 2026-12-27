@@ -29,6 +29,8 @@ namespace U9Editor.App
             PlaySafeItem.IsChecked = settings.PlayInvulnerable;
             PlayFlyItem.IsChecked = settings.PlayFlying;
             PlayModsItem.IsChecked = settings.PlayTextMods;
+            PlayGameModsItem.IsEnabled = settings.TextModsFolder != null;
+            ToolTip.SetTip(PlayGameModsItem, settings.TextModsFolder == null ? null : "Now from " + settings.TextModsFolder);
         }
 
         void OnPlayWith(object sender, RoutedEventArgs e)
@@ -58,6 +60,14 @@ namespace U9Editor.App
             settings.Save();
             ShowPlaySettings();
             StatusText.Text = $"Play from here loads the text mods in {path}.";
+        }
+
+        void OnPlayGameMods(object sender, RoutedEventArgs e)
+        {
+            settings.TextModsFolder = null;
+            settings.Save();
+            ShowPlaySettings();
+            StatusText.Text = "Play from here loads the text mods in the game's own mods folder" + (settings.PlayTextMods ? "." : ", once With text mods is on.");
         }
 
         /// <summary>The folder of text mods for a run: the one chosen, else the game's mods/; null for none.</summary>

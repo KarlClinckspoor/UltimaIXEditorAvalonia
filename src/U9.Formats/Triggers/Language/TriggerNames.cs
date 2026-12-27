@@ -176,6 +176,21 @@ namespace U9.Formats.Triggers.Language
             classNames[cls] = name; classByName[name] = cls;
         }
 
+        /// <summary>
+        /// Takes the user's own name of a class away: it has the one of <paramref name="defaults"/> again, or none, as
+        /// when the names files are read without that line. False when the class had no name of the user's.
+        /// </summary>
+        public bool ResetClass(int cls, TriggerNames defaults)
+        {
+            string now = ClassName(cls), was = defaults?.ClassName(cls);
+            if (now == null || now == was) return false;
+            classNames.Remove(cls); classByName.Remove(now);
+            if (was != null && !classByName.ContainsKey(was)) SetClass(cls, was);
+            // the class that name was taken from has it again
+            if (defaults != null && defaults.TryClass(now, out int other) && ClassName(other) == null) SetClass(other, now);
+            return true;
+        }
+
         public void SetGlobal(int n, string name)
         {
             if (!IsName(name) || name.Any(char.IsLower)) throw new ArgumentException($"global name '{name}' must be UPPER_SNAKE");

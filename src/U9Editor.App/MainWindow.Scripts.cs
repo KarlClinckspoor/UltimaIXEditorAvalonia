@@ -27,6 +27,7 @@ namespace U9Editor.App
 
         U9.Formats.Triggers.TriggerScripts IScriptHost.Scripts => triggerScripts;
         TriggerNames IScriptHost.Names => triggerNames ??= new TriggerNames();
+        TriggerNames IScriptHost.ShippedNames => baseTriggerNames;
         MapEditor IScriptHost.Editor => editor;
 
         int[] IScriptHost.SelectedObjectSlots() => selected?.Source is U9.Formats.Objects.MapObject o && !o.Removed ? Cutscenes.ScriptSlots(o) : null;

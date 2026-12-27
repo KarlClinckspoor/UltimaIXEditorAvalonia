@@ -65,20 +65,18 @@ namespace U9Editor.Cli
             }
         }
 
-        /// <summary>A conversation line's voice clip (sound/Speech.flx, EA MicroTalk) as a 16-bit WAV.</summary>
+        /// <summary>A conversation line's voice clip (sound/Speech.flx), shipped or replaced, as a 16-bit WAV.</summary>
         static int SpeechWav(string gamedata, int line, string output)
         {
             string path = U9.Mods.GamePaths.Find(gamedata, "sound/speech.flx") ?? throw new IOException("no sound/Speech.flx in " + gamedata);
             var rec = U9.Formats.Text.SpeechTable.ReadRecord(path, line) ?? throw new IOException($"line {line} has no voice clip");
-            var clip = U9.Formats.Text.SpeechClip.Parse(line, rec, rec.Length).Value;
-            if (clip.Codec != 2) throw new InvalidDataException($"clip codec {clip.Codec}: only 2 (EA MicroTalk) is decoded");
-            var samples = U9.Formats.Text.MicroTalk.Decode(rec, U9.Formats.Text.SpeechClip.HeaderSize);
-            File.WriteAllBytes(output, U9.Formats.Text.MicroTalk.Wav(samples, clip.Rate));
-            Console.WriteLine($"{clip.Name}: {samples.Length} samples, {samples.Length / (double)clip.Rate:0.00} s -> {output}");
+            var clip = SceneFiles.Decode(rec, line) ?? throw new InvalidDataException($"line {line}'s voice clip is in a form that is not decoded");
+            File.WriteAllBytes(output, U9.Formats.Text.MicroTalk.Wav(clip.Samples, clip.Rate, clip.Channels));
+            Console.WriteLine($"{clip.Name}: {clip.Frames} samples, {clip.Frames / (double)clip.Rate:0.00} s -> {output}");
             return 0;
         }
 
-        /// <summary>A text.flx line with its clip.</summary>
+        /// <summary>A line of text.flx.</summary>
         static int LinePrint(string gamedata, int line)
         {
             var t = U9.Formats.Text.TextTable.Load(U9.Mods.GamePaths.Find(gamedata, "static/text.flx") ?? throw new IOException("no static/text.flx"));
@@ -108,10 +106,11 @@ namespace U9Editor.Cli
                                              with --props their property segments and with --contents what is inside
   u9 links <gamedata> <map>                  the map's ways to other maps:
                                              zone, target map, link and marker type, trigger slot, where it arrives
-  u9 kit <gamedata> <map> [--type N] [--max N] [nonfixed]
+  u9 kit <gamedata> <map> [--type N] [--max N] [--grid-only] [nonfixed]
                                              the pieces a map is built from (its fixed objects by default): use
                                              counts, model bounds, and the joins that recur between them (offset
-                                             in the first piece's frame, quarter turns)
+                                             in the first piece's frame, quarter turns); --grid-only stops after
+                                             the counts, the grid and the turns
   u9 wall <gamedata> <map> --types a,b,.. --z Z [--kit N] [--angle 90] [--corner T] [--flip] [--dry-run] [--file F] x,y x,y ...
                                              pieces of map N's kit (default: this map's) strung along the points
                                              (object units), turned along each leg, cycling the types; written to
@@ -131,6 +130,8 @@ namespace U9Editor.Cli
   u9 scene-do <gamedata> <map> <scene> <second> <npc> gesture N | walk X ROW | turn LINK | say N | pray
                                              a character (type below 512, 0 the Avatar) does something in a scene
                                              (counted from 0); writes the map's nonfixed file and triggers.flx
+  u9 line <gamedata> <line>                  a conversation line's text (static/text.flx)
+  u9 speech-wav <gamedata> <line> <out.wav>  its voice clip, shipped or replaced, as a WAV file
   u9 combat <gamedata>                       u9.exe's combat tables (weapons, armour, natural attacks, damage
                                              multipliers) with the pending patches, and those patches
   u9 combat-set <gamedata> <what:which.field=value>...

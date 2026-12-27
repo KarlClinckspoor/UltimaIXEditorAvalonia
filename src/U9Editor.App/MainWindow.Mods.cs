@@ -77,7 +77,7 @@ namespace U9Editor.App
             var dlg = new Window { Title = "Export changes as mod", Width = 520, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false };
             TextBox Box(string text, string placeholder) => new TextBox { Text = text, PlaceholderText = placeholder, FontSize = 12 };
             var name = Box("", "what players see, e.g. Moonglow garden");
-            var id = Box("", "lower case, e.g. karl.moonglow-garden");
+            var id = Box("", "lower case, e.g. yourname.moonglow-garden");
             var version = Box("1.0.0", "");
             var author = Box(Environment.UserName, "");
             var desc = new TextBox { AcceptsReturn = true, TextWrapping = Avalonia.Media.TextWrapping.Wrap, Height = 80, FontSize = 12, PlaceholderText = "what it changes" };

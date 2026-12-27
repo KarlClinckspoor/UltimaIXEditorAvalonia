@@ -340,7 +340,7 @@ namespace U9Editor.App
             ShowContents(on ? o : null, sameObject: propOwner == o);
             if (!on)
             {
-                ObjectTitle.Text = "Click an object to select it; drag it to move it.";
+                ObjectTitle.Text = "Click an object to select it; the Move tool (2) drags it.";
                 EditX.Text = EditRow.Text = EditZ.Text = EditYaw.Text = "";
                 ObjectDetails.Text = "";
                 return;

@@ -11,6 +11,7 @@ display with these options and does the steps: click:X,Y rclick:X,Y dclick:X,Y d
 wait:SECONDS save shot:NAME. Needs Xvfb, xdotool, ffmpeg and a built solution; the game checks need the Linux port's u9linux.
 """
 import argparse
+import json
 import os
 import re
 import shutil
@@ -163,6 +164,50 @@ def scripts(c):
     now = cli("script", g, 617)
     need(now.startswith(was.rstrip()) and "glide_to(7, 2.5s, LEVEL)" in now and len(now.splitlines()) == len(was.splitlines()) + 1, f"script 617 is now: {now}")
     raise Look("1-completion lists the actions, with the picked one's meaning beside it; 2-typed has no red line and says OK")
+
+
+@check("a class renamed with F2 and its name taken away again")
+def names(c):
+    g = c.game()
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 46, "--scripts", 617)
+        w = Window(d, e.p, "script")
+        said = []
+        for name, typed in (("1-named", "MyGlyph"), ("2-taken-away", ""), ("3-refused", "")):
+            w.click(500, 200)
+            w.key("ctrl+Home", *["Right"] * 16, "F2")   # inside the first statement's class
+            ask = Window(d, e.p, "Rename")
+            if name == "1-named":
+                d.picture("0-question")
+            ask.key("ctrl+a", "BackSpace")
+            if typed:
+                ask.type(typed)
+            ask.key("Return")
+            time.sleep(1)
+            d.picture(name)
+            file = c.work / "config/U9Editor/trigger-names.txt"
+            said.append([l for l in file.read_text().splitlines() if l.startswith("class")])
+        need(len(said[0]) == 1 and said[0][0].endswith(" MyGlyph"), f"the names file has {said[0]} after naming a class MyGlyph")
+        need(said[1] == said[2] == [], f"the names file has {said[1]} after the name was taken away")
+    raise Look("0-question says an empty name takes your own away; 1-named shows MyGlyph, 2-taken-away the shipped name again, 3-refused says it is not yours")
+
+
+@check("a chosen folder of text mods given up for the game's own, in the Play menu")
+def mods_folder(c):
+    g = c.game()
+    mods = c.work / "mods"
+    mods.mkdir()
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 46, settings={"TextModsFolder": str(mods)})
+        e.click(152, 12)
+        time.sleep(1)
+        d.picture("1-play-menu")
+        e.click(325, 298)
+        time.sleep(1)
+        d.picture("2-reset")
+        now = json.loads((c.work / "config/U9Editor/settings.json").read_text())
+        need("TextModsFolder" in now and now["TextModsFolder"] is None, f"the folder of text mods is still {now.get('TextModsFolder')}")
+    raise Look("1-play-menu has the entry for the game's own folder, 2-reset says in the status bar that it is used")
 
 
 @check("every tab and the dialogue, combat and script windows open and draw")

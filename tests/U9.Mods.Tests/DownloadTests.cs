@@ -23,12 +23,12 @@ namespace U9.Mods.Tests
         public void CatalogEntriesNeedAnIdAHashAndAnHttpsUrl()
         {
             string json = @"{ ""format"": 1, ""mods"": [
-                { ""id"": ""karl.garden"", ""name"": ""Garden"", ""version"": ""1.0"", ""url"": ""https://example.org/garden.u9mod"", ""sha256"": """ + new string('a', 64) + @""", ""size"": 100 },
+                { ""id"": ""someone.garden"", ""name"": ""Garden"", ""version"": ""1.0"", ""url"": ""https://example.org/garden.u9mod"", ""sha256"": """ + new string('a', 64) + @""", ""size"": 100 },
                 { ""id"": ""Bad Id"", ""name"": ""x"", ""url"": ""https://example.org/x.u9mod"", ""sha256"": """ + new string('a', 64) + @""" },
                 { ""id"": ""plain.http"", ""name"": ""y"", ""url"": ""http://example.org/y.u9mod"", ""sha256"": """ + new string('a', 64) + @""" },
                 { ""id"": ""no.hash"", ""name"": ""z"", ""url"": ""https://example.org/z.u9mod"" } ] }";
             var list = ModLibrary.ParseCatalog(json);
-            Assert.Equal(new[] { "karl.garden" }, list.Select(e => e.Id));
+            Assert.Equal(new[] { "someone.garden" }, list.Select(e => e.Id));
             Assert.Throws<InvalidDataException>(() => ModLibrary.ParseCatalog(@"{ ""format"": 2, ""mods"": [] }"));
         }
     }

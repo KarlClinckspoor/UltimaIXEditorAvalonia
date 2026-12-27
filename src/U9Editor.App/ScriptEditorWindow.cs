@@ -25,6 +25,8 @@ namespace U9Editor.App
     {
         TriggerScripts Scripts { get; }
         TriggerNames Names { get; }
+        /// <summary>The names without the user's own.</summary>
+        TriggerNames ShippedNames { get; }
         MapEditor Editor { get; }
         /// <summary>The selected object's four script slots (OO1, OO2, SF1, SF2; 0 where none), or null.</summary>
         int[] SelectedObjectSlots();
@@ -506,17 +508,21 @@ namespace U9Editor.App
                 else if (!names.TryClass(t.Text, out cls)) { status.Text = $"'{t.Text}' is not a known class."; return; }
                 string now = names.ClassName(cls);
                 string typesText = string.Join(", ", names.TypesOf(cls).Take(12));
-                string n = await Ask($"Name class {cls} (types {typesText}). PascalCase; empty takes the name away.", now ?? "");
+                string n = await Ask($"Name class {cls} (types {typesText}). PascalCase; empty takes your own name for it away.", now ?? "");
                 if (n == null) return;
                 try
                 {
-                    if (n.Length == 0) { status.Text = "Taking names away is done in the names file for now."; return; }
-                    names.SetClass(cls, n);
+                    if (n.Length > 0) names.SetClass(cls, n);
+                    else if (!names.ResetClass(cls, host.ShippedNames))
+                    {
+                        status.Text = now == null ? $"Class {cls} has no name." : $"{now} is not a name of yours but the one class {cls} comes with; type another to change it.";
+                        return;
+                    }
                 }
                 catch (ArgumentException ex) { status.Text = ex.Message; return; }
-                ReplaceTokens(x => (x.Kind == TokenKind.Name && x.Text == (now ?? "\0")) || (x.Kind == TokenKind.Number && IsClassPosition(x) && ParseNumber(x.Text) == cls), n);
+                ReplaceTokens(x => (x.Kind == TokenKind.Name && x.Text == (now ?? "\0")) || (x.Kind == TokenKind.Number && IsClassPosition(x) && ParseNumber(x.Text) == cls), names.ClassName(cls) ?? cls.ToString(CultureInfo.InvariantCulture));
                 host.SaveNames();
-                status.Text = $"Class {cls} is {n} in every script now (names file saved).";
+                status.Text = names.ClassName(cls) is string named ? $"Class {cls} is {named} in every script now (names file saved)." : $"Class {cls} has no name now (names file saved).";
                 return;
             }
             // a global: inside global[...]

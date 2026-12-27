@@ -50,6 +50,8 @@ namespace U9Editor.Core.Tests
             two.Save();
             Assert.Equal((3, 100, 200, 3), (Samples(0), Samples(1), Samples(2), Samples(3)));
 
+            Assert.Equal((200, 22050, 1), SceneFiles.Decode(SpeechTable.ReadRecord(Speech, 2), 2) is { } v ? (v.Frames, v.Rate, v.Channels) : default);
+
             // undone after saving, a voice is the one this session found, and plays as such
             two.ImportWav(1, Wav(300));
             two.Save();

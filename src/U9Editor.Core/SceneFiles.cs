@@ -107,7 +107,8 @@ namespace U9Editor.Core
             return t != null && t.Categories.TryGetValue(Sounds.CategoryNamed(category), out var all) && all.Count > 0 && Effect(all[0].Sample) is { } s ? s.Frames / (double)s.Rate : null;
         }
 
-        static Sound Decode(byte[] r, int record)
+        /// <summary>The samples of a record of Speech.flx, sfx.flx or music.flx, in any of the three codecs; null when it is none of them.</summary>
+        public static Sound Decode(byte[] r, int record)
         {
             if (r == null || SpeechClip.Parse(record, r, r.Length) is not SpeechClip c || c.Rate <= 0 || c.Channels is not (1 or 2)) return null;
             int bytes = Math.Min(c.DataLength, r.Length - SpeechClip.HeaderSize);

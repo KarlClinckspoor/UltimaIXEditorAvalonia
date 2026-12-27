@@ -22,7 +22,7 @@ The editor needs OpenGL 3.3 (or OpenGL ES 3.0). It runs on Windows and Linux.
 
 ## Saving and your files
 
-**Ctrl+S** (File > Save map objects) saves everything changed on every map: objects, terrain, scripts, books, types and
+**Ctrl+S** (File > Save) saves everything changed on every map: objects, terrain, scripts, books, types and
 models. It works while you type in a field too. The [dialogue](#dialogue) and [combat](#combat-balance) windows have
 their own Save, undo and redo.
 
@@ -395,7 +395,8 @@ C-like language, described in [Trigger language](trigger-language.md). What each
 | Ctrl+H | replace |
 | F2 | name the label, class, global or flag under the cursor |
 
-Names you give classes, globals and flags are kept in `trigger-names.txt` in the settings folder.
+Names you give classes, globals and flags are kept in `trigger-names.txt` in the settings folder. For a class, an empty
+name takes yours away: it has the name it came with again, or its number.
 
 ## Dialogue
 
@@ -478,7 +479,8 @@ And how:
 
 - **Invulnerable** (on at first) and **Start flying**.
 - **With text mods** (on at first): loads the text mods in the game's `mods` folder, or in the folder you choose with
-  **Where the text mods are…**. The status bar names problems in them.
+  **Where the text mods are…**. **Text mods from the game's own folder again** goes back to the first. The status bar names
+  problems in them.
 
 In the game, Ctrl+H passes an hour and Ctrl+Y switches flying.
 
@@ -612,7 +614,7 @@ copies, as the editor does.
 | Scripts | `script`, `script-compile`, `script-uses`, `script-places` |
 | Models | `model-export`, `model-import`, `model-info` |
 | Combat | `combat`, `combat-set`, `combat-balance`, `combat-exe` |
-| Voices | `speech-wav` (shipped clips only, not ones you replaced) |
+| Dialogue | `line` (the text), `speech-wav` (the voice, yours when you replaced it) |
 | Pictures and archives | `terrain-heightmap`, `terrain-textures`, `bitmap-frames`, `flx-info`, `flx-unpack` |
 | Maps for the web viewer | `export-web` |
 
