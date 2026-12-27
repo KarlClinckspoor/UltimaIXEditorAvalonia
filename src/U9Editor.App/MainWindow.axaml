@@ -83,6 +83,9 @@
         <MenuItem Header="Where the _U9GL build is…" Click="OnPlayFindU9gl" />
         <MenuItem Header="Where the _text mods are…" Click="OnPlayFindMods" />
       </MenuItem>
+      <MenuItem Header="_Help">
+        <MenuItem Header="_Manual" InputGesture="F1" Click="OnManual" ToolTip.Tip="How to use the editor. F1 in a side tab opens the section about it" />
+      </MenuItem>
     </Menu>
     <Border DockPanel.Dock="Top" Padding="6,3" BorderThickness="0,0,0,1" Classes="bar">
       <StackPanel Orientation="Horizontal" Spacing="8">

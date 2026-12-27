@@ -1,0 +1,648 @@
+# U9 Editor manual
+
+How to use the editor, task by task. In the program, F1 or Help > Manual shows this text. In the script, dialogue and
+combat windows, and in a side tab you are working in, F1 goes straight to its section.
+
+The [README](../README.md) says what the editor is, how to build it and what was found out about the game's files, and
+has pictures of most windows.
+
+## First steps
+
+1. Make a copy of the installed game folder. The editor writes into the game's files.
+2. Start the editor (see [Start options](#start-options)) and pick the copy with File > Open game folder…: the folder that
+   holds `static/` and `runtime/`. The editor remembers it. The first time, a folder called `gamedata` beside the
+   program, or in a folder above it, is found by itself.
+3. Pick a map in the list at the top. Map 9 is Britannia; the last map you had open comes back at the next start.
+4. Look round: drag to turn the view, wheel to zoom, W/A/S/D to move.
+5. Click an object. To move it, press 2 (Move) and drag it.
+6. Ctrl+Z takes an edit back, Ctrl+S saves.
+7. To see it in the game, start a new game, on Linux with [Play from here](#play-from-here).
+
+The editor needs OpenGL 3.3 (or OpenGL ES 3.0). It runs on Windows and Linux.
+
+## Saving and your files
+
+**Ctrl+S** (File > Save map objects) saves everything changed on every map: objects, terrain, scripts, books, types and
+models. It works while you type in a field too. The [dialogue](#dialogue) and [combat](#combat-balance) windows have
+their own Save, undo and redo.
+
+| What you change | File |
+|---|---|
+| Objects | `static/fixed.N`, `runtime/nonfixed.N` (N is the map) |
+| Terrain, water height | `static/terrain.N` |
+| Trigger scripts, map links, scenes | `static/TRIGGERS.FLX` |
+| Books, plaques, signs | `static/BOOKS-EN.FLX` |
+| Object types | `static/TYPES.DAT` |
+| Models | `static/sappear.flx` |
+| Dialogue | `static/text.flx`; a replaced voice `sound/Speech.flx` |
+| Creatures' numbers | `runtime/NPC.FLX` |
+| Weapons, armour, natural attacks, multipliers | `u9.exe.patches.json`, never `u9.exe` itself |
+
+- The first save of a file keeps the original beside it as `.orig`.
+- Saved games have their own copy of the nonfixed objects, the creatures' numbers and the object types. Try such changes
+  in a **new game**.
+- Closing the editor or opening another game folder with unsaved work asks once: save, discard or cancel. The question
+  covers the maps, script text not applied yet, dialogue and combat.
+- After an unexpected error the editor offers to save, and writes the error to `errors.txt` in its settings folder.
+- Maps saved by version 0.0.6 or older may hold objects where the game puts others. Opening such a map puts it right, the
+  next save writes it, and the file as it was stays beside it as `.before-repair`.
+
+The editor's own files are in its **settings folder**: `%AppData%\U9Editor` on Windows, `~/.config/U9Editor` on Linux.
+There are `settings.json` (with the bookmarks), `prefabs/`, `trigger-names.txt` (your names for the script language) and
+`errors.txt`.
+
+## The window
+
+- **Top:** the menus; below them the map list, the button **▶ Play from here** and a line about the map.
+- **Left:** the tool bar. It picks what a left drag in the view does, and below that the camera.
+- **Middle:** the 3D view, with a compass at the top right.
+- **Right:** the selected object's fields, and the side tabs Links, Place, Kit, Contents, Find, Scenes, Terrain and
+  Prefabs.
+- **Bottom:** the status bar: what just happened, what is under the mouse (point, height, texture, tile and chunk) and
+  the time a frame takes.
+
+| Tool | Key | A left drag or click |
+|---|---|---|
+| Select | 1 | A click selects. Drags only move the camera, so nothing is edited. This is the start setting. |
+| Move | 2 | Dragging the selection moves it. |
+| Rotate | 3 | Dragging sideways on the selection turns it, half a degree a pixel. |
+| Place | 4 | Each click on the ground places the type picked in the Place tab. |
+| Terrain | 5 or B | Drags edit the ground with the brush of the Terrain tab. |
+
+**Units.** X and Row are terrain points: X runs east, Row north, and row 0 is the south edge. Z is in object units: 128
+of them are one point sideways, and 4 are one step of terrain height.
+
+## Moving around
+
+| Do this | Orbit camera | Fly camera |
+|---|---|---|
+| Left or right drag | turns round the point looked at | looks round |
+| Middle drag, or Shift+left drag | slides the view | slides the view |
+| Wheel | zooms | steps forward and back |
+| W A S D or the arrows | move over the ground | fly where you look |
+| Q / E | turn | turn |
+| R / F | up and down | up and down |
+| + / - | zoom | zoom |
+| Shift with these keys | three times faster | three times faster |
+
+- **V** switches between the two cameras (also the buttons at the lower left). The fly camera is faster the higher it is
+  above the ground.
+- **Tab** switches the top-down map on and off. There a drag slides the map.
+- **Home** shows the whole map.
+- With a tool other than Select, or the brush on, the left button may belong to the tool; a right drag still turns.
+- While you type in a field, keys go to the field. Click in the view to give them back.
+
+To go to a place by name or coordinates, see [Finding things](#finding-things).
+
+## What the view shows
+
+In the View menu:
+
+- **Textures**, or the ground coloured by height, by texture number or by its flags.
+- **Object models**; off, every object is a marker. **Fixed objects** (scenery), **Nonfixed objects** (items,
+  characters, triggers), **Terrain** and **Water** can each be hidden.
+- **Hide texture 29:** the game never draws this ground texture. Turn it off to see where it is.
+- **Show holes in magenta**, and **Tile grid** (a line every 16 points).
+- **Theme:** light or dark, remembered.
+- **Texture debug** and **North is point row 0** are for checking the editor itself. Leave them off.
+
+Map-link zones are yellow and arrival points violet. Trigger zones, camera points and the like do not show in the game.
+
+File > Save picture of the view… writes what the view shows to a picture file.
+
+## Selecting and moving objects
+
+Click an object (its model, or its marker) to select it. To move it by hand, use the Move tool (2) and drag. It keeps
+its height above the ground unless Edit > Dragged objects follow the terrain is off. Esc during a drag puts it back.
+
+The panel at the top right takes exact numbers: X and Row (points), Z (object units) and Turn (degrees, counter-clockwise
+seen from above). Enter or Apply writes them. Its buttons put the object on the ground, copy it and delete it.
+
+| Key | Does |
+|---|---|
+| `[` / `]` | turn left / right 15° (Shift: 1°) |
+| Page Up / Page Down | raise / lower 16 units (Shift: 2) |
+| End | put it on the ground |
+| Ctrl+D | copy, one point to the east |
+| Delete | delete |
+| Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z | undo, redo |
+| Esc | clear the selection |
+
+### Several objects
+
+- Ctrl+click adds an object or takes it away. Ctrl+drag adds every object drawn inside the box.
+- Moving, turning, raising, copying and deleting work on all of them, as one undo step. Each keeps its own height above
+  the ground, and a turn goes round the middle of the group.
+- The panel's fields show and set the object picked last.
+- The Find tab can [select everything it found](#finding-things).
+
+## Placing objects
+
+1. Open the Place tab. It lists every type, those already on the map first, with how many there are. Type a name or the
+   start of a number to shorten the list.
+2. Double-click a type, or pick it and press Place.
+3. Click the ground, once for each object. Esc stops.
+
+The new object copies its flags and model from one of its kind on this map, or else on any other map. **File** says which
+file it goes in: as the map has it, fixed (scenery) or nonfixed (items, characters).
+
+To place walls and floors that fit together, use [Kit building](#kit-building).
+
+## What objects carry
+
+The Contents tab shows what is stored with the selected object.
+
+**Properties** (nonfixed objects), by the game's own names: Book Number, Quantity, Light Range, Creature Type, Spawn
+Percent and so on. Picking one shows what its values mean, and whether that was seen in the shipped maps or only follows
+from the name.
+
+- **Set** (or Enter) writes the two values, 0 to 65535. **Remove** takes the property off.
+- The row below adds one the object does not have; an empty field counts as 0. A fourth property needs a second piece of
+  storage. Such an object stays in its 32-point chunk when you move it.
+
+**Inside** lists what a container holds or a character carries. Pick an item to see and change its properties, such as
+the number of coins in a bag. **Back to the object** returns.
+
+**The type's values** (from `TYPES.DAT`) count for every object of the type on every map: hit points, weight (254 and 255
+cannot be picked up), volume, book, model, usecode class (which code in the game runs it) and seven flags. **Set type**
+writes them.
+
+**Book text:** anything with a Book Number (books, plaques, signs, grave markers) shows its title and text. **Set text**
+keeps your change; every object with that number shows it. A number with no text yet gets one. Only Western European
+(Latin-1) letters work, and `` `f1 `` and `` `f2 `` in a text change the font. To give an object another text, change its
+Book Number.
+
+Each of these is one undo step.
+
+## Finding things
+
+In the Find tab, type and press Enter. All words must match:
+
+| Type | Finds |
+|---|---|
+| `telescope`, `orb moons` | words of a type's name |
+| `2894` | a type number |
+| `#1234` | the object with that id, on this map |
+| `link:71` | nonfixed objects with that link number |
+| `fixed`, `nonfixed` | objects of that file |
+
+- **All maps** searches every map; the first time takes a second or two. At most 2,000 results are listed.
+- Double-click a result to go there, opening its map if needed.
+- **Select all found here** selects the results on this map, to move or delete together.
+- **Go to** takes `x, row`, or `map, x, row`.
+- **Bookmarks** keep a map, a place and the camera angle. **Add** stores the present view and a double-click goes back to
+  it. A few are there from the start.
+
+## Map links
+
+Doors, caves and teleports to other maps are in the Links tab. A link is an invisible zone on this map; its script sends
+the Avatar to the object with a certain link number on another map.
+
+- Click a link in the list to see its zone, double-click to go to where it leads. Clicking a yellow zone in the view
+  selects its link too.
+- **Retarget selected** sends the link to the map and link number in the fields. The zone gets a script of its own, since
+  many shipped scripts serve several zones.
+- **Free link** fills in a number nobody uses on the destination map.
+- **New link at point** makes a zone at the ground point you clicked, leading to the map and link in the fields.
+- **New arrival at point** puts an arrival marker with the link in the fields at the clicked point of this map. **Marker**
+  is the object type it uses, usually 1134.
+
+To join two maps:
+
+1. On the map to leave from, type the other map's number in To map and press **Free link**.
+2. Click the ground where the entrance is and press **New link at point**.
+3. Open the other map, click where the Avatar should arrive and press **New arrival at point**, with the same link number in
+   the field.
+4. Do the same the other way round for the way back. Leave some room between a zone and an arrival.
+
+## Terrain
+
+Turn the brush on (B, tool 5, or Brush in the Terrain tab) and drag with the left button. A right drag still turns the
+view. Esc or B turns it off.
+
+| Tool | Does |
+|---|---|
+| Raise, Lower | goes on as long as the button is down |
+| Smooth | evens out |
+| Flatten | to the height typed in Flatten to, or if empty the height under the first touch |
+| Roughen | adds smooth bumps |
+| Paint texture | lays the texture and frame in the fields |
+| Cut holes, Fill holes | opens the ground, for cellars and cave mouths, and closes it |
+
+- **Radius** is in points; `[` and `]` change it. **Strength** is how fast the height tools work.
+- Ctrl+click takes the height (Flatten) or the texture (Paint) from the ground.
+- The pictures are the map's ground textures, most used first. Click one to paint with it. The tooltip says what it blends
+  into.
+- **Blend edges** gives the rim of what you paint the map's own transition pictures. Where the game has no transition
+  between two textures, the edge stays hard.
+- **Random quarter turns** hides the repeating pattern.
+- **Objects follow the ground:** objects standing on the ground go up and down with it, from 64 units sunk into it to 16
+  above it. Things on tables and floors stay.
+- **Water height** sets the map's sea level, in the same heights as the status bar shows. Enter or Set writes it.
+
+A stroke is one undo step, with the objects that followed.
+
+## Prefabs
+
+A prefab is a group of objects with the ground under it, copied to paste elsewhere, on this map or another.
+
+1. Select the objects and press **Ctrl+C**. The Prefabs tab says how much ground round them goes along (3 points at first).
+2. Open another map if you like, and press **Ctrl+V**. An outline follows the mouse. Its orange side is north as copied,
+   the inner line is the margin.
+3. `[` and `]` turn it a quarter. A click pastes it, another click pastes it again, Esc stops.
+
+Objects come whole: with their properties, what containers hold, and what monster generators need. Each paste is one undo
+step.
+
+The settings in the Prefabs tab:
+
+- **Ground:** leave the ground as it is, paste the heights, or heights and textures. **Fit its heights** raises or lowers
+  the pasted ground as a whole to meet the ground there. **Blend its edge** fades it in across the margin.
+- **Without ground: objects keep their height above it.** Turn this off for a building, so that all its parts move by the
+  same amount.
+- **New link numbers** gives the objects links that nothing on the map uses, keeping their distances from each other, so
+  scripts still find the right things. Numbers that are free already stay.
+- **Own copies of their scripts:** changing the copy's scripts then leaves the originals alone.
+- **Delete the objects already in its area** clears the place first.
+
+**The library** keeps prefabs as `.u9prefab` files in the settings folder. Save stores what is copied; Paste this one,
+Delete (press twice) and Open folder work on the one picked.
+
+## Kit building
+
+The original dungeons are built from sets of reused pieces, each section on a grid turned its own way. The Kit tab builds
+like that. [How the original maps are built](level-kits.md) has the details.
+
+**Pieces of** picks the map whose pieces you use; they can be built on any map. The list shows them by use, with pictures
+and sizes, and for the one picked, where that map puts other pieces beside it.
+
+| Button | How |
+|---|---|
+| Place | The piece follows the mouse and snaps to pieces already there. Click to put it down. |
+| Draw wall | Click along the wall. |
+| Fill floor | Pick a floor tile, then click the corners of the area. |
+| Room | Click both ends of the first side, then the depth. A fourth click moves the depth. |
+| Show one | Looks at a piece of this kind on the map. |
+
+For walls, floors and rooms a preview shows what will be built. **Enter** builds, **Backspace** takes the last point back,
+**Esc** cancels. Each is one undo step.
+
+- **Snap to pieces** puts a piece where the source map would put it, or else on the grid of the piece beside it.
+- **Turns** sets the step of `[` and `]` and of a wall's corners: free, 15°, 45° or 90°.
+- **Build height** gives the mouse a level plane to land on. Use it in dungeons, where the terrain is far below the floors,
+  and for empty space. Enter sets it, empty means whatever is under the mouse, and **Take** copies the selected object's
+  height.
+- **Wall pattern** is the types a wall repeats. Picking a piece fills it in. **Corner** goes at each turn, and **Room
+  floor** fills a room. For the dungeon Shame that is 666, 664 and 663.
+- **Other face out:** pieces are one-sided. The game draws only the side meant to be seen, the editor draws both. Room turns
+  its walls to face inwards; for a wall drawn by hand, look at it in the game and use this if you see through it.
+
+While this tab is open, dragging a piece with the Move tool snaps it too.
+
+## Scenes
+
+A scene is a chain of camera moves that trigger scripts start: the opening in the Avatar's house (map 14), for example.
+The Scenes tab lists those of the map.
+
+**Play** runs the scene in the view and pressing it again stops and puts the view back. The slider goes to any moment.
+**Voices** and **Sounds** switch the sound; on Linux this needs `pw-play`, `paplay` or `aplay`. The line under the slider
+says who takes part and what is not shown.
+
+Playing never changes the map. An edit ends the scene.
+
+### Camera moves
+
+Click a move to look from its camera point. Then:
+
+- **Seconds** (in halves), **Glide** (off: a cut), **Straight** (even speed; off: eases in and out) and **Back** (returns to
+  the view before the scene). **Script 1** and **script 2** run a script of the camera point when the time is up; this is
+  how one move leads to the next. **Set move** writes all of them.
+- **Point from view** moves the camera point to where you are looking from now. **Look from point** does the reverse.
+- **Script** shows the script that makes the move, in the [trigger language](trigger-language.md). **Apply script** writes
+  it back, **Script editor** opens it in the [script window](#trigger-scripts).
+
+A change to a script counts for every object that runs that script.
+
+### Characters
+
+**Characters** lists what the scripts tell characters to do and say, by time. Click an entry to see that moment.
+
+1. Set the second (**Now** takes the slider's), who, and what: a gesture, walk to, turn to, say or pray.
+2. For a walk or a turn, first click the ground where it should go, or select an object that has a link number. A turn can
+   also be to the Avatar or another character.
+3. **Add** makes a new entry, **Set** changes the selected one, **Remove** takes it out.
+
+Limits:
+
+- Walks go straight, so choose a place with nothing in the way.
+- A character can only say the talks the game has for scripts.
+- The scene must last long enough. Make its last camera move longer first.
+- Set and Remove on an entry of the original game change its script for every object that runs it. Entries you add have
+  scripts of their own.
+
+### Making a scene
+
+Open **Make scenes**:
+
+1. Click the ground where the Avatar will walk to start the scene, and turn the view to what the camera should show first.
+2. **New scene here** puts a trigger zone at that ground point and a camera point at the view.
+3. Move the view and press **Add move from view**, once for each move. It takes its seconds, Glide and Straight from the
+   fields.
+
+**Orbit the selected object** makes a scene that circles an object: set the radius (points), the height above its middle
+(object units), the number of camera points and the seconds for a lap. Click the ground for the zone, with the object still
+selected.
+
+New scenes use new scripts and objects, so the game's own stay as they are.
+
+### What differs from the game
+
+- **Doors open wider in the game.** In the editor a door that a scene opens stops at a quarter turn (90 degrees). In the
+  game it turns on until it hits a wall or something else: between 89 and 175 degrees for the doors measured. When it
+  starts, which way it turns and how fast are the same, and so is a door that shuts. Where a scene's camera looks at an
+  open door, or something stands behind one, look at it in the game as well.
+- **Spells:** the two that characters cast in the game's scenes are shown, Fireball and Light Heal. A fireball flies
+  through what is in its way and harms nobody. Other spells are not shown.
+- **Ships** sail, turn, roll, cast off and moor, but what stands on deck does not go along.
+- **Lifts, gates and doors** move as in the game, but nothing stops them, and what stands on a lift does not ride along.
+- **Characters:** sitting and sleeping are not shown. Someone the story brings to the map later is heard, not seen.
+  Everyone else stands where a new game puts them.
+- **Particle effects** (fire, smoke, lightning, sparks, glows and others) are close to the game's, with light from the four
+  strongest at a time.
+- **Not heard:** footsteps, doors, and the sounds of the place itself, such as water, wind and birds.
+- Where a script asks about the game so far, the editor takes the way that leads to the camera moves.
+
+## Trigger scripts
+
+Edit > Trigger scripts (Ctrl+T) opens the scripts behind doors, levers, map links and scenes. They are shown in a small
+C-like language, described in [Trigger language](trigger-language.md). What each command does in the game is in
+[Trigger scripts](trigger-scripts.md).
+
+- The list on the left has every script; ◆ marks those of the selected object. Filter by number, or tick **Only scripts on
+  this map**.
+- **New** makes an empty script, **Delete** empties one and says how many objects use it.
+- **Apply** puts the text into the script and **Revert** goes back to the stored one. An applied change is an undo step of
+  the open map; Ctrl+S in the main window saves it.
+- The script is checked while you type. Errors are red, warnings amber, and both are listed below the text.
+- **Globals** and **Symbols** list the names in use; a double-click inserts one or goes to it.
+
+| Key | Does |
+|---|---|
+| Ctrl+Enter | apply |
+| Ctrl+Space | list what can stand here |
+| F8 | next problem |
+| Ctrl+F, F3 | find, find the next |
+| Ctrl+H | replace |
+| F2 | name the label, class, global or flag under the cursor |
+
+Names you give classes, globals and flags are kept in `trigger-names.txt` in the settings folder.
+
+## Dialogue
+
+Edit > Dialogue (Ctrl+G) lists the game's 266 conversations and their lines, with the speaker and the length of the voice.
+Type in the search field (Ctrl+F) and press Enter to find lines by text, clip name or number.
+
+**Editing a line.** Type the new text and press **Set** (Enter). **Original** brings back the shipped line; Esc undoes what
+you typed. This changes subtitles, reply choices and journal entries. Which lines there are, and where replies lead, is part
+of the program and cannot be changed here.
+
+While you type, the editor shows what the game will make of it:
+
+- Characters outside Windows-1252 become "?" or a similar letter, so there is no Chinese, Japanese or Korean. The subtitle
+  font has no €, Ž, ž, ©, ®, µ or ¶.
+- **Fix characters** appears when a line has codes that show as "?", such as U+0092 for an apostrophe.
+- The box holds 13 lines a page. A line without voice stays 10 seconds a page. With a voice it goes when the sound ends, so
+  keep it to one page.
+- An empty line shows the original English text.
+
+**Voices.** Play voice and Save voice as WAV use the line's clip. **Replace voice from WAV** stores your recording as
+22,050 Hz mono. No shipped clip is stored this way, so check it in the game. Voices do not go into a mod of either kind.
+
+**Vowel play** gives every proper name new vowels, the same everywhere ("Raven" might become "Rovon"), for fun and as a
+quick test. It never makes a word the text already has. Preview it, then Apply. Voices keep the old names. The idea is from
+[Merrow](https://github.com/hangedmandesign/merrow), the Quest 64 randomizer by hangedmandesign.
+
+Save (Ctrl+S) writes the text and any new voices. Undo and redo here are the window's own.
+
+## Combat balance
+
+Edit > Combat balance (Ctrl+B) shows how many hits a fight takes, and edits the numbers behind it.
+
+**The Balance tab.** Set up the Avatar on the left: hit points, strength, attack, armour (a whole set or piece by piece) and
+shield. Two tables show the mean number of hits for you to kill each creature with each weapon, and for each creature to
+kill you in each armour set. Hold the mouse over a cell to see the sum.
+
+Damage is a random number between the weapon's lowest and highest, times the defender's multiplier for the damage type,
+plus the Avatar's strength bonus (0, 2, 4 or 8) and 5 for the Gauntlets of Fury, less the defence. A creature's defence is
+random from 0 to its value. The Avatar's is each armour piece's roll and a tenth of the shield's. Blocking, poison, spells
+and damage or defence set on a single object are left out.
+
+**The other tabs** edit the numbers:
+
+- **Weapons:** damage, reach and hit radius; for a shield, its block roll.
+- **Armour**.
+- **Creatures:** hit points, defence and kind. The attack chosen here is for the tables only; the game does not store it.
+- **Natural attacks:** damage and damage types.
+- **Damage multipliers:** 64 kinds of creature by 11 types of damage.
+
+Save (Ctrl+S) writes creatures into `NPC.FLX`, for new games. The rest are tables inside `u9.exe`; they are kept in
+`u9.exe.patches.json` and get into the game by [Play from here](#play-from-here) or a [mod](#mods). `u9.exe` is never
+changed.
+
+## Models through Blender
+
+1. Select an object and choose File > Export selected object's model (glTF)…. The `.glb` has its textures inside; one
+   metre in Blender is one terrain point.
+2. Change it in Blender. Export it as glTF with Include > **Custom Properties** on, so each material keeps the game's
+   texture and colours.
+3. File > Replace selected object's model from glTF…. Every object with that model changes, on every map. This is one undo
+   step.
+
+New textures are not imported: a material made in Blender becomes a plain colour. The new model has one part that cannot
+move and one level of detail.
+
+## Play from here
+
+This is for Linux. **▶ Play from here** starts a new game with the Avatar at the middle of the view; **F5** starts at the
+mouse. The Avatar lies down on arrival and gets up at the first key.
+
+The Play menu picks the program. None of them comes with the editor, and it asks once where they are:
+
+- **In the Linux port:** the game's own `u9.exe` in the loader `u9linux`.
+- **In the Linux port, rebuilt program:** `u9_hybrid.exe` in the same loader. Changed damage multipliers do not work there;
+  other combat changes do.
+- **Under Wine with U9GL:** needs a U9GL build whose `u9gl.ini` has `start_at`. `U9_WINEPREFIX` names the Wine prefix
+  (otherwise `~/.local/share/wineprefixes/u9`) and `U9_WINE` the Wine program.
+
+And how:
+
+- **Invulnerable** (on at first) and **Start flying**.
+- **With text mods** (on at first): loads the text mods in the game's `mods` folder, or in the folder you choose with
+  **Where the text mods are…**. The status bar names problems in them.
+
+In the game, Ctrl+H passes an hour and Ctrl+Y switches flying.
+
+The game reads the saved files, so the editor asks about unsaved work first. Each run has a folder of its own under
+`~/.cache/U9Editor/play`. The game folder and its saved games stay as they are; games saved in a run are gone at the next
+start.
+
+## Mods
+
+### Making a mod
+
+Save first. Then:
+
+- **File > Export changes as mod…** makes a `.u9mod` for the mod manager. It asks for a name, an id (3 to 64 small letters,
+  digits, `.`, `_`, `-`), a version, the author and a description. The file holds only the differences from the `.orig`
+  copies, never the game's files, so it can be shared.
+- **File > Export changes as text mod…** writes the saved combat numbers and dialogue lines as small text files that others
+  can read and change, for the mod-friendly Linux port. Maps, scripts, models and damage multipliers do not fit in one; the
+  editor says what was left out.
+
+Voices go into neither. If the mod manager has mods applied to the folder, a new `.u9mod` also carries their changes to the
+files you edited, and the editor says so.
+
+### The mod manager
+
+The U9 Mod Manager is a separate program. Start it with `dotnet run --project src/U9ModManager`.
+
+1. **Add game folder…** picks the game.
+2. **Mods:** Import… takes `.u9mod` files into the library. Tick the mods to use and order them with Up and Down. The plan
+   below says what will happen.
+3. **Apply** writes them, all or nothing. **The original game** takes all mods out. **Play** starts the game.
+
+- Two mods may change the same file. Their changes are put together part by part: a record, a field, a terrain point, a
+  chunk of a map's objects. If both change the same part differently, nothing is written and the manager names the clash.
+- A file changed since the manager wrote it is not overwritten without asking.
+- `u9.exe` stays as it is. Changes to the program, and **Large address aware**, go into a copy, `u9-mod.exe`, which Play
+  starts.
+- **Catalog** downloads mods from a list at an address you type, and checks each download.
+- **U9GL** downloads that graphics replacement, checks it and opens its launcher to install it.
+
+Its library and the original files are in `%AppData%\U9ModManager`, on Linux `~/.config/U9ModManager`; `U9MM_HOME` names
+another place.
+
+More: [what mods can change](modding.md), [the mod formats and the rules for clashes](mod-format.md).
+
+## Keys
+
+F1 opens this manual, in the main window and in the script, dialogue and combat windows.
+
+| Key | In the main window |
+|---|---|
+| 1 2 3 4 5 | Select, Move, Rotate, Place, Terrain |
+| B | terrain brush on and off |
+| W A S D, arrows, Q E, R F, + - | move the camera; see [Moving around](#moving-around) |
+| V, Tab, Home | fly camera, top-down map, the whole map |
+| Ctrl+click, Ctrl+drag | add to the selection |
+| `[` `]` | turn the object, prefab or kit piece; with the brush on, its radius |
+| Page Up, Page Down, End | raise, lower, put on the ground |
+| Ctrl+D, Delete | copy, delete |
+| Ctrl+C, Ctrl+V | copy as prefab, paste prefab |
+| Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z | undo, redo |
+| Enter, Backspace | build the wall, floor or room; take back its last point |
+| Esc | stop what is under way, or clear the selection |
+| Ctrl+S | save |
+| Ctrl+T, Ctrl+G, Ctrl+B | trigger scripts, dialogue, combat balance |
+| F5 | play from the mouse |
+
+The script window's keys are under [Trigger scripts](#trigger-scripts). In this manual, Ctrl+F searches, Enter goes to the
+next place and Esc closes it.
+
+## Start options
+
+```
+dotnet run --project src/U9Editor.App -- --gamedata gamedata --map 9
+```
+
+| Option | Does |
+|---|---|
+| `--gamedata PATH` | opens this game folder |
+| `--map N` | with `--gamedata`: the map to show, otherwise 9 |
+| `--size WxH` | the window's size |
+| `--top-down` | starts with the top-down map |
+| `--theme Light` or `Dark` | for this run only |
+| `--tab NAME` | the side tab to show |
+| `--look X,ROW` | the point to look at |
+| `--distance D`, `--pitch P`, `--yaw Y` | the camera |
+| `--select X,ROW` | selects the object nearest that point |
+| `--scene N`, `--scene-time S` | the view of scene N (from 0) at S seconds |
+
+These take a picture and quit:
+
+| Option | Does |
+|---|---|
+| `--screenshot out.png` | the 3D view |
+| `--window-shot out.png` | the whole window |
+| `--scripts-shot`, `--combat-shot`, `--dialogue-shot` | that window |
+
+These open or build something first:
+
+| Option | Does |
+|---|---|
+| `--scripts N` | the script window at script N; also `--scripts-text FILE`, `--scripts-side globals` or `symbols` |
+| `--combat TAB` | the combat window at `balance`, `balance-you`, `weapons`, `armour`, `creatures`, `natural` or `multipliers`; `--combat-armour 0` to `6` picks the armour set |
+| `--dialogue` | the dialogue window; also `--dialogue-line N`, `--dialogue-find TEXT`, `--dialogue-vowel` |
+| `--prefab X0,ROW0,X1,ROW1` | copies the objects in that rectangle; `--prefab-file PATH` reads a saved prefab |
+| `--paste X,ROW,TURNS` | pastes it there; `--paste-preview` only shows the outline. TURNS may be left out |
+| `--kit N` | the Kit tab with map N's pieces |
+| `--kit-piece`, `--kit-height`, `--kit-pattern`, `--kit-corner`, `--kit-floor-type` | its fields |
+| `--kit-place`, `--kit-wall`, `--kit-floor`, `--kit-room` | build through points in object units: `"X,Y;X,Y"` |
+
+`U9EDITOR_SOFTWARE_GL=1` lets the 3D view use Mesa's software drawing on Linux, for a computer or display without a
+graphics card.
+
+## The command line
+
+`u9` does much of this without the window, for scripts:
+
+```
+dotnet src/U9Editor.Cli/bin/Debug/net10.0/u9.dll objects gamedata 9 --type 2894
+```
+
+Without arguments it lists every command with its options. The commands that write change the game folder and keep `.orig`
+copies, as the editor does.
+
+| Task | Commands |
+|---|---|
+| Look at a map | `objects`, `links`, `scenes`, `terrain-info` |
+| Prefabs | `prefab-copy`, `prefab-paste` |
+| Kit building | `kit`, `wall`, `floor`, `room` |
+| Scenes | `camera-point`, `orbit-scene`, `scene-do`, `scene-sound` |
+| Scripts | `script`, `script-compile`, `script-uses`, `script-places` |
+| Models | `model-export`, `model-import`, `model-info` |
+| Combat | `combat`, `combat-set`, `combat-balance`, `combat-exe` |
+| Voices | `speech-wav` (shipped clips only, not ones you replaced) |
+| Pictures and archives | `terrain-heightmap`, `terrain-textures`, `bitmap-frames`, `flx-info`, `flx-unpack` |
+| Maps for the web viewer | `export-web` |
+
+Some examples:
+
+```
+u9 objects <gamedata> <map> [fixed|nonfixed] [--type n] [--props] [--contents]
+u9 prefab-copy <gamedata> <map> <x0> <row0> <x1> <row1> <out.u9prefab> [--margin n] [--no-ground]
+u9 wall <gamedata> <map> --types 666 --corner 664 --z 1073 [--kit N] [--dry-run] x,y x,y ...
+u9 room <gamedata> <map> --types 666 --corner 664 --floor 663 --z 1073 a b c
+u9 scene-do <gamedata> <map> <scene> <second> <npc> walk X ROW
+```
+
+`export-web` bakes maps for the WebGL viewer in UltimaCartographer and prints how big they are: Britannia alone is 73 MB, of
+which 37 MB are model textures 128 pixels wide.
+
+`u9mod` is the mod manager on the command line; `u9mod help` lists its commands:
+
+```
+dotnet run --project src/U9ModManager.Cli -- help
+```
+
+## When something is wrong
+
+- **"Open the Ultima IX folder":** the folder must hold `static/` with the `terrain.` files, and `runtime/`.
+- **Dragging does not move an object:** pick the Move tool (2). Select never edits.
+- **A key does nothing:** a text field has the keys. Click in the view.
+- **A change does not show in the game:** save, then start a new game. Saved games keep their own copies.
+- **Clicks land far below the floor in a dungeon:** set a Build height in the Kit tab, or place on a floor.
+- **An object cannot be clicked:** see whether its kind is hidden in the View menu, or find it with the Find tab.
+- **No sound on Linux:** install `pw-play`, `paplay` or `aplay`.
+- **The game started from here stopped:** the status bar names the log of that run.
+- **To take everything back:** put the `.orig` files in place of the changed ones, and delete `u9.exe.patches.json`.

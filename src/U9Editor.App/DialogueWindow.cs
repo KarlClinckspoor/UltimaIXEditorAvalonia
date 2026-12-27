@@ -50,6 +50,7 @@ namespace U9Editor.App
             ed = editing;
             Title = "Dialogue";
             Width = 1280; Height = 820;
+            ManualWindow.Attach(this, "Dialogue");
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
             ed.ReadClipLengths();
 
@@ -369,6 +370,7 @@ namespace U9Editor.App
         async System.Threading.Tasks.Task VowelPlayDialog()
         {
             var dlg = new Window { Title = "Vowel play", Width = 760, Height = 640, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+            ManualWindow.Attach(dlg, "Dialogue");
             var seedBox = new TextBox { Text = new Random().Next(1, 100000).ToString(), Width = 90, FontSize = 12 };
             var keepFirst = new CheckBox { Content = "A name starting with a vowel keeps it", FontSize = 12 };
             var names = new TextBox

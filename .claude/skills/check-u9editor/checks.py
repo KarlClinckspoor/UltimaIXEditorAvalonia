@@ -185,6 +185,60 @@ def windows(c):
     raise Look("tab-*.png and window-*.png: nothing cut off, empty or overlapping")
 
 
+@check("the manual opens with F1 and from the Help menu, at the section of a tab or window; searching goes from place to place")
+def manual(c):
+    g = c.game()
+    title = "U9 Editor manual"
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 46)
+
+        def shot(name):
+            time.sleep(1.5)
+            return pixels(d.picture(name))
+
+        def close():
+            Window(d, e.p, title).key("Escape")
+            time.sleep(1)
+            need(not d.windows(title), "Esc did not close the manual")
+            e.focus()
+        e.click(400, 500)
+        e.key("F1")
+        w = Window(d, e.p, title)
+        seen = [shot("1-start")]
+        w.click(455, 254)                               # the link to Start options in First steps
+        seen.append(shot("1b-link"))
+        w.key("ctrl+f")
+        w.type("undo step")
+        seen.append(shot("2-search"))
+        w.key("Return")
+        seen.append(shot("3-search-next"))
+        w.key("ctrl+f")
+        w.type("combat-armour")
+        seen.append(shot("4-start-options"))
+        close()
+        e.click(1303, 219)                              # the Scenes tab
+        e.key("F1")
+        seen.append(shot("5-scenes-tab"))
+        close()
+        e.click(198, 12)
+        time.sleep(1)
+        d.picture("6-help-menu")
+        e.click(218, 41)
+        seen.append(shot("7-from-menu"))
+        close()
+        for name, key, other in (("scripts", "ctrl+t", "Trigger scripts"), ("dialogue", "ctrl+g", "Dialogue"), ("combat", "ctrl+b", "Combat balance")):
+            e.key(key)
+            tool = Window(d, e.p, other)
+            e.settle()
+            tool.focus()
+            tool.key("F1")
+            seen.append(shot("8-from-" + name))
+            close()
+        del seen[6]                                     # the menu's shows the start again, as the first
+        need(len(set(seen)) == len(seen), "two pictures are the same: a key, the search or a section did nothing")
+    raise Look("each picture at its section (1 and 7 the start, 1b Start options, 5 Scenes, 8 its window's), tables, lists, code and links readable, nothing cut off, the place found marked")
+
+
 @check("a scene played with its characters and what they say, stopped, and the view as it was before")
 def scene(c):
     g = c.game()

@@ -41,6 +41,7 @@ See in the picture which it is; correct the position in `checks.py`, or fix the 
 | `model` | A model replaced through the menu and file dialog |
 | `scripts` | Completion and a new line in the script window, applied, undone, done again, saved |
 | `windows` | Every tab and window opens and draws |
+| `manual` | The manual opened with F1 and the Help menu, at the section of the Scenes tab and of each window, and searched |
 | `scene` | Hairam's scene played: he speaks (seen and in the sound given to the player), a hellhound runs; after Stop the view and the files are as before |
 | `effects` | A fire with its light on map 60 and the sparks around a sigil on map 56, at set moments of their scenes |
 | `gate`, `doors`, `lift` | A sliding portcullis, double doors and a lift that scenes on maps 50, 126 and 24 activate |

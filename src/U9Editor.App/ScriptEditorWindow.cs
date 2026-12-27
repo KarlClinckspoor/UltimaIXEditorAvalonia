@@ -87,6 +87,7 @@ namespace U9Editor.App
             Title = "Trigger scripts";
             Width = 1180; Height = 760;
             MinWidth = 700; MinHeight = 400;
+            ManualWindow.Attach(this, "Trigger scripts");
 
             ed = new TextEditor
             {

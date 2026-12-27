@@ -23,5 +23,6 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="../../names/trigger-names.txt" Link="names/trigger-names.txt" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="../../docs/MANUAL.md" LogicalName="MANUAL.md" />
   </ItemGroup>
 </Project>

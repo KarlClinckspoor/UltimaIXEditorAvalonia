@@ -8,7 +8,7 @@ It reads and writes the game's own files, so changes show up in the real game.
 
 ![Castle British on Britannia in the editor, with an object selected and the map links listed](docs/images/main.jpg)
 
-More pictures: [Screenshots](#screenshots).
+**[The manual](docs/MANUAL.md)** says how to use it; in the program, press F1. More pictures: [Screenshots](#screenshots).
 
 ## What it does
 
@@ -50,15 +50,15 @@ More pictures: [Screenshots](#screenshots).
   clip (`sound/Speech.flx`, EA MicroTalk, decoded to play or save as WAV); edit lines with a live check of what the
   game will show (its code page, the subtitle font's glyphs, wrapping in the 600 px box, pages, timing) and replace
   a voice from a WAV.
-- **Mods**: File > Export changes as mod makes a `.u9mod` of what the editor saved (differences only, never the game's
+- **Mods**: File > Export changes as mod… makes a `.u9mod` of what the editor saved (differences only, never the game's
   files). The **U9 Mod Manager** (`src/U9ModManager`, and `u9mod` on the command line) applies several mods at once,
   merging their changes and refusing clashes, puts the original game back, downloads mods from a catalog and fetches
   U9GL. `u9.exe` is never changed: executable patches go into `u9-mod.exe`. See [docs/mod-format.md](docs/mod-format.md);
   what data can change and what needs the executable: [docs/modding.md](docs/modding.md).
 - **Text mods** (File > Export changes as text mod): the saved combat numbers and dialogue lines as small text files
   that others can read and change, for the mod-friendly Linux port. Maps, scripts, models, voices and damage multipliers
-  do not fit in one; the export says what it left out, and a `.u9mod` carries the game files among them. Play > With text
-  mods starts the port with the mods of a folder of your choice. See [docs/mod-format.md](docs/mod-format.md).
+  do not fit in one; the export says what it left out, and a `.u9mod` carries the game files among them, except the voices.
+  Play > With text mods starts the port with the mods in the game's `mods` folder, or in a folder of your choice. See [docs/mod-format.md](docs/mod-format.md).
 - **Look**: a light, compact, classic theme by default (framed lists and tabs, gradient buttons) and a dark one
   (View > Theme).
 - **Formats**: readers and writers for FLX archives, terrain, object files, types, models and bitmaps, tested
@@ -130,295 +130,48 @@ Usable for object, link, terrain, contents and model editing on any map. Work is
 
 ## Getting started
 
-You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) and a copy of Ultima IX. Copy (or link) the
-installed game folder to `gamedata/` in the repository, or point `U9_GAMEDATA` at it. Work on a copy: the editor
-writes into the game's files.
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) and a copy of Ultima IX. Copy the installed game
+folder to `gamedata/` in the repository, or open a copy that is elsewhere with File > Open game folder… or `--gamedata`.
+Work on a copy: the editor writes into the game's files.
 
 ```
 dotnet build U9Editor.sln
 dotnet run --project src/U9Editor.App -- --gamedata gamedata --map 9
 ```
 
-Map 9 is Britannia. Developed and tested on Windows; the editor needs OpenGL 3.3 (or GLES 3.0).
+Map 9 is Britannia. The editor runs on Windows and Linux and needs OpenGL 3.3 (or GLES 3.0). Everything else, from moving
+round to making a mod, is in the [manual](docs/MANUAL.md).
+
+Tests, and the command line tools:
+
+```
+dotnet test U9Editor.sln
+dotnet src/U9Editor.Cli/bin/Debug/net10.0/u9.dll terrain-info gamedata/static/terrain.9
+dotnet run --project src/U9ModManager
+```
+
+The tests that need the game's files look in `gamedata/`, or where `U9_GAMEDATA` points; without them they are skipped.
+Agents drive the running editor with `.claude/skills/run-u9editor/driver.py` (Linux) or `driver.ps1` (Windows), and check
+it with `.claude/skills/check-u9editor/` (see their `SKILL.md`).
 
 ## Layout
 
 | Project | What it is |
 |---|---|
 | `src/U9.Formats` | Readers and writers for the game's files. No UI. |
-| `src/U9Editor.Core` | Map space, camera, terrain raster, picking, editing and search. No UI, no GL. |
+| `src/U9Editor.Core` | Map space, camera, picking, editing, search, scenes, prefabs, kits, dialogue and combat. No UI, no GL. |
 | `src/U9Editor.Render` | OpenGL 3.3 / GLES 3.0 terrain renderer (Silk.NET), toolkit-agnostic. |
-| `src/U9Editor.App` | The Avalonia editor: 3D view, map list, view options. |
-| `src/U9Editor.Cli` | `u9` command line: dump, unpack, debug pictures. |
+| `src/U9Editor.App` | The Avalonia editor: the 3D view, its tabs, and the script, dialogue, combat and manual windows. |
+| `src/U9Editor.Cli` | `u9` command line: look at the game's files, edit maps, scripts and combat numbers, debug pictures. |
 | `src/U9.Mods` | Mod packages (`.u9mod`): deltas, executable patches, stacking, the installer, the catalog, U9GL downloads. |
 | `src/U9ModManager` | The mod manager (Avalonia). |
 | `src/U9ModManager.Cli` | `u9mod`: the mod manager on the command line. |
 | `tests/U9.Formats.Tests` | Round-trip tests over every shipped file. |
-| `tests/U9Editor.Core.Tests` | Picking and map-space tests. |
+| `tests/U9Editor.Core.Tests` | Tests of all that, on the game's files, and of the manual. |
 | `tests/U9.Mods.Tests` | Mods made, applied, stacked and taken back on copies of the game's files. |
+| `docs/` | The [manual](docs/MANUAL.md), and what was found out about the game. |
 | `tools/` | Helper scripts (in-game testing). |
-| `gamedata/` | Your copy of the GOG install (not committed). Or set `U9_GAMEDATA`. |
-
-
-## Build, test and use
-
-```
-dotnet build U9Editor.sln
-dotnet test U9Editor.sln
-dotnet src/U9Editor.Cli/bin/Debug/net10.0/u9.dll terrain-info gamedata/static/terrain.9
-dotnet run --project src/U9Editor.App -- --gamedata gamedata --map 9
-```
-
-Editor options: `--gamedata PATH`, `--map N`, `--size WxH`, `--top-down`, `--theme Light|Dark`, `--screenshot
-out.png` (saves the first 3D frame and quits), `--window-shot out.png` (the whole window, panels included, rendered
-off screen, then quits). In the view: left drag orbits, middle or Shift+drag pans, wheel zooms, W/A/S/D move, Q/E
-turn, R/F raise and lower, Tab toggles the top-down map, Home frames the map, click selects a point or object (shown
-in the status bar). The Links panel lists the current map's map changes; double-click goes to where one leads.
-
-The tool bar left of the view sets what a left drag does: Select (1, the default: clicks select, Ctrl+click and
-Ctrl+drag add to the selection, drags only move the camera), Move (2: drag the selection), Rotate (3: drag sideways
-on the selection to turn it, a group about its middle), Place (4: every click on the ground places the type picked
-in the Place tab, until Esc) and Terrain (5 or B: the brush). Below them, Orbit and Fly pick the camera (V switches):
-flying, drags look round, W/A/S/D fly where you look, R/F go up and down, the wheel steps forward and Shift is
-faster; the speed follows the height above the ground. View > Theme switches Light and Dark (remembered).
-
-Placing objects: the Place object tab lists every type (those already on the map first, with how many); pick one,
-press Place and click the ground. The new record copies flags and model from one of its kind on the map, or failing that on any of the
-game's maps (read once, the first time it is needed); which file it goes in follows the same counts.
-
-Editing map links (Map links tab): select a link (or click its yellow zone), then Retarget selected sends it to the
-map and link in the fields; the zone gets a new TRIGGERS.FLX script slot, since 68 shipped scripts serve several
-zones. Free link finds an unused link number in the destination map; New link at point copies a zone to the
-clicked ground point; New arrival at point puts a violet arrival marker (type 1134) with the link there. Saving
-writes TRIGGERS.FLX too (original kept as .orig).
-
-Editing objects: click an object (its model, or its marker with models off) to select it; drag it to move it (it
-keeps its height above the ground unless Edit > Dragged objects follow the terrain is off; Esc puts it back).
-The Selected object panel takes exact X, Row (points), Z (object units) and a turn in degrees. Keys: `[` / `]`
-turn 15° (Shift 1°), Page Up / Page Down raise and lower, End puts it on the ground, Ctrl+D copies, Delete
-deletes, Ctrl+Z / Ctrl+Y undo and redo, Ctrl+S saves. Saving writes `static/fixed.N` and `runtime/nonfixed.N` of
-every changed map; the first save keeps each original beside it as `.orig`. Saved games most likely carry their
-own copy of the nonfixed objects (not checked yet), so try nonfixed changes in a new game.
-
-Several objects: Ctrl+click adds an object to the selection or takes it away, and Ctrl+drag selects every object
-drawn inside the box (added to what is selected). Dragging any of them moves them all (each keeping its height above
-the ground); `[` / `]` turn the group about its middle, positions and facings together; Page Up / Page Down, End,
-Ctrl+D (copies one point east, then selected) and Delete act on all of them, each as one undo step over both
-object files. The panel's fields still show and set the last object picked. Esc clears the selection.
-
-What objects carry (Contents tab): a nonfixed object's properties by the game's own names (Book Number, Quantity,
-Light Range, Creature Type, Spawn Percent... 69 of them), chained segments included; pick one and Set writes its two
-values (one undo step), Remove takes one off, and the row below adds one the object lacks (into a free place of its
-last segment, or a new chained segment when that is full; such an object then stays in its 32-point chunk when moved).
-Picking a property shows what its values mean, saying which meanings were seen in the shipped maps and which only go
-by the name. Inside lists what a container holds or an NPC carries (with quantities); picking an item
-shows its properties, to change say the coins in a bag. Below, the object's type: its TYPES.DAT values (hit points,
-weight, volume, book, default model, usecode class and the flags), for every object of that type on every map; Set
-type writes them as one undo step and Ctrl+S saves `static/TYPES.DAT` (first time keeping `.orig`). For anything with a Book Number (books, plaques, signs,
-grave markers) the panel shows the book's title and text: Set text changes them (one undo step), and Ctrl+S writes
-`static/BOOKS-EN.FLX` (first time keeping `.orig`). The book's number can be changed like any property, to point
-an object at another text.
-
-Models through Blender: File > Export selected object's model (glTF) writes a `.glb` with its textures embedded
-(x east, y north, z up as Blender shows it; one terrain point = 1 m). Edit it in Blender and export it again as glTF
-with Include > Custom Properties on, so each material keeps the game's texture, frame, face flags and colour. File >
-Replace selected object's model from glTF puts the triangles in its place for every object showing that model, on every
-map (one undo step); Ctrl+S writes `static/sappear.flx` (first time keeping `.orig`). The command line does the same:
-`u9 model-export <gamedata> <record> <out.glb>`, `u9 model-import <gamedata> <record> <in.glb>`, and `u9 model-info
-<file.glb>` shows what the editor reads from a file. Checked in the game: Britain's barrel (model 23), exported,
-made three times as wide in Blender and imported, is drawn by the game with its texture at the archery yard.
-Materials without the u9 properties become untextured faces in their base colour; new textures are not imported
-yet, and an imported model has one limb and one level of detail.
-
-Prefabs (Prefabs tab, Ctrl+C / Ctrl+V): Ctrl+C copies the selected objects and the ground under them (their bounds
-and a margin of points round them, 3 by default). Ctrl+V, here or after opening another map, shows the prefab's outline
-on the ground under the mouse (its north side as copied in orange, its margin as an inner line); `[` and `]` turn it a
-quarter, a click pastes it, again for another, and Esc stops. A paste is one undo step: the ground (heights, or
-heights and textures; raised or lowered as a whole to meet the ground there, and faded into it across the margin, where
-textures stop halfway), the objects (each keeps its height above the ground; with no ground pasted, optionally all by
-one amount, as a building's parts must), and objects of the map already on the pasted ground going up and down with
-it. Objects come whole: property chains (monster generators) and container contents are copied with fresh offsets, so
-nothing points back into the source file. Links move together, keeping their offsets from each other, to numbers
-neither used here nor within 15 of one (a script's `link + n` reach); unchanged when they are free, as on another map
-often. Each script the objects run gets a copy in a new slot, its absolute links (`link = n`) moved too, except the
-arrival of a map change, which names a link on the other map. Optionally the objects already in the area go. The
-library keeps prefabs as `.u9prefab` files (JSON: the records, segments and contents, the ground and the scripts) in
-`%AppData%/U9Editor/prefabs`. On the command line: `u9 prefab-copy <gamedata> <map> <x0> <row0> <x1> <row1>
-<out.u9prefab> [--margin n] [--no-ground]` and `u9 prefab-paste <gamedata> <map> <x> <row> <in.u9prefab> [--turn k]
-[--ground none|heights|textures] [--keep-heights] [--no-blend] [--keep-links] [--share-scripts] [--clear]
-[--together]`.
-
-Kit building (Kit tab): pick the map whose pieces to build with ("Pieces of"; the current map at first). The list
-shows its pieces by use, with a picture of each model (drawn in the background) and its size, and the joins of the
-one picked: where the source map puts other pieces next to it, in its own frame. **Fill floor** fills the corners
-you click with the picked tile. **Room** takes three clicks (the first side, then the depth; a fourth moves the
-depth). It builds the wall pattern round a rectangle whose sides are made whole wall steps so they close, the Corner
-piece on the corners, and the Room floor tile inside (Shame: 666, 664, 663). Kit pieces are one-sided: the game
-draws only the sides meant to be seen, while the editor draws both. So Room turns walls and corners to face the room.
-For a freehand wall, "Other face out" picks the side. Checked in the game: a room of Shame's pieces on a new map
-closes, and its walls stop the Avatar. **Place** makes the piece follow the mouse as a ghost. Near a piece already here it
-snaps where the source map would put it, else onto that piece's turned grid. `[` and `]` turn it, a click puts it
-down (one undo step), and Esc stops. **Draw wall** strings the wall pattern (the picked piece, or it and the piece
-that usually follows it) along clicked points. Each leg's pieces are turned along it, corners turn in the Turns
-steps (90° by default), and an optional Corner piece (Shame's pillar 664) goes at each turn. A preview shows after
-every click; Enter builds, Backspace takes the last point back, Esc cancels. **Build height** gives the mouse a level
-plane to land on: in dungeons the terrain is far below the floors, and new levels start in empty space. Take copies
-the selected object's height. With the tab open, dragging a kit piece in Move mode snaps it too. New pieces go in the
-fixed file as copies of one of their type, here or on the source map, so Shame's kit builds on any map. On the
-command line: `u9 kit <gamedata> <map> [--type N] [--thumbs DIR]`, `u9 wall <gamedata> <map> --types 666 --z 1073
-[--kit N] [--angle 90] [--corner 664] [--flip] [--dry-run] [--file F] x,y x,y ...`, `u9 floor ... --type 663 x,y x,y
-x,y ...` and `u9 room ... --types 666 --corner 664 --floor 663 a b c`. How the original maps are built:
-[docs/level-kits.md](docs/level-kits.md).
-
-Combat balance (Edit > Combat balance, Ctrl+B) opens a window over the game folder. Its Balance tab sets up the
-Avatar (HP, strength, attack, armour per slot or a whole set, shield) and shows two heat maps: the mean number of hits
-for the Avatar to kill each creature with each weapon (the best of the weapon's attacks, or one chosen), and the mean
-number for each creature's attack to kill the Avatar in each armour set; hovering a cell shows the sums. The numbers
-follow the game's rules (analysis by disassembly of the GOG `u9.exe`, checked by a second, independent pass): damage
-is random(min, max) times the defender's multiplier for the attack's damage types, plus the Avatar's strength bonus
-(0/2/4/8) and the Gauntlets of Fury's 5, minus the defender's defence roll (creatures: random(0, defence); the Avatar:
-each armour piece's roll plus a tenth of the shield's). Blocking, poison and other on-hit effects, spells and the
-per-object Min/Max Damage and Defense properties are not counted. The other tabs edit the tables: Weapons (damage, or
-a shield's block roll, reach and hit radius), Armour, Creatures (NPC.FLX: HP, defence, kind; and the attack the balance
-uses for each), Natural attacks (damage and damage types) and Damage multipliers (64 creature kinds by 11 damage types).
-Ctrl+S saves: changes to `u9.exe`'s tables go to `u9.exe.patches.json` beside it, never into `u9.exe`; NPC.FLX is
-written with an `.orig` copy (new games only: saves keep their own NPC records). Export changes as mod then carries the
-patches, with notes such as "Longsword (5388): max damage 60 -> 80", and the mod manager writes them into
-`u9-mod.exe`. Some damage multipliers are set by one-byte pushes in the start-up code; changing one of those rewrites
-that function as a table copy (checked by emulating it). On the command line: `u9 combat`, `u9 combat-set`, `u9
-combat-balance` and `u9 combat-exe` (see `u9 help`).
-
-Dialogue (Edit > Dialogue, Ctrl+G) lists the 266 conversations of `static/text.flx` (one per source file of the
-game's compiled conversation code) and their lines, with speaker and voice length; Ctrl+F searches every line by
-text, clip name or number. What the game shows is the text.flx line, so editing it changes subtitles, reply choices
-and journal entries; which lines exist and where replies lead is compiled code and stays as it is. While you type,
-the editor shows what the game will make of the line: it converts it to the Windows code page and draws single
-bytes with a 224-glyph font, so characters outside Windows-1252 become "?" or a near letter (no CJK), and €, Ž, ž, ©,
-®, µ and ¶ have no glyph; it wraps the line as the 600 × 200 px subtitle box does (13 lines a page) and says how
-long it stays (10 s a page without a voice; with one, until the sound ends, so a voiced line past 13 lines loses its
-tail). Fix characters replaces U+0080-U+009F, which show as "?" (two shipped lines have U+0092 for an apostrophe).
-▶ Play voice decodes the line's EA MicroTalk clip (a port of TITAN's decoder, see THIRD-PARTY-NOTICES.md); Save voice
-as WAV exports it; Replace voice from WAV stores a WAV as uncompressed PCM (22,050 Hz 16-bit mono), which the game's
-speech code accepts but no shipped clip uses, so check it in the game. Ctrl+S writes `text.flx` and, after a voice
-replacement, `Speech.flx` (140 MB), each with a `.orig` copy. `u9 speech-wav <gamedata> <line> out.wav` decodes a
-clip on the command line. How the game handles all this is written up in [docs/exe-research.md](docs/exe-research.md).
-Vowel play (the Dialogue window's button) shuffles the vowels of every proper name, one new spelling per name used
-everywhere ("Raven" might become "Rovon"), never a word the text already has: a quick test of text editing and a
-bit of fun. The idea is "Vowel play" from Merrow, the Quest 64 randomizer by hangedmandesign
-([github.com/hangedmandesign/merrow](https://github.com/hangedmandesign/merrow)), by way of the Ultima Underworld
-editor. It changes only `text.flx`; voices keep the old names, and the NPC.FLX names the game looks lines up by stay.
-
-Mods: save your changes (Ctrl+S), then File > Export changes as mod asks for a name, id, version and author and writes
-a `.u9mod`: per changed file, the difference from the `.orig` copy the editor kept, tied to that original's SHA-256.
-The U9 Mod Manager (`dotnet run --project src/U9ModManager`) adds game folders, imports mods into its library (in
-`%AppData%/U9ModManager`), and applies the ones ticked, top first: files two mods both change are merged byte by byte
-when their length stays, or record by record for FLX archives, and any clash (the same bytes, the same record, the
-same executable bytes) refuses the whole set, naming it, with nothing written. Originals go into the manager's vault
-first; "The original game" puts them back; a file changed since the manager wrote it is not overwritten without asking.
-Executable patches (and the large-address flag) go into `u9-mod.exe`, which Play starts; `u9.exe` stays as shipped,
-so U9GL's launcher, which recognises the game by its SHA-256, keeps working; U9GL's `dsound.dll` checks code in
-memory rather than the file, so it should load into the copy too (not yet tried in the game). Patches touching the code U9GL checks before hooking the game are refused. The Catalog tab reads a JSON list
-of mods from a URL and downloads them (checked against their SHA-256); the U9GL tab downloads U9GL's latest release,
-checks it against the release's SHA256SUMS, unpacks its `u9gl` folder and opens U9GL's launcher to install it. `u9mod
-help` lists the same on the command line (`make`, `import`, `plan`, `apply`, `original`, `status`, `recover`, `play`,
-`catalog`, `download`, `u9gl`). Saved games keep their own copies of nonfixed objects and NPC records, so such changes
-show in new games.
-
-Finding things (Find tab): type words of a type's name (`telescope`, `orb moons`), a type number (`2894`), `#id`
-of an object here, `link:n` of a nonfixed object, or `fixed` / `nonfixed`, and press Enter; all words must match.
-All maps searches every map's object files (open maps with their unsaved edits); the first time reads them all.
-Double-clicking a result goes there (opening its map) and selects it on this map; Select all found here makes the
-results a selection, to move or delete together. Go to takes `x, row` or `map, x, row`. Bookmarks remember a map,
-the point looked at and the camera; a few start the list (Castle British, Moonglow, the bridge west of Britain,
-the cave to New Magincia), and they are kept in `%AppData%/U9Editor/settings.json`.
-
-Editing terrain (Terrain tab, or B): with the brush on, a left drag on the ground raises, lowers, smooths,
-flattens (to a typed height, or the height under the first dab), roughens (smooth noise bumps), paints a texture and frame, or cuts and fills
-holes; right drag still orbits. Holding the mouse still keeps the height tools working. Objects on the ground go
-up and down with it: up to 16 object units above it or 64 sunk into it (many are sunk on purpose: on map 4
-plants and the pools' stones sit 45 to 61 below); things on tables and floors stay where they are. Each
-stroke is one undo step, objects included. Painting a texture the map did not use adds it to the view's textures.
-With Blend edges on, painting lays the texture as ground on the points' corners and gives the quads along the
-edge the map's transition frames into what was there, as the shipped maps do. Which plain textures a transition
-set blends is learnt from the map itself: plain quads beside transition quads vote for the side they touch (on
-Britannia set 10 is grass 8 into dirt 11, 11,896 and 14,602 votes against a few hundred); 13 of Britannia's 14
-sets are clear, and the panel says which textures the chosen one blends into. The map's own transition quads come
-back from their corner materials in over 99% of cases. Against ground with no transition the edge stays hard.
-Water height in the Terrain tab moves the map's sea level (in point heights, as the status bar shows them; the
-terrain header stores four times that), as one undo step saved with the terrain.
-The Terrain tab shows the map's ground textures as thumbnails, most used first (the tooltip says what each blends
-into); clicking one paints it. With the brush on, `[` / `]` change its radius and Ctrl+click takes the height (Flatten) or the texture (Paint;
-with blending, the material on the clicked side of a transition quad) from the ground. Saving
-writes `static/terrain.N` (first time keeping `.orig`). Checked in the game: a hill raised at Britannia's bridge
-(height 607 to 907) put the Avatar on its top at z 3626 (the editor reckons 3628).
-
-Scenes (Scenes tab): the map's in-engine scenes, each the chain of camera moves one object's script starts (on
-Earth, map 14, the timer in the Avatar's house starts the opening: the camera cuts to point 71 outside, glides east
-through 72 and 58 into the bedroom and settles on the bed at 59, 16 seconds). Play runs it in the view (camera points
-hidden; Play again stops and puts the view back), and the slider scrubs through it. Clicking a move looks from its
-camera point and selects it; its fields are the move's duration (half seconds), Glide (off: cut), Straight (off:
-eased), Back (to the view before the scene) and which of the point's scripts run when it ends. Set move writes them
-into the trigger script (every object running that script changes); Point from view moves the camera point to the
-current view (the point looked at, heading, pitch and distance). Both are undo steps and Ctrl+S saves them. On the
-command line, `u9 scenes <gamedata> <map>` lists the scenes and `u9 camera-point <gamedata> <map> <link> <x> <row>
-<z> <heading> <pitch> [distance]` moves a camera point; `u9 objects <gamedata> <map> [fixed|nonfixed] [--type n]
-[--props]` lists a map's objects.
-
-While a scene plays, the editor also works out what else its scripts do: objects slide, turn, grow, appear and
-vanish, characters walk or run between markers, gesture, reach and face each other, the picture fades, and what
-is said shows as subtitles with the game's voices. The sound effects and music that the scripts start are heard as from
-the camera. Voices and Sounds each have a tick box; on Linux they need `pw-play`, `paplay` or `aplay`. Characters who are on the map in a new game stand where the game puts them. The line under the slider
-says who takes part and what is not shown: sitting and sleeping, spells but for the two below,
-and characters whom the story brings to the map later (they are heard, not seen). The particle effects that scripts start are
-shown close to the game's: bubbles, lightning, fire, smoke, explosions, sparks, glows, whirls and the pillar of light in
-which an object appears, with the light they throw (the four strongest at a time). So are the two spells that characters
-cast in the game's scenes, Fireball and Light Heal. A fireball flies to its marker and on for as long as in the game, but
-here it goes through what is in its way, and it harms nobody. Ships sail, turn, roll on the waves, cast off and moor as in the
-game; what stands on deck does not go along.
-Objects that scripts activate do what they do in the game: portcullises and sliding gates, doors, lifts on their
-markers, force fields, braziers and torches. Nothing stops them, and what stands on a lift does not ride along. Where a
-script asks about the game so far, the way that leads to the camera moves is taken. Walks go straight, without looking for a way round.
-
-**Doors open wider in the game.** In the editor a door that a scene opens stops at a quarter turn (90 degrees). In the
-game it turns on until it hits a wall or something else: between 89 and 175 degrees for the doors measured. When it
-starts, which way it turns and how fast are the same, and so is a door that shuts. So where a scene's camera looks at an
-open door, or something stands behind one, look at it in the game as well.
-
-Nothing of this changes the map; an edit ends the scene. `u9 scenes` lists the lines and the rest with their times, and
-`u9 scene-sound <gamedata> <map> <scene> <wav>` writes what is heard to a file. Not heard: footsteps, doors, and what the
-places themselves sound like (water, wind, birds).
-
-What the characters do (Scenes tab, Characters): everything the scene's scripts tell characters to do and say, by time.
-Clicking an entry shows the scene at that moment. Below the list are the second, who, and what: a gesture (named after
-its animation), walk to or turn to a place (the selected ground point, or a link), say one of the character's talks, or
-pray. Add makes a new entry, Set changes the selected one, Remove takes it out; each is one undo step. A new entry is a
-script of its own, run by a new timer beside the scene's start, so shipped scripts only get the line that starts the
-timer. A walk goes in a straight line between markers the editor places, so choose a place with nothing in the way.
-Two limits come from the game: a character can only say the talks compiled into it for scripts, and the scene must be
-long enough (make its last camera move longer first). Set and Remove on a shipped entry change its script for every
-object that runs it. `u9 scene-do <gamedata> <map> <scene> <second> <npc> walk X ROW` (or gesture N, turn LINK, say N,
-pray) adds an entry from the command line. In the game, a walk added this way started at its second and ended at its
-place (skill `check-u9editor`, check `acting`).
-
-Making scenes (Scenes tab, Make scenes): New scene here puts a trigger zone (a copy of one of the map's zones) at
-the selected ground point; walking into it cuts the camera to a new camera point where the view is now. Add move
-from view appends a new camera point where the view is, reached with the seconds, Glide and Straight of the move
-fields. Orbit the selected object makes a scene that circles it (radius in points, height in object units above
-its middle, the number of camera points and the seconds for a lap), each point looking at its middle, in straight
-glides; its zone goes at the clicked ground point. The Script section shows the selected move's script (or the
-scene's start) as text, one op a line (`op A B ; what it does`, the op in hex), and Apply script writes it back.
-New scenes use new script slots and new objects (links above the map's highest), so shipped scenes stay as they
-are; each is one undo step. `u9 orbit-scene <gamedata> <map> <x> <row> <z> <radius> <height> <points> <seconds>
-<zone x> <zone row> [<zone z>]` does the same from the command line.
-
-Start options for scripted pictures: `--look X,ROW --distance D --pitch P --yaw Y`, and `--scene N --scene-time S`
-for the view of the map's scene N (as the Scenes tab lists them) at S seconds. `--prefab X0,ROW0,X1,ROW1` copies every
-object in that rectangle of points (or `--prefab-file PATH` reads a saved prefab), then `--paste X,ROW[,TURNS]` pastes
-it there or `--paste-preview X,ROW[,TURNS]` shows its outline; `--tab NAME` opens a side tab.
-`u9 export-web <gamedata> <out> [--maps 9,10] [--texture-max 128] [--no-models]` bakes maps for the WebGL viewer in
-UltimaCartographer (`u9viewer/EXPORT.md` is the contract); it prints a size report (Britannia alone: 73 MB, of which
-37 MB are 128-pixel model textures; every map: 180 MB, 14 s).
-Agents drive the running editor with `.claude/skills/run-u9editor/driver.ps1` (see its `SKILL.md`).
+| `gamedata/` | Your copy of the GOG install (not committed). |
 
 ## Technical notes
 
@@ -435,6 +188,51 @@ Agents drive the running editor with `.claude/skills/run-u9editor/driver.ps1` (s
 | Trigger scripts (`TRIGGERS.FLX`) | yes; map changes and camera moves understood | map-change scripts, camera moves | unchanged slots kept |
 | Book texts (`BOOKS-EN.FLX`) | yes | yes (titles and texts) | all 460 records |
 | Object properties (nonfixed property segments) | yes, named, chains followed, contents | values; add and remove | — |
+
+### How the editor does it
+
+What the [manual](docs/MANUAL.md) leaves out: the rules behind the features, and what was checked in the game.
+
+- **Placing:** a new object copies flags and model from one of its kind on the map, or failing that on any of the game's
+  maps (read once, the first time it is needed); which file it goes in follows the same counts.
+- **Map links:** a retargeted zone gets a new script slot, since 68 shipped scripts serve several zones. A new zone copies
+  the selected link's zone, or else another of the map, or one of Britannia. An arrival is a marker of type 1134.
+- **Prefabs:** property chains and container contents are copied with fresh offsets, so nothing points back into the source
+  file. Links move together, keeping their offsets, to numbers neither used on the map nor within 15 of one (a script's
+  `link + n` reach); they stay as they are when free. Each script the objects run gets a copy in a new slot with its
+  absolute links (`link = n`) moved too, except the arrival of a map change, which names a link on the other map. Pasted
+  textures stop halfway across the margin, and objects of the map on the pasted ground go up and down with it. A
+  `.u9prefab` is JSON: the records, segments and contents, the ground and the scripts.
+- **Kit building:** a room's sides are made whole wall steps so the walls close. New pieces go in the fixed file as copies
+  of one of their type, here or on the source map. Checked in the game: a room of Shame's pieces on a new map closes, and
+  its walls stop the Avatar.
+- **Models:** a `.glb` is x east, y north, z up as Blender shows it. The custom properties of its materials hold the game's
+  texture, frame, face flags and colour; materials without them become untextured faces in their base colour. An imported
+  model has one limb and one level of detail. Checked in the game: Britain's barrel (model 23), made three times as wide in
+  Blender, is drawn with its texture at the archery yard.
+- **Combat balance:** the rules come from disassembling the GOG `u9.exe`, checked by a second, independent pass. The
+  per-object Min/Max Damage and Defense properties are not counted. Some damage multipliers are set by one-byte pushes in
+  the start-up code; changing one rewrites that function as a table copy (checked by emulating it). A mod's patches carry
+  notes such as "Longsword (5388): max damage 60 -> 80".
+- **Dialogue:** a conversation is one source file of the game's compiled conversation code. The game converts a line to the
+  Windows code page and draws single bytes with a 224-glyph font in a 600 × 200 px box. Two shipped lines have U+0092
+  for an apostrophe. Voices are EA MicroTalk clips, decoded by a port of TITAN's decoder (see THIRD-PARTY-NOTICES.md); a
+  replaced one is uncompressed 16-bit PCM, which the game's speech code accepts. `Speech.flx` is 140 MB. Vowel play came by
+  way of the Ultima Underworld editor; the names in NPC.FLX that the game looks lines up by stay. More in
+  [docs/exe-research.md](docs/exe-research.md).
+- **Scenes:** the opening on Earth (map 14) is started by the timer in the Avatar's house: the camera cuts to point 71
+  outside, glides east through 72 and 58 into the bedroom and settles on the bed at 59, 16 seconds. Something added for a
+  character is a script of its own, run by a new timer beside the scene's start, so shipped scripts only get the line that
+  starts the timer; a walk goes between markers the editor places. In the game, a walk added this way started at its
+  second and ended at its place (skill `check-u9editor`, check `acting`).
+- **Mods:** a `.u9mod` ties each difference to the original's SHA-256. Patches touching the code U9GL checks before hooking
+  the game are refused. `u9.exe` stays as shipped, so U9GL's launcher, which recognises the game by its SHA-256, keeps
+  working; U9GL's `dsound.dll` checks code in memory rather than the file, so it should load into `u9-mod.exe` too (not yet
+  tried in the game).
+- **Web export:** `u9 export-web <gamedata> <out> [--maps 9,10] [--texture-max 128] [--no-models]` follows the contract in
+  UltimaCartographer's `u9viewer/EXPORT.md`. Every map together is 183 MB and takes about 20 s.
+- **Terrain:** a hill raised at Britannia's bridge (height 607 to 907) put the Avatar on its top at z 3626 in the game; the
+  editor reckons 3628. The terrain header stores four times the water height the Terrain tab shows.
 
 ### Findings from the shipped files
 

@@ -11,6 +11,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using U9.Formats.Flx;
 using U9.Formats.Models;
 using U9.Formats.Objects;
@@ -1107,11 +1108,18 @@ namespace U9Editor.App
             }
         }
 
+        void OnManual(object sender, RoutedEventArgs e) => ManualWindow.ShowAt(this);
+
+        /// <summary>The manual's section about the side tab the keyboard is in; null elsewhere.</summary>
+        string ManualSection(object source) =>
+            source is Visual v && SideTabs.IsVisualAncestorOf(v) && SideTabs.SelectedItem is TabItem { Header: string tab } ? ManualWindow.TabSections.GetValueOrDefault(tab) : null;
+
         void OnWindowKeyDown(object sender, KeyEventArgs e)
         {
             lastModifiers = e.KeyModifiers;
             // saving works from anywhere, a panel field included; other keys belong to the field while typing
             if (e.Key == Key.S && (e.KeyModifiers & KeyModifiers.Control) != 0) { OnSave(null, null); e.Handled = true; return; }
+            if (e.Key == Key.F1) { ManualWindow.ShowAt(this, ManualSection(e.Source)); e.Handled = true; return; }
             // fields and lists keep their own keys (End, Delete, Page Up...); the edit and camera keys belong to the view
             if (e.Source is TextBox) return;
             // undo and redo work in lists too, which have no use for those keys

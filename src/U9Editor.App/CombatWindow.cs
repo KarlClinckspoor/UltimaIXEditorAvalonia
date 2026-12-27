@@ -56,6 +56,7 @@ namespace U9Editor.App
             ed.TypeNames = names;
             Title = "Combat balance";
             Width = 1360; Height = 860;
+            ManualWindow.Attach(this, "Combat balance");
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
             avatar.Hp = Math.Max(1, ed.Npcs[0].MaxHp);
             foreach (var n in ed.Npcs.Records())
