@@ -55,6 +55,8 @@ namespace U9Editor.Core
             public (int Number, byte[] Before, byte[] After)? Model;
             /// <summary>All of highway.dat before and after.</summary>
             public (byte[] Before, byte[] After)? Highways;
+            /// <summary>An NPC's record of activity.flx.</summary>
+            public (int Npc, byte[] Before, byte[] After)? Schedules;
         }
 
         readonly List<Step> undo = new List<Step>(), redo = new List<Step>();
@@ -102,7 +104,7 @@ namespace U9Editor.Core
         public bool FixedChanged => FixedTop != fixedSavedAt;
         public bool NonfixedChanged => NonfixedTop != nonfixedSavedAt;
         public bool ScriptsChanged => ScriptsTop != scriptsSavedAt;
-        public bool HasChanges => FixedChanged || NonfixedChanged || ScriptsChanged || TerrainChanged || BooksChanged || TypesChanged || ModelsChanged || HighwaysChanged;
+        public bool HasChanges => FixedChanged || NonfixedChanged || ScriptsChanged || TerrainChanged || BooksChanged || TypesChanged || ModelsChanged || HighwaysChanged || SchedulesChanged;
         public string UndoDescription => undo.Count > 0 ? undo[^1].Description : null;
         public string RedoDescription => redo.Count > 0 ? redo[^1].Description : null;
 
@@ -238,6 +240,7 @@ namespace U9Editor.Core
                     if (Types.Get(g.Key.Type, g.Key.Field) != (undoing ? g.Last().After : g.First().Before)) stale = $"{g.Key.Field} of type {g.Key.Type}";
             if (s.Model is { } m && !SameBytes(ModelFile.Read(m.Number), undoing ? m.After : m.Before)) stale = $"Model {m.Number}";
             if (s.Highways is { } w && !SameBytes(Highways.ToBytes(), undoing ? w.After : w.Before)) stale = "The highways";
+            if (s.Schedules is { } n && !SameBytes(Schedules.Record(n.Npc), undoing ? n.After : n.Before)) stale = $"What NPC {n.Npc} does";
             if (stale != null)
                 throw new InvalidOperationException($"{stale} {(s.Highways != null && stale == "The highways" ? "were" : "was")} changed on another map since \"{s.Description}\". Undo that change on its map first.");
         }
@@ -260,6 +263,7 @@ namespace U9Editor.Core
             if (s.Book is { } bu) PutBook(bu.Number, bu.Before);
             if (s.Model is { } mu) PutModel(mu.Number, mu.Before);
             if (s.Highways is { } hu) Highways.Put(hu.Before);
+            if (s.Schedules is { } nu) PutSchedules(nu.Npc, nu.Before);
             if (s.Types != null) for (int i = s.Types.Count - 1; i >= 0; i--) PutType(s.Types[i].Type, s.Types[i].Field, s.Types[i].Before);
             // scripts first: listeners of Changed rebuild the link list from them
             if (s.Scripts != null) { foreach (var sc in Enumerable.Reverse(s.Scripts)) Scripts.Set(sc.Slot, sc.Before); scriptVersion--; RaiseScriptsEdited(); }
@@ -282,6 +286,7 @@ namespace U9Editor.Core
             CheckCurrent(s, undoing: false);
             redo.RemoveAt(redo.Count - 1);
             if (s.Highways is { } hr) Highways.Put(hr.After);
+            if (s.Schedules is { } nr) PutSchedules(nr.Npc, nr.After);
             if (s.Scripts != null) { foreach (var sc in s.Scripts) Scripts.Set(sc.Slot, sc.After); scriptVersion++; RaiseScriptsEdited(); }
             if (s.Map != null)
             {
@@ -476,6 +481,12 @@ namespace U9Editor.Core
                 Types.Save();
                 written.Add(Types.Path);
                 typesSavedAt = TypesTop;
+            }
+            if (SchedulesChanged && Schedules?.Path != null)
+            {
+                Write(Schedules.ToBytes(), Schedules.Path);
+                written.Add(Schedules.Path);
+                schedulesSavedAt = SchedulesTop;
             }
             if (HighwaysChanged && Highways?.Path != null)
             {

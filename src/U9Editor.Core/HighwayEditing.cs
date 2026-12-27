@@ -37,13 +37,21 @@ namespace U9Editor.Core
             foreach (var (map, nonfixed) in maps.OrderBy(m => m.Map))
                 foreach (var o in nonfixed.Objects)
                     if (IsMarker(o) && file[o.Link] is { } p && !h.maps.ContainsKey(p.Id) && StandsOn(o, p)) h.maps[p.Id] = map;
+            h.Take(schedules);
+            return h;
+        }
+
+        /// <summary>Notes who goes where by these schedules, in place of what was noted before.</summary>
+        public void Take(IReadOnlyDictionary<int, IReadOnlyList<NpcSchedule>> schedules)
+        {
+            travellers.Clear();
+            goers.Clear();
             foreach (var (npc, list) in schedules ?? new Dictionary<int, IReadOnlyList<NpcSchedule>>())
                 foreach (var e in list.SelectMany(s => s.Entries))
                 {
-                    if (e.Tag is 1 or 2) Add(h.travellers, (e.A, e.B), npc);
-                    else if (e.Tag == 3) Add(h.goers, e.A, npc);
+                    if (e.Tag is 1 or 2) Add(travellers, (e.A, e.B), npc);
+                    else if (e.Tag == 3) Add(goers, e.A, npc);
                 }
-            return h;
             static void Add<K>(Dictionary<K, SortedSet<int>> d, K key, int npc) { if (!d.TryGetValue(key, out var s)) d[key] = s = new(); s.Add(npc); }
         }
 

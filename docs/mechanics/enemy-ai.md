@@ -197,7 +197,7 @@ slots and names, **[M]** for the one-line meanings (only some bodies were read).
   `ActivityLeanOnWall`, `ActivityReadBook`, `ActivityShipPatrol`, `ActivityWalkToMarker`, `ActivityCreatureIdle`, ...),
   each driven by a coordinator (`ActivityCoordinator` and about 24 `MasterActivity...` classes). The property
   **0x44 "Default Activity"** on a placed NPC names the activity and its target (A, B). The activity list, not the
-  AI class, decides what an NPC does when nothing is hostile. I did not read the activities. **[M]** (class names and the
+  AI class, decides what an NPC does when nothing is hostile. What each activity does, and the schedules, are in [npc-schedules.md](npc-schedules.md). **[M]** (class names and the
   property name; `PropertyHelp.cs`)
 * **Wander step** (`AI_Base::vf064_0043EC70`): each call picks a new heading and distance. Heading change = `25 +
   random(0..25)` degrees, to the left or right (a coin flip), so 25-50 degrees. The step length is `random(a, b)` between
@@ -481,5 +481,5 @@ read only in the natural, melee and bow paths).
 | Damage resistance (multiplier table) | start-up code (`exe-research.md`) | via exe patch |
 | Perception and hostility rules (the 0.5 / 0.075 weights, faction modes) | code in `AI_Base` | No |
 
-Not covered here (unread): the activity classes and the schedule data, the pathfinder, the humanoid controller `vf1BC`
+Not covered here: the activities and schedules ([npc-schedules.md](npc-schedules.md)). Unread: the pathfinder, the humanoid controller `vf1BC`
 and the other 0x170-0x1CC movement helpers, the animation controller, and the detailed state machines of the animals.

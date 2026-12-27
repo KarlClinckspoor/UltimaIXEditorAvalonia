@@ -1,7 +1,7 @@
 # U9 Editor manual
 
-How to use the editor, task by task. In the program, F1 or Help > Manual shows this text. In the script, dialogue and
-combat windows, and in a side tab you are working in, F1 goes straight to its section.
+How to use the editor, task by task. In the program, F1 or Help > Manual shows this text. In the script, dialogue,
+NPC schedule and combat windows, and in a side tab you are working in, F1 goes straight to its section.
 
 The [README](../README.md) says what the editor is, how to build it and what was found out about the game's files, and
 has pictures of most windows.
@@ -22,7 +22,7 @@ The editor needs OpenGL 3.3 (or OpenGL ES 3.0). It runs on Windows and Linux.
 
 ## Saving and your files
 
-**Ctrl+S** (File > Save) saves the changes on every map: objects, terrain, scripts, highways, books, types and
+**Ctrl+S** (File > Save) saves the changes on every map: objects, terrain, scripts, highways, schedules, books, types and
 models. It also works while you type in a field. The [dialogue](#dialogue) and [combat](#combat-balance) windows have
 their own Save, undo and redo.
 
@@ -34,6 +34,7 @@ their own Save, undo and redo.
 | Books, plaques, signs | `static/BOOKS-EN.FLX` |
 | Object types | `static/TYPES.DAT` |
 | Highways | `static/highway.dat` |
+| NPC schedules | `static/activity.flx` |
 | Models | `static/sappear.flx` |
 | Dialogue | `static/text.flx`; a replaced voice `sound/Speech.flx` |
 | Creatures' numbers | `runtime/NPC.FLX` |
@@ -318,11 +319,45 @@ order. Double-click it, or one of its points, to go there.
 | Make or delete a single point | Use **New point…** and **Delete point**. A point cannot be deleted while a highway or a schedule uses it. |
 
 - A highway goes one way. **And the way back** makes a second one with the same points in reverse.
-- The first and last points cannot be taken out, because schedules ask for a highway by its ends. The editor cannot change
-  schedules yet, so nobody uses a new highway. To send travellers another way, change the points of an existing highway.
+- The first and last points cannot be taken out, because schedules ask for a highway by its ends. To send travellers another
+  way, change the points of their highway.
+- Nobody uses a new highway until a schedule sends them along it: see [NPC schedules](#npc-schedules).
 - The cost is the length of the highway. The game divides it by the time a schedule allows to get the walking speed. The
   editor works it out again for each highway you change.
 - If you delete a point's marker as an object, the point stays in the network, at its old place.
+
+## NPC schedules
+
+Edit > NPC schedules (Ctrl+N) shows and changes what each character does through the day. It opens at the character you have
+selected. On the left are the characters with their number of schedules, in the middle the character's schedules and the
+entries of the one you pick, on the right the form for an entry.
+
+A character starts with schedule 1 and does its entries in order. After the last, they begin again. Another schedule
+takes over when an entry or a trigger script (`npc[12].schedule = 3`) says so.
+
+| To | Do this |
+|---|---|
+| Add an entry | Fill in the form and press **Add**. It comes after the entry you picked, or at the end. |
+| Change an entry | Pick it, change the form, press **Change**. |
+| Send someone along a highway | Choose **Walk a highway** and pick it in the second list: this map's come first. **From main window** takes the one picked in the Highways tab. |
+| Put someone somewhere at once | Choose **Be at a point** and pick a highway point. **From main window** takes the point selected in the view. |
+| Give a character a day | Give the first entry of each part of the day a time in **Starts at**, in the order of the day. |
+
+**An example.** A shopkeeper's day: *walk* from home to the shop, starting at 7:00; *keep shop*, no seconds; *walk* back,
+starting at 20:00; *sleep in a bed*, no seconds.
+
+- When an entry's time comes, the character breaks off what they are doing and goes on there. If they reach it outside its
+  time, they wait and do their Default Activity (a field of the object).
+- An activity without seconds lasts until the next entry with a time. If no such entry follows, nothing after it happens.
+- Activities need their things nearby: a bed to sleep in, a chair to sit on, a marker to patrol from. Send the character
+  there first.
+- A walk starts at the highway's first point. The character should be there already.
+- Red lines under the entries say what will not work, such as a highway that does not exist. Some of the game's own schedules
+  have such faults.
+- Only NPC numbers below 352 have schedules. A schedule holds 31 entries.
+- Changes are undo steps of the open map, and Ctrl+S saves them. Try them in a new game.
+
+[What NPCs do through the day](mechanics/npc-schedules.md) lists the activities and explains how the game runs a schedule.
 
 ## Kit building
 
@@ -607,7 +642,7 @@ F1 opens this manual, in the main window and in the script, dialogue, combat and
 | Enter, Backspace | build the wall, floor, room or highway; remove its last point |
 | Esc | stop what is under way, or clear the selection |
 | Ctrl+S | save |
-| Ctrl+T, Ctrl+G, Ctrl+B | trigger scripts, dialogue, combat balance |
+| Ctrl+T, Ctrl+G, Ctrl+N, Ctrl+B | trigger scripts, dialogue, NPC schedules, combat balance |
 | F3 | the object viewer |
 | F5 | play from the mouse |
 

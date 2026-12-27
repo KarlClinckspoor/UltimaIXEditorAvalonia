@@ -65,12 +65,13 @@ namespace U9Editor.App
                         .Select(f => (File: f, Map: int.TryParse(Path.GetExtension(f).TrimStart('.'), out int n) ? n : -1)).Where(f => f.Map >= 0)
                         .Select(f => { try { return (f.Map, Objects: ObjectMap.Load(f.File, ObjectFileKind.Nonfixed)); } catch (InvalidDataException) { return (f.Map, null); } })
                         .Where(f => f.Objects != null);
-                    string activity = GamePaths.Find(root, "static/activity.flx"), npc = GamePaths.Find(root, "runtime/npc.flx");
-                    var places = HighwayPlaces.Find(file, maps, activity != null ? NpcSchedules.Load(activity) : null);
+                    string npc = GamePaths.Find(root, "runtime/npc.flx");
+                    var places = HighwayPlaces.Find(file, maps, null);
                     var people = npc != null ? NpcTable.Load(npc) : null;
                     Dispatcher.UIThread.Post(() =>
                     {
                         if (highways != file) return;      // another game was opened meanwhile
+                        places.Take(npcSchedules?.All);        // as edited meanwhile
                         highwayPlaces = places;
                         highwayNpcs = people;
                         foreach (var ed in editors.Values.Append(editor).Where(x => x != null)) ed.HighwayPlaces = places;

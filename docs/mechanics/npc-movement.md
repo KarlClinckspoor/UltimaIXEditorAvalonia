@@ -82,5 +82,5 @@ A leftover straight-line mover (`BeeLinePathFind`) is wired to a switch that not
 - **Walls, rooms and other geometry** need nothing more: the search reads the level as it is.
 - **New routes** for scripts and patrols are markers with consecutive links. The editor can place those today.
 - **New highways** need entries in `highway.dat` for markers whose links are the new points' ids. The editor's Highways
-  tab makes both together. Nobody travels a new highway until a schedule (`static/activity.flx`) names its ends, and the
-  editor doesn't change schedules yet.
+  tab makes both together. Nobody travels a new highway until a schedule (`static/activity.flx`) names its ends
+  ([npc-schedules.md](npc-schedules.md)).

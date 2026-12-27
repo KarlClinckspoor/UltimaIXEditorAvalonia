@@ -285,6 +285,68 @@ def highways(c):
     return f"point {moved[0]} moved, {len(new)} made, highways {', '.join(f'{a} to {b}' for a, b in extra)}"
 
 
+@check("NPC schedules: a character's empty schedule filled in the window, undone, redone and saved; with the Linux port also followed in the game")
+def schedules(c):
+    g = c.game()
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 140, "--look", "24,107", "--distance", 14)
+        e.key("ctrl+n")
+        w = Window(d, e.p, "NPC schedules")
+        w.click(130, 19)
+        w.type("222")
+        time.sleep(1)
+        w.click(130, 67)
+        d.picture("1-picked")
+
+        def entry(kind, a, b):
+            w.click(950, 39)                # the list of kinds
+            w.key("Home", *["Down"] * kind, "Return")
+            for y, text in ((94, a), (120, b)):
+                w.click(995, y)
+                w.key("ctrl+a")
+                w.type(str(text))
+            w.click(812, 230 if kind else 202)      # Add; the button to fill in from the main window is above it
+            time.sleep(0.5)
+
+        entry(3, 50003, 140)
+        entry(1, 50003, 50007)
+        entry(0, 1, 0)
+        d.picture("2-filled")
+        w.click(530, 400)
+        w.key("ctrl+z", "ctrl+z", "ctrl+z")
+        time.sleep(1)
+        d.picture("3-undone")
+        w.key("ctrl+y", "ctrl+y", "ctrl+y")
+        time.sleep(1)
+        d.picture("4-redone")
+        w.key("ctrl+s")
+        file = next(p for p in (g / "static").iterdir() if p.name.lower() == "activity.flx")
+        end = time.time() + 15
+        while not Path(str(file) + ".orig").exists() and time.time() < end:
+            time.sleep(0.3)
+        time.sleep(0.6)
+        d.picture("5-saved")
+    now, was = file.read_bytes(), next(p for p in (c.gamedata / "static").iterdir() if p.name.lower() == "activity.flx").read_bytes()
+    want = b"".join(struct.pack("<B4H", *x) for x in ((3, 50003, 140, 0, 0), (1, 50003, 50007, 0, 0), (4, 1, 0, 0, 0))) + b"\xff"
+    need(want in now and want not in was, "the three entries are not in the saved file")
+    if not c.port:
+        return "saved; not tried in the game without the Linux port"
+
+    def place(game, work):
+        """Where he is each second."""
+        ev, _ = play(c.port, game, work, at(2, 140, 24, 107, 200), frames=1650, timeout=100)
+        him = [x[2] for x in ev if x[1] == "ai" and "Garys" in " ".join(x[3:])]
+        need(him, "the character is not in the game")
+        return [(int(x[0]) / 30, int(x[3]) / UNITS, int(x[4]) / UNITS) for x in ev if x[1] == "at" and x[2] == him[0].lstrip("+")]
+
+    still, way = place(c.game("before"), c.work / "shipped"), place(g, c.work / "changed")
+    need(all(math.dist(p[1:], (28.45, 108.48)) > 5 for p in still), f"he is there as shipped: {still[-1]}")
+    # travel goes on on maps the Avatar is not on: he is under way when the map comes
+    need(math.dist(way[0][1:], (28.45, 108.48)) > 3, f"he was there from the start: {way[0]}")
+    need(math.dist(way[-1][1:], (28.45, 108.48)) < 1, f"he is not at the last point in the end: {way[-1]}")
+    return f"he walks from {way[0][1]:.1f}, {way[0][2]:.1f} to {way[-1][1]:.1f}, {way[-1][2]:.1f} by second {next(p[0] for p in way if math.dist(p[1:], way[-1][1:]) < 0.5):.0f}"
+
+
 @check("a class renamed with F2 and its name taken away again")
 def names(c):
     g = c.game()

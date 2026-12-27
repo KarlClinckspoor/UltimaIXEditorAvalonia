@@ -164,6 +164,7 @@ namespace U9Editor.App
             mapLinks = triggerScripts != null ? new MapLinks(triggerScripts, n => editors.TryGetValue(n, out var ed) ? ed.Nonfixed : LoadObjectFile("runtime", "nonfixed", n, ObjectFileKind.Nonfixed)) : null;
             viewerWindow?.Close();
             ListTypes();
+            LoadSchedules();
             LoadHighways();
             maps = g.Maps();
             KitGameOpened();
@@ -224,6 +225,7 @@ namespace U9Editor.App
             ShowScenes();
             if (lookAfterLoad is { } look) { View.LookAt(look.X, look.Row, 30); lookAfterLoad = null; }
             ShowHighways();
+            scheduleWindow?.Changed(-1);
             ShowMapInfo();
             StatusText.Text = "A click selects, a drag turns the view, the wheel zooms, W/A/S/D move. Keys 1 to 5 pick a tool.";
             if (repairedOnLoad != null) StatusText.Text = $"Repaired damage left by an older version of the editor ({repairedOnLoad}). Ctrl+S writes it and keeps the old file as .before-repair.";
@@ -272,6 +274,7 @@ namespace U9Editor.App
             editor.Books = books;
             editor.ModelFile = models;
             editor.Highways = highways;
+            editor.Schedules = npcSchedules;
             editor.HighwayPlaces = highwayPlaces;
             editor.Terrain = terrain;
             editor.TerrainPath = current?.TerrainPath;
@@ -290,10 +293,10 @@ namespace U9Editor.App
         void Listen(MapEditor ed, bool on)
         {
             ed.Changed -= OnObjectsChanged; ed.TerrainEdited -= OnTerrainEdited; ed.WaterEdited -= OnWaterEdited; ed.BookEdited -= OnBookEdited;
-            ed.HighwaysEdited -= OnHighwaysEdited; ed.ScriptsEdited -= OnScriptsEdited; ed.TypeEdited -= OnTypeEdited; ed.ModelReplaced -= OnModelReplaced;
+            ed.HighwaysEdited -= OnHighwaysEdited; ed.SchedulesEdited -= OnSchedulesEdited; ed.ScriptsEdited -= OnScriptsEdited; ed.TypeEdited -= OnTypeEdited; ed.ModelReplaced -= OnModelReplaced;
             if (!on) return;
             ed.Changed += OnObjectsChanged; ed.TerrainEdited += OnTerrainEdited; ed.WaterEdited += OnWaterEdited; ed.BookEdited += OnBookEdited;
-            ed.HighwaysEdited += OnHighwaysEdited; ed.ScriptsEdited += OnScriptsEdited; ed.TypeEdited += OnTypeEdited; ed.ModelReplaced += OnModelReplaced;
+            ed.HighwaysEdited += OnHighwaysEdited; ed.SchedulesEdited += OnSchedulesEdited; ed.ScriptsEdited += OnScriptsEdited; ed.TypeEdited += OnTypeEdited; ed.ModelReplaced += OnModelReplaced;
         }
 
         // ---- editing
@@ -1152,6 +1155,7 @@ namespace U9Editor.App
                     case Key.T: OpenScriptEditor(); return true;
                     case Key.B: OpenCombat(); return true;
                     case Key.G: OpenDialogue(); return true;
+                    case Key.N: OpenSchedules(); return true;
                 }
                 return false;
             }

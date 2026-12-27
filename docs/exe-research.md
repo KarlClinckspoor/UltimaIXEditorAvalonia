@@ -753,3 +753,21 @@ Activity 30 makes a ship sail (0x40A1C0, 0x40A430). Two characters are ships, bo
 Measured in u9.exe each 0.1 s in both scenes of map 9: the editor's ship is within 7 units (11 where a frame counts), its
 height within 1 and its angle within 1.5 degrees on average (5 while it turns fast). The pirates' ship was not on map 164
 in a game that starts there, so its scene could not be measured.
+
+## 15. NPC schedules (read in the decompile, 2026-12-27; one schedule tried in the Linux port)
+
+What it means for editing is in [mechanics/npc-schedules.md](mechanics/npc-schedules.md); the file is `static/activity.flx`.
+
+- **Loading:** 0x402EE0, 0x403380, 0x4033D0. The records are read when the game starts and are not in saved games. A save
+  has each NPC's stack of schedule numbers and its place in the current one.
+- **Times:** 0x403590 gives each timed entry its end, the start of the next one with another time. The current minute
+  (0x4043A0) is the world clock divided by 9000, 1 to 1439. 0x4042C0 finds the entry whose span holds now.
+- **Running:** 0x403CB0 updates 16 NPCs a frame, 0x4039D0 one of them, and 0x4043D0 runs its entries until one takes
+  time. The default activity comes from 0x403760.
+- **Changing:** 0x404B50 replaces the current schedule, 0x404C40 puts one on the stack (depth 8).
+- **Travel:** 0x4049E0 when a highway is done. 0x4B6870 puts an NPC at a point; map 0 is the same map. It does nothing when
+  the point is not in `highway.dat`.
+- **Activities:** 0x404AB0 starts one, 0x404D70 makes it from its number. Numbers without a class do nothing.
+
+In the Linux port, the test character of map 140 got "be at point 50003, walk to 50007, stand". They were on the way when the
+Avatar came to the map 2 s after the start, strayed from the straight line, and stood at 50007 after 49 s.

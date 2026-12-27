@@ -41,10 +41,8 @@ What the decompile already shows for each, in one line.
    audited (`exe-research.md`); still open is the hit-sphere test and blocking (`Combat_WeaponHit_004F9BE0`,
    `FUN_004F9FD0`, the humanoid controller `Class_007483E8::vf1BC_004B9520`), arrow flight, and the Avatar's attack
    modes in `Class_00741CA8`.
-2. **npc-schedules.md** (activities and daily life): about 22 `Activity...` classes under `ActivityBase`, about 24
-   `MasterActivity...` coordinators, property 0x44 "Default Activity", and the global highway manager that moves
-   NPCs between towns. The activities aren't read yet; how NPCs find their way (the per-move A* search, the highway
-   network in `static/highway.dat`, scripted marker routes) is in [npc-movement.md](npc-movement.md).
+2. **The `MasterActivity...` coordinators** (about 24 classes: who takes part in a common activity). What each NPC does
+   through the day is in [npc-schedules.md](npc-schedules.md), how they find their way in [npc-movement.md](npc-movement.md).
 3. **rituals.md** (the nine rituals): spells 37-45 have no costs; `BindRitual` (vtable 0x65DE90, reagent bits, pentagram
    object type 0xB60, typed incantation), the Moongate ritual (orb in a circle of stones), Sanctify, Restoration and
    Armageddon each have their own process or conversation script; the circle gate `FUN_004F4240` counts eight global flags.

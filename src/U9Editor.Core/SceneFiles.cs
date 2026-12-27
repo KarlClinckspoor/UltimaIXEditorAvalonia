@@ -30,6 +30,9 @@ namespace U9Editor.Core
         readonly Dictionary<int, double?> seconds = new();
         readonly Lazy<SoundTemplates> sounds;
 
+        /// <summary>The schedules as edited; without it they are read from the game folder.</summary>
+        public NpcScheduleFile Edited { get; init; }
+
         public SceneFiles(string gameRoot)
         {
             root = gameRoot;
@@ -63,7 +66,7 @@ namespace U9Editor.Core
             }
         }
 
-        public IReadOnlyList<NpcSchedule> Schedules(int npc) => schedules.Value.TryGetValue(npc, out var s) ? s : Array.Empty<NpcSchedule>();
+        public IReadOnlyList<NpcSchedule> Schedules(int npc) => Edited != null ? Edited.Of(npc) : schedules.Value.TryGetValue(npc, out var s) ? s : Array.Empty<NpcSchedule>();
 
         public string Line(int line) => text.Value?[line];
         public string SpeakerName(int npc) => npc == SceneTalk.Hawkwind ? "Hawkwind" : Npcs != null && npc < Npcs.Count ? Npcs[npc].Name : "NPC " + npc;
