@@ -68,7 +68,7 @@ It reads and writes the game's own files, so changes show up in the real game.
   the next save writes it, and the file as it was stays beside it as `.before-repair`.
 - **Play from here** (Linux): the button beside the map list starts a new game with the Avatar at the point in the middle
   of the view, F5 at the mouse. The Play menu picks the program: the game's own `u9.exe` or a rebuilt one in the Linux
-  loader `u9linux`, or `u9.exe` under Wine with a U9GL build that has `start_at` (none of these come with the editor; it
+  loader `u9linux`, or `u9.exe` under Wine, as it is or with a U9GL build that has `start_at` (none of these come with the editor; it
   asks once where they are). The Avatar lies down on arrival and gets up at the first key; he can start invulnerable or
   flying, Ctrl+H passes an hour, Ctrl+Y flies. The run has a folder of its own under `~/.cache/U9Editor/play`, so the game
   folder and its saved games stay as they are, and the run's own saves go at the next start.
@@ -127,6 +127,8 @@ Usable for object, link, terrain, contents and model editing on any map. Work is
     add and move points (marker and file entry together), join them into highways, and recompute each highway's cost.
 11. **Own dialogue in any version of the game** (planned): a small DLL that leads conversations to text files
     ([docs/dialogue-plan.md](docs/dialogue-plan.md)).
+12. **Play from here** (done on Linux, Windows planned): start the game at a point of the map: the original `u9.exe` or U9GL
+    under Wine, or the Linux port.
 
 ## Getting started
 

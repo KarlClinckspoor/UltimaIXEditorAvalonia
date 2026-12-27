@@ -467,13 +467,18 @@ move and one level of detail.
 This is for Linux. **▶ Play from here** starts a new game with the Avatar at the middle of the view; **F5** starts at the
 mouse. The Avatar lies down on arrival and gets up at the first key.
 
-The Play menu picks the program. None of them comes with the editor, and it asks once where they are:
+The Play menu picks the program. The Linux port and U9GL do not come with the editor; it asks once where they are:
 
 - **In the Linux port:** the game's own `u9.exe` in the loader `u9linux`.
 - **In the Linux port, rebuilt program:** `u9_hybrid.exe` in the same loader. Changed damage multipliers do not work there;
   other combat changes do.
-- **Under Wine with U9GL:** needs a U9GL build whose `u9gl.ini` has `start_at`. `U9_WINEPREFIX` names the Wine prefix
-  (otherwise `~/.local/share/wineprefixes/u9`) and `U9_WINE` the Wine program.
+- **Under Wine, the original game:** the game's own `u9.exe` as it is on Windows, drawn as its `Options.ini` says but in a
+  window of 1280 x 960. It needs Wine and version 1.19f, nothing else, and leaves U9GL out when that is installed. The start
+  point goes into the run's own copy of `u9.exe`. No text mods: only the Linux port reads those.
+- **Under Wine with U9GL:** needs a U9GL build whose `u9gl.ini` has `start_at`.
+
+For both under Wine, `U9_WINEPREFIX` names the Wine prefix (otherwise `~/.local/share/wineprefixes/u9`) and `U9_WINE` the
+Wine program.
 
 And how:
 

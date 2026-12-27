@@ -15,6 +15,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -24,7 +25,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from harness import *                                                                  # noqa: E402,F403
-from harness import CENTRE, CLI, EDITOR, MANAGER, MODCLI, REPO, UNITS, Display, Editor, Failed, Skipped, Window   # noqa: E402
+from harness import CENTRE, CLI, EDITOR, MANAGER, MODCLI, REPO, UNITS, Display, Editor, Failed, Skipped, Window, stop   # noqa: E402
 
 CHECKS = {}
 
@@ -202,7 +203,7 @@ def mods_folder(c):
         e.click(152, 12)
         time.sleep(1)
         d.picture("1-play-menu")
-        e.click(325, 298)
+        e.click(325, 320)
         time.sleep(1)
         d.picture("2-reset")
         now = json.loads((c.work / "config/U9Editor/settings.json").read_text())
@@ -596,6 +597,59 @@ def paste(c, g, box, to):
     cli("prefab-paste", g, 9, *to, c.work / "a.u9prefab", "--ground", "none")
     known = {key_of(o) for o in before}
     return [o for o in objects(g, 9, "nonfixed") if key_of(o) not in known]
+
+
+def original(c, number, at_x, at_row, near):
+    compiler = shutil.which("i686-w64-mingw32-gcc")
+    server = shutil.which("wineserver") or next((p for p in ("/usr/lib/x86_64-linux-gnu/wine/wineserver", "/usr/lib/wine/wineserver") if os.path.exists(p)), None)
+    if not (compiler and server and shutil.which("wine")):
+        raise Skipped("needs Wine and MinGW (i686-w64-mingw32-gcc)")
+    g = c.game()
+    before = (g / "u9.exe").read_bytes()
+    where = c.work / "u9where.exe"
+    run(compiler, "-O1", "-o", where, Path(__file__).with_name("u9where.c"))
+    with tempfile.TemporaryDirectory(prefix="u9") as short, Display(c.work, height=1000) as d:
+        (c.work / "asound.conf").write_text("pcm.!default { type null }\nctl.!default { type null }\n")
+        # a Wine prefix of its own, without a word to the user's sound server
+        d.env.update(U9_WINEPREFIX=str(c.work / "prefix"), WINEPREFIX=str(c.work / "prefix"), WINEDEBUG="err+all,fixme-all", XDG_RUNTIME_DIR=str(c.work / "cache"), PULSE_SERVER="none", ALSA_CONFIG_PATH=str(c.work / "asound.conf"),
+                     XDG_CACHE_HOME=short)                         # the game crashes in a folder with a long path
+        try:
+            run("wine", "wineboot", "-i", env=dict(d.env, WINEDLLOVERRIDES="mscoree,mshtml=", WINEDEBUG="-all"), timeout=100)
+            e = Editor(d, g, "--map", number, "--look", f"{at_x},{at_row}", "--distance", 14, settings={"PlayWith": 3, "PlayInvulnerable": True, "PlayFlying": True})
+            e.move(*CENTRE)
+            e.key("F5")
+            time.sleep(4)
+            with open(c.work / "where.txt", "w") as out:
+                p = subprocess.Popen(["wine", str(where), "60"], env=d.env, stdout=out, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
+                end = time.time() + 60
+                lines = []
+                while time.time() < end and not (lines and lines[-1][1:2] == ["4"] and lines[-1][-1] == "1"):
+                    time.sleep(1)
+                    lines = [l.split() for l in (c.work / "where.txt").read_text().splitlines()]
+                time.sleep(4)
+                d.picture("1-in-the-game")
+                lines = [l.split() for l in (c.work / "where.txt").read_text().splitlines()]
+                stop(p)
+        finally:
+            run(server, "-k", env=d.env, check=False)
+            run(server, "-w", env=d.env, check=False)
+            shutil.rmtree(c.work / "prefix", ignore_errors=True)        # over a gigabyte
+    need(lines and len(lines[-1]) == 8 and lines[-1][1] == "4", f"the start did not get to its end: {lines[-1] if lines else 'no game'} (see where.txt)")
+    state, there, x, row, z, safe, flying = map(int, lines[-1][1:])
+    need(there == number and abs(x / UNITS - at_x) < near and abs(row / UNITS - at_row) < near, f"the Avatar is on map {there} at {x / UNITS:.1f},{row / UNITS:.1f}, not on {number} at {at_x},{at_row}")
+    need((safe, flying) == (1, 1), f"invulnerable {safe}, flying {flying}")
+    need((g / "u9.exe").read_bytes() == before, "the game folder's u9.exe was changed")
+    raise Look(f"the Avatar at {x / UNITS:.1f},{row / UNITS:.1f}, z {z}; 1-in-the-game shows that spot")
+
+
+@check("Play from here (F5) starts the original u9.exe under Wine at the point, flying and invulnerable; the game's own u9.exe stays as it was")
+def play_original(c):
+    original(c, 9, 467, 507, 1.5)
+
+
+@check("the same in a dungeon")
+def play_dungeon(c):
+    original(c, 46, 58, 6, 4)                           # what is under the mouse may be a wall nearer the camera
 
 
 @check("a bag copied with its contents: an item taken out of the copy", port=True)

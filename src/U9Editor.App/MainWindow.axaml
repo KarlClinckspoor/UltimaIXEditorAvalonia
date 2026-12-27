@@ -73,6 +73,7 @@
         <Separator />
         <MenuItem x:Name="PlayPortItem" Header="In the _Linux port" ToggleType="Radio" GroupName="playwith" Click="OnPlayWith" ToolTip.Tip="The game's own u9.exe in the u9linux loader, without Wine" />
         <MenuItem x:Name="PlayRebuiltItem" Header="In the Linux port, _rebuilt program" ToggleType="Radio" GroupName="playwith" Click="OnPlayWith" ToolTip.Tip="u9_hybrid.exe in the same loader; it gets combat balance changes as a text mod, except damage multipliers" />
+        <MenuItem x:Name="PlayWineItem" Header="Under Wine, the _original game" ToggleType="Radio" GroupName="playwith" Click="OnPlayWith" ToolTip.Tip="The game's own u9.exe (1.19f) under Wine, drawn as its Options.ini says; without U9GL, also when that is installed" />
         <MenuItem x:Name="PlayU9glItem" Header="Under _Wine with U9GL" ToggleType="Radio" GroupName="playwith" Click="OnPlayWith" ToolTip.Tip="u9.exe under Wine, with a U9GL build whose u9gl.ini has start_at" />
         <Separator />
         <MenuItem x:Name="PlaySafeItem" Header="_Invulnerable" ToggleType="CheckBox" Click="OnPlayCheats" />

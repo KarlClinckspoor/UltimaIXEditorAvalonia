@@ -52,6 +52,7 @@ See in the picture which it is; correct the position in `checks.py`, or fix the 
 | `actions` | A gesture and a walk added to Hairam's scene in the Characters list, the walk taken out, saved each time, all undone |
 | `acting` | A walk added to his scene with `u9 scene-do`; in the game he sets off at that second and stays at the place |
 | `manager` | The mod manager applies a mod and puts the original game back |
+| `play_original`, `play_dungeon` | F5 with the original u9.exe under Wine (a prefix of its own): where the Avatar is, read from the game's memory. Needs MinGW |
 | `play_here` | A text mod exported, the port started with it by F5, its number read in the original and the rebuilt program |
 | `bag`, `generator` | A copied bag gives an item; a copied monster generator creates its monster, and nothing is there without it |
 | `savegame` | A changed map saved and loaded by the game's own functions |

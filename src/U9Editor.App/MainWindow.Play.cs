@@ -25,6 +25,7 @@ namespace U9Editor.App
         {
             PlayPortItem.IsChecked = settings.PlayWith == PlayWith.LinuxPort;
             PlayRebuiltItem.IsChecked = settings.PlayWith == PlayWith.LinuxPortRebuilt;
+            PlayWineItem.IsChecked = settings.PlayWith == PlayWith.Wine;
             PlayU9glItem.IsChecked = settings.PlayWith == PlayWith.U9gl;
             PlaySafeItem.IsChecked = settings.PlayInvulnerable;
             PlayFlyItem.IsChecked = settings.PlayFlying;
@@ -35,7 +36,7 @@ namespace U9Editor.App
 
         void OnPlayWith(object sender, RoutedEventArgs e)
         {
-            settings.PlayWith = sender == PlayU9glItem ? PlayWith.U9gl : sender == PlayRebuiltItem ? PlayWith.LinuxPortRebuilt : PlayWith.LinuxPort;
+            settings.PlayWith = sender == PlayU9glItem ? PlayWith.U9gl : sender == PlayWineItem ? PlayWith.Wine : sender == PlayRebuiltItem ? PlayWith.LinuxPortRebuilt : PlayWith.LinuxPort;
             settings.Save();
             ShowPlaySettings();
         }
@@ -134,9 +135,9 @@ namespace U9Editor.App
                 {
                     With = settings.PlayWith, Invulnerable = settings.PlayInvulnerable, Fly = settings.PlayFlying,
                     Loader = settings.LinuxPort ?? GamePaths.Find(game.Root, "u9linux"), U9glFolder = settings.U9glFolder,
-                    Mods = settings.PlayWith == PlayWith.U9gl ? null : TextMods(),
+                    Mods = settings.PlayWith is PlayWith.U9gl or PlayWith.Wine ? null : TextMods(),
                 };
-                if (OperatingSystem.IsLinux() && (o.With == PlayWith.U9gl ? o.U9glFolder == null || !Directory.Exists(o.U9glFolder) : o.Loader == null || !File.Exists(o.Loader)))
+                if (OperatingSystem.IsLinux() && o.With != PlayWith.Wine && (o.With == PlayWith.U9gl ? o.U9glFolder == null || !Directory.Exists(o.U9glFolder) : o.Loader == null || !File.Exists(o.Loader)))
                 {
                     if (!await FindLoader(o.With)) { StatusText.Text = "Not started: Play > Where … is says where the program is."; return; }
                     o.Loader = settings.LinuxPort;
@@ -181,7 +182,7 @@ namespace U9Editor.App
             int code = p.ExitCode;
             if (playing == p) playing = null;
             p.Dispose();
-            if (code == 0 || with == PlayWith.U9gl) { StatusText.Text = "The game was closed."; return; }
+            if (code == 0 || with is PlayWith.U9gl or PlayWith.Wine) { StatusText.Text = "The game was closed."; return; }
             StatusText.Text = $"The game stopped (code {code}){(PlayTest.Complaint(folder) is string c ? ": " + c : "")}   Log: {PlayTest.LogIn(folder)}";
         }
 

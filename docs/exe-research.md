@@ -387,8 +387,17 @@ running game on 2026-11-25, on the test arena (map 91) and on Britannia, unless 
 folder the game starts a new one by itself: it plays movie 0 (`column.dat`), then `intro.dat`, and leaves out either when
 its file is missing. The world is up when the first message loop runs; 0x4DF250 (a map by its number) and 0x49ED20 (the
 Avatar to a map and point) can be called 2 s later. The Avatar keeps the pose of the opening scene, lying down, until the
-first key. The game writes and removes files in `runtime/` as it starts. In a folder whose path had more than 120
-characters u9.exe crashed at 0x5DFF60, beside the function that joins paths; in a short one the same files ran.
+first key. The game writes and removes files in `runtime/` as it starts. 0x5DFEC0, which joins folder, subfolder and
+file name, uses ten static buffers of 80 bytes in turn (0x13335B0) and checks no length: with a longer path (`Z:` and the
+end included) it writes over the next buffer and what is behind them, and the game crashes there or later. So the folder's
+own path may have some 53 characters; with 46 the game ran, with 57 and more it did not.
+
+**The same without a loader or DLL** (2026-12-27). OFCApp's message loop calls PeekMessageA at 0x5D6FBA (`FF 15`, import
+0x740374), and nothing else is on the way there. The editor's Play from here points that call, in the run's copy of u9.exe, at a
+routine of its own in an added section. Once `[0x850228]` (world) and `[0x98F31C]` (NPC records) are there for 2 s, it calls
+0x4DF250 and 0x49ED20 as above, and 2 s later 0x49B7C0 (invulnerable) and 0x49B7F0 (flying), with the arguments of a pressed
+key. Under Wine 10 the Avatar stood on Britannia (59776, 64904, 2313) for a start at (59776, 64896), with GOG's ddraw.dll and
+with Wine's own, with `Game Rasterizer` 2 and 3. A start straight in a dungeon (map 46) worked too.
 
 ### Combat facts seen live
 

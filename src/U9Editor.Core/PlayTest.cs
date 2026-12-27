@@ -19,6 +19,8 @@ namespace U9Editor.Core
         LinuxPortRebuilt,
         /// <summary>u9.exe under Wine with a U9GL build that knows start_at.</summary>
         U9gl,
+        /// <summary>u9.exe under Wine as it comes, with a start point in the run's copy of it (<see cref="PlayStart"/>).</summary>
+        Wine,
     }
 
     /// <summary>Where the Avatar starts: map, and position in object units (128 a terrain point; Z is the surface stood on).</summary>
@@ -32,7 +34,7 @@ namespace U9Editor.Core
         public string Loader, U9glFolder;
         /// <summary>A folder of text mods for the Linux port (as the game's own mods/); null: none.</summary>
         public string Mods;
-        /// <summary>The Wine prefix for U9GL.</summary>
+        /// <summary>The Wine prefix for U9GL and the original program.</summary>
         public string WinePrefix = DefaultWinePrefix;
 
         public static string DefaultWinePrefix =>
@@ -56,6 +58,12 @@ namespace U9Editor.Core
         /// <summary>Added to the surface's height, so the feet do not start inside it.</summary>
         const int Above = 8;
 
+        /// <summary>
+        /// u9.exe makes the paths of its files in buffers of 80 bytes (0x5DFEC0) and crashes past them: what is left for the
+        /// folder, as Linux writes it, beside Wine's "Z:", the \ behind it, the longest name (runtime\, 20 or so) and the end.
+        /// </summary>
+        const int LongestFolder = 80 - 2 - 1 - 23 - 1;
+
         public static string DefaultPlayRoot =>
             Path.Combine(Environment.GetEnvironmentVariable("XDG_CACHE_HOME") is { Length: > 0 } c ? c : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".cache"), "U9Editor", "play");
 
@@ -72,6 +80,7 @@ namespace U9Editor.Core
         public static string Problem(PlayOptions o)
         {
             if (!OperatingSystem.IsLinux()) return "Play from here works on Linux only so far.";
+            if (o.With == PlayWith.Wine) return FindProgram(WineProgram) == null ? $"there is no {WineProgram}: install Wine, or name its program in U9_WINE." : null;
             if (o.With == PlayWith.U9gl)
             {
                 if (string.IsNullOrEmpty(o.U9glFolder)) return "the U9GL build's folder is not set.";
@@ -87,6 +96,11 @@ namespace U9Editor.Core
             return null;
         }
 
+        static string WineProgram => Environment.GetEnvironmentVariable("U9_WINE") is { Length: > 0 } w ? w : "wine";
+
+        static string FindProgram(string name) => name.Contains('/') ? (File.Exists(name) ? name : null)
+            : (Environment.GetEnvironmentVariable("PATH") ?? "").Split(':', StringSplitOptions.RemoveEmptyEntries).Select(d => Path.Combine(d, name)).FirstOrDefault(File.Exists);
+
         /// <summary>Makes the folder for a run, a new one under <paramref name="playRoot"/>, and removes those of runs that have ended.</summary>
         public static string Prepare(string gameRoot, string playRoot, PlaySpot spot, PlayOptions o)
         {
@@ -94,6 +108,8 @@ namespace U9Editor.Core
             RemoveEnded(playRoot);
             // short names: the game keeps paths in small buffers
             string folder = Enumerable.Range(1, 1000).Select(n => Path.Combine(playRoot, $"play-{n}")).First(d => !Directory.Exists(d));
+            if (o.With is PlayWith.U9gl or PlayWith.Wine && folder.Length > LongestFolder)
+                throw new InvalidOperationException($"the path of the folder for the run is too long for the game ({folder.Length} characters, {LongestFolder} at most): {folder}. XDG_CACHE_HOME can name a shorter place.");
             Directory.CreateDirectory(folder);
             File.WriteAllText(Path.Combine(folder, Marker), Environment.ProcessId.ToString(CultureInfo.InvariantCulture));       // until the game has its own
             try
@@ -103,7 +119,8 @@ namespace U9Editor.Core
                     string name = Path.GetFileName(e), to = Path.Combine(folder, name);
                     switch (name.ToLowerInvariant())
                     {
-                        case "savegame": case "u9gl": case "u9.exe": case "u9-mod.exe": case "options.ini": case "default.kmp": case "dsound.dll" when o.With == PlayWith.U9gl:
+                        case "savegame": case "u9gl": case "u9.exe": case "u9-mod.exe": case "options.ini": case "default.kmp":
+                        case "dsound.dll" when o.With is PlayWith.U9gl or PlayWith.Wine:        // U9GL, when it is installed there
                         case Marker: case LogName: case CallsName: case "mods": case "fixes_log.txt":
                             break;
                         case "fixes.txt":       // the port's menu in the game writes it
@@ -125,11 +142,11 @@ namespace U9Editor.Core
                 }
                 Directory.CreateDirectory(Path.Combine(folder, "savegame"));
                 var program = Program(gameRoot, out var original);
-                File.WriteAllBytes(Path.Combine(folder, "u9.exe"), program);
-                if (o.With != PlayWith.U9gl) WriteMods(folder, o, original, program);
+                File.WriteAllBytes(Path.Combine(folder, "u9.exe"), o.With == PlayWith.Wine ? PlayStart.Add(program, spot with { Z = spot.Z + Above }, o.Invulnerable, o.Fly) : program);
+                if (o.With is PlayWith.LinuxPort or PlayWith.LinuxPortRebuilt) WriteMods(folder, o, original, program);
                 WriteSettings(gameRoot, folder, o);
                 if (o.With == PlayWith.U9gl) WriteU9gl(folder, spot, o);
-                else File.WriteAllText(Path.Combine(folder, CallsName), Calls(spot, o));
+                else if (o.With != PlayWith.Wine) File.WriteAllText(Path.Combine(folder, CallsName), Calls(spot, o));
             }
             catch { Directory.Delete(folder, true); throw; }
             return folder;
@@ -196,6 +213,11 @@ namespace U9Editor.Core
                 {
                     text = Regex.Replace(text, @"(?m)^Game Rasterizer=[^\r\n]*", "Game Rasterizer=3");
                     text = Regex.Replace(text, @"(?m)^GameScreenDepth=[^\r\n]*", "GameScreenDepth=16");
+                }
+                if (o.With == PlayWith.Wine)        // the size of Wine's desktop, so nothing of the picture is outside it
+                {
+                    text = Regex.Replace(text, @"(?m)^GameScreenWidth=[^\r\n]*", "GameScreenWidth=1280");
+                    text = Regex.Replace(text, @"(?m)^GameScreenHeight=[^\r\n]*", "GameScreenHeight=960");
                 }
                 File.WriteAllText(Path.Combine(folder, Path.GetFileName(ini)), text, Encoding.Latin1);
             }
@@ -265,17 +287,17 @@ namespace U9Editor.Core
         {
             var command = o.With switch
             {
-                PlayWith.U9gl => new[] { Environment.GetEnvironmentVariable("U9_WINE") is { Length: > 0 } w ? w : "wine", "explorer", "/desktop=u9play,1280x960", Path.Combine(folder, "u9.exe") },
+                PlayWith.U9gl or PlayWith.Wine => new[] { WineProgram, "explorer", "/desktop=u9play,1280x960", Path.Combine(folder, "u9.exe") },
                 PlayWith.LinuxPortRebuilt => new[] { Path.GetFullPath(o.Loader), RebuiltProgram(o.Loader) },
                 _ => new[] { Path.GetFullPath(o.Loader), "u9.exe" },
             };
             // through sh, so the messages go straight into the file, also after the editor is closed
             var info = new ProcessStartInfo("/bin/sh") { WorkingDirectory = folder, UseShellExecute = false };
             foreach (var a in new[] { "-c", $"echo $$ > {Marker}; exec \"$@\" > {LogName} 2>&1", "sh" }.Concat(command)) info.ArgumentList.Add(a);
-            if (o.With == PlayWith.U9gl)
+            if (o.With is PlayWith.U9gl or PlayWith.Wine)
             {
                 info.Environment["WINEPREFIX"] = o.WinePrefix;
-                info.Environment["WINEDLLOVERRIDES"] = "dsound=n,b;ddraw=n,b";
+                info.Environment["WINEDLLOVERRIDES"] = o.With == PlayWith.U9gl ? "dsound=n,b;ddraw=n,b" : "ddraw=n,b";
                 info.Environment.TryAdd("WINEDEBUG", "-all");
             }
             else

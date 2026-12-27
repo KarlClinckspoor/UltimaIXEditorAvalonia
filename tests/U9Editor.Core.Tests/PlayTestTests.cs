@@ -11,7 +11,7 @@ namespace U9Editor.Core.Tests
     /// <summary>The folder "Play from here" runs the game in, on a small made-up game folder (no game files needed).</summary>
     public sealed class PlayTestTests : IDisposable
     {
-        readonly string top = Path.Combine(Path.GetTempPath(), "u9play-" + Guid.NewGuid().ToString("N"));
+        readonly string top = Path.Combine(Path.GetTempPath(), "u9play-" + Guid.NewGuid().ToString("N")[..8]);
         string Game => Path.Combine(top, "game");
         string Play => Path.Combine(top, "play");
         static readonly PlaySpot Spot = new PlaySpot(9, 59776, 64640, 3000);
@@ -109,6 +109,60 @@ namespace U9Editor.Core.Tests
             Assert.Contains("\nstart_at = 9,59776,64640,3008\nstart_fly = 0\nstart_god = 1\n", Read(f, "u9gl/u9gl.ini"));
             Assert.Equal("dsound.dll", Read(f, "dsound.dll"));
             Assert.Contains("Game Rasterizer=3\r\nGameScreenDepth=16", Read(f, "Options.ini"));
+        }
+
+        [Fact]
+        public void A_folder_with_a_path_too_long_for_the_game_is_refused()
+        {
+            if (!OperatingSystem.IsLinux()) return;
+            var o = new PlayOptions { With = PlayWith.Wine };
+            File.WriteAllBytes(Path.Combine(Game, "u9.exe"), MadeUpExe());
+            string deep = Path.Combine(top, new string('d', 60));
+            Assert.Contains("too long", Assert.Throws<InvalidOperationException>(() => PlayTest.Prepare(Game, deep, Spot, o)).Message);
+            Assert.False(Directory.Exists(Path.Combine(deep, "play-1")));
+            PlayTest.Prepare(Game, deep, Spot, new PlayOptions());       // the Linux port goes by other paths
+        }
+
+        /// <summary>A made-up program with what the start needs at its places: .text at 401000, and room for one more section.</summary>
+        static byte[] MadeUpExe()
+        {
+            const int raw = 0x400, size = 0x1E0000;
+            var b = new byte[raw + size + 0x33];        // something behind the last section too, as u9.exe has
+            void I(int at, int v) => BitConverter.GetBytes(v).CopyTo(b, at);
+            b[0] = (byte)'M'; b[1] = (byte)'Z'; I(0x3C, 0x80);
+            b[0x80] = (byte)'P'; b[0x81] = (byte)'E'; b[0x86] = 1; b[0x94] = 0xE0;
+            I(0x98 + 28, 0x400000); I(0x98 + 32, 0x1000); I(0x98 + 36, 0x200); I(0x98 + 56, 0x1000 + size); I(0x98 + 60, raw);
+            I(0x178 + 8, size); I(0x178 + 12, 0x1000); I(0x178 + 16, size); I(0x178 + 20, raw);
+            foreach (var (va, hex) in new[] { (0x5D6FBA, "FF1574037400"), (0x4DF250, "6AFF68ABD07200"), (0x49ED20, "558BEC6AFF682CB17200"), (0x49B7C0, "8B442418A820"), (0x49B7F0, "64A1000000006AFF") })
+                Convert.FromHexString(hex).CopyTo(b, va - 0x401000 + raw);
+            return b;
+        }
+
+        [Fact]
+        public void The_original_program_gets_the_start_point_in_the_runs_copy_only()
+        {
+            if (!OperatingSystem.IsLinux()) return;
+            var o = new PlayOptions { With = PlayWith.Wine, Fly = true };
+            Assert.Contains("1.19f", Assert.Throws<InvalidOperationException>(() => PlayTest.Prepare(Game, Play, Spot, o)).Message);
+            var exe = MadeUpExe();
+            File.WriteAllBytes(Path.Combine(Game, "u9.exe"), exe);
+            Put("dsound.dll", "U9GL");
+            string f = PlayTest.Prepare(Game, Play, Spot, o);
+            Assert.False(File.Exists(Path.Combine(f, "dsound.dll")));
+            Assert.Contains("Game Rasterizer=2", Read(f, "Options.ini"));       // drawn as the player set it
+            Assert.Equal(exe, File.ReadAllBytes(Path.Combine(Game, "u9.exe")));
+
+            var with = File.ReadAllBytes(Path.Combine(f, "u9.exe"));
+            const int loop = 0x5D6FBA - 0x401000 + 0x400, table = 0x178 + 40;
+            Assert.Equal((2, 0), ((int)with[0x86], with.Length % 0x200));
+            int rva = BitConverter.ToInt32(with, table + 12), raw = BitConverter.ToInt32(with, table + 20);
+            Assert.Equal((0x1E1000, 0x1E0600), (rva, raw));
+            Assert.Equal(0x1E2000, BitConverter.ToInt32(with, 0x98 + 56));
+            Assert.Equal(0xE8, with[loop]);
+            Assert.Equal(0x400000 + rva + 44, 0x5D6FBA + 5 + BitConverter.ToInt32(with, loop + 1));       // to the code behind its data
+            Assert.Equal((9, 59776f, 64640f, 3008f, 2), (BitConverter.ToInt32(with, raw + 8), BitConverter.ToSingle(with, raw + 12), BitConverter.ToSingle(with, raw + 16), BitConverter.ToSingle(with, raw + 20), BitConverter.ToInt32(with, raw + 40)));
+            foreach (int at in new[] { 0x86, 0x98 + 56, 0x98 + 57, 0x98 + 58 }.Concat(Enumerable.Range(table, 40)).Concat(Enumerable.Range(loop, 6))) with[at] = exe[at];
+            Assert.Equal(exe, with[..exe.Length]);                              // nothing else is changed
         }
 
         [Fact]
