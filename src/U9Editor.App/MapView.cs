@@ -220,6 +220,8 @@ namespace U9Editor.App
             CameraMoved();
         }
         public event Action<TerrainHit> PlaceAt;
+        /// <summary>Asked first about each click in the view; true when it took the click for itself.</summary>
+        public Func<Point, bool> ClickTaken { get; set; }
 
         // ---- kit building: in Place mode with KitMode on, hovers and clicks report the point under the mouse
 
@@ -892,6 +894,7 @@ namespace U9Editor.App
                 else ObjectDragged?.Invoke(dropped, dragX, dragY, dragZ);
                 return;
             }
+            if (click && ClickTaken?.Invoke(at) == true) return;
             if (click && paste != null)
             {
                 var ph = PickAt(at);

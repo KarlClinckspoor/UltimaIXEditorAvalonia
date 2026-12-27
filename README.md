@@ -22,6 +22,8 @@ It reads and writes the game's own files, so changes show up in the real game.
   link on one map or all of them, jump to where a link leads, and keep bookmarks.
 - **Map links**: retarget a door or cave to another map and arrival point, add new links and arrivals. Saves
   the trigger scripts in `TRIGGERS.FLX`.
+- **Highways**: the ways characters travel by, drawn over the map with who uses them; move their points, make new
+  ones and change existing ones. Saves `highway.dat` and `nonfixed.N`.
 - **Terrain**: brushes to raise, lower, smooth, flatten, roughen, paint textures (with the map's own blended
   edges) and cut holes; objects on the ground follow it. Change the sea level. Saves `terrain.N`.
 - **Scenes**: the game's in-engine scenes (camera moves chained by trigger scripts), listed per map and played
@@ -121,9 +123,10 @@ Usable for object, link, terrain, contents and model editing on any map. Work is
 9. **Kit building** (done): build from the pieces a map is made of, snapped where its pieces join; walls, floors and
    rooms ([docs/level-kits.md](docs/level-kits.md)). Checked in the game: a room of Shame's pieces on a new map
    closes and its walls stop the Avatar.
-10. **Highway editor** (planned): the road network NPCs travel between places on (`static/highway.dat`, its points
-    being placed markers; [docs/mechanics/npc-movement.md](docs/mechanics/npc-movement.md)). Show it over the map,
-    add and move points (marker and file entry together), join them into highways, and recompute each highway's cost.
+10. **Highway editor** (done): the road network NPCs travel between places on (`static/highway.dat`, its points being
+    placed markers; [docs/mechanics/npc-movement.md](docs/mechanics/npc-movement.md)), drawn over the map with who
+    travels where. Add and move points (marker and file entry together) and join them into highways; each changed
+    highway's cost is worked out again. Schedules, which say who takes which highway when, are read but not edited.
 11. **Own dialogue in any version of the game** (planned): a small DLL that leads conversations to text files
     ([docs/dialogue-plan.md](docs/dialogue-plan.md)).
 12. **Play from here** (done on Linux, Windows planned): start the game at a point of the map: the original `u9.exe` or U9GL
@@ -185,6 +188,7 @@ it with `.claude/skills/check-u9editor/` (see their `SKILL.md`).
 | Bitmaps (`bitmap16.flx`: terrain and model textures) | yes | not yet | — |
 | Fixed / nonfixed objects (`fixed.N`, `nonfixed.N`) | yes | move, turn, copy, delete, place, paste whole trees (with undo) | all shipped files |
 | Object types (`TYPES.DAT`, `TYPENAME.FLX`) | yes | TYPES.DAT fields (with undo) | unchanged when not edited |
+| Highways (`highway.dat`) | yes | points and highways (with undo) | the shipped file |
 | Models (`sappear.flx`) | yes (all 3,748 models, every LOD) | one limb, one LOD, from glTF (checked in the game) | — |
 | Trigger scripts (`TRIGGERS.FLX`) | yes; map changes and camera moves understood | map-change scripts, camera moves | unchanged slots kept |
 | Book texts (`BOOKS-EN.FLX`) | yes | yes (titles and texts) | all 460 records |

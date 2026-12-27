@@ -53,6 +53,7 @@
         <MenuItem x:Name="WaterItem" Header="_Water" ToggleType="CheckBox" IsChecked="True" Click="OnToggleWater" />
         <MenuItem x:Name="HolesItem" Header="Show _holes in magenta" ToggleType="CheckBox" Click="OnToggleHoles" />
         <MenuItem x:Name="GridItem" Header="Tile _grid (16 points)" ToggleType="CheckBox" Click="OnToggleGrid" />
+        <MenuItem x:Name="HighwaysItem" Header="H_ighways" ToggleType="CheckBox" Click="OnToggleHighways" ToolTip.Tip="The ways characters travel by, also when the Highways tab is closed" />
         <Separator />
         <MenuItem Header="_Object viewer…" InputGesture="F3" Click="OnOpenViewer" ToolTip.Tip="Any object type or model by itself, and where the game uses it. Opens at the selected object" />
         <Separator />
@@ -572,6 +573,34 @@
               </StackPanel>
             </ScrollViewer>
           </TabItem>
+          <TabItem x:Name="HighwayTab" Header="Highways" FontSize="13" ToolTip.Tip="The ways characters travel by when their schedules send them somewhere">
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,4">
+                <TextBlock x:Name="HighwayHeader" FontSize="12" TextWrapping="Wrap" />
+                <TextBox x:Name="HighwayFilter" PlaceholderText="A point's number or a character's name" FontSize="12" TextChanged="OnHighwayFilter" />
+              </StackPanel>
+              <StackPanel DockPanel.Dock="Bottom" Spacing="4" Margin="0,6,0,0">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Button x:Name="HighwayNew" Content="New highway…" Click="OnHighwayNew" FontSize="12" ToolTip.Tip="Click its points in the view, in order: points there are, or the ground for new ones" />
+                  <CheckBox x:Name="HighwayBack" Content="And the way back" IsChecked="True" FontSize="12" ToolTip.Tip="Highways go one way: this makes a second one with the same points" />
+                  <Button x:Name="HighwayDelete" Content="Delete" Click="OnHighwayDelete" IsEnabled="False" FontSize="12" ToolTip.Tip="Deletes the highway picked in the list; its points stay" />
+                </StackPanel>
+                <TextBlock Text="Its points" FontWeight="SemiBold" FontSize="12" Margin="0,4,0,0" />
+                <ListBox x:Name="HighwayPoints" FontSize="12" Height="130" DoubleTapped="OnHighwayPointGo" />
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Button x:Name="HighwayInsert" Content="Insert after…" Click="OnHighwayInsert" IsEnabled="False" FontSize="12" ToolTip.Tip="Puts another point between the picked one and the next: click it in the view" />
+                  <Button x:Name="HighwayTake" Content="Take out" Click="OnHighwayTake" IsEnabled="False" FontSize="12" ToolTip.Tip="Takes the picked point out of this highway; the point itself stays" />
+                </StackPanel>
+                <TextBlock Text="Selected point" FontWeight="SemiBold" FontSize="12" Margin="0,4,0,0" />
+                <TextBlock x:Name="HighwayPointText" FontSize="12" TextWrapping="Wrap" MaxHeight="80" Text="Click a point in the view to select it. The Move tool (2) moves it with its highways." />
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Button Content="New point…" Click="OnHighwayPointNew" FontSize="12" ToolTip.Tip="A point by itself, to join to others later" />
+                  <Button x:Name="HighwayPointDelete" Content="Delete point" Click="OnHighwayPointDelete" IsEnabled="False" FontSize="12" ToolTip.Tip="Deletes the selected point and its marker, when no highway uses it" />
+                </StackPanel>
+              </StackPanel>
+              <ListBox x:Name="HighwayList" FontSize="12" SelectionChanged="OnHighwaySelected" DoubleTapped="OnHighwayGo" />
+            </DockPanel>
+          </TabItem>
         </TabControl>
       </DockPanel>
     </Border>
@@ -616,6 +645,7 @@
     </Border>
     <Grid>
       <local:MapView x:Name="View" />
+      <local:HighwayOverlay x:Name="HighwayLines" IsVisible="False" />
       <Canvas IsHitTestVisible="False" ClipToBounds="True">
         <Rectangle x:Name="SelectBox" IsVisible="False" Stroke="#FFFF33E6" StrokeThickness="1.5" Fill="#22FF33E6" StrokeDashArray="4,3" />
       </Canvas>

@@ -80,6 +80,7 @@ namespace U9Editor.App
             View.PlaceAt += OnPlaceAt;
             View.PasteAt += OnPasteAt;
             InitTypeLists();
+            InitHighways();
             InitKit();
             InitPlay();
             RefreshPrefabList();
@@ -163,6 +164,7 @@ namespace U9Editor.App
             mapLinks = triggerScripts != null ? new MapLinks(triggerScripts, n => editors.TryGetValue(n, out var ed) ? ed.Nonfixed : LoadObjectFile("runtime", "nonfixed", n, ObjectFileKind.Nonfixed)) : null;
             viewerWindow?.Close();
             ListTypes();
+            LoadHighways();
             maps = g.Maps();
             KitGameOpened();
             MapBox.ItemsSource = maps;
@@ -179,6 +181,7 @@ namespace U9Editor.App
         void LoadMap(MapEntry m)
         {
             KitMapLeaving();
+            StopHighwayPick(null);
             try
             {
                 // a map with unsaved terrain edits keeps them while other maps are looked at
@@ -220,6 +223,7 @@ namespace U9Editor.App
             View.FrameMap();
             ShowScenes();
             if (lookAfterLoad is { } look) { View.LookAt(look.X, look.Row, 30); lookAfterLoad = null; }
+            ShowHighways();
             ShowMapInfo();
             StatusText.Text = "Click selects; drag orbits, Shift+drag pans, wheel zooms, W/A/S/D move. Tools on the left: 1 Select, 2 Move, 3 Rotate, 4 Place, 5 Terrain; V flies.";
             if (repairedOnLoad != null) StatusText.Text = $"Damage an older version of the editor left was put right ({repairedOnLoad}). Ctrl+S writes it, keeping the file as it was as .before-repair.";
@@ -266,6 +270,8 @@ namespace U9Editor.App
             editor.Templates = templates;
             editor.Books = books;
             editor.ModelFile = models;
+            editor.Highways = highways;
+            editor.HighwayPlaces = highwayPlaces;
             editor.Terrain = terrain;
             editor.TerrainPath = current?.TerrainPath;
             Listen(editor, true);
@@ -281,10 +287,10 @@ namespace U9Editor.App
         void Listen(MapEditor ed, bool on)
         {
             ed.Changed -= OnObjectsChanged; ed.TerrainEdited -= OnTerrainEdited; ed.WaterEdited -= OnWaterEdited; ed.BookEdited -= OnBookEdited;
-            ed.ScriptsEdited -= OnScriptsEdited; ed.TypeEdited -= OnTypeEdited; ed.ModelReplaced -= OnModelReplaced;
+            ed.HighwaysEdited -= OnHighwaysEdited; ed.ScriptsEdited -= OnScriptsEdited; ed.TypeEdited -= OnTypeEdited; ed.ModelReplaced -= OnModelReplaced;
             if (!on) return;
             ed.Changed += OnObjectsChanged; ed.TerrainEdited += OnTerrainEdited; ed.WaterEdited += OnWaterEdited; ed.BookEdited += OnBookEdited;
-            ed.ScriptsEdited += OnScriptsEdited; ed.TypeEdited += OnTypeEdited; ed.ModelReplaced += OnModelReplaced;
+            ed.HighwaysEdited += OnHighwaysEdited; ed.ScriptsEdited += OnScriptsEdited; ed.TypeEdited += OnTypeEdited; ed.ModelReplaced += OnModelReplaced;
         }
 
         // ---- editing
@@ -304,6 +310,7 @@ namespace U9Editor.App
             }
             // camera points make the scenes
             if (current != null && touched.Any(o => o.Kind == ObjectFileKind.Nonfixed && o.Source.Type == CameraPoint.Type) && sceneTimer == null) ShowScenes();
+            if (HighwayLines.IsVisible && (structural || touched.Any(o => o.IsArrival))) ShowHighwayLines();
             View.PruneSelection();
             if (selected != null && selected.Source.Removed) { View.SelectObject(null); }
             else Select(selected);
@@ -330,6 +337,7 @@ namespace U9Editor.App
             ObjectFields.IsEnabled = ObjectButtons.IsEnabled = on;
             ShowContents(on ? o : null, sameObject: propOwner == o);
             NearFollows();
+            ShowHighwayOf(on ? o : null);
             if (!on)
             {
                 ObjectTitle.Text = "Click an object to select it; the Move tool (2) drags it.";
@@ -1115,7 +1123,9 @@ namespace U9Editor.App
             if (e.Source is TextBox) return;
             // undo and redo work in lists too, which have no use for those keys
             bool undoKey = (e.KeyModifiers & KeyModifiers.Control) != 0 && (e.Key == Key.Z || e.Key == Key.Y);
-            if (!undoKey && (e.Source is ComboBox || e.Source is ListBox || e.Source is ListBoxItem)) return;
+            // so do the tool keys and the function keys (a drop-down list is searched by typing, digits included)
+            bool toolKey = e.KeyModifiers == KeyModifiers.None && (e.Key is >= Key.D1 and <= Key.D5 || e.Key is Key.F3 or Key.F5) && e.Source is not ComboBox;
+            if (!undoKey && !toolKey && (e.Source is ComboBox || e.Source is ListBox || e.Source is ListBoxItem)) return;
             if (EditKey(e)) { e.Handled = true; return; }
             if (e.Key == Key.Tab) { TopDownItem.IsChecked = !TopDownItem.IsChecked; OnToggleTopDown(null, null); e.Handled = true; return; }
             View.CameraKey(e);
@@ -1140,6 +1150,7 @@ namespace U9Editor.App
                 }
                 return false;
             }
+            if (HighwayKey(e.Key)) return true;
             if (KitKey(e.Key)) return true;
             switch (e.Key)
             {

@@ -12,9 +12,11 @@ wait:SECONDS save shot:NAME. Needs Xvfb, xdotool, ffmpeg and a built solution; t
 """
 import argparse
 import json
+import math
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -217,6 +219,70 @@ def nearby(c):
         need(not new and len(gone) == 1, f"not one marker gone: {gone} -> {new}")
         need(gone[0][2:4] == (nearest["x"], nearest["row"]), f"{gone[0]} went, not the nearest, {nearest}")
     return f"the marker at {gone[0][2]},{gone[0][3]}"
+
+
+def highway_file(folder):
+    """The points {id: (x, y)} and the highways {(from, to): (cost, [ids])} of a game folder's static/highway.dat."""
+    path = next(p for p in Path(folder).glob("static/*") if p.name.lower() == "highway.dat")
+    b = path.read_bytes()
+    n, m = struct.unpack_from("<II", b)
+    points = {i: (x, y) for i, x, y in struct.iter_unpack("<III", b[8:8 + 12 * n])}
+    at, ways = 12 + 12 * n, {}
+    for _ in range(m):
+        a, z, k, cost, _ = struct.unpack_from("<5H", b, at)
+        ways[a, z] = (cost, list(struct.unpack_from(f"<{k}H", b, at + 10)))
+        at += 10 + 2 * k
+    return points, ways
+
+
+@check("highways: a point dragged, a highway made of a point there is and two on the ground, a point put in and one taken out")
+def highways(c):
+    g = c.game()
+    points, ways = highway_file(c.gamedata)
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 140, "--look", "27,107", "--distance", 14)
+        e.click(1186, 243)
+        e.click(1150, 362)
+        d.picture("1-picked")
+        e.click(592, 481)
+        d.picture("1b-point")
+        e.key("2")
+        e.drag(592, 484, 652, 520)
+        d.picture("2-moved")
+        e.key("1")
+        e.key("Escape")                 # nothing selected: the panel is as tall as before
+        e.click(1084, 590)
+        e.click(598, 403)
+        e.click(750, 500)
+        e.click(750, 620)
+        d.picture("3-making")
+        e.key("Return")
+        d.picture("4-made")
+        e.click(1150, 639)
+        e.click(1076, 773)
+        e.click(850, 560)
+        e.click(1150, 679)
+        e.click(1161, 773)
+        d.picture("5-changed")
+        e.save()
+    now, made = highway_file(g)
+    moved = [i for i in points if now.get(i) != points[i]]
+    new = sorted(set(now) - set(points))
+    need(len(moved) == 1 and moved[0] in ways[50003, 50007][1], f"points moved: {moved}")
+    need(len(new) == 3, f"new points: {new}")
+    marks = {(o["link"], o["x"], o["row"]) for o in objects(g, 140, "nonfixed") if o["type"] == 1134}
+    for i in moved + new:
+        need(any(l == i and abs(x * 128 - now[i][0]) <= 3 and abs(r * 128 - now[i][1]) <= 3 for l, x, r in marks), f"point {i} at {now[i]} has no marker there")
+    extra = {k: v for k, v in made.items() if k not in ways}
+    need(len(extra) == 2, f"new highways: {extra}")
+    there, back = sorted(extra.values(), key=lambda w: w[1][0])
+    need(len(back[1]) == 3 and len(there[1]) == 3 and set(there[1]) != set(back[1]), f"not one way changed and the way back left: {extra}")
+    for k, (cost, ids) in made.items():
+        if k in ways and moved[0] not in ids:
+            need(ways[k] == (cost, ids), f"highway {k} changed")
+        elif abs(cost - sum(math.dist(now[a], now[b]) for a, b in zip(ids, ids[1:])) / 16) > 1:
+            need(False, f"highway {k} costs {cost}")
+    return f"point {moved[0]} moved, {len(new)} made, highways {', '.join(f'{a} to {b}' for a, b in extra)}"
 
 
 @check("a class renamed with F2 and its name taken away again")

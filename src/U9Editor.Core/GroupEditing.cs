@@ -15,11 +15,14 @@ namespace U9Editor.Core
         T ApplyGroup<T>(string description, Func<T> action)
         {
             var maps = new[] { Fixed, Nonfixed }.Where(m => m != null).ToList();
+            var ways = Highways?.ToBytes();
+            var markers = MarkersOnPoints();
             foreach (var m in maps) m.BeginEdit(description);
             T result;
-            try { result = action(); }
+            try { result = action(); FollowMarkers(markers); }
             catch
             {
+                if (ways != null) Highways.Put(ways);
                 foreach (var m in maps) { var partial = m.EndEdit(); if (partial != null) m.Undo(partial); }
                 throw;
             }
@@ -31,9 +34,12 @@ namespace U9Editor.Core
             }
             if (edits.Count > 0)
             {
-                undo.Add(new Step { Description = description, Follow = edits });
+                var waysNow = Highways?.ToBytes();
+                bool waysChanged = ways != null && !SameBytes(ways, waysNow);
+                undo.Add(new Step { Description = description, Follow = edits, Highways = waysChanged ? (ways, waysNow) : null });
                 redo.Clear();
                 foreach (var (m, e) in edits) { Bump(m, +1); Publish(e); }
+                if (waysChanged) HighwaysEdited?.Invoke();
             }
             return result;
         }

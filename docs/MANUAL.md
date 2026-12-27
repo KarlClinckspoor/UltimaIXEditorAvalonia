@@ -33,6 +33,7 @@ their own Save, undo and redo.
 | Trigger scripts, map links, scenes | `static/TRIGGERS.FLX` |
 | Books, plaques, signs | `static/BOOKS-EN.FLX` |
 | Object types | `static/TYPES.DAT` |
+| Highways | `static/highway.dat` |
 | Models | `static/sappear.flx` |
 | Dialogue | `static/text.flx`; a replaced voice `sound/Speech.flx` |
 | Creatures' numbers | `runtime/NPC.FLX` |
@@ -56,8 +57,8 @@ There are `settings.json` (with the bookmarks), `prefabs/`, `trigger-names.txt` 
 - **Top:** the menus; below them the map list, the button **▶ Play from here** and a line about the map.
 - **Left:** the tool bar. It picks what a left drag in the view does, and below that the camera.
 - **Middle:** the 3D view, with a compass at the top right.
-- **Right:** the selected object's fields, and the side tabs Links, Place, Kit, Contents, Find, Scenes, Terrain and
-  Prefabs.
+- **Right:** the selected object's fields, and the side tabs Links, Place, Kit, Contents, Find, Scenes, Terrain,
+  Prefabs and Highways.
 - **Bottom:** the status bar: what just happened, what is under the mouse (point, height, texture, tile and chunk) and
   the time a frame takes.
 
@@ -103,6 +104,7 @@ In the View menu:
   characters, triggers), **Terrain** and **Water** can each be hidden.
 - **Hide texture 29:** the game never draws this ground texture. Turn it off to see where it is.
 - **Show holes in magenta**, and **Tile grid** (a line every 16 points).
+- **Highways** draws the ways characters travel by, also when the [Highways](#highways) tab is closed.
 - **Theme:** light or dark, remembered.
 - **Texture debug** and **North is point row 0** are for checking the editor itself. Leave them off.
 
@@ -292,6 +294,31 @@ The settings in the Prefabs tab:
 
 **The library** keeps prefabs as `.u9prefab` files in the settings folder. Save stores what is copied; Paste this one,
 Delete (press twice) and Open folder work on the one picked.
+
+## Highways
+
+Characters travel between places along highways: chains of points, each a marker on the map. Their daily schedules name the
+two ends, and the game walks them from point to point. While the Highways tab is open the view shows the points and the
+lines between them: orange for points on a highway, grey for the others.
+
+**The list** has the map's highways, with their length in points, their cost and who travels by them. Type a point's number
+or a character's name above it to narrow it down. The one picked is blue in the view, its points numbered in order;
+double-click it, or one of its points, to go there.
+
+| To | Do this |
+|---|---|
+| Move a point | Click it in the view, then drag it with the Move tool (2). Its marker and all its highways follow. |
+| Make a highway | **New highway…**, then click its points in order: points there are, or the ground for new ones. **Enter** makes it, **Backspace** takes the last point back, Esc stops. |
+| Put a point into one | Pick the point before it, press **Insert after…** and click in the view. |
+| Take a point out of one | Pick it and press **Take out**. The point itself stays on the map. |
+| Make or delete a point by itself | **New point…** and **Delete point**. A point on a highway cannot be deleted. |
+
+- A highway goes one way. **And the way back** makes a second one with the same points in the other order.
+- The ends stay as they are, because schedules ask for a highway by its ends. The editor cannot change schedules yet, so
+  nobody uses a new highway; change the points of one there is to send its travellers another way.
+- The cost is the length, which the game divides by the time a schedule allows to get the walking speed. The editor works
+  it out again for each highway you change.
+- If you delete a point's marker as an object, the point stays in the network, at its old place.
 
 ## Kit building
 
@@ -572,7 +599,7 @@ F1 opens this manual, in the main window and in the script, dialogue, combat and
 | Ctrl+D, Delete | copy, delete |
 | Ctrl+C, Ctrl+V | copy as prefab, paste prefab |
 | Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z | undo, redo |
-| Enter, Backspace | build the wall, floor or room; take back its last point |
+| Enter, Backspace | build the wall, floor, room or highway; take back its last point |
 | Esc | stop what is under way, or clear the selection |
 | Ctrl+S | save |
 | Ctrl+T, Ctrl+G, Ctrl+B | trigger scripts, dialogue, combat balance |

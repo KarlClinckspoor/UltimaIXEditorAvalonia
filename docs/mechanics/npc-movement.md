@@ -50,8 +50,21 @@ where Britannia's marker with link 53501 stands.
   1,318 units long, cost 82.
 - 311 of the 815 points lie on a highway. The others are kept in the file all the same.
 
-The game's messages show the limits:
-- "HighwayManager : Out of moving npc slots!": it moves a fixed number of NPCs at a time.
+- The shipped costs differ from the length ÷ 16 by at most 4.
+- A highway goes one way. 38 pairs of ends have one each way. Some highways are round trips, ending where they start.
+- The file doesn't say which map a point is on. The marker does: the highways are on map 9, a few on 40, 44, 140 and 145.
+- Schedules ask for all 149 highways, and for no pair that has none.
+
+**How the game uses it** (from the decompiled source; addresses in exe-research.md):
+- A schedule entry names the two ends, and the game looks for exactly that pair. It doesn't join highways up.
+- The speed is the cost divided by the seconds the schedule allows, kept between 1 and 30. With no time given it is 7.5.
+- An NPC near the player walks with the search above, one point after another. One far away is moved along the line, up
+  to 512 units at a time. A point counts as reached within 64 units.
+- A schedule can also put an NPC at a point at once, on another map too. It then takes the marker's height and turn, and
+  the marker's SF Trigger A script runs.
+
+The limits:
+- "HighwayManager : Out of moving npc slots!": it moves 64 NPCs at a time.
 - "Npc trying to move on unknown highway (%d to %d)!": a schedule asks for a pair of points with no highway between
   them.
 
@@ -68,6 +81,6 @@ A leftover straight-line mover (`BeeLinePathFind`) is wired to a switch that not
 
 - **Walls, rooms and other geometry** need nothing more: the search reads the level as it is.
 - **New routes** for scripts and patrols are markers with consecutive links. The editor can place those today.
-- **New highways** need entries in `highway.dat` for markers whose links are the new points' ids. A highway editor is
-  planned: show the network over the map, add and move points (markers and file entries together), join them into
-  highways, and recompute each highway's cost from its length.
+- **New highways** need entries in `highway.dat` for markers whose links are the new points' ids. The editor's Highways
+  tab makes both together. Nobody travels a new highway until a schedule (`static/activity.flx`) names its ends, and the
+  editor doesn't change schedules yet.

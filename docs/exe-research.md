@@ -456,8 +456,13 @@ long trips, and a search made on the spot for each move.
   (42449, 32328) is exactly the position of Britannia's marker with link 53501, (331.63, 252.56) points × 128.
 - **Who uses it:** NPC schedules (`NpcSchedule_Replace` 0x404B50, `NpcSchedule_Push` 0x404C40, and the activity
   code at 0x4036A0…0x4043D0) move NPCs between places along highways.
-  - "HighwayManager : Out of moving npc slots!" means it moves a fixed number of NPCs at a time.
+  - "HighwayManager : Out of moving npc slots!" means all of its 64 slots are taken.
   - "Npc trying to move on unknown highway (%d to %d)!" means a schedule names a node pair with no highway.
+- **How a trip runs:** starting one (0x4B5B30) looks for the exact pair of ends and sets the speed: the cost divided by
+  the wanted seconds, clamped to 1–30, or 7.5 when no time is given. The update (0x4B5E50) walks loaded NPCs with the
+  pathfinder from node to node and moves far ones up to 512 units a step; a node is reached within 64 units. The end of a
+  walk is handled at 0x4B6770 and a detour begins at 0x4B63D0. 0x4B6870 puts an NPC at a node at once, on another map
+  too, with the marker's height and turn, and runs the marker's SF script A.
 - **Each leg** (0x4B4BA0) runs a pathfinder: `NewPathfinder` normally. `BeeLinePathFind` (0x4B4000), a straight line,
   is used only when `[0xAE7C9C]` is 1. Nothing in the code writes that, so it's a leftover developer switch.
 

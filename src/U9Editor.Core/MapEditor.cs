@@ -53,6 +53,8 @@ namespace U9Editor.Core
             public List<(int Type, TypeField Field, int Before, int After)> Types;
             /// <summary>A model's sappear.flx record before and after.</summary>
             public (int Number, byte[] Before, byte[] After)? Model;
+            /// <summary>All of highway.dat before and after.</summary>
+            public (byte[] Before, byte[] After)? Highways;
         }
 
         readonly List<Step> undo = new List<Step>(), redo = new List<Step>();
@@ -100,7 +102,7 @@ namespace U9Editor.Core
         public bool FixedChanged => FixedTop != fixedSavedAt;
         public bool NonfixedChanged => NonfixedTop != nonfixedSavedAt;
         public bool ScriptsChanged => ScriptsTop != scriptsSavedAt;
-        public bool HasChanges => FixedChanged || NonfixedChanged || ScriptsChanged || TerrainChanged || BooksChanged || TypesChanged || ModelsChanged;
+        public bool HasChanges => FixedChanged || NonfixedChanged || ScriptsChanged || TerrainChanged || BooksChanged || TypesChanged || ModelsChanged || HighwaysChanged;
         public string UndoDescription => undo.Count > 0 ? undo[^1].Description : null;
         public string RedoDescription => redo.Count > 0 ? redo[^1].Description : null;
 
@@ -125,12 +127,15 @@ namespace U9Editor.Core
 
         T Apply<T>(ObjectMap map, string description, Func<T> action)
         {
+            var ways = Highways?.ToBytes();
+            var markers = map == Nonfixed ? MarkersOnPoints() : null;
             map.BeginEdit(description);
             pendingScripts = new List<(int, TriggerOp[], TriggerOp[])>();
             T result;
-            try { result = action(); }
+            try { result = action(); if (markers != null) FollowMarkers(markers); }
             catch
             {
+                if (ways != null) Highways.Put(ways);
                 var partial = map.EndEdit();
                 if (partial != null) map.Undo(partial);
                 foreach (var sc in Enumerable.Reverse(pendingScripts)) Scripts.Set(sc.Slot, sc.Before);
@@ -140,21 +145,24 @@ namespace U9Editor.Core
             var e = map.EndEdit();
             var scripts = pendingScripts;
             pendingScripts = null;
+            var waysNow = Highways?.ToBytes();
+            (byte[], byte[])? waysChanged = ways == null || SameBytes(ways, waysNow) ? null : (ways, waysNow);
             if (e != null)
             {
-                undo.Add(new Step { Description = description, Map = map, Edit = e, Scripts = scripts.Count > 0 ? scripts : null });
+                undo.Add(new Step { Description = description, Map = map, Edit = e, Scripts = scripts.Count > 0 ? scripts : null, Highways = waysChanged });
                 redo.Clear();
                 Bump(map, +1);
                 if (scripts.Count > 0) scriptVersion++;
                 Publish(e);
             }
-            else if (scripts.Count > 0)
+            else if (scripts.Count > 0 || waysChanged != null)
             {
-                // only scripts changed
-                undo.Add(new Step { Description = description, Scripts = scripts });
+                // no object changed
+                undo.Add(new Step { Description = description, Scripts = scripts.Count > 0 ? scripts : null, Highways = waysChanged });
                 redo.Clear();
-                scriptVersion++;
+                if (scripts.Count > 0) scriptVersion++;
             }
+            if (waysChanged != null) HighwaysEdited?.Invoke();
             return result;
         }
 
@@ -229,8 +237,9 @@ namespace U9Editor.Core
                 foreach (var g in s.Types.GroupBy(x => (x.Type, x.Field)))
                     if (Types.Get(g.Key.Type, g.Key.Field) != (undoing ? g.Last().After : g.First().Before)) stale = $"{g.Key.Field} of type {g.Key.Type}";
             if (s.Model is { } m && !SameBytes(ModelFile.Read(m.Number), undoing ? m.After : m.Before)) stale = $"model {m.Number}";
+            if (s.Highways is { } w && !SameBytes(Highways.ToBytes(), undoing ? w.After : w.Before)) stale = "the highways";
             if (stale != null)
-                throw new InvalidOperationException($"cannot {(undoing ? "undo" : "redo")} \"{s.Description}\": {stale} was changed since from another map. Undo that change on its map first.");
+                throw new InvalidOperationException($"cannot {(undoing ? "undo" : "redo")} \"{s.Description}\": {stale} {(s.Highways != null && stale == "the highways" ? "were" : "was")} changed since from another map. Undo that change on its map first.");
         }
 
         /// <summary>
@@ -250,6 +259,7 @@ namespace U9Editor.Core
             if (s.Water is { } wu) { SetWater(wu.Before); terrainVersion--; }
             if (s.Book is { } bu) PutBook(bu.Number, bu.Before);
             if (s.Model is { } mu) PutModel(mu.Number, mu.Before);
+            if (s.Highways is { } hu) Highways.Put(hu.Before);
             if (s.Types != null) for (int i = s.Types.Count - 1; i >= 0; i--) PutType(s.Types[i].Type, s.Types[i].Field, s.Types[i].Before);
             // scripts first: listeners of Changed rebuild the link list from them
             if (s.Scripts != null) { foreach (var sc in Enumerable.Reverse(s.Scripts)) Scripts.Set(sc.Slot, sc.Before); scriptVersion--; RaiseScriptsEdited(); }
@@ -260,6 +270,7 @@ namespace U9Editor.Core
                 Publish(s.Edit);
             }
             redo.Add(s);
+            if (s.Highways != null) HighwaysEdited?.Invoke();
             return s.Description;
         }
 
@@ -270,6 +281,7 @@ namespace U9Editor.Core
             var s = redo[^1];
             CheckCurrent(s, undoing: false);
             redo.RemoveAt(redo.Count - 1);
+            if (s.Highways is { } hr) Highways.Put(hr.After);
             if (s.Scripts != null) { foreach (var sc in s.Scripts) Scripts.Set(sc.Slot, sc.After); scriptVersion++; RaiseScriptsEdited(); }
             if (s.Map != null)
             {
@@ -285,6 +297,7 @@ namespace U9Editor.Core
             if (s.Follow != null)
                 foreach (var f in s.Follow) { f.Map.Redo(f.Edit); Bump(f.Map, +1); Publish(f.Edit); }
             undo.Add(s);
+            if (s.Highways != null) HighwaysEdited?.Invoke();
             return s.Description;
         }
 
@@ -463,6 +476,12 @@ namespace U9Editor.Core
                 Types.Save();
                 written.Add(Types.Path);
                 typesSavedAt = TypesTop;
+            }
+            if (HighwaysChanged && Highways?.Path != null)
+            {
+                Write(Highways.ToBytes(), Highways.Path);
+                written.Add(Highways.Path);
+                highwaysSavedAt = HighwaysTop;
             }
             if (ModelsChanged && ModelFile != null)
             {
