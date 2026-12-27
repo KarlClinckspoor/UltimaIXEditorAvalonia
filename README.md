@@ -111,8 +111,7 @@ Usable for object, link, terrain, contents and model editing on any map. Work is
 6. **New models through Blender** (done): import and export `sappear.flx` models via glTF.
 7. **Cutscene viewer and editor** (viewer done, editing done): play the game's in-engine cutscenes in the 3D view (starting
    with the first one, the camera entering the Avatar's house) with their characters, animations, subtitles
-   voices, sounds and particle effects, and edit their camera moves, their timing and what the characters do. Still to
-   come: ships. The trigger
+   voices, sounds and particle effects, and edit their camera moves, their timing and what the characters do. The trigger
    scripts behind scenes, doors and map links read and write in a C-like language
    ([docs/trigger-language.md](docs/trigger-language.md)), in a script editor (Edit > Trigger scripts) with a live
    check, completion, find and replace, renaming and lists of globals and symbols.
@@ -369,12 +368,13 @@ While a scene plays, the editor also works out what else its scripts do: objects
 vanish, characters walk or run between markers, gesture, reach and face each other, the picture fades, and what
 is said shows as subtitles with the game's voices. The sound effects and music that the scripts start are heard as from
 the camera. Voices and Sounds each have a tick box; on Linux they need `pw-play`, `paplay` or `aplay`. Characters who are on the map in a new game stand where the game puts them. The line under the slider
-says who takes part and what is not shown: ships, sitting and sleeping, spells but for the two below,
+says who takes part and what is not shown: sitting and sleeping, spells but for the two below,
 and characters whom the story brings to the map later (they are heard, not seen). The particle effects that scripts start are
 shown close to the game's: bubbles, lightning, fire, smoke, explosions, sparks, glows, whirls and the pillar of light in
 which an object appears, with the light they throw (the four strongest at a time). So are the two spells that characters
 cast in the game's scenes, Fireball and Light Heal. A fireball flies to its marker and on for as long as in the game, but
-here it goes through what is in its way, and it harms nobody.
+here it goes through what is in its way, and it harms nobody. Ships sail, turn, roll on the waves, cast off and moor as in the
+game; what stands on deck does not go along.
 Objects that scripts activate do what they do in the game: portcullises and sliding gates, doors, lifts on their
 markers, force fields, braziers and torches. Nothing stops them, and what stands on a lift does not ride along. Where a
 script asks about the game so far, the way that leads to the camera moves is taken. Walks go straight, without looking for a way round.

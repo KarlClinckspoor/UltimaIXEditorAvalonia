@@ -166,6 +166,7 @@ namespace U9Editor.Core
             Avatar = MakeAvatar(path.Starter);
             Actors.Add(Avatar);
             foreach (var a in Actors) if (a.IsNpc) Idle(a);
+            foreach (var a in Actors) if (IsShip(a)) Float(a);
             if (starter != null) RunScript(starter, path.StarterScript);
             StartAsked();
             while (runs < MaxScripts && Shots.Count < MostShots && queue.TryDequeue(out var what, out var when) && when.Ms <= horizon)
@@ -917,6 +918,7 @@ namespace U9Editor.Core
         {
             Touch(a);
             Stop(a);
+            Moor(a);
             switch (activity)
             {
                 case 4: case 35: case 36: Patrol(a, target, NearMarker); break;
@@ -925,7 +927,7 @@ namespace U9Editor.Core
                 case 28: Face(a, target); break;
                 case 20: Play(a, 582); break;
                 case 23: ListenTo(a, target); break;
-                case 30: Hear(SceneEventKind.Other, a, target, "the ship sails"); break;
+                case 30: Sail(a, target); break;
                 case 3: case 31: case 32: case 33: case 34: Hear(SceneEventKind.Other, a, target, activity switch { 3 => "wanders", 31 => "sits down", 32 => "goes to bed", 34 => "drinks", _ => "gestures" }); break;
             }
         }

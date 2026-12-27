@@ -68,11 +68,14 @@ namespace U9Editor.Core
         public SceneTrack<float> Opacity { get; internal init; } = new(1);
         /// <summary>Its picture bobs and circles from a moment on (command 38), while the object itself stays.</summary>
         internal SceneTrack<SceneFloat> Floating { get; } = new(default);
+        /// <summary>A ship: it rolls on the waves. Whether it sails, and until when it goes to the quay.</summary>
+        internal bool OnWaves, Sails;
+        internal double DockedAt;
 
         public ActorPose At(double ms)
         {
             var a = Animation.At(ms);
-            return new ActorPose(Shown.At(ms), Position.At(ms) + Floating.At(ms).Offset(ms), Rotation.At(ms), Scale.At(ms), Model.At(ms), a.Animation, ms - a.FromMs, a.Repeat, Opacity.At(ms));
+            return new ActorPose(Shown.At(ms), Position.At(ms) + Floating.At(ms).Offset(ms) + (OnWaves ? new Vector3(0, 0, SceneWaves.Up(ms)) : Vector3.Zero), OnWaves ? Rotation.At(ms) * SceneWaves.Roll(ms) : Rotation.At(ms), Scale.At(ms), Model.At(ms), a.Animation, ms - a.FromMs, a.Repeat, Opacity.At(ms));
         }
 
         /// <summary>Every model it has in the scene.</summary>

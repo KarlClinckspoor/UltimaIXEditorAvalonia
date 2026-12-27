@@ -306,6 +306,12 @@ def healing(c):
     raise Look("Meranthon at his bed, then a glow around his chest, glitter around him, his colours brighter")
 
 
+@check("a ship sails in a scene: Raven's, off the quay")
+def ship(c):
+    cast(c, 9, 56, (0.1, 5.5))
+    raise Look("Raven's ship at the quay, then further off and turned, leaning a little on the waves")
+
+
 @check("what characters do in a scene: a gesture and a walk added, one taken out again, saved and undone")
 def actions(c):
     g = c.game()

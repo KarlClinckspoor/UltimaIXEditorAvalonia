@@ -709,3 +709,27 @@ in u9.exe and in a rebuilt one, which agreed in every number; the editor's ball 
 it, 0.6 s earlier in the scene. Light Heal: command 49 sent to the caster by hand in u9.exe, with everything counted as on
 screen; the number of pieces at each of the first steps, the circle and the speed at which the pieces fly off are the
 same. Its scene was not seen to come as far as the spell when it was started by hand.
+
+## 14. Ships in scenes (read in the decompile and measured in the game, 2026-12-26)
+
+Activity 30 makes a ship sail (0x40A1C0, 0x40A430). Two characters are ships, both with movement controller 19: Raven's
+(type 185) and the pirates' (208). Shipped scenes sail Raven's twice on map 9, and the pirates' in one scene that maps
+164, 168, 169 and 230 have. The code is in `SceneShips.cs` (`src/U9Editor.Core`), written from the behaviour described here.
+
+- **Course.** From marker (type 1134) to marker within 2560 units, each with the next link, then again from the first. At
+  each, within 64 units, its second script runs. With one marker only that script runs again each second.
+- **Motion** (0x61EFE0, 0x6210F0). Straight to the marker at 200 units a second, at least 1 s; at the same time it turns
+  there, 45 degrees a second, when it is more than 1 degree off. The next order waits for both. The height is 2008.
+- **Waves.** Up and down 8 units, once in 22 s; 6 degrees along its length, once in 27 s; 3.4 degrees across, once in 30 s.
+  Each game starts at a random moment of it. In the game Raven's ship lay still until it was first told to sail; the
+  editor's rolls from the start.
+- **Casting off** (0x61FB70). Unless the first marker is 407: a ship with something solid above sea level under it moves
+  towards the nearest object of type 5455 within 1408 units, at a pace of 4 s for the whole way, until there is only water
+  under it. The editor does not know what is solid there; it takes 1.07 s, as measured at the only such quay in a scene.
+- **Mooring.** When the activity ends, a ship goes to the nearest object of type 5454 within 896 units in 4 s and turns as
+  that lies. In the second scene the script of marker 407 ends the activity, so the ship moors.
+- **Riders.** What stands on deck is moved with it (0x621C00); not in the editor.
+
+Measured in u9.exe each 0.1 s in both scenes of map 9: the editor's ship is within 7 units (11 where a frame counts), its
+height within 1 and its angle within 1.5 degrees on average (5 while it turns fast). The pirates' ship was not on map 164
+in a game that starts there, so its scene could not be measured.

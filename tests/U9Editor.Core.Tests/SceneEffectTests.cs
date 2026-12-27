@@ -92,12 +92,12 @@ namespace U9Editor.Core.Tests
             Assert.Equal(400, Assert.Single(e.LightsAt(5000)).Radius);
         }
 
-        static SceneRun Shipped(int map, int type, int link)
+        static SceneRun Shipped(int map, int type, int link, double? x = null)
         {
             var nf = ObjectMap.Load(GamePaths.Find(Root(), "runtime/nonfixed." + map), ObjectFileKind.Nonfixed);
             var scripts = TriggerScripts.Load(GamePaths.Find(Root(), "static/triggers.flx"));
             var space = new MapSpace(1024, 1024);
-            var path = Cutscenes.Find(nf, scripts, space).First(p => p.Starter.Type == type && p.Starter.Link == link);
+            var path = Cutscenes.Find(nf, scripts, space).First(p => p.Starter.Type == type && p.Starter.Link == link && (x == null || Math.Abs(p.Starter.MapX / 128.0 - x.Value) < 1));
             return SceneRun.Of(path, game.Value.Files.World(map, nf, scripts, space, game.Value.Types));
         }
 
@@ -116,6 +116,25 @@ namespace U9Editor.Core.Tests
             var sounds = run.Events.Where(x => x.Kind == SceneEventKind.Sound && x.Text?.StartsWith("Spell 3F Fireball/") == true).ToList();
             Assert.Equal(2, sounds.Count);
             Assert.Equal(1716, sounds[1].Ms - sounds[0].Ms);
+        }
+
+        /// <summary>Where Raven's ship is in the game, measured in both of its scenes; the last place is where it ends.</summary>
+        [Theory]
+        [InlineData(55000, 548.7, new[] { 0.5, 69019, 55055, 1.5, 69210, 55002, 5.0, 69204, 55004, 7.0, 69003, 55059, 20, 68930, 55080 })]
+        [InlineData(401, 537.8, new[] { 0.5, 68919, 55014, 1.0, 68907, 54944, 4.0, 69088, 54371, 7.0, 69269, 53798, 20, 69306, 53683 })]
+        public void RavensShipSailsAsInTheGame(int link, double x, double[] places)
+        {
+            var run = Shipped(9, 1094, link, x);
+            var ship = Assert.Single(run.Actors, a => a.Type == 185);
+            for (int i = 0; i < places.Length; i += 3)
+            {
+                var p = ship.At(places[i] * 1000);
+                Assert.InRange(Vector2.Distance(new((float)places[i + 1], (float)places[i + 2]), new(p.Position.X, p.Position.Y)), 0, 20);
+                Assert.InRange(p.Position.Z, 2000, 2016);
+            }
+            // moored it lies as before; at sea it looks where it went
+            float yaw = MapEditor.Yaw(ship.Rotation.At(20000)), wanted = link == 401 ? 17.5f : -90;
+            Assert.InRange(MathF.Abs(MathF.IEEERemainder(yaw - wanted, 360)), 0, 2);
         }
 
         [Fact]
