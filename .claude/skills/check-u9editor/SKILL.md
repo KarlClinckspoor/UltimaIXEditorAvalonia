@@ -43,6 +43,8 @@ See in the picture which it is; correct the position in `checks.py`, or fix the 
 | `nearby` | The Find tab's Nearby list: the nearest marker clicked and deleted |
 | `adventure` | From nothing to a player: new map, start and character made into a mod, installed on a clean copy, taken out again; with `--port` also played |
 | `adventure_windows` | The windows for the same: File > New map, Edit > Characters and schedules, Play > Where a new game starts |
+| `sample` | Lantern Isle built, made into a mod, installed on a clean copy and played to its end; the flags are read after each part |
+| `zone` | A zone made in the script window, given a size and a link number in the Contents tab, saved |
 | `conversations` | Edit > Conversations: changed, tried, saved in a new mod, and run in the game; needs `--port`. `talk_compare.py` compares the reader with the port's on thousands of files with one mistake each |
 | `play_start` | Play > Play from the start with a moved start; needs `--port` |
 | `schedules` | The NPC schedules window: entries added, undone, redone, saved; with `--port`, the character walks the way in the game |

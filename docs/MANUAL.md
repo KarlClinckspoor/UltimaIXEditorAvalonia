@@ -160,6 +160,13 @@ To place walls and floors that fit together, use [Kit building](#kit-building).
 
 The Contents tab shows what is stored with the selected object.
 
+**Link number** (nonfixed objects) is how scripts find an object; several can share one. **Free number** fills in one that
+nothing on this map has, and **Set** writes it. An object with a script needs a number other than 0, or the game never runs the
+script. (Characters do not.)
+
+**Zone** is the size of a trigger zone in points: width, depth and height. A zone lower than a step or narrower than the
+Avatar is easily missed.
+
 **Properties** (nonfixed objects), by the game's own names: Book Number, Quantity, Light Range, Creature Type, Spawn
 Percent and so on. Pick one to see what its values mean, and whether that was seen in the shipped maps or is only taken
 from its name.
@@ -262,13 +269,20 @@ once and the map opens. Its size cannot be changed later.
 - **Export changes as mod** puts new maps into the mod in whole.
 - To take a map away, delete its three files: `static/terrain.N`, `static/fixed.N` and `runtime/nonfixed.N`.
 
+### A sample to take apart
+
+[Lantern Isle](https://github.com/KarlClinckspoor/UltimaIXEditorAvalonia/tree/main/samples/lantern-isle) is a small finished
+adventure: an island, three characters with their own days and conversations, and a scene. It holds no files of the game;
+`u9 sample <a copy of your game folder>` builds it from yours.
+
 ### Where a new game starts
 
 Play > Where a new game starts… lets new games begin in the middle of the view, at the time of day you give. **As the game
 came** undoes it. Saved games go on as before. **Play from the start** in the same menu tries it.
 
 - The fortune teller who gives the Avatar attributes and things is on map 14. On other maps the Avatar starts without them,
-  so put what is needed near the start.
+  so put what is needed near the start. That goes for clothes too: a zone with the script `avatar.wear_armor(1)` gives leather
+  armour.
 - The opening film still plays first.
 - The start reaches players through a mod, for the original program (version 1.19f). The Linux port's rebuilt program
   cannot use it yet. A text mod already names it, so it will work once the port knows these settings.
@@ -291,8 +305,9 @@ view. Esc or B turns it off.
 - Ctrl+click takes the height (Flatten) or the texture (Paint) from the ground.
 - The pictures are the map's ground textures, most used first. Click one to paint with it. Its tooltip says which textures
   it blends into.
-- **Blend edges** gives the rim of what you paint the map's own transition pictures. Where the game has no transition
-  between two textures, the edge stays hard.
+- **Blend edges** gives the rim of what you paint the map's own transition pictures. A map without
+  any, such as a new one, uses those of Britannia. Where the game has no transition between two textures, the edge stays hard:
+  between sand and grass, for example, paint a strip of dirt.
 - **Random quarter turns** hides the repeating pattern.
 - **Objects follow the ground:** objects on the ground go up and down with it. That means those from 64 units below the
   ground to 16 above it; things on tables and floors stay where they are.
@@ -508,6 +523,8 @@ C-like language, described in [Trigger language](trigger-language.md). What each
 - The list on the left has every script; ◆ marks those of the selected object. Filter by number, or tick **Only scripts on
   this map**.
 - **New** makes an empty script, **Delete** empties one and says how many objects use it.
+- **New zone** makes a trigger zone at the ground point you clicked in the main window, with an empty script that runs when the
+  Avatar walks in. The zone is 3 points long, wide and high; the Contents tab changes that.
 - **Apply** writes the text into the script, and **Revert** goes back to the script as it is stored. An applied change is an
   undo step of the open map; Ctrl+S in the main window saves it.
 - The script is checked while you type. Errors are red, warnings amber, and both are listed below the text.
@@ -589,6 +606,7 @@ step 4
 - What belongs to a step or an `if` is indented by 4 spaces. Every way through a step ends with `go 5`, `end`, `ask` (show the
   replies), `wait` or `same as step 5`.
 - Step 1 is speaking to the character, 2 and 3 are coming near and going away. 99, and 100 and higher, are started by the game.
+- The game shows the replies in reverse: **the one written last is at the top**. Write the farewell first.
 - Do not renumber steps: saved games remember the number. New steps get new numbers.
 - Keep the `program` line: it says which conversation of the game is replaced.
 - The words in square brackets are gestures. The port's `FORMAT_dialogue.md` lists them, and all conditions and actions.
@@ -597,12 +615,13 @@ step 4
 conversation. Amber ones are only warnings.
 
 **Reword** (Ctrl+R) gives an original line other words: `"Good day." => "Good morrow."` The first text is the key to the voice
-and must stay. The character still speaks the original words. New lines have no voice.
+and must stay. The character still speaks the original words. New lines have no voice
+and stay for 10 seconds; Enter goes on at once.
 
 **Insert** puts a line, reply, step, condition or action at the cursor. **Person…** lets one more character speak.
 
 **Steps** lists the steps with what leads to them. **Try it** plays the conversation without the game: press **Start**, then
-click the replies. Below it is what the game knows, such as flags and items: tick or type what should be true. Set flags stay
+click the replies, which are in the order of the game. Below it is what the game knows, such as flags and items: tick or type what should be true. Set flags stay
 set until **Forget**, so you can see what the character says the second time.
 
 - Characters who have no conversation in the original game cannot get one yet. The port needs an addition for that.
@@ -801,7 +820,7 @@ copies, as the editor does.
 | Look at a map | `objects`, `links`, `scenes`, `terrain-info` |
 | Prefabs | `prefab-copy`, `prefab-paste` |
 | Kit building | `kit`, `wall`, `floor`, `room` |
-| An adventure of its own | `new-map`, `start`, `character` |
+| An adventure of its own | `new-map`, `start`, `character`, `sample` (builds Lantern Isle) |
 | Conversations | `conversation` (checks files for the Linux port) |
 | Scenes | `camera-point`, `orbit-scene`, `scene-do`, `scene-sound` |
 | Scripts | `script`, `script-compile`, `script-uses`, `script-places` |

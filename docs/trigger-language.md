@@ -241,7 +241,7 @@ A test goes inside `if ( )`. Each is one op, and each allows only the comparison
 | `count_flagged(sel) == 0` | 2D | the same; counts only objects with flag 0x4000 |
 | `link == 7` `link + 2 == 7` | 2F | the same; `link` alone and `link + 0` both mean the script's link but are different bytes |
 | `global[MET_LORD_BRITISH] > 2` | 0E, 5B | `<` `>`, 0 to 15 |
-| `avatar.quantity(class == GoldKey) > 0` | 4B | `<` `>`, 0 to 4,095: how many the Avatar carries, containers included |
+| `avatar.quantity(class == GoldKey) > 0` | 4B | `<` `>`, 0 to 4,095: how many the Avatar carries, containers included. It counts the Quantity property: a single thing without one counts 0. With a script's link other than 0 the thing needs that link number too, unless it is inside another; `link = 0` before the test drops that |
 | `avatar.mana < 10` | 53 | `<` `>`, 0 to 4,095 |
 | `avatar.attribute[2] > 5` | 61 | `<` `>`, 0 to 15 |
 | `avatar.has_panel(BACKPACK \| SPELLBOOK)` | 58 | none: the Avatar has all of these: `HEALTH_BAR MANA_BAR BREATH_BAR COMPASS BACKPACK SPELLBOOK JOURNAL TOOLBELT` |

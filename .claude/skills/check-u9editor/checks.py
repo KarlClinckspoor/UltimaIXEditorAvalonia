@@ -321,6 +321,95 @@ def adventure(c):
     return "installed and taken out again" + said
 
 
+def sample_story(c, game):
+    """Plays Lantern Isle by keys: the three conversations, the beacon, the thanks. The six flags after each part."""
+    flags = range(500, 506)
+    read = lambda t: [x for f in flags for x in (f"{t} 6159D0 ecx=*1333E64 {f}", f"{t} show $")]
+    slots, me = {"orla": (261, 0x10000640), "bram": (311, 0x10000644), "pip": (275, 0x10000648)}, 0x1000063C
+    calls = [x for type_, slot in slots.values() for x in look_for(3, 61, 88, 0, 30000, type_, slot)] + look_for(3, 61, 88, 0, 3000, 0, me)
+    keys = []
+
+    def talk(t, who, reply, until):
+        calls.append(f"{t} 4BEE70 ecx=*{slots[who][1]:x} *{me:x}")
+        for s in range(t * 30 + 60, until * 30, 40):    # a reply by its number, then Enter past the lines without a voice
+            keys.extend([(s, f"key {48 + reply} 1"), (s + 3, f"key {48 + reply} 0"), (s + 20, "key 13 1"), (s + 23, "key 13 0")])
+        calls.extend(read(until + 1))
+
+    talk(5, "orla", 1, 28)
+    talk(30, "bram", 1, 48)
+    talk(50, "pip", 2, 72)
+    calls += at(75, 91, 62, 49.5, 1410)                 # below the beacon; then north into its zone
+    keys += [(76 * 30, "key 38 1"), (79 * 30, "key 38 0")]
+    calls += read(82)
+    talk(97, "orla", 1, 114)
+    _, log = play(c.port, game, c.work / "play", calls, keys, frames=117 * 30, program="u9-mod.exe", timeout=150)
+    got = [v & 255 for v in shown(log)[-5 * len(flags):]]
+    return [got[i:i + len(flags)] for i in range(0, len(got), len(flags))]
+
+
+@check("the sample adventure: built, made into a mod, installed on a clean copy, and its story played to the end", port=True)
+def sample(c):
+    maker, player = c.game("maker"), c.game("player")
+    cli("sample", maker, REPO / "samples/lantern-isle")
+    env = dict(os.environ, U9MM_HOME=str(c.work / "manager"))
+    mods = lambda *a: run("dotnet", MODCLI, *a, env=env)
+    mods("make", maker, c.work / "isle.u9mod", "--id", "sample.lantern-isle", "--name", "Lantern Isle")
+    mods("import", c.work / "isle.u9mod")
+    mods("apply", player, "sample.lantern-isle")
+    shutil.copytree(maker / "mods/lantern-isle", player / "mods/lantern-isle")      # a .u9mod holds no conversations
+    # beacon lit, Orla asked, Bram told, Pip gave the oil, Orla thanked, dressed
+    parts = {"Orla asks": [0, 1, 0, 0, 0, 1], "Bram tells": [0, 1, 1, 0, 0, 1], "Pip gives the oil": [0, 1, 1, 1, 0, 1],
+             "the beacon": [1, 1, 1, 1, 0, 1], "Orla thanks": [1, 1, 1, 1, 1, 1]}
+    for (part, want), got in zip(parts.items(), sample_story(c, player), strict=True):
+        need(got == want, f"{part}: flags 500 to 505 are {got}, not {want}")
+    return "built, installed, and played from the shore to Orla's thanks"
+
+
+@check("a trigger zone made in the script window on a new map, its script written, its size and link number set, saved")
+def zone(c):
+    g = c.game()
+    cli("new-map", g, 91, "The Isle", "--size", 128)
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 91, "--look", "64,64", "--distance", 6)
+        e.click(500, 450)
+        e.key("ctrl+t")
+        w = Window(d, e.p, "Trigger scripts")
+        time.sleep(1)
+        w.click(99, 16)
+        time.sleep(1)
+        w.type("global[505] = 1")
+        w.key("Escape")
+        w.key("ctrl+Return")
+        time.sleep(1)
+        d.picture("1-script")
+        w.d.xdo("windowclose", w.id)
+        time.sleep(1)
+        e.focus()
+        e.click(1195, 219)
+        d.picture("2-contents")
+        for x, text in ((1100, 6), (1160, 5), (1221, 2)):
+            Window.click(e, x, 340)             # without waiting for the 3D view, which stays as it is
+            Window.key(e, "ctrl+a")
+            e.type(str(text))
+        Window.key(e, "Return")
+        time.sleep(1)
+        Window.click(e, 1150, 310)
+        Window.key(e, "ctrl+a")
+        e.type("4321")
+        Window.key(e, "Return")
+        time.sleep(1)
+        d.picture("3-set")
+        e.save()
+    made = [o for o in objects(g, 91, "nonfixed") if o["type"] == 1111]
+    need(len(made) == 1, f"not one zone: {made}")
+    said = " ".join(cli("objects", g, 91, "nonfixed", "--type", 1111, "--props").split())
+    need("link 4321 " in said and "Trigger Area: 49169, 16544" in said, f"not 6 by 5 by 2 points with link 4321: {said}")
+    slot = said.split("OO Trigger: ")[1].split(",")[0]
+    script = cli("script", g, slot)
+    need("global[505] = 1" in script, f"script {slot} is {script}")
+    raise Look("2 and 3: the rows for the link number and the zone's size, nothing cut off")
+
+
 @check("the windows for an adventure of its own: a new map made, a character renamed and moved there, the start set")
 def adventure_windows(c):
     g = c.game()

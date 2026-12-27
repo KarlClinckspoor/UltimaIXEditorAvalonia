@@ -96,6 +96,33 @@ namespace U9Editor.Core
             return true;
         }
 
+        /// <summary>
+        /// Adds what another map of the game knows and this one does not: a new map has no transitions to learn from. A
+        /// texture that is a transition there is one here too, also when this map shows only a few of its frames.
+        /// </summary>
+        public TerrainTransitions With(TerrainTransitions other)
+        {
+            if (other == null) return this;
+            foreach (var s in other.Sets.Values)
+            {
+                if (Sets.ContainsKey(s.Texture)) continue;
+                Sets[s.Texture] = s;
+                PlainFrames.Remove(s.Texture);
+            }
+            foreach (var kv in other.byPair)
+                if (!byPair.ContainsKey(kv.Key) && !byPair.ContainsKey((kv.Key.Item2, kv.Key.Item1))) byPair[kv.Key] = kv.Value;
+            foreach (var kv in other.PlainFrames)
+                if (!Sets.ContainsKey(kv.Key)) PlainFrames.TryAdd(kv.Key, kv.Value);
+            return this;
+        }
+
+        /// <summary>What Britannia (map 9), which has the most, knows; null when the game folder has no such map.</summary>
+        public static TerrainTransitions OfBritannia(string gameRoot)
+        {
+            string path = U9.Mods.GamePaths.Find(gameRoot, "static/terrain.9");
+            return path == null ? null : Learn(new TerrainRaster(TerrainMap.Load(path)));
+        }
+
         public static TerrainTransitions Learn(TerrainRaster r)
         {
             var t = new TerrainTransitions();

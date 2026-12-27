@@ -85,6 +85,78 @@ namespace U9Editor.Core
             o.Map.SetProperty(o, p, which == 0 ? slot : p.A, which == 1 ? slot : p.B);
         }
 
+        /// <summary>The size new zones get, in object units: three points square and as high, so that the Avatar cannot miss them.</summary>
+        public const int UsualZone = 384;
+
+        /// <summary>
+        /// The Trigger Area property (0x40) for a box around a zone's place, height upwards, in object units: a unit of 1 to
+        /// 63 and three counts of it to 255 (see <see cref="Spawns.ZoneOf"/>). The sizes come out rounded to the unit.
+        /// </summary>
+        public static uint ZoneArea(int width, int depth, int height, int who)
+        {
+            int most = Math.Max(width, Math.Max(depth, height));
+            if (Math.Min(width, Math.Min(depth, height)) < 1 || most > 255 * 63) throw new InvalidOperationException($"A zone is 1 to {255 * 63} object units long, wide and high.");
+            int unit = (most + 254) / 255;
+            uint Count(int v) => (uint)Math.Clamp((v + unit / 2) / unit, 1, 255);
+            return Count(height) << 24 | Count(depth) << 16 | Count(width) << 8 | (uint)unit << 2 | (uint)(who & 3);
+        }
+
+        /// <summary>
+        /// A zone's record that works: the zone it is copied from may carry flags that silence it (u9.exe 0x632C40: 0x4000
+        /// does nothing on entering, 0x8000 nothing on leaving, 0x10000 nothing in a state of the Avatar not looked into).
+        /// </summary>
+        public static byte[] Awake(byte[] zoneRecord)
+        {
+            var r = (byte[])zoneRecord.Clone();
+            BitConverter.TryWriteBytes(r.AsSpan(0x14), BitConverter.ToUInt32(r, 0x14) & ~0x1C000u);
+            return r;
+        }
+
+        /// <summary>A zone's property segment with the usual size, for the Avatar only: the zone it is copied from can be of any size.</summary>
+        public static byte[] WithUsualZone(byte[] segment)
+        {
+            var seg = new PropertySegment(segment);
+            int k = Array.FindIndex(seg.Ids, id => id == PropertySegment.TriggerArea);
+            if (k < 0) throw new ArgumentException("The template zone has no Trigger Area property.");
+            uint v = ZoneArea(UsualZone, UsualZone, UsualZone, 1);
+            var to = (byte[])segment.Clone();
+            BitConverter.TryWriteBytes(to.AsSpan(4 + 4 * k), v);
+            return to;
+        }
+
+        /// <summary>Sets the size of a trigger zone in object units; who sets it off stays. False when nothing changes.</summary>
+        public bool SetZoneSize(SceneObject zone, int width, int depth, int height)
+        {
+            var p = zone.Source.Map.PropertiesOf(zone.Source).FirstOrDefault(q => q.Id == PropertySegment.TriggerArea)
+                    ?? throw new InvalidOperationException("This object has no trigger area.");
+            uint v = ZoneArea(width, depth, height, Spawns.ZoneOf(zone.Source).Who);
+            if ((p.A, p.B) == ((int)(v & 0xFFFF), (int)(v >> 16))) return false;
+            Apply(zone.Source.Map, "change zone size", () => { zone.Source.Map.SetProperty(zone.Source, p, (int)(v & 0xFFFF), (int)(v >> 16)); return 0; });
+            return true;
+        }
+
+        /// <summary>
+        /// A trigger zone in the usual size with a new script of its own, which runs when the Avatar walks in. The record and
+        /// the property segment come from another zone.
+        /// </summary>
+        public SceneObject NewZone(byte[] zoneRecord, byte[] zoneSegment, int mapX, int mapY, int z, TriggerOp[] ops)
+        {
+            RequireScenes();
+            zoneSegment = WithUsualZone(zoneSegment);
+            int k = Array.FindIndex(new PropertySegment(zoneSegment).Ids, id => id == PropertySegment.OoTrigger);
+            if (k < 0) throw new ArgumentException("The template zone has no OO Trigger property.");
+            int own = FreeLinks(1)[0];          // with link number 0 the game would never run its script
+            var zone = Apply(Nonfixed, "new zone", () =>
+            {
+                var o = Nonfixed.Add(Awake(zoneRecord), zoneSegment, mapX, mapY, Math.Clamp(z, 0, 0xFFFF));
+                Nonfixed.SetLink(o, own);
+                Nonfixed.SetPropertyParam(o, 2 * k, AddScript(ops));
+                Nonfixed.SetPropertyParam(o, 2 * k + 1, 0);
+                return o;
+            });
+            return Objects.Of(zone);
+        }
+
         void RequireScenes()
         {
             if (Scripts == null) throw new InvalidOperationException("The game has no TRIGGERS.FLX.");
@@ -92,22 +164,25 @@ namespace U9Editor.Core
         }
 
         /// <summary>
-        /// A new scene: a trigger zone (a copy of a zone's record and property segment, which hold its size) at a
+        /// A new scene: a trigger zone (a copy of a zone's record and property segment, in the usual size) at a
         /// ground position whose script cuts the camera to a new camera point where <paramref name="first"/> is, for
         /// <paramref name="halfSeconds"/>. Walking into the zone plays it; Add move makes it longer.
         /// </summary>
         public SceneObject NewScene(byte[] zoneRecord, byte[] zoneSegment, int mapX, int mapY, int z, CameraPose first, int halfSeconds = 4)
         {
             RequireScenes();
+            zoneSegment = WithUsualZone(zoneSegment);
+            zoneRecord = Awake(zoneRecord);
             var seg = new PropertySegment(zoneSegment);
             int k = Array.FindIndex(seg.Ids, id => id == PropertySegment.OoTrigger);
             if (k < 0) throw new ArgumentException("The template zone has no OO Trigger property.");
             var zone = Apply(Nonfixed, "new scene", () =>
             {
-                int link = FreeLinks(1)[0];
+                var links = FreeLinks(2);           // the zone has one too: with link number 0 the game never runs its script
+                int link = links[0];
                 AddCameraPoint(first, link);
                 var zo = Nonfixed.Add(zoneRecord, zoneSegment, mapX, mapY, Math.Clamp(z, 0, 0xFFFF));
-                Nonfixed.SetLink(zo, 0);
+                Nonfixed.SetLink(zo, links[1]);
                 int slot = AddScript(CameraMoveScript(link, CameraMove.Make(halfSeconds, false, false, false, false, false)));
                 Nonfixed.SetPropertyParam(zo, 2 * k, slot);
                 Nonfixed.SetPropertyParam(zo, 2 * k + 1, 0);
@@ -154,6 +229,8 @@ namespace U9Editor.Core
                                          float centreX, float centreRow, int centreZ, float radius, int height, int count, float seconds)
         {
             RequireScenes();
+            zoneSegment = WithUsualZone(zoneSegment);
+            zoneRecord = Awake(zoneRecord);
             if (count < 3 || count > 64) throw new ArgumentOutOfRangeException(nameof(count), "An orbit takes 3 to 64 camera points.");
             if (radius <= 0) throw new ArgumentOutOfRangeException(nameof(radius));
             var seg = new PropertySegment(zoneSegment);
@@ -163,7 +240,7 @@ namespace U9Editor.Core
             var poses = OrbitPoses(centreX, centreRow, centreZ, radius, height, count);
             var zone = Apply(Nonfixed, "new orbit scene", () =>
             {
-                var links = FreeLinks(count + 1);
+                var links = FreeLinks(count + 2);
                 var points = new List<MapObject>();
                 for (int i = 0; i <= count; i++) points.Add(AddCameraPoint(poses[i % count], links[i]));
                 // each point's first script glides on to the next; the last point ends the scene
@@ -173,7 +250,7 @@ namespace U9Editor.Core
                     SetOoScript(points[i], 0, AddScript(CameraMoveScript(links[i + 1], next)));
                 }
                 var zo = Nonfixed.Add(zoneRecord, zoneSegment, mapX, mapY, Math.Clamp(zoneZ, 0, 0xFFFF));
-                Nonfixed.SetLink(zo, 0);
+                Nonfixed.SetLink(zo, links[^1]);
                 int start = AddScript(CameraMoveScript(links[0], CameraMove.Make(1, false, false, false, runFirst: true, runSecond: false)));
                 Nonfixed.SetPropertyParam(zo, 2 * k, start);
                 Nonfixed.SetPropertyParam(zo, 2 * k + 1, 0);

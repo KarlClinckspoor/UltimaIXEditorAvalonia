@@ -226,6 +226,16 @@ namespace U9Editor.Core
             return Objects.Of(copy);
         }
 
+        /// <summary>Gives an object another link number, by which scripts reach it; false when it has it already.</summary>
+        public bool SetObjectLink(SceneObject o, int link)
+        {
+            if (o.Kind != ObjectFileKind.Nonfixed) throw new InvalidOperationException("Only objects that are not fixed have a link number.");
+            if (link is < 0 or > 0xFFFF) throw new InvalidOperationException("A link number is 0 to 65535.");
+            if (o.Source.Link == link) return false;
+            Apply(o.Source.Map, "change link number", () => { o.Source.Map.SetLink(o.Source, link); return 0; });
+            return true;
+        }
+
         public void Remove(SceneObject o) => Apply(o.Source.Map, "delete", () => { o.Source.Map.Remove(o.Source); return 0; });
 
         /// <summary>
@@ -436,10 +446,11 @@ namespace U9Editor.Core
             var seg = new PropertySegment(zoneSegment);
             int k = Array.FindIndex(seg.Ids, id => id == PropertySegment.OoTrigger || id == PropertySegment.SfTrigger);
             if (k < 0) throw new ArgumentException("The template zone has no trigger property.");
+            int own = FreeLinks(1)[0];          // with link number 0 the game would never run its script
             var o = Apply(Nonfixed, "new link", () =>
             {
-                var zone = Nonfixed.Add(zoneRecord, zoneSegment, mapX, mapY, Math.Clamp(z, 0, 0xFFFF));
-                Nonfixed.SetLink(zone, 0);
+                var zone = Nonfixed.Add(Awake(zoneRecord), zoneSegment, mapX, mapY, Math.Clamp(z, 0, 0xFFFF));
+                Nonfixed.SetLink(zone, own);
                 int slot = Scripts.FreeSlot();
                 SetScript(slot, TriggerScripts.ChangeMapScript(destinationLink, markerType, destinationMap));
                 Nonfixed.SetPropertyParam(zone, 2 * k, slot);

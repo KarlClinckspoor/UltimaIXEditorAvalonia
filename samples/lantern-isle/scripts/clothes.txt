@@ -1,0 +1,4 @@
+// Run by the zone at the start. A new game that begins on another map leaves the Avatar without clothes.
+if (global[505] > 0) end
+global[505] = 1
+avatar.wear_armor(1)

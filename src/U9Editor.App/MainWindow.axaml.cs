@@ -27,6 +27,8 @@ namespace U9Editor.App
         readonly Settings settings = Settings.Load();
         GameFolder game;
         ObjectTemplates templates;
+        /// <summary>Britannia's transition textures, for maps that have none; read when first needed.</summary>
+        Lazy<TerrainTransitions> britannia;
         FlxArchive bitmaps;
         ModelStore models;
         TypeTable typeTable;
@@ -138,6 +140,7 @@ namespace U9Editor.App
         {
             game = g;
             templates = new ObjectTemplates(g.Root);
+            britannia = new Lazy<TerrainTransitions>(() => TerrainTransitions.OfBritannia(g.Root));
             search = null;
             books = null;
             var booksPath = U9.Formats.Books.BookTexts.FilesIn(g.StaticFolder).FirstOrDefault();
@@ -265,6 +268,7 @@ namespace U9Editor.App
                 var fx = LoadObjectFile("static", "fixed", number, ObjectFileKind.Fixed);
                 var nf = LoadObjectFile("runtime", "nonfixed", number, ObjectFileKind.Nonfixed);
                 editor = new MapEditor(number, fx, nf, SceneObjects.Build(fx, nf, space, typeNames), space, raster);
+                if (number != 9 && britannia is { } known) editor.OtherTransitions = () => known.Value;
                 try { repairedOnLoad = editor.PrepareFiles(game.Root); }
                 catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException) { repairProblem = ex.Message; }
             }
@@ -610,6 +614,7 @@ namespace U9Editor.App
             PropOwnerButton.IsVisible = o != null && propTarget != o.Source;
             PropEdit.IsEnabled = false;
             PropHelpText.Text = "";
+            ShowLinkAndZone(o);
             ShowTypeAndAddRow(o);
             if (o == null || editor == null || o.Kind != ObjectFileKind.Nonfixed)
             {
@@ -1045,12 +1050,14 @@ namespace U9Editor.App
         {
             if (editor == null || mapLinks == null) return;
             if (!LinkFields(out int map, out int link, out int marker) || !SelectedPoint(out int mx, out int my)) return;
-            // the zone's size and kind come from a zone already in this map (the selected link's if any), else Britannia
+            // the zone's size and kind come from a zone already in this map (the selected link's if any), else one of
+            // Britannia in the usual size
             var template = (LinksList.SelectedItem as LinkItem)?.Link.Zone
                            ?? mapLinks.From(current.Number).Select(l => l.Zone).FirstOrDefault()
                            ?? mapLinks.From(9).Select(l => l.Zone).FirstOrDefault(z => z.Map.CanLeaveChunk(z));
             if (template == null) { StatusText.Text = "Not done: There is no map link zone to copy."; return; }
             var seg = template.Map.Data.AsSpan(template.Map.DataStart + template.PropertyOffset, 16).ToArray();
+            if (template.Map != editor.Nonfixed && template.Map.PropertiesOf(template).Any(p => p.Id == PropertySegment.TriggerArea)) seg = MapEditor.WithUsualZone(seg);
             SceneObject zone = null;
             Edit(() => zone = editor.NewLink(template.Raw, seg, mx, my, editor.GroundZ(mx, my), map, link, marker));
             if (zone == null) return;
@@ -1384,8 +1391,8 @@ namespace U9Editor.App
             var tr = editor.Transitions;
             if (tr.IsTransition(t)) { BlendInfo.Text = $"Texture {t} is a transition set ({tr.Sets[t]}): paint one of the plain textures it blends."; return; }
             var partners = tr.Sets.Values.Where(s => s.A == t || s.B == t).Select(s => s.A == t ? s.B : s.A).Distinct().OrderBy(x => x).ToList();
-            BlendInfo.Text = partners.Count == 0 ? $"This map has no transitions for texture {t}: its edges stay hard." :
-                $"Texture {t} blends into {string.Join(", ", partners)} on this map. Its edges against other textures stay hard.";
+            BlendInfo.Text = partners.Count == 0 ? $"There are no transitions for texture {t}: its edges stay hard." :
+                $"Texture {t} blends into {string.Join(", ", partners)}. Its edges against other textures stay hard.";
         }
 
         void OnBrushPickTexture(object sender, RoutedEventArgs e)

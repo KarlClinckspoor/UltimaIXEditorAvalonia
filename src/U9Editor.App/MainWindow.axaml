@@ -252,6 +252,19 @@
             <ScrollViewer>
               <StackPanel Spacing="4">
                 <TextBlock x:Name="PropHeader" FontSize="12" TextWrapping="Wrap" Text="Select a nonfixed object to see its properties and what is inside it." />
+                <StackPanel Orientation="Horizontal" Spacing="6" x:Name="LinkRow" IsVisible="False">
+                  <TextBlock Text="Link number" VerticalAlignment="Center" FontSize="12" />
+                  <TextBox x:Name="ObjectLink" Width="70" FontSize="12" KeyDown="OnObjectLinkKey" ToolTip.Tip="The number by which scripts reach this object. Objects with the same number belong together; 0 is none." />
+                  <Button Content="Set" Click="OnObjectLinkSet" FontSize="12" />
+                  <Button Content="Free number" Click="OnObjectLinkFree" FontSize="12" ToolTip.Tip="Fills in a number that no object of this map has" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="6" x:Name="ZoneRow" IsVisible="False">
+                  <TextBlock Text="Zone" VerticalAlignment="Center" FontSize="12" />
+                  <TextBox x:Name="ZoneWidth" Width="55" FontSize="12" KeyDown="OnZoneKey" ToolTip.Tip="Width in points, west to east" />
+                  <TextBox x:Name="ZoneDepth" Width="55" FontSize="12" KeyDown="OnZoneKey" ToolTip.Tip="Depth in points, north to south" />
+                  <TextBox x:Name="ZoneHeight" Width="55" FontSize="12" KeyDown="OnZoneKey" ToolTip.Tip="Height in points, upwards from the zone's place" />
+                  <Button Content="Set size" Click="OnZoneSet" FontSize="12" ToolTip.Tip="Width, depth and height in points, around the zone's place" />
+                </StackPanel>
                 <ListBox x:Name="PropList" FontSize="12" MaxHeight="170" SelectionChanged="OnPropSelected" />
                 <StackPanel Orientation="Horizontal" Spacing="6" x:Name="PropEdit" IsEnabled="False">
                   <TextBlock Text="A" VerticalAlignment="Center" FontSize="12" />

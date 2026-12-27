@@ -1,0 +1,55 @@
+# Orla keeps the beacon. She takes the place of the game's character 261.
+# The game shows the last reply of a step at the top, so the farewell comes first.
+conversation Orla
+program 6F17B0
+person Orla = 261
+
+step 2              # the Avatar comes near
+    if not flag BEACON_LIT and not flag ORLA_ASKED
+        Orla aside [wave]: "You there! Did the sea spit you out?"
+    end
+
+step 1              # spoken to
+    if flag ORLA_THANKED
+        Orla [greet]: "The beacon burns well. There is always a bed for you here."
+        end
+    if flag BEACON_LIT
+        go 10
+    if Avatar has item OIL
+        Orla [excited]: "You have the oil! Hurry, the beacon stands on the hill to the north."
+        end
+    if flag ORLA_ASKED
+        Orla [worry]: "No oil, no light. Ask Bram at the shore, or the boy by the fire."
+        end
+    Orla [worry]: "A stranger, tonight of all nights. The beacon is out, and there are boats at sea."
+    reply [shrug] "I have troubles of my own." -> 6
+    reply "What happened to the beacon?" -> 5
+    reply [nod] "Can I help?" -> 4
+    ask
+
+step 4              # from 1, 5
+    set flag ORLA_ASKED
+    journal: "The beacon of Lantern Isle is out. I promised Orla to find her oil."
+    Orla [relief]: "Bless you. The oil stood by my door this morning, and now it is gone."
+    Orla [point]: "Bram sits at the shore all day. He may have seen something."
+    end
+
+step 5              # from 1
+    Orla [regret]: "It burned for forty years. Today I went to fill it, and my oil was gone."
+    reply "I must go." -> 6
+    reply [nod] "I will look for it." -> 4
+    ask
+
+step 6              # from 1, 5
+    Orla [sigh]: "Then stay off the rocks. Nobody will see them tonight."
+    end
+
+step 10             # from 1: the beacon burns
+    set flag ORLA_THANKED
+    if Avatar has item OIL
+        take from Avatar item OIL
+    Orla [cheer]: "It burns! I saw it from my window. The boats will find their way home."
+    Orla [give]: "Take this. It is not much, but it is honestly earned."
+    give Avatar amount 50 of item GOLD
+    journal: "The beacon burns again, and the boats came home."
+    end

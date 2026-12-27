@@ -1,0 +1,3 @@
+// Run by the first camera point: the fire goes up while the camera moves in.
+link = 200
+each(class == Torch, link).activate(2)

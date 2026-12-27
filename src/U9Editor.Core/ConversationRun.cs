@@ -25,6 +25,7 @@ namespace U9Editor.Core
         /// <summary>What the game would answer, by <see cref="TalkFact.Key"/>; what is not there is 0 (and noon).</summary>
         public readonly Dictionary<string, int> Facts = new() { ["hour"] = 12 };
         public readonly List<Said> Log = new();
+        /// <summary>From the top, as the game shows them: the reply written last is the first.</summary>
         public IReadOnlyList<Choice> Choices => offered;
         public State Now { get; private set; } = State.Over;
         /// <summary>The step that is shown.</summary>
@@ -77,7 +78,7 @@ namespace U9Editor.Core
                 {
                     case TalkSay s: Log.Add(new Said(s.Line, s.Person, s.Shown ?? s.Key)); break;
                     case TalkQuestion q: Log.Add(new Said(q.Line, q.Person, q.Shown ?? q.Key)); break;
-                    case TalkReply r: offered.Add(new Choice(r.Line, r.Shown ?? r.Key, r.Step)); break;
+                    case TalkReply r: offered.Insert(0, new Choice(r.Line, r.Shown ?? r.Key, r.Step)); break;
                     case TalkInput i:
                         Log.Add(new Said(i.Line, i.Person, i.Shown ?? i.Key));
                         foreach (var (what, to) in i.Ways) offered.Add(new Choice(i.Line, "(" + what + ")", to));

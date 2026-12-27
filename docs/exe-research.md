@@ -330,6 +330,15 @@ running game on 2026-11-25, on the test arena (map 91) and on Britannia, unless 
   object's property **0x3E** (OO Trigger) slot A or B, and 2 or 3 runs its property **0x3B** (SF Trigger) slot A or B.
   `label` non-zero starts at the op 0x16 whose B matches it. It returns at once unless `[0x850220]` is 1 and state
   +0x38 is 0. During a run, state +8 holds the object and `[state]` the script's ops.
+- **What a trigger zone needs to run its script** (type 1111, contact handler 0x632C40; found with a zone that did
+  nothing, 2026-12-27, and checked in the Linux port): a link number other than 0 (0x54F850 returns at once for objects of
+  type 512 and up without one), its flag 0x4000 clear (set: nothing on entering; 0x8000: nothing on leaving), and a Trigger
+  Area property that is not 0. Values 1 and 2 of its lowest two bits let only the Avatar set it off, 3 only objects with the zone's
+  link number.
+- **Command 4B** (what the Avatar carries) reads the Quantity property of the first match. A thing without that property counts
+  as 0, however plainly it is in the pack.
+- **Replies in a conversation** are listed from the last one offered to the first, and the keys 1 to 9 count from the top
+  (0x41C8A0). A line without a voice stays 10 seconds; Enter ends it (0x41BF50).
 - **The loop head is 0x54F9C3.** There `esi` points at the current 6-byte op (u16 op, A, B), `ebx` is the state, and
   `ebp` holds the command byte. The next instruction clears Trigger_Flag (0xAE7C68). So the flag read at a loop head
   is what the previous op left.

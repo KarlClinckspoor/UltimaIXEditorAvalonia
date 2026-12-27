@@ -34,6 +34,8 @@ namespace U9Editor.App
         Dictionary<int, int> ScriptUsers();
         /// <summary>Runs a script edit as one undo step of the open map.</summary>
         bool RunScriptEdit(Action a);
+        /// <summary>Makes a trigger zone at the clicked ground point; its new script, or 0 with the reason.</summary>
+        int NewZone(out string message);
         /// <summary>Saves the user's names file after a rename.</summary>
         void SaveNames();
     }
@@ -120,6 +122,7 @@ namespace U9Editor.App
             Control Sep() => new Border { Width = 1, Margin = new Thickness(4, 2, 8, 2), Background = Scheme.Pick("#555555", "#B0B0B0") };
             var bar = new WrapPanel { Margin = new Thickness(4) };
             bar.Children.Add(B("New", "A new, empty script in the first free slot after the shipped ones (one undo step of the open map)", (o, e) => NewScript()));
+            bar.Children.Add(B("New zone", "A trigger zone at the ground point you clicked in the main window, with a new, empty script that runs when the Avatar walks in (one undo step)", (o, e) => NewZone()));
             bar.Children.Add(B("Delete", "Empties the script (one undo step); objects that run it then do nothing", async (o, e) => await DeleteScript()));
             bar.Children.Add(Sep());
             bar.Children.Add(B("Apply", "Compiles the text into the script (Ctrl+Enter; one undo step, Ctrl+S in the main window saves TRIGGERS.FLX)", (o, e) => Apply()));
@@ -393,6 +396,21 @@ namespace U9Editor.App
             Load(s);
             status.Text = $"Script {s} made. Write it and press Apply, then give it to an object as its OO Trigger or SF Trigger property (Contents tab).";
             ed.TextArea.Focus();
+        }
+
+        async void NewZone()
+        {
+            if (host.Scripts == null || host.Editor == null) { status.Text = "Open a map first."; return; }
+            if (dirty && !await Confirm($"Script {slot} has changes that are not applied. Drop them?")) return;
+            int s = host.NewZone(out string message);
+            if (s > 0)
+            {
+                filter.Text = "";
+                FillList();
+                Load(s);
+                ed.TextArea.Focus();
+            }
+            status.Text = message;
         }
 
         async Task DeleteScript()

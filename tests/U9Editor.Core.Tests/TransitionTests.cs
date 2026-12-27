@@ -9,6 +9,19 @@ namespace U9Editor.Core.Tests
 {
     public class TransitionTests
     {
+        [Fact]
+        public void AMapWithoutTransitionsBorrowsBritannias()
+        {
+            var g = GameFolder.FindNear(AppContext.BaseDirectory);
+            Assert.SkipWhen(g == null, "Ultima IX game data not found");
+            var britannia = TerrainTransitions.OfBritannia(g.Root);
+            var none = new TerrainTransitions();
+            Assert.Empty(none.Sets);
+            none.With(null).With(britannia);
+            Assert.NotEmpty(none.Sets);
+            Assert.Equal(britannia.Sets.Keys.Order(), none.Sets.Keys.Order());
+        }
+
         static MapEditor Britannia(out IDisposable keep)
         {
             var open = typeof(EditorTests).GetMethod("Open", BindingFlags.NonPublic | BindingFlags.Static);

@@ -28,7 +28,7 @@ namespace U9.Formats.Objects
             [PropertySegment.MiscUsecode1] = "Misc Usecode 1: A, a value its type's usecode reads. On a camera point (type 2218), the distance from the point looked at, in object units.",
             [PropertySegment.OoTrigger] = "OO Trigger: A and B are TRIGGERS.FLX script slots (the object's first and second scripts). 0: none.",
             [0x3F] = "Timer: when a timer object fires." + ByName,
-            [PropertySegment.TriggerArea] = "Trigger Area: the size of a trigger zone.",
+            [PropertySegment.TriggerArea] = "Trigger Area: the size of a trigger zone and who sets it off. The Zone fields above set the size in points.",
             [PropertySegment.MiscUsecode2] = "Misc Usecode 2: A, a value its type's usecode reads.",
             [0x42] = "Scale: how much bigger or smaller the model is drawn." + ByName,
             [0x43] = "Combat AI: how an NPC fights." + ByName,

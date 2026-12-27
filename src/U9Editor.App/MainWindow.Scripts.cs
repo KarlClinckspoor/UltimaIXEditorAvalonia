@@ -60,6 +60,24 @@ namespace U9Editor.App
             return ok;
         }
 
+        int IScriptHost.NewZone(out string message)
+        {
+            int slot = 0;
+            if (SelectedPoint(out int mx, out int my) && ZoneTemplate(out var rec, out var seg))
+            {
+                SceneObject zone = null;
+                Edit(() => zone = editor.NewZone(rec, seg, mx, my, editor.GroundZ(mx, my), new[] { new U9.Formats.Triggers.TriggerOp(0x1000 | U9.Formats.Triggers.TriggerOp.End, 0, 0) }));
+                if (zone != null)
+                {
+                    slot = Cutscenes.ScriptSlots(zone.Source).First(s => s > 0);
+                    AfterLinkEdit(zone);
+                    StatusText.Text = $"New zone at ({mx / 128.0:F1}, {my / 128.0:F1}) with script {slot}. Its size is in the Contents tab. Ctrl+Z undoes it.";
+                }
+            }
+            message = StatusText.Text;
+            return slot;
+        }
+
         void IScriptHost.SaveNames()
         {
             try

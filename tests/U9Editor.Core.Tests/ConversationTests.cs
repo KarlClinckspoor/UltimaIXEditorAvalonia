@@ -124,14 +124,34 @@ step 5
         }
 
         [Fact]
+        public void TheSampleAdventuresConversationsHaveNoMistakes()
+        {
+            string at = AppContext.BaseDirectory;
+            while (at != null && !Directory.Exists(Path.Combine(at, "samples", "lantern-isle"))) at = Path.GetDirectoryName(at);
+            Assert.NotNull(at);
+            string folder = Path.Combine(at, "samples", "lantern-isle", "dialogue");
+            var names = new TalkNames();
+            names.AddFrom(File.ReadAllText(Path.Combine(folder, "names.txt")));
+            var files = Directory.GetFiles(folder, "*.txt").Where(f => Path.GetFileName(f) != "names.txt").ToList();
+            Assert.Equal(3, files.Count);
+            foreach (var f in files)
+            {
+                var c = TalkFile.Read(File.ReadAllText(f), names);
+                Assert.Empty(c.Problems);
+                Assert.True(c.Usable);
+            }
+        }
+
+        [Fact]
         public void AConversationIsPlayedAndRemembers()
         {
             var run = new ConversationRun(Read(Mira), n => 0);
             run.Facts["Avatar amount of item 908"] = 60;
             run.Start(1);
             Assert.Equal("My cart was stolen.", run.Log.Single().Text);
-            Assert.Equal(new[] { "I will look.", "Not my business.", "Buy a new one." }, run.Choices.Select(c => c.Text));
-            run.Choose(2);
+            // the game shows the reply written last at the top
+            Assert.Equal(new[] { "Buy a new one.", "Not my business.", "I will look." }, run.Choices.Select(c => c.Text));
+            run.Choose(0);
             Assert.Equal((ConversationRun.State.Asks, 10), (run.Now, run.Facts["Avatar amount of item 908"]));
             run.Choose(0);      // the right word
             Assert.Equal(ConversationRun.State.Over, run.Now);

@@ -1,0 +1,46 @@
+# Pip took the oil. He takes the place of the game's character 275.
+conversation Pip
+program 6BDCA0
+person Pip = 275
+
+step 1              # spoken to
+    if flag BEACON_LIT
+        Pip [cheer]: "Did you see it go up? You can see it from everywhere!"
+        end
+    if flag PIP_GAVE_OIL
+        Pip [plead]: "You will not tell her, will you?"
+        end
+    if flag SAW_PIP
+        go 4
+    Pip [excited]: "Look at my fire! I made it all by myself."
+    if flag ORLA_ASKED
+        reply "A fine fire." -> 6
+        reply "With such wet wood?" -> 5
+        ask
+    end
+
+step 4              # from 1: Bram told
+    Pip [cringe]: "Bram told you, did he not?"
+    reply "There are people at sea, Pip. They need the light." -> 8
+    reply [anger] "Give me the oil, thief!" -> 7
+    ask
+
+step 5              # from 1
+    Pip [squirm]: "I am good at fires. That is all."
+    end
+
+step 6              # from 1
+    Pip [pleased]: "The best on the whole isle!"
+    end
+
+step 7              # from 4
+    Pip [cry]: "I am no thief! Go away!"
+    end
+
+step 8              # from 4
+    set flag PIP_GAVE_OIL
+    Pip [regret]: "I did not think of the boats. I only wanted a fire of my own."
+    give Avatar item OIL quality 0
+    Pip [give]: "There is some left. Take it, quick."
+    journal: "Pip gave me what is left of the oil. The beacon is on the hill in the north."
+    end

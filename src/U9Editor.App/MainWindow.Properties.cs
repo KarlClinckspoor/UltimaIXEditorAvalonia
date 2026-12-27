@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Globalization;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using U9.Formats.Models;
 using U9.Formats.Objects;
@@ -32,6 +34,60 @@ namespace U9Editor.App
         };
         readonly Dictionary<int, CheckBox> typeFlagBoxes = new Dictionary<int, CheckBox>();
         int typeShown = -1;
+
+        /// <summary>The object's link number, and the size of a trigger zone, in words the game's own two numbers do not have.</summary>
+        void ShowLinkAndZone(SceneObject o)
+        {
+            bool own = o != null && editor != null && o.Kind == ObjectFileKind.Nonfixed && propTarget == o.Source;
+            LinkRow.IsVisible = own;
+            ZoneRow.IsVisible = own && editor.PropertiesOf(o.Source).Any(p => p.Id == PropertySegment.TriggerArea);
+            if (!own) return;
+            ObjectLink.Text = o.Source.Link.ToString();
+            if (o.Source.Type >= 0x200 && o.Source.Link == 0 && o.Source.Properties?.TriggerSlots().Any(s => s > 0) == true)
+                PropHelpText.Text = "Its link number is 0, so the game never runs its scripts. Give it a free number.";
+            if (!ZoneRow.IsVisible) return;
+            var z = Spawns.ZoneOf(o.Source);
+            string Points(int units) => (units / 128.0).ToString("0.##", CultureInfo.InvariantCulture);
+            (ZoneWidth.Text, ZoneDepth.Text, ZoneHeight.Text) = (Points(z.Width), Points(z.Depth), Points(z.Height));
+        }
+
+        void OnObjectLinkKey(object sender, KeyEventArgs e) { if (e.Key == Key.Enter) { OnObjectLinkSet(sender, e); e.Handled = true; } }
+        void OnZoneKey(object sender, KeyEventArgs e) { if (e.Key == Key.Enter) { OnZoneSet(sender, e); e.Handled = true; } }
+
+        void OnObjectLinkFree(object sender, RoutedEventArgs e)
+        {
+            if (editor?.Nonfixed != null) ObjectLink.Text = editor.FreeLink().ToString();
+        }
+
+        void OnObjectLinkSet(object sender, RoutedEventArgs e)
+        {
+            if (propOwner == null || editor == null) return;
+            if (!ParseValue(ObjectLink.Text, out int link)) { StatusText.Text = "A link number is a whole number from 0 to 65535."; return; }
+            var o = propOwner;
+            Edit(() =>
+            {
+                if (editor.SetObjectLink(o, link)) StatusText.Text = $"The link number is now {link}. Ctrl+Z undoes it.";
+            });
+            ShowContents(o, sameObject: true);
+        }
+
+        void OnZoneSet(object sender, RoutedEventArgs e)
+        {
+            if (propOwner == null || editor == null) return;
+            bool Units(TextBox box, out int units)
+            {
+                bool ok = double.TryParse(box.Text?.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double v) && v is > 0 and < 126;
+                units = ok ? Math.Max(1, (int)Math.Round(v * 128)) : 0;
+                return ok;
+            }
+            if (!Units(ZoneWidth, out int w) || !Units(ZoneDepth, out int d) || !Units(ZoneHeight, out int h)) { StatusText.Text = "Type the zone's width, depth and height in points, such as 3, 3 and 3."; return; }
+            var o = propOwner;
+            Edit(() =>
+            {
+                if (editor.SetZoneSize(o, w, d, h)) StatusText.Text = "The zone has its new size. Ctrl+Z undoes it.";
+            });
+            ShowContents(o, sameObject: true);
+        }
 
         void ShowTypeAndAddRow(SceneObject o)
         {

@@ -1,0 +1,39 @@
+# Bram fishes from the shore. He takes the place of the game's character 311.
+conversation Bram
+program 6B5C80
+person Bram = 311
+
+step 2              # the Avatar comes near
+    end
+
+step 1              # spoken to
+    if flag BEACON_LIT
+        Bram [cheer]: "There is my light! Now I can find my nets again."
+        end
+    if flag ORLA_ASKED
+        go 4
+    Bram [listen]: "Quiet. You will scare the fish."
+    Bram: "If you want talk, try Orla in the house. She has nobody to talk to but the boy."
+    end
+
+step 4              # from 1: asked for the oil
+    question Bram: "Oil? What would I do with oil?"
+    reply [accuse] "Perhaps you took it." -> 6
+    reply "Did you see anyone at the house?" -> 5
+    ask
+
+step 5              # from 4
+    set flag SAW_PIP
+    Bram [conspire]: "Only young Pip. He ran past with a flask under his coat."
+    Bram [point]: "He has a fire going west of the house. Odd, with wood this wet."
+    journal: "Bram saw Pip run from Orla's house with a flask."
+    end
+
+step 6              # from 4
+    Bram [laugh]: "Me? I go to bed when it gets dark. Ask your questions better."
+    reply "Never mind." -> 7
+    reply "Did you see anyone at the house?" -> 5
+    ask
+
+step 7              # from 6
+    end

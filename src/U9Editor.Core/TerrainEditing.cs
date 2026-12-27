@@ -97,7 +97,10 @@ namespace U9Editor.Core
         TerrainTransitions transitions;
 
         /// <summary>The map's transition textures, learnt from its terrain the first time they are needed.</summary>
-        public TerrainTransitions Transitions => transitions ??= TerrainTransitions.Learn(Raster);
+        public TerrainTransitions Transitions => transitions ??= TerrainTransitions.Learn(Raster).With(OtherTransitions?.Invoke());
+
+        /// <summary>The transitions of another map, for those this one has none of; asked once, when they are first needed.</summary>
+        public Func<TerrainTransitions> OtherTransitions { get; set; }
 
         public bool InStroke => stroke != null;
 
