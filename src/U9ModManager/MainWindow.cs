@@ -317,6 +317,7 @@ namespace U9ModManager
             foreach (var kv in r.Files) lines.Add($"{kv.Key}: {(r.How.TryGetValue(kv.Key, out var how) ? how : "")}");
             if (r.ExePatches.Count > 0) lines.Add($"u9-mod.exe: {r.ExePatches.Count} patch{(r.ExePatches.Count == 1 ? "" : "es")}");
             foreach (var c in r.Clashes) lines.Add("REFUSED: " + c);
+            lines.AddRange(r.Notes.Select(n => "\nNote: " + n));
             plan.Text = string.Join("\n", lines);
             // the theme's own colour when all is well: black cannot be read on a dark one
             if (r.Ok) plan.ClearValue(TextBlock.ForegroundProperty); else plan.Foreground = Brushes.IndianRed;

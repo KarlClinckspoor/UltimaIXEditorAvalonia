@@ -625,8 +625,8 @@ click the replies, which are in the order of the game. Below it is what the game
 set until **Forget**, so you can see what the character says the second time.
 
 - Characters who have no conversation in the original game cannot get one yet. The port needs an addition for that.
-- The original texts belong to the game. Do not publish a changed conversation that still holds them.
-- A `.u9mod` cannot hold conversations: pass on the mod's folder.
+- To pass them on, export a `.u9mod` ([Making a mod](#making-a-mod)): it takes the game's own longer lines from the player's game, so
+  they are not in the file. Do not pass on the text files themselves if they still hold original lines.
 
 ## Combat balance
 
@@ -704,7 +704,8 @@ Save first. Then:
 
 - **File > Export changes as mod…** makes a `.u9mod` for the mod manager. It asks for a name, an id (3 to 64 lower-case
   letters, digits, `.`, `_` or `-`), a version, the author and a description. The file holds only the differences from the
-  `.orig` copies, never the game's files, so it can be shared.
+  `.orig` copies, never the game's files, so it can be shared. **Conversations** picks the text mod whose conversations go in
+  as well; players of the Linux port then get the whole adventure in one file.
 - **File > Export changes as text mod…** writes the saved combat numbers and dialogue lines as small text files that others
   can read and change, for the mod-friendly Linux port. It cannot hold maps, scripts, models or damage multipliers; the
   editor says what was left out.

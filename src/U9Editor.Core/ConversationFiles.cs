@@ -122,7 +122,10 @@ namespace U9Editor.Core
             : mod.Length > 40 ? "The name is too long." : null;
 
         public string DialogueFolder(string mod) => Path.Combine(ModsFolder, mod, "dialogue");
-        public string PathOf(string mod, string name) => Path.Combine(DialogueFolder(mod), name + ".txt");
+        /// <summary>The file there is, whatever its case (the mod manager writes lower case), else the one to make.</summary>
+        public string PathOf(string mod, string name) =>
+            (Directory.Exists(DialogueFolder(mod)) ? Directory.EnumerateFiles(DialogueFolder(mod)).FirstOrDefault(f => Path.GetFileName(f).Equals(name + ".txt", StringComparison.OrdinalIgnoreCase)) : null)
+            ?? Path.Combine(DialogueFolder(mod), name + ".txt");
 
         /// <summary>Does mods/load.txt keep the port from loading this mod?</summary>
         public bool LeftOut(string mod)

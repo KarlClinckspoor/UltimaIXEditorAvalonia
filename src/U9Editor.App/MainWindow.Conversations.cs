@@ -24,6 +24,10 @@ namespace U9Editor.App
         IReadOnlyList<(int Number, string Name)> IConversationHost.People =>
             characters == null ? Array.Empty<(int, string)>() : Enumerable.Range(0, Math.Min(characters.Count, TalkFile.LastPerson + 1)).Where(n => !string.IsNullOrWhiteSpace(characters[n].Name)).Select(n => (n, characters[n].Name)).ToList();
 
+        /// <summary>The folder with the text mods: the one chosen in the Play menu, else the game's own.</summary>
+        string TextModsFolderOf(string root) => settings.TextModsFolder != null && Directory.Exists(settings.TextModsFolder) ? settings.TextModsFolder
+            : Directory.EnumerateDirectories(root).FirstOrDefault(d => Path.GetFileName(d).Equals("mods", StringComparison.OrdinalIgnoreCase)) ?? Path.Combine(root, "mods");
+
         bool ConversationsUnsaved => conversationWindow?.HasChanges == true;
 
         async void OnOpenConversations(object sender, RoutedEventArgs e) => await OpenConversations();
@@ -48,8 +52,7 @@ namespace U9Editor.App
                 StatusText.Text = "Taking the conversations out of your game…";
                 string originals = await Task.Run(() => ConversationFiles.FindOriginals(root, tool, ConversationFiles.DefaultCache));
                 if (game?.Root != root) return;
-                string mods = settings.TextModsFolder != null && Directory.Exists(settings.TextModsFolder) ? settings.TextModsFolder
-                    : Directory.EnumerateDirectories(root).FirstOrDefault(d => Path.GetFileName(d).Equals("mods", StringComparison.OrdinalIgnoreCase)) ?? Path.Combine(root, "mods");
+                string mods = TextModsFolderOf(root);
                 talks = new ConversationFiles(originals, mods);
                 conversationWindow = new ConversationWindow(this);
                 conversationWindow.Closed += (s, a) => conversationWindow = null;

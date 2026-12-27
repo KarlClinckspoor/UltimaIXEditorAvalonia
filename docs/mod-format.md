@@ -8,13 +8,16 @@ fetches U9GL. Both use `src/U9.Mods`. The design follows the Underworld editor's
 
 ## Rules
 
-1. **A mod changes files the game already has, and may add maps.** It may change `u9.exe` (as patches, below) and files under
+1. **A mod changes files the game already has, and may add maps and conversations.** It may change `u9.exe` (as patches, below) and files under
    `static/` and `runtime/`. Nothing else: not `savegame/`, the options and key maps, `sound/` or `Movies/`. A mod
    never deletes or renames a file. It may add the files of a map whose number the game's own maps do not use, up to 255:
    `static/terrain.N`, `static/fixed.N`, `runtime/nonfixed.N`, and the far pictures `static/texture8.N` and `texture16.N`. Two
-   mods that add the same file clash, unless it is the same to the byte.
+   mods that add the same file clash, unless it is the same to the byte. Conversations are the text files the Linux port reads,
+   `mods/NAME/dialogue/NAME.txt`, up to 1 MB each, their names made of letters, digits, `_` and `-`. Two that replace the
+   same conversation of the game clash too, since the port would silently use only one.
 2. **A mod carries differences, never an original file.** Each changed file is a delta: runs to copy from the original
-   and the mod's own new bytes.
+   and the mod's own new bytes. A changed conversation still has lines of the game in it: its delta copies them from the
+   player's own `u9.exe`, where they stand as plain text. Lines under 16 bytes, such as "Farewell.", are not looked for.
 3. **A delta applies to one exact original.** Each file names the SHA-256 and size of the original it was made from
    and of the result; a file that is anything else is refused, not patched "close enough".
 4. **The result is byte-exact by construction.** Making a mod applies every delta and compares the result with the
@@ -73,10 +76,11 @@ deltas/runtime/nonfixed.9.u9d
 }
 ```
 
-- `format`: 2 when the mod adds files, else 1, which managers up to version 0.0.6 read too.
-- An added file has `"base": null`; its delta is made from an empty file.
+- `format`: 3 when the mod holds conversations, 2 when it adds maps, else 1, which managers up to version 0.0.6 read too.
+- An added file has `"base": null`; its delta is made from an empty file. With `"from_exe": { "sha256": "…", "size": … }` beside it (conversations
+  only) the delta is made from that `u9.exe`.
 - `id`: lower case letters, digits, `.`, `_` and `-`, 3 to 64 characters; `version` free text.
-- `path`: lower case, `/`-separated, relative to the game folder, under `static/` or `runtime/`, no `..`. On disk the
+- `path`: lower case, `/`-separated, relative to the game folder, under `static/` or `runtime/` (or a conversation), no `..`. On disk the
   file is found whatever its case (the GOG release has `FIXED.140` beside `fixed.0`).
 - `exe.patches`: file offsets into `u9.exe`, the bytes expected there (`old`) and the bytes written (`new`), the same
   length. `note` says what a patch does.
@@ -120,7 +124,7 @@ edited, and the editor says so.
   beside their targets as `*.u9mm-new`, records the set and the new `.u9mm-target.json` in a journal, then renames them
   into place. A change cut off half way (a crash, a power cut, a locked file) is finished the next time the folder is opened
   or anything is applied (`u9mod recover`); while a file is still locked nothing else is done. Files no active mod changes are put back
-  from the vault; files that mods added are deleted. A file of that name which no mod put there is never overwritten. "The original game" is applying no mods.
+  from the vault; files that mods added are deleted, and a text mod's folder with its last file. A file of that name which no mod put there is never overwritten. "The original game" is applying no mods.
 - **Saved games** are not touched. A new game copies `runtime/nonfixed.N`, so changes to nonfixed objects show in new
   games; a saved game keeps its own copy.
 - **Catalog:** a JSON file at a URL set in the manager:
@@ -162,3 +166,6 @@ original and the rebuilt program. File > Export changes as text mod writes three
 
 An export into the same folder replaces what the editor wrote there before. It refuses to overwrite a file it did not
 write. The port's `u9mods check`, started in the game folder, names mistakes in a mod.
+
+The conversations of a text mod (`dialogue/`) can also travel in a `.u9mod`, which puts them into the same folder. If the game
+has a `mods/load.txt`, the port reads only the text mods named there; the manager says when one is missing.

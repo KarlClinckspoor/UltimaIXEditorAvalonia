@@ -23,12 +23,13 @@ There are no files of the game here. The sample is built from your own copy:
 **Use a copy.** It changes characters, scripts and the start of the game. Open the copy in the editor afterwards and look at
 map 91, or choose **Play from the start**. The conversations need the Linux port.
 
-To pass on an adventure made like this, see "Making a mod" in the manual. A mod made from this sample holds parts of the
+To pass on an adventure made like this, choose File > Export changes as mod and pick its conversations there: one `.u9mod`
+holds everything. See "Making a mod" in the manual. A mod made from this sample holds parts of the
 game's own house, as every map with copied objects does.
 
 ## Playing it
 
-The Avatar looks out to sea at first: turn round and follow the path. Speak to Orla in front of the house. The rest is told there. (Bram is at the shore, Pip by the fire west of the house. Do not call
-Pip a thief.)
+The Avatar looks out to sea at first: turn round and follow the path. Speak to Orla in front of the house. The
+rest is told there. (Bram is at the shore, Pip by the fire west of the house. Do not call Pip a thief.)
 
 The texts are free to use and change, under the licence of the editor.

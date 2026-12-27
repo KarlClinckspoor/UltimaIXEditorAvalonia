@@ -17,6 +17,8 @@ namespace U9.Mods
         public List<string> Clashes = new List<string>();
         /// <summary>Files holding changes that are not the manager's, which applying would overwrite (the last clash says so).</summary>
         public List<string> Drifted = new List<string>();
+        /// <summary>What the user should know that does not stop the set.</summary>
+        public List<string> Notes = new List<string>();
         /// <summary>How each file came about, for showing: "mod", "merged changes", "merged records".</summary>
         public Dictionary<string, string> How = new Dictionary<string, string>(StringComparer.Ordinal);
         public bool Ok => Clashes.Count == 0;
@@ -47,10 +49,14 @@ namespace U9.Mods
                     if (mods.Any(m => m.Files.Any(f => f.Path == path && !f.Added))) { r.Clashes.Add($"The mods do not agree whether the game has {path}."); continue; }
                     var given = new List<byte[]>();
                     foreach (var m in adding)
-                        try { given.Add(m.Files.First(f => f.Path == path).ApplyTo(null)); }
+                        try
+                        {
+                            var f = m.Files.First(x => x.Path == path);
+                            given.Add(f.ApplyTo(f.FromExe ? originalExe : null));
+                        }
                         catch (InvalidDataException ex) { r.Clashes.Add($"{m.Name}: {ex.Message}"); }
                     if (given.Count < adding.Count) continue;
-                    if (given.Any(b => !b.AsSpan().SequenceEqual(given[0]))) { r.Clashes.Add($"{string.Join(" and ", adding.Select(m => m.Name))} each add their own {path}. One of them needs another map number."); continue; }
+                    if (given.Any(b => !b.AsSpan().SequenceEqual(given[0]))) { r.Clashes.Add($"{string.Join(" and ", adding.Select(m => m.Name))} each add their own {path}. One of them needs {(GamePaths.IsConversation(path) ? "another name for its text mod" : "another map number")}."); continue; }
                     r.Files[path] = given[0];
                     r.Added.Add(path);
                     r.How[path] = "added by " + string.Join(", ", adding.Select(m => m.Name));
@@ -72,8 +78,32 @@ namespace U9.Mods
                            : Clash(path, results, r);
                 if (merged != null) r.Files[path] = merged;
             }
+            SameConversations(mods, r);
             ComposeExe(mods, originalExe, r);
             return r;
+        }
+
+        /// <summary>
+        /// The port replaces a conversation whole, and of two files for one the last by name wins without a word: that is a clash.
+        /// </summary>
+        static void SameConversations(IReadOnlyList<ModPackage> mods, StackResult r)
+        {
+            var seen = new Dictionary<uint, string>();
+            foreach (var path in r.Files.Keys.Where(GamePaths.IsConversation).OrderBy(p => p, StringComparer.Ordinal))
+            {
+                if (ProgramOf(r.Files[path]) is not uint program) continue;
+                if (seen.TryAdd(program, path)) continue;
+                string Who(string p) => string.Join(", ", mods.Where(m => m.Files.Any(f => f.Path == p)).Select(m => m.Name));
+                r.Clashes.Add($"{seen[program]} ({Who(seen[program])}) and {path} ({Who(path)}) replace the same conversation. Only one can be used.");
+            }
+        }
+
+        /// <summary>The conversation of the game a file replaces: the address in its "program" line. Null for a file of names only.</summary>
+        static uint? ProgramOf(byte[] text)
+        {
+            foreach (var l in System.Text.Encoding.UTF8.GetString(text).Split('\n'))
+                if (l.StartsWith("program ", StringComparison.Ordinal) && uint.TryParse(l[8..].Split('#')[0].Trim(), System.Globalization.NumberStyles.HexNumber, null, out uint a)) return a;
+            return null;
         }
 
         static byte[] Clash(string path, List<(ModPackage Mod, byte[] Bytes)> results, StackResult r)

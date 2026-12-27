@@ -133,7 +133,7 @@ namespace U9.Mods
         /// </summary>
         public byte[] ReadOriginal(string path)
         {
-            if (GamePaths.IsNewMapFile(path) && Read().Added.Contains(path)) return null;
+            if (GamePaths.MayBeAdded(path) && Read().Added.Contains(path)) return null;
             string v = InVault(Key, path);
             if (File.Exists(v)) return File.ReadAllBytes(v);
             var f = GamePaths.Find(Root, path);
@@ -179,7 +179,18 @@ namespace U9.Mods
         // ---- applying
 
         /// <summary>What a set of mods would give here (nothing written).</summary>
-        public StackResult Plan(IReadOnlyList<ModPackage> mods) => ModStack.Compose(mods, ReadOriginal, File.ReadAllBytes(ExePath));
+        public StackResult Plan(IReadOnlyList<ModPackage> mods)
+        {
+            var r = ModStack.Compose(mods, ReadOriginal, File.ReadAllBytes(ExePath));
+            var texts = r.Files.Keys.Where(GamePaths.IsConversation).Select(GamePaths.TextModOf).Distinct().ToList();
+            // with a list of its own the port reads only the text mods named there
+            if (texts.Count > 0 && GamePaths.Find(Root, "mods/load.txt") is string load)
+            {
+                var named = File.ReadLines(load).Select(l => l.Trim()).ToHashSet(StringComparer.Ordinal);
+                foreach (var t in texts.Where(t => !named.Contains(t))) r.Notes.Add($"mods/load.txt does not name {t}, so the Linux port will not read its conversations. Add a line with that name.");
+            }
+            return r;
+        }
 
         /// <summary>
         /// Makes the game folder what the mods (in order) give: every file a mod changes gets its new content, every file
@@ -228,6 +239,7 @@ namespace U9.Mods
                 string target = GamePaths.Find(Root, kv.Key) ?? GamePaths.PlaceFor(Root, kv.Key);
                 if (File.Exists(target) && SameBytes(target, kv.Value)) continue;
                 string temp = target + NewSuffix;
+                Directory.CreateDirectory(Path.GetDirectoryName(temp));      // a text mod's folder is new
                 WriteThrough(temp, kv.Value);
                 steps.Add((temp, target));
             }
@@ -286,7 +298,14 @@ namespace U9.Mods
                 File.Move(temp, target, true);
             }
             foreach (var path in drop)
-                if (GamePaths.IsNewMapFile(GamePaths.Relative(Root, path))) File.Delete(path);
+            {
+                string rel = GamePaths.Relative(Root, path);
+                if (!GamePaths.MayBeAdded(rel)) continue;
+                if (File.Exists(path)) File.Delete(path);
+                if (!GamePaths.IsConversation(rel)) continue;
+                // the folders of a text mod go with its last file
+                for (string d = Path.GetDirectoryName(path), end = Path.GetDirectoryName(Path.GetDirectoryName(d)); d != end && Directory.Exists(d) && !Directory.EnumerateFileSystemEntries(d).Any(); d = Path.GetDirectoryName(d)) Directory.Delete(d);
+            }
             string modExe = Path.Combine(Root, GamePaths.ModdedExe);
             if (dropExe && File.Exists(modExe)) File.Delete(modExe);
             if (next == null)

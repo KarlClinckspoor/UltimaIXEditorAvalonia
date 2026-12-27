@@ -77,6 +77,97 @@ namespace U9.Mods.Tests
             Assert.False(File.Exists(Path.Combine(dir, GameInstall.MarkerName)));
         }
 
+        // ---- conversations for the Linux port
+
+        const string C = "mods/isle/dialogue/orla.txt";
+        static byte[] Utf(string s) => System.Text.Encoding.UTF8.GetBytes(s);
+
+        [Fact]
+        public void ConversationsArePutInAndTakenOutWithTheirFolders()
+        {
+            string dir = Folder("game");
+            var ms = new MemoryStream();
+            Adding("mod.isle", (C, Utf("program 6F17B0\n")), ("mods/isle/dialogue/names.txt", Utf("name flag A = 500\n"))).Write(ms);
+            ms.Position = 0;
+            var isle = ModPackage.Read(ms);
+            Assert.Equal("2 conversation files for the Linux port", isle.Summary());
+            var g = new GameInstall(dir, Home);
+            AssertOk(g.Apply(new[] { isle }));
+            Assert.Equal(Utf("program 6F17B0\n"), Bytes(dir, C));
+            AssertOk(new GameInstall(dir, Home).Apply(new[] { isle }));
+            File.WriteAllText(Path.Combine(dir, C), "mine");
+            Assert.Equal(new[] { C }, g.Original().Drifted);
+            AssertOk(g.Original(overwriteChanged: true));
+            Assert.False(Directory.Exists(Path.Combine(dir, "mods/isle")));
+            Assert.True(Directory.Exists(Path.Combine(dir, "mods")));
+
+            // what else is in the folder stays
+            AssertOk(g.Apply(new[] { isle }));
+            File.WriteAllText(Path.Combine(dir, "mods/isle/notes.md"), "mine");
+            AssertOk(g.Original());
+            Assert.Equal(new[] { "notes.md" }, Directory.EnumerateFileSystemEntries(Path.Combine(dir, "mods/isle")).Select(Path.GetFileName));
+        }
+
+        [Fact]
+        public void TwoFilesForOneConversationClash()
+        {
+            string dir = Folder("game");
+            var g = new GameInstall(dir, Home);
+            var one = Adding("mod.one", (C, Utf("conversation Orla\nprogram 6F17B0 # x\n")));
+            Assert.Contains("the same conversation", g.Apply(new[] { one, Adding("mod.two", ("mods/two/dialogue/o.txt", Utf("program 6f17b0\n"))) }).Clashes.Single());
+            Assert.Contains("another name", g.Apply(new[] { one, Adding("mod.two", (C, Utf("program 6F17B1\n"))) }).Clashes.Single());
+            AssertOk(g.Apply(new[] { one, Adding("mod.two", ("mods/two/dialogue/o.txt", Utf("program 6F17B1\n"))) }));
+            AssertOk(g.Original());
+
+            Directory.CreateDirectory(Path.Combine(dir, "mods"));
+            File.WriteAllText(Path.Combine(dir, "mods/load.txt"), "other\n");
+            Assert.Contains("isle", g.Plan(new[] { one }).Notes.Single());
+            File.AppendAllText(Path.Combine(dir, "mods/load.txt"), "isle\n");
+            Assert.Empty(g.Plan(new[] { one }).Notes);
+        }
+
+        [Fact]
+        public void OnlyConversationsGoIntoTheModsFolder()
+        {
+            foreach (var no in new[] { "mods/load.txt", "mods/isle/tables/weapons.txt", "mods/isle/dialogue/a.exe", "mods/isle/dialogue/sub/a.txt", "mods/extracted/dialogue/a.txt",
+                "mods/../dialogue/a.txt", "mods/a.b/dialogue/a.txt", "mods/isle/dialogue/con.txt", "mods/nul/dialogue/a.txt", "mods/isle/dialogue/A.txt", "mods/isle/dialogue/a.txt\n" })
+                Assert.Throws<InvalidDataException>(() => Adding("mod.no", (no, Fill(1))));
+            Assert.Throws<InvalidDataException>(() => Adding("mod.no", (C, Fill(1, ModPackage.MaxConversation + 1))));
+            Assert.Throws<InvalidDataException>(() => Mod("mod.no", (C, Fill(1), Fill(2))));
+        }
+
+        [Fact]
+        public void TheGamesOwnLinesStayOutOfThePackage()
+        {
+            string dir = Folder("game");
+            const string own = "A line only this mod has, of some length.", games = "This is a long line of the game itself, word for word.";
+            string exe = GamePaths.FindExe(dir);
+            File.WriteAllBytes(exe, Fill(7, 3000).Concat(Utf(games)).Concat(Fill(6, 3000)).ToArray());
+            string talk = Path.Combine(dir, "Mods", "Isle", "dialogue");
+            Directory.CreateDirectory(talk);
+            string text = $"program 6F17B0\n\nstep 1\n    Orla: \"{games}\"\n    Orla: \"{own}\"\n    end\n";
+            File.WriteAllText(Path.Combine(talk, "Orla.txt"), text);
+            File.WriteAllText(Path.Combine(talk, "Pip.txt"), $"program 6BDCA0\n\nstep 1\n    Pip: \"{own}\"\n    end\n");
+            Assert.Null(GamePaths.TextModFolder(dir, "none"));
+            var m = ModMaker.FromEditorCopies(dir, new ModPackage { Id = "mod.isle", Name = "Isle" }, Home, GamePaths.TextModFolder(dir, "Isle"));
+            Assert.Equal(new[] { true, false }, m.Files.Select(f => f.FromExe));
+            string held = System.Text.Encoding.UTF8.GetString(m.Files[0].Delta);
+            Assert.DoesNotContain("long line of the game", held);
+            Assert.Contains(own, held);
+            var ms = new MemoryStream();
+            m.Write(ms);
+            ms.Position = 0;
+            m = ModPackage.Read(ms);
+
+            string player = Folder("player");
+            File.Copy(exe, GamePaths.FindExe(player), true);
+            AssertOk(new GameInstall(player, Home).Apply(new[] { m }));
+            Assert.Equal(text, File.ReadAllText(Path.Combine(player, "mods/isle/dialogue/orla.txt")));
+            string other = Folder("other");
+            Assert.Contains("another version", new GameInstall(other, Home).Apply(new[] { m }).Clashes.Single());
+            Assert.False(Directory.Exists(Path.Combine(other, "mods")));
+        }
+
         [Fact]
         public void ANewMapTakesNoOnesPlace()
         {

@@ -353,16 +353,20 @@ def sample(c):
     cli("sample", maker, REPO / "samples/lantern-isle")
     env = dict(os.environ, U9MM_HOME=str(c.work / "manager"))
     mods = lambda *a: run("dotnet", MODCLI, *a, env=env)
-    mods("make", maker, c.work / "isle.u9mod", "--id", "sample.lantern-isle", "--name", "Lantern Isle")
+    mods("make", maker, c.work / "isle.u9mod", "--id", "sample.lantern-isle", "--name", "Lantern Isle", "--conversations", "lantern-isle")
     mods("import", c.work / "isle.u9mod")
     mods("apply", player, "sample.lantern-isle")
-    shutil.copytree(maker / "mods/lantern-isle", player / "mods/lantern-isle")      # a .u9mod holds no conversations
     # beacon lit, Orla asked, Bram told, Pip gave the oil, Orla thanked, dressed
     parts = {"Orla asks": [0, 1, 0, 0, 0, 1], "Bram tells": [0, 1, 1, 0, 0, 1], "Pip gives the oil": [0, 1, 1, 1, 0, 1],
              "the beacon": [1, 1, 1, 1, 0, 1], "Orla thanks": [1, 1, 1, 1, 1, 1]}
     for (part, want), got in zip(parts.items(), sample_story(c, player), strict=True):
         need(got == want, f"{part}: flags 500 to 505 are {got}, not {want}")
-    return "built, installed, and played from the shore to Orla's thanks"
+    for f in (player / "savegame").glob("*"):
+        f.unlink()
+    (player / "mods/log.txt").unlink(missing_ok=True)       # the port's own
+    mods("original", player)
+    need(not (player / "mods/lantern-isle").exists(), "the conversations are still there")
+    return "built, installed from one file, played from the shore to Orla's thanks, and taken out again"
 
 
 @check("a trigger zone made in the script window on a new map, its script written, its size and link number set, saved")
@@ -408,6 +412,32 @@ def zone(c):
     script = cli("script", g, slot)
     need("global[505] = 1" in script, f"script {slot} is {script}")
     raise Look("2 and 3: the rows for the link number and the zone's size, nothing cut off")
+
+
+@check("File > Export changes as mod: a new map and the conversations of a text mod in one file")
+def export(c):
+    g = c.game()
+    cli("new-map", g, 91, "The Isle", "--size", 128)
+    shutil.copytree(REPO / "samples/lantern-isle/dialogue", g / "mods/isle/dialogue")
+    out = c.work / "the-isle.u9mod"
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 91, "--look", "64,64", "--distance", 6)
+        e.click(22, 12)
+        e.click(100, 169)
+        w = Window(d, e.p, "Export changes as mod")
+        w.type("The Isle")
+        time.sleep(0.5)
+        d.picture("1-asked")
+        w.key("Return")
+        Window(d, e.p, "Save the mod", 15)      # GTK is slow to open its first dialog
+        e.choose("Save the mod", out.with_suffix(""))         # the dialog keeps the ending of the name it offers
+        time.sleep(2)
+        d.picture("2-made")
+    need(out.is_file(), "no mod was made")
+    said = run("dotnet", MODCLI, "info", out, env=dict(os.environ, U9MM_HOME=str(c.work / "manager")))
+    for f in ("static/terrain.91", *(f"mods/isle/dialogue/{n}.txt" for n in ("bram", "names", "orla", "pip"))):
+        need(f in said, f"{f} is not in the mod: {said}")
+    raise Look("1-asked: the row Conversations says isle, nothing cut off; 2-made: the status line names 4 conversation files")
 
 
 @check("the windows for an adventure of its own: a new map made, a character renamed and moved there, the start set")

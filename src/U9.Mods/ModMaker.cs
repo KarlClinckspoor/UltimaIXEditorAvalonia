@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace U9.Mods
 {
@@ -55,6 +56,34 @@ namespace U9.Mods
                 .OrderBy(f => f.Path, StringComparer.Ordinal).ToList();
         }
 
+        /// <summary>The conversation files of a text mod's folder (mod path, file). A name the package cannot hold is an InvalidOperationException.</summary>
+        public static List<(string Path, string File)> Conversations(string textMod)
+        {
+            string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(textMod)));
+            string folder = Directory.Exists(textMod) ? Directory.EnumerateDirectories(textMod).FirstOrDefault(d => Path.GetFileName(d).Equals("dialogue", StringComparison.OrdinalIgnoreCase)) : null;
+            if (folder == null) return new();
+            var list = new List<(string, string)>();
+            foreach (var f in Directory.EnumerateFiles(folder).Where(f => f.EndsWith(".txt", StringComparison.OrdinalIgnoreCase) && !Path.GetFileName(f).StartsWith('.')))
+            {
+                string path = $"mods/{name}/dialogue/{Path.GetFileName(f)}".ToLowerInvariant();
+                if (!GamePaths.IsConversation(path)) throw new InvalidOperationException($"{f}: use only letters, digits, _ and - in the names of the text mod and its files.");
+                list.Add((path, f));
+            }
+            return list.OrderBy(f => f.Item1, StringComparer.Ordinal).ToList();
+        }
+
+        /// <summary>
+        /// Does a conversation hold lines of the game? They stand in u9.exe as plain text. Short ones, such as "Farewell.", are
+        /// anyone's words.
+        /// </summary>
+        static bool HoldsLinesOf(byte[] exe, byte[] conversation)
+        {
+            foreach (Match q in Quoted.Matches(System.Text.Encoding.UTF8.GetString(conversation)))
+                if (exe.AsSpan().IndexOf(System.Text.Encoding.UTF8.GetBytes(q.Groups[1].Value)) >= 0) return true;
+            return false;
+        }
+        static readonly Regex Quoted = new(@"\x22([^\x22\\\n]{16,})");
+
         /// <summary>
         /// The mods applied to a folder whose changes a mod made from it would carry too, because they are in files edited
         /// since (names; empty for none).
@@ -70,7 +99,8 @@ namespace U9.Mods
         /// A mod from the folder's changes against its .orig copies (and u9.exe's patches: the editor's u9.exe.patches.json, or u9.exe against u9.exe.orig). Files
         /// that came back to their original are left out. Every delta is checked to rebuild its file exactly.
         /// </summary>
-        public static ModPackage FromEditorCopies(string gameRoot, ModPackage meta, string home = null)
+        /// <param name="textMod">The folder of a text mod whose conversations go in too, null for none.</param>
+        public static ModPackage FromEditorCopies(string gameRoot, ModPackage meta, string home = null, string textMod = null)
         {
             var files = ChangedByEditor(gameRoot, home).Select(t => (t.Path, (Func<byte[]>)(() => File.ReadAllBytes(t.Original)), (Func<byte[]>)(() => File.ReadAllBytes(t.Edited))));
             string exe = GamePaths.FindExe(gameRoot);
@@ -82,12 +112,13 @@ namespace U9.Mods
                 pending = ExePatchFile.Load(ExePatchFile.PathIn(gameRoot), original);
                 if (exePair == null) exePair = (original, original);
             }
-            return Make(meta, files, exePair, pending, NewMapFiles(gameRoot, home).Select(f => (f.Path, (Func<byte[]>)(() => File.ReadAllBytes(f.File)))));
+            return Make(meta, files, exePair, pending, NewMapFiles(gameRoot, home).Concat(textMod != null ? Conversations(textMod) : new()).Select(f => (f.Path, (Func<byte[]>)(() => File.ReadAllBytes(f.File)))),
+                exePair?.Item1 ?? (exe != null ? File.ReadAllBytes(exe) : null));
         }
 
         /// <summary>A mod from (path, original, edited) triples and an optional (original, edited) executable.</summary>
         public static ModPackage Make(ModPackage meta, IEnumerable<(string Path, Func<byte[]> Original, Func<byte[]> Edited)> files, (byte[] Original, byte[] Edited)? exe,
-            IReadOnlyList<ExePatch> exePatches = null, IEnumerable<(string Path, Func<byte[]> Content)> added = null)
+            IReadOnlyList<ExePatch> exePatches = null, IEnumerable<(string Path, Func<byte[]> Content)> added = null, byte[] originalExe = null)
         {
             var m = new ModPackage
             {
@@ -106,13 +137,16 @@ namespace U9.Mods
                     DeltaPath = "deltas/" + rel + ".u9d", Delta = Delta.Make(original, edited),
                 });
             }
+            Func<byte[], byte[]> fromTheExe = null;      // indexed once for all conversations
             foreach (var (path, read) in added ?? Array.Empty<(string, Func<byte[]>)>())
             {
                 var content = read();
+                bool fromExe = originalExe != null && GamePaths.IsConversation(path) && HoldsLinesOf(originalExe, content);
+                var source = fromExe ? originalExe : Array.Empty<byte>();
                 m.Files.Add(new ModFile
                 {
-                    Path = path, Added = true, Base = FileId.Of(Array.Empty<byte>()), Target = FileId.Of(content),
-                    DeltaPath = "deltas/" + path + ".u9d", Delta = Delta.Make(Array.Empty<byte>(), content),
+                    Path = path, Added = true, FromExe = fromExe, Base = FileId.Of(source), Target = FileId.Of(content),
+                    DeltaPath = "deltas/" + path + ".u9d", Delta = fromExe ? (fromTheExe ??= Delta.From(originalExe))(content) : Delta.Make(source, content),
                 });
             }
             if (exe is { } e && (!e.Original.AsSpan().SequenceEqual(e.Edited) || exePatches?.Count > 0))

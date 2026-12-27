@@ -11,8 +11,10 @@ namespace U9ModManager.Cli
         const string Usage = @"u9mod: the Ultima IX mod manager (docs/mod-format.md)
 
   u9mod info <mod.u9mod>                    what a mod changes
-  u9mod make <game> <out.u9mod> --id ID --name NAME [--version V] [--author A] [--description D]
-                                            a mod of what the editor changed in a game folder (against its .orig copies)
+  u9mod make <game> <out.u9mod> --id ID --name NAME [--version V] [--author A] [--description D] [--conversations FOLDER]
+                                            a mod of what the editor changed in a game folder (against its .orig copies);
+                                            --conversations: with those of a text mod, a folder in the game's mods folder or
+                                            anywhere else
   u9mod import <mod.u9mod>                  add a mod to the library
   u9mod list                                the library
   u9mod remove <id>                         take a mod out of the library
@@ -53,13 +55,14 @@ u9.exe is never changed: executable patches go into u9-mod.exe.";
                         var m = ModPackage.Read(a[1]);
                         Console.WriteLine($"{m.Name} {m.Version} ({m.Id}) by {string.Join(", ", m.Authors)}");
                         if (m.Description.Length > 0) Console.WriteLine(m.Description);
-                        foreach (var f in m.Files) Console.WriteLine($"  {f.Path}: {(f.Added ? "new," : f.Base.Size + " ->")} {f.Target.Size} bytes, delta {f.Delta.Length}");
+                        foreach (var f in m.Files) Console.WriteLine($"  {f.Path}: {(f.FromExe ? "new, with lines from the player's u9.exe," : f.Added ? "new," : f.Base.Size + " ->")} {f.Target.Size} bytes, delta {f.Delta.Length}");
                         foreach (var p in m.ExePatches) Console.WriteLine($"  u9.exe {p}");
                         return 0;
                     }
                 case "make" when a.Length >= 3:
                     {
                         var meta = new ModPackage { MadeWith = "u9mod" };
+                        string talks = null;
                         for (int i = 3; i < a.Length; i++)
                         {
                             string v = i + 1 < a.Length ? a[i + 1] : throw new InvalidOperationException(a[i] + " needs a value");
@@ -70,11 +73,12 @@ u9.exe is never changed: executable patches go into u9-mod.exe.";
                                 case "--version": meta.Version = v; break;
                                 case "--author": meta.Authors.Add(v); break;
                                 case "--description": meta.Description = v; break;
+                                case "--conversations": talks = GamePaths.TextModFolder(a[1], v) ?? throw new InvalidOperationException($"There are no conversations in {v}."); break;
                                 default: throw new InvalidOperationException("unknown option " + a[i]);
                             }
                             i++;
                         }
-                        var m = ModMaker.FromEditorCopies(a[1], meta);
+                        var m = ModMaker.FromEditorCopies(a[1], meta, textMod: talks);
                         if (m.Files.Count == 0 && !m.ChangesExe) throw new InvalidOperationException("Nothing changed: the folder's files match their .orig copies, and it has no new map.");
                         m.Write(a[2]);
                         Console.WriteLine($"{m}: {m.Summary()} -> {a[2]} ({new FileInfo(a[2]).Length} bytes)");
@@ -100,6 +104,7 @@ u9.exe is never changed: executable patches go into u9-mod.exe.";
                         var r = a[0] == "plan" ? game.Plan(mods) : game.Apply(mods, overwrite, settings.LargeAddressAware);
                         foreach (var kv in r.Files) Console.WriteLine($"  {kv.Key}: {(r.How.TryGetValue(kv.Key, out var how) ? how : "")}");
                         if (r.ExePatches.Count > 0) Console.WriteLine($"  u9-mod.exe: {r.ExePatches.Count} patch{(r.ExePatches.Count == 1 ? "" : "es")}");
+                        foreach (var n in r.Notes) Console.WriteLine("  note: " + n);
                         foreach (var c in r.Clashes) Console.Error.WriteLine("  refused: " + c);
                         if (r.Ok && a[0] == "apply")
                         {

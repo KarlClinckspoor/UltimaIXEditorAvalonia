@@ -27,15 +27,23 @@ namespace U9.Mods
         // ---- making
 
         /// <summary>The delta from <paramref name="original"/> to <paramref name="edited"/>, checked: applying it gives <paramref name="edited"/>, or this throws.</summary>
-        public static byte[] Make(byte[] original, byte[] edited)
+        public static byte[] Make(byte[] original, byte[] edited) => From(original)(edited);
+
+        /// <summary><see cref="Make"/> for several files made from one original, which is indexed once.</summary>
+        public static Func<byte[], byte[]> From(byte[] original)
         {
             if (original == null) throw new ArgumentNullException(nameof(original));
+            var index = new Index(original);
+            return edited => Make(index, original, edited);
+        }
+
+        static byte[] Make(Index index, byte[] original, byte[] edited)
+        {
             if (edited == null) throw new ArgumentNullException(nameof(edited));
             var w = new Writer();
             w.Bytes(Magic);
             w.U(original.Length);
             w.U(edited.Length);
-            var index = new Index(original);
             long prevEnd = 0;
             Ops(index, edited, 0, edited.Length, w, ref prevEnd);
             w.Byte(OpEnd);
