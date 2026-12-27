@@ -54,6 +54,8 @@ It reads and writes the game's own files, so changes show up in the real game.
   clip (`sound/Speech.flx`, EA MicroTalk, decoded to play or save as WAV); edit lines with a live check of what the
   game will show (its code page, the subtitle font's glyphs, wrapping in the 600 px box, pages, timing) and replace
   a voice from a WAV.
+- **Conversations** (Edit > Conversations, Ctrl+Shift+G), for the Linux port: whole conversations as text, with new lines,
+  replies and conditions, mistakes marked as you type, and a trial run in the window.
 - **Mods**: File > Export changes as mod… makes a `.u9mod` of what the editor saved (differences only, never the game's
   files). The **U9 Mod Manager** (`src/U9ModManager`, and `u9mod` on the command line) applies several mods at once,
   merging their changes and refusing clashes, puts the original game back, downloads mods from a catalog and fetches
@@ -129,7 +131,8 @@ Usable for object, link, terrain, contents and model editing on any map. Work is
     placed markers; [docs/mechanics/npc-movement.md](docs/mechanics/npc-movement.md)), drawn over the map with who
     travels where. Add and move points (marker and file entry together) and join them into highways; each changed
     highway's cost is worked out again.
-11. **Own dialogue** (planned): an editor for the text files the Linux port reads conversations from. A DLL for the original
+11. **Own dialogue** (begun): Edit > Conversations changes whole conversations for the Linux port, with the mistakes marked and a
+    trial run in the window. Still missing: conversations for characters who have none, which the port must learn first. A DLL for the original
     program was planned before ([docs/dialogue-plan.md](docs/dialogue-plan.md)) and will not be made: it would leave out Linux.
 12. **Play from here** (done on Linux, Windows planned): start the game at a point of the map: the original `u9.exe` or U9GL
     under Wine, or the Linux port.

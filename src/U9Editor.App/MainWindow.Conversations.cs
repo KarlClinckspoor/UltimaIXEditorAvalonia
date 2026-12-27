@@ -1,0 +1,67 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalonia.Interactivity;
+using U9.Mods;
+using U9Editor.Core;
+
+namespace U9Editor.App
+{
+    /// <summary>Edit > Conversations: the window over the open game folder and the folder of text mods.</summary>
+    public partial class MainWindow : IConversationHost
+    {
+        ConversationWindow conversationWindow;
+        ConversationFiles talks;
+        bool openingTalks;
+
+        ConversationFiles IConversationHost.Talks => talks;
+        string IConversationHost.GameRoot => game?.Root;
+        string IConversationHost.TalkTool => TalkTool;
+        string TalkTool => ConversationFiles.Tool(settings.LinuxPort, game?.Root);
+        string IConversationHost.TalkMod { get => settings.TalkMod; set { settings.TalkMod = value; settings.Save(); } }
+        IReadOnlyList<(int Number, string Name)> IConversationHost.People =>
+            characters == null ? Array.Empty<(int, string)>() : Enumerable.Range(0, Math.Min(characters.Count, TalkFile.LastPerson + 1)).Where(n => !string.IsNullOrWhiteSpace(characters[n].Name)).Select(n => (n, characters[n].Name)).ToList();
+
+        bool ConversationsUnsaved => conversationWindow?.HasChanges == true;
+
+        async void OnOpenConversations(object sender, RoutedEventArgs e) => await OpenConversations();
+
+        async Task OpenConversations()
+        {
+            if (game == null) { StatusText.Text = "Open a game folder first."; return; }
+            if (openingTalks) return;
+            int person = selected is { } o && o.Source.Type is > 0 and <= TalkFile.LastPerson ? o.Source.Type : 0;
+            if (conversationWindow != null) { conversationWindow.Activate(); if (person > 0) conversationWindow.OpenPerson(person); return; }
+            openingTalks = true;
+            try
+            {
+                string root = game.Root, tool = TalkTool;
+                if (tool == null && GamePaths.Find(root, "mods/extracted/dialogue/names.txt") == null)
+                {
+                    StatusText.Text = "The Linux port reads these files. Show its program u9linux; u9mods must lie beside it.";
+                    if (!await FindLoader(PlayWith.LinuxPort)) return;
+                    tool = TalkTool;
+                    if (tool == null) { StatusText.Text = $"There is no u9mods beside {settings.LinuxPort}: it takes the conversations out of your game."; return; }
+                }
+                StatusText.Text = "Taking the conversations out of your game…";
+                string originals = await Task.Run(() => ConversationFiles.FindOriginals(root, tool, ConversationFiles.DefaultCache));
+                if (game?.Root != root) return;
+                string mods = settings.TextModsFolder != null && Directory.Exists(settings.TextModsFolder) ? settings.TextModsFolder
+                    : Directory.EnumerateDirectories(root).FirstOrDefault(d => Path.GetFileName(d).Equals("mods", StringComparison.OrdinalIgnoreCase)) ?? Path.Combine(root, "mods");
+                talks = new ConversationFiles(originals, mods);
+                conversationWindow = new ConversationWindow(this);
+                conversationWindow.Closed += (s, a) => conversationWindow = null;
+                conversationWindow.Show(this);
+                StatusText.Text = $"Text mods are in {mods}.";
+                if (person > 0) conversationWindow.OpenPerson(person);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidDataException || ex is System.ComponentModel.Win32Exception)
+            {
+                StatusText.Text = "The conversations cannot be opened: " + ex.Message;
+            }
+            finally { openingTalks = false; }
+        }
+    }
+}

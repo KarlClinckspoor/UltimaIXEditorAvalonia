@@ -1,0 +1,187 @@
+using System;
+using System.IO;
+using System.Linq;
+using U9Editor.Core;
+using Xunit;
+
+namespace U9Editor.Core.Tests
+{
+    /// <summary>Conversation files of the Linux port. All texts here are invented.</summary>
+    public class ConversationTests
+    {
+        const string Mira = @"# Mira sells bread and has lost a cart.
+conversation Mira
+program 6ABCD0
+person Mira = 217
+
+step 1              # spoken to
+    if flag 700 (CART)
+        Mira [greet]: ""The cart rolls again!""
+        go 4
+    Mira [worry 1500]: ""My cart is gone."" => ""My cart was stolen.""
+    reply [nod] ""I will look."" -> 2
+    reply ""Not my business."" -> thanks
+    if Avatar amount of item 908 (gold) > 50 and not flag 702
+        reply ""Buy a new one."" -> 5
+    ask
+
+step 2
+    set flag 701
+    journal once 705: ""Mira has lost her cart.""
+    end
+
+step 3 thanks
+    random
+        option weight 2
+            Mira: ""As you like.""
+        option
+            Mira aside everywhere: ""Then go.""
+    end
+
+step 4
+    select variant of speaker
+        case 0, 1
+            Mira: ""Low.""
+        other
+            Mira: ""High.""
+    let price = Avatar amount of item 908 / 2 + 1
+    if price >= 3
+        open buying list 188
+    end
+
+step 5
+    take from Avatar amount 50 of item 908
+    give Mira amount 50 of item 908
+    set flag 700
+    input Mira: ""What is the word?"" answer ""bread"" -> 2 wrong -> 3 longest 20
+    wait
+";
+
+        static TalkFile Read(string text) => TalkFile.Read(text.Replace("\r", ""));
+
+        [Fact]
+        public void AWholeConversationIsRead()
+        {
+            var c = Read(Mira);
+            Assert.Empty(c.Problems);
+            Assert.Equal(("Mira", 0x6ABCD0u, 5), (c.Name, c.Program, c.Steps.Count));
+            Assert.Equal(new[] { 4, 2, 3, 5 }, TalkFile.Leads(c.Step(1).Body));
+            Assert.Equal("3 thanks", c.Step(3).ToString());
+            Assert.Equal((6, 15), (c.Step(1).Line, c.Step(1).LastLine));
+            Assert.Equal(new[] { "flag 700", "Avatar amount of item 908", "flag 702", "flag 705", "variant of speaker" }, c.Facts().Select(f => f.Key));
+            Assert.Contains((10, "My cart is gone."), c.Keys());
+        }
+
+        [Theory]
+        [InlineData("    ask\n\nstep 2", "    ask\n    end 5\n\nstep 2", 16, "Not understood")]
+        [InlineData("[nod] \"I will look.\"", "[nood] \"I will look.\"", 11, "gesture")]
+        [InlineData("\"I will look.\" -> 2", "\"I will look.\" -> 22", 11, "no step 22")]
+        [InlineData("\"I will look.\" -> 2", "\"I will look. -> 2", 11, "at its end")]
+        [InlineData("        go 4\n", "", 6, null)]
+        [InlineData("    ask\n", "", 6, "does not end on every way")]
+        [InlineData("set flag 701", "set flag 1024", 18, "0 to 1023")]
+        [InlineData("person Mira = 217", "person Mira = 352", 4, "0 to 351")]
+        [InlineData("person Mira = 217\n", "", 7, "is no person of this file")]
+        [InlineData("program 6ABCD0\n", "", 2, "is missing")]
+        [InlineData("step 3 thanks", "step 2 thanks", 22, "there twice")]
+        [InlineData("        go 4\n", "      go 4\n", 9, "not indented")]
+        [InlineData("option weight 2", "option weight 0", 24, "at least 1")]
+        [InlineData("\"Buy a new one.\"", "\"I will look.\"", 14, null)]
+        public void AMistakeIsFoundInItsLine(string from, string to, int line, string says)
+        {
+            string text = Mira.Replace("\r", "");
+            Assert.Contains(from, text);
+            var c = Read(text.Replace(from, to));
+            if (says == null) { Assert.True(c.Usable); return; }
+            Assert.False(c.Usable);
+            Assert.Contains(c.Problems, p => p.Line == line && p.Message.Contains(says));
+        }
+
+        [Fact]
+        public void EveryMistakeIsTold()
+        {
+            var c = Read(Mira.Replace("set flag 701", "set flug 701").Replace("open buying list", "open buyin list").Replace("-> thanks", "-> thank"));
+            Assert.Equal(3, c.Problems.Count);
+        }
+
+        [Fact]
+        public void TwoRepliesAlikeAndStrangeLettersAreWarnings()
+        {
+            var c = Read(Mira.Replace("\"Not my business.\"", "\"I will look.\"").Replace("Low.", "Low \u4E00."));
+            Assert.True(c.Usable);
+            Assert.Equal(2, c.Problems.Count);
+        }
+
+        [Fact]
+        public void NamesStandForNumbers()
+        {
+            var names = new TalkNames();
+            names.AddFrom("name flag CART_FOUND = 700\nname number PRICE=50   # gold\nname item GOLD = 908\nnonsense");
+            var c = TalkFile.Read(Mira.Replace("\r", "").Replace("flag 700 (CART)", "flag CART_FOUND").Replace("item 908 (gold) > 50", "item GOLD > PRICE"), names);
+            Assert.Empty(c.Problems);
+            Assert.Equal("flag 700", c.Facts()[0].Key);
+            Assert.True(TalkFile.Read("name flag A = 1\n").NamesOnly);
+        }
+
+        [Fact]
+        public void AConversationIsPlayedAndRemembers()
+        {
+            var run = new ConversationRun(Read(Mira), n => 0);
+            run.Facts["Avatar amount of item 908"] = 60;
+            run.Start(1);
+            Assert.Equal("My cart was stolen.", run.Log.Single().Text);
+            Assert.Equal(new[] { "I will look.", "Not my business.", "Buy a new one." }, run.Choices.Select(c => c.Text));
+            run.Choose(2);
+            Assert.Equal((ConversationRun.State.Asks, 10), (run.Now, run.Facts["Avatar amount of item 908"]));
+            run.Choose(0);      // the right word
+            Assert.Equal(ConversationRun.State.Over, run.Now);
+            Assert.Contains(run.Log, l => l.Text == "Journal: Mira has lost her cart.");
+            Assert.Equal((1, 1, 1), (run.Facts["flag 700"], run.Facts["flag 701"], run.Facts["flag 705"]));
+            run.Start(1);
+            Assert.Equal(new[] { "The cart rolls again!", "Low.", "open buying list 188" }, run.Log.Select(l => l.Text));
+        }
+
+        [Fact]
+        public void ACircleAndAWaitStopTheTrial()
+        {
+            string Head(string s) => "conversation A\nprogram 6ABCD0\nstep 1\n" + s;
+            foreach (var s in new[] { "    go 1\n", "    wait\n", "    ask\n" })
+            {
+                var run = new ConversationRun(Read(Head(s)));
+                run.Start(1);
+                Assert.Equal(ConversationRun.State.Stopped, run.Now);
+            }
+            Assert.False(Read(Head("    same as step 1\n")).Usable);
+        }
+
+        [Fact]
+        public void ChangedConversationsAreFilesOfAMod()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "u9talk-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                string originals = Path.Combine(root, "originals"), mods = Path.Combine(root, "mods");
+                Directory.CreateDirectory(originals);
+                File.WriteAllText(Path.Combine(originals, "Mira.txt"), Mira);
+                File.WriteAllText(Path.Combine(originals, "names.txt"), "name flag CART = 700\n");
+                var f = new ConversationFiles(originals, mods);
+                Assert.Empty(f.Mods());
+                Assert.Equal(("Mira", 217, (string)null), f.List("isle").Select(e => (e.Name, e.Person, e.Changed)).Single());
+                Assert.NotNull(f.NameProblem("a b"));
+                Assert.NotNull(f.NameProblem("extracted"));
+                Assert.Null(f.NameProblem("isle_2"));
+                string path = f.Save("isle", "Mira", "one", null);
+                Assert.Equal(new[] { "isle" }, f.Mods());
+                Assert.Equal(path, f.List("isle").Single().Changed);
+                f.Save("isle", "Mira", "two", "one");
+                Assert.Throws<IOException>(() => f.Save("isle", "Mira", "three", "one"));
+                Assert.Equal("two", File.ReadAllText(path));
+                Assert.False(f.LeftOut("isle"));
+                File.WriteAllText(Path.Combine(mods, "load.txt"), "# order\nother\n");
+                Assert.True(f.LeftOut("isle"));
+                Assert.Equal("CART", f.ShownNames().Of("flag", 700));
+            }
+            finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
+        }
+    }
+}

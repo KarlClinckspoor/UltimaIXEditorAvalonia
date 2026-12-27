@@ -1156,7 +1156,7 @@ namespace U9Editor.App
                     case Key.V: OnPrefabPaste(null, null); return true;
                     case Key.T: OpenScriptEditor(); return true;
                     case Key.B: OpenCombat(); return true;
-                    case Key.G: OpenDialogue(); return true;
+                    case Key.G: if (e.KeyModifiers.HasFlag(KeyModifiers.Shift)) _ = OpenConversations(); else OpenDialogue(); return true;
                     case Key.N: OpenSchedules(); return true;
                 }
                 return false;

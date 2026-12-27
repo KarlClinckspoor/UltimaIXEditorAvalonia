@@ -28,6 +28,7 @@ namespace U9Editor.App
             if (scriptWindow?.Unapplied == true) list.Add($"the text of script {scriptWindow.Slot} (not applied yet)");
             if (DialogueUnsaved) list.Add("the dialogue");
             if (CombatUnsaved) list.Add("the combat balance");
+            if (ConversationsUnsaved) list.Add("the conversations");
             return list;
         }
 
@@ -43,6 +44,7 @@ namespace U9Editor.App
             OnSave(null, null);
             if (editors.Values.Any(e => e.HasChanges)) return false;
             if (DialogueUnsaved && !dialogueWindow.SaveNow()) { dialogueWindow.Activate(); StatusText.Text = "The dialogue was not saved: its window says why."; return false; }
+            if (ConversationsUnsaved && !conversationWindow.SaveNow()) { conversationWindow.Activate(); StatusText.Text = "The conversations were not saved: pick a mod for them in their window."; return false; }
             if (CombatUnsaved && !combatWindow.SaveNow()) { combatWindow.Activate(); StatusText.Text = "The combat balance was not saved: its window says why."; return false; }
             return true;
         }
@@ -100,6 +102,7 @@ namespace U9Editor.App
             scriptWindow?.CloseNow();
             dialogueWindow?.CloseNow();
             combatWindow?.CloseNow();
+            conversationWindow?.CloseNow();
             Select(null);
             View.SelectObject(null);
             if (editor != null) Listen(editor, false);

@@ -36,6 +36,7 @@
         <Separator />
         <MenuItem Header="Trigger _scripts…" InputGesture="Ctrl+T" Click="OnOpenScriptEditor" ToolTip.Tip="Every script in TRIGGERS.FLX, in the trigger language" />
         <MenuItem Header="_Dialogue…" InputGesture="Ctrl+G" Click="OnOpenDialogue" ToolTip.Tip="The lines of every conversation (static/text.flx), with their voice clips (sound/Speech.flx)" />
+        <MenuItem Header="C_onversations (Linux port)…" InputGesture="Ctrl+Shift+G" Click="OnOpenConversations" ToolTip.Tip="Whole conversations as text files for the Linux port: lines, replies, conditions and what follows. Opens at the selected character." />
         <MenuItem Header="_Characters and schedules…" InputGesture="Ctrl+N" Click="OnOpenSchedules" ToolTip.Tip="Characters' names and homes, and what each does through the day. Opens at the selected character." />
         <MenuItem Header="Combat _balance…" InputGesture="Ctrl+B" Click="OnOpenCombat" ToolTip.Tip="How many hits each fight takes, and the numbers behind it: weapons, armour and creatures (u9.exe's tables and NPC.FLX)" />
         <Separator />

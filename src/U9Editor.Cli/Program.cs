@@ -37,6 +37,7 @@ namespace U9Editor.Cli
                     case "script" when args.Length == 3: return ScriptPrint(args[1], int.Parse(args[2]));
                     case "new-map" when args.Length >= 4: return AdventureCommands.NewMapFiles(args);
                     case "start" when args.Length is 2 or 3 or 6 or 7: return AdventureCommands.Start(args);
+                    case "conversation" when args.Length >= 2: return ConversationCommands.Check(args);
                     case "character" when args.Length is 3 or 5 or 8: return AdventureCommands.Character(args);
                     case "wall" when args.Length >= 3: return KitCommands.Wall(args[1], int.Parse(args[2]), args.Skip(3).ToArray());
                     case "floor" when args.Length >= 3: return KitCommands.Floor(args[1], int.Parse(args[2]), args.Skip(3).ToArray());
@@ -182,7 +183,8 @@ namespace U9Editor.Cli
                                              where a new game starts (terrain points, z in object units), kept in
                                              u9.exe.patches.json; own: as the game came; nothing: prints it
   character <game> <npc> [name <text> | home <map> <x> <row> <z>]
-                                             an NPC's name, or where a new game puts them (runtime/NPC.FLX)");
+                                             an NPC's name, or where a new game puts them (runtime/NPC.FLX)
+  conversation <file.txt>...                 checks conversations written for the Linux port and tells every mistake");
             return 2;
         }
 

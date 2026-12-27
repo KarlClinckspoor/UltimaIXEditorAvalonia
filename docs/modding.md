@@ -14,6 +14,7 @@ are in [exe-research.md](exe-research.md); the mod package and manager in [mod-f
 | New maps | `static/terrain.N`, `static/fixed.N`, `runtime/nonfixed.N` with a free number up to 255 | File > New map |
 | Item types (weight, hit points, model…) | `static/TYPES.DAT` | Selected object panel |
 | Characters and creatures (HP, defence, kind) | `runtime/NPC.FLX` | Combat balance window |
+| Whole conversations (Linux port only) | `mods/<mod>/dialogue/*.txt` | Conversations window |
 | Characters' names and homes | `runtime/NPC.FLX` | Characters and schedules window |
 | What characters do through the day | `static/activity.flx` | Characters and schedules window |
 | Which spells an NPC casts | properties 0x72 / 0x73 on the placed NPC | Properties panel |

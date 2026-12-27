@@ -22,6 +22,8 @@ namespace U9Editor.App
         /// <summary>Whether the Linux port gets text mods, and from which folder (null: the game's own mods/).</summary>
         public bool PlayTextMods { get; set; } = true;
         public string TextModsFolder { get; set; }
+        /// <summary>The text mod whose conversations were edited last.</summary>
+        public string TalkMod { get; set; }
         /// <summary>Named places; null until first used, then filled with a few starting ones.</summary>
         public List<Bookmark> Bookmarks { get; set; }
 

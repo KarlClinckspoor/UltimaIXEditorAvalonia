@@ -39,6 +39,7 @@ their own Save, undo and redo.
 | Types' names | `static/TYPENAME.FLX` |
 | New maps | `static/terrain.N`, `static/fixed.N`, `runtime/nonfixed.N` |
 | Where a new game starts | `u9.exe.patches.json`, never `u9.exe` itself |
+| Conversations (Linux port) | `mods/<mod>/dialogue/*.txt` |
 | Models | `static/sappear.flx` |
 | Dialogue | `static/text.flx`; a replaced voice `sound/Speech.flx` |
 | Creatures' numbers | `runtime/NPC.FLX` |
@@ -531,7 +532,7 @@ Type in the search field (Ctrl+F) and press Enter to find lines by text, clip na
 
 **Editing a line.** Type the new text and press **Set** (Enter). **Original** brings back the shipped line; Esc undoes what
 you typed. This changes subtitles, reply choices and journal entries. Which lines exist, and where replies lead, is part of
-the game's program and cannot be changed here.
+the game's program; the Linux port can change that too, see [Conversations](#conversations).
 
 While you type, the editor shows how the game will display the line:
 
@@ -551,6 +552,62 @@ quick test. It never makes a word the text already has. Press Preview, then Appl
 names. The idea is from [Merrow](https://github.com/hangedmandesign/merrow), the Quest 64 randomizer by hangedmandesign.
 
 Save (Ctrl+S) writes the text and any new voices. This window has its own undo and redo.
+
+## Conversations
+
+Edit > Conversations (Ctrl+Shift+G) changes whole conversations: who says what, the replies, the conditions and what follows.
+It opens at the character you have selected. **Only the Linux port reads these files.** The original program and U9GL keep
+their own conversations; for them, change the wording in the [Dialogue](#dialogue) window.
+
+The first time, the editor asks for the port's program `u9linux`. The program `u9mods` beside it takes the conversations out
+of your game, into the editor's cache. The game folder stays as it is.
+
+1. Pick a mod at the top, or use **New mod…** to make one. A text mod is a folder in the game's `mods` folder; Play > Where
+   the text mods are… can name another place.
+2. Pick a conversation on the left and change its text. ◆ marks those the mod changes, ● those not saved yet.
+3. **Save** (Ctrl+S) writes `mods/<mod>/dialogue/<name>.txt`. The port's own check of the file follows in the status line.
+4. **Play from here** in the main window loads the mod when the Linux port is chosen and **With text mods** is on.
+
+A conversation is a set of numbered steps:
+
+```
+step 1              # spoken to
+    if flag 700
+        Mira [greet]: "The cart rolls again!"
+        end
+    Mira: "My cart is gone. Will you look for it?"
+    reply [nod] "I will." -> 4
+    reply "Not my business." -> 5
+    ask
+
+step 4
+    set flag 701
+    journal: "I promised Mira to look for her cart."
+    end
+```
+
+- What belongs to a step or an `if` is indented by 4 spaces. Every way through a step ends with `go 5`, `end`, `ask` (show the
+  replies), `wait` or `same as step 5`.
+- Step 1 is speaking to the character, 2 and 3 are coming near and going away. 99, and 100 and higher, are started by the game.
+- Do not renumber steps: saved games remember the number. New steps get new numbers.
+- Keep the `program` line: it says which conversation of the game is replaced.
+- The words in square brackets are gestures. The port's `FORMAT_dialogue.md` lists them, and all conditions and actions.
+
+**Mistakes** are underlined as you type and listed below the text. With a mistake in it, the game keeps the original
+conversation. Amber ones are only warnings.
+
+**Reword** (Ctrl+R) gives an original line other words: `"Good day." => "Good morrow."` The first text is the key to the voice
+and must stay. The character still speaks the original words. New lines have no voice.
+
+**Insert** puts a line, reply, step, condition or action at the cursor. **Person…** lets one more character speak.
+
+**Steps** lists the steps with what leads to them. **Try it** plays the conversation without the game: press **Start**, then
+click the replies. Below it is what the game knows, such as flags and items: tick or type what should be true. Set flags stay
+set until **Forget**, so you can see what the character says the second time.
+
+- Characters who have no conversation in the original game cannot get one yet. The port needs an addition for that.
+- The original texts belong to the game. Do not publish a changed conversation that still holds them.
+- A `.u9mod` cannot hold conversations: pass on the mod's folder.
 
 ## Combat balance
 
@@ -678,6 +735,7 @@ F1 opens this manual, in the main window and in the script, dialogue, combat and
 | Esc | stop what is under way, or clear the selection |
 | Ctrl+S | save |
 | Ctrl+T, Ctrl+G, Ctrl+N, Ctrl+B | trigger scripts, dialogue, characters and schedules, combat balance |
+| Ctrl+Shift+G | conversations for the Linux port |
 | F3 | the object viewer |
 | F5 | play from the mouse |
 
@@ -744,6 +802,7 @@ copies, as the editor does.
 | Prefabs | `prefab-copy`, `prefab-paste` |
 | Kit building | `kit`, `wall`, `floor`, `room` |
 | An adventure of its own | `new-map`, `start`, `character` |
+| Conversations | `conversation` (checks files for the Linux port) |
 | Scenes | `camera-point`, `orbit-scene`, `scene-do`, `scene-sound` |
 | Scripts | `script`, `script-compile`, `script-uses`, `script-places` |
 | Models | `model-export`, `model-import`, `model-info` |

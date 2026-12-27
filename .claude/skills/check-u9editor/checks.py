@@ -130,7 +130,7 @@ def model(c):
         e = Editor(d, g, "--map", 4, "--look", f"{o['x']},{o['row']}", "--distance", 14, "--pitch", 35, "--select", f"{o['x']},{o['row']}")
         d.picture("1-before")
         e.click(22, 12)
-        e.click(150, 200)
+        e.click(150, 222)
         e.choose("model|glb|glTF|Open", other)
         e.settle()
         d.picture("2-replaced")
@@ -396,6 +396,59 @@ def play_start(c):
     return f"the game began at {x:.1f},{row:.1f}"
 
 
+@check("Edit > Conversations: one is changed, tried, saved in a new mod, and runs in the game", port=True)
+def conversations(c):
+    g = c.game()
+    cli("character", g, 91, "home", 140, 27, 107, 4)
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 140, "--look", "27,107", "--distance", 14, port=c.port)
+        e.key("ctrl+shift+g")
+        w = Window(d, e.p, "Conversations")
+        time.sleep(1)
+        w.click(100, 47)
+        w.type("91")
+        time.sleep(0.7)
+        w.click(60, 100)
+        time.sleep(1)
+        d.picture("1-opened")
+        w.click(400, 330)                               # her step 1: the Avatar speaks to her
+        w.key("End")
+        w.key("Return")
+        w.type("    set flag 900")
+        time.sleep(1)
+        w.key("ctrl+Return")
+        time.sleep(1)
+        d.picture("2-tried")
+        w.key("Return")
+        w.type("nonsense")
+        time.sleep(1)
+        d.picture("3-mistake")
+        w.key("shift+Home", "BackSpace", "shift+Home", "BackSpace", "BackSpace")
+        time.sleep(1)
+        w.key("ctrl+s")
+        n = Window(d, e.p, "New mod")
+        n.type("isle")
+        n.key("Return")
+        time.sleep(3)
+        d.picture("4-saved")
+    made = g / "mods/isle/dialogue/Altara.txt"
+    need(made.is_file(), "no file was saved in the mod")
+    text = made.read_text()
+    need("set flag 900" in text and "nonsense" not in text, "the saved text is not what was typed")
+    flags = []
+    for name in ("with", "without"):
+        if name == "without":
+            (g / "mods").rename(c.work / "mods-aside")
+        calls = at(2, 140, 28.5, 108.5, 20)
+        calls += look_for(5, 28, 107, 6, 600, 91, 0x10000640) + look_for(5, 28.5, 108.5, -30, 600, 0, 0x10000644)
+        calls += ["6 4BEE70 ecx=*10000640 *10000644"]                 # the Avatar uses her: they talk
+        calls += [x for f in (900, 271) for x in (f"12 6159D0 ecx=*1333E64 {f}", "12 show $")]
+        _, log = play(c.port, g, c.work / name, calls, frames=390, timeout=70)
+        flags.append([v & 255 for v in shown(log)[-2:]])                # the game gives one byte
+    need(flags == [[1, 1], [0, 1]], f"flags 900 (ours) and 271 (they talked): with the mod {flags[0]}, without it {flags[1]}")
+    raise Look("in the game her step sets the new flag with the mod only; 1 to 4: the window, nothing cut off")
+
+
 @check("NPC schedules: a character's empty schedule filled in the window, undone, redone and saved; with the Linux port also followed in the game")
 def schedules(c):
     g = c.game()
@@ -494,7 +547,7 @@ def mods_folder(c):
         e.click(152, 12)
         time.sleep(1)
         d.picture("1-play-menu")
-        e.click(325, 320)
+        e.click(325, 354)
         time.sleep(1)
         d.picture("2-reset")
         now = json.loads((c.work / "config/U9Editor/settings.json").read_text())
@@ -832,7 +885,7 @@ def play_here(c):
     with Display(c.work) as d:
         e = Editor(d, g, "--map", 9, "--look", "467,507", "--distance", 14, port=stand_in, settings={"TextModsFolder": str(mods)})
         e.click(22, 12)
-        e.click(150, 125)
+        e.click(150, 147)
         e.choose("folder|mod", mods / "mine", folder=True)
         d.picture("1-exported")
         need((mods / "mine/tables").is_dir(), "File > Export changes as text mod wrote nothing")

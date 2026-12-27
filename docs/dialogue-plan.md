@@ -1,7 +1,7 @@
 # Plan: our own dialogue in any version of the game
 
 > **Given up, 2026-12-27.** A DLL would serve Windows only. Conversations of our own come from the Linux port, which reads them
-> from text files; the editor is to get a window for those files. Asked for in the port: a conversation for a character
+> from text files; the editor has a window for those files (Edit > Conversations). Asked for in the port: a conversation for a character
 > who has none, named by NPC number. What follows is kept for its facts about the program's versions.
 
 A small DLL that leads the game's conversations to text files of ours: new lines, new replies, new conditions, without
