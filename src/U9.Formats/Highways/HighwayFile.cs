@@ -113,7 +113,7 @@ namespace U9.Formats.Highways
         /// <summary>Takes a point out of the file; it may not lie on a highway.</summary>
         public void RemovePoint(int id)
         {
-            if (Through(id).Any()) throw new InvalidOperationException($"point {id} is on a highway.");
+            if (Through(id).Any()) throw new InvalidOperationException($"Point {id} is on a highway.");
             points.Remove(id);
         }
 

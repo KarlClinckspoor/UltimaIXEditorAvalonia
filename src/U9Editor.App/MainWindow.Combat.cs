@@ -22,7 +22,7 @@ namespace U9Editor.App
             try { editing = CombatEditing.Open(game.Root); }
             catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException)
             {
-                StatusText.Text = "No combat balance: " + ex.Message;
+                StatusText.Text = "Could not open the combat balance: " + ex.Message;
                 return;
             }
             combatWindow = new CombatWindow(editing, t => typeNames?[t], tab);

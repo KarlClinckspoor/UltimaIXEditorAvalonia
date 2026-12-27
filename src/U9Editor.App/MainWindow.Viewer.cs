@@ -154,7 +154,7 @@ namespace U9Editor.App
             var ci = System.Globalization.CultureInfo.InvariantCulture;
             if (!float.TryParse(FindRadius.Text, System.Globalization.NumberStyles.Float, ci, out float radius) || radius <= 0)
             {
-                FindHeader.Text = "The distance is a number of points, such as 10.";
+                FindHeader.Text = "Within takes a number of points, such as 10.";
                 return;
             }
             bool bySelection = selected != null && !selected.Source.Removed;

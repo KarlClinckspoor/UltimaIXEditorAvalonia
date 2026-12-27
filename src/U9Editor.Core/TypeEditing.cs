@@ -22,7 +22,7 @@ namespace U9Editor.Core
             if ((uint)value > (uint)TypeTable.MaxOf(field)) throw new ArgumentOutOfRangeException(nameof(value), $"{field} is 0 to {TypeTable.MaxOf(field)}.");
             int before = Types.Get(type, field);
             if (before == value) return;
-            undo.Add(new Step { Description = $"{field} of type {type}", Types = new() { (type, field, before, value) } });
+            undo.Add(new Step { Description = $"change {field} of type {type}", Types = new() { (type, field, before, value) } });
             redo.Clear();
             PutType(type, field, value);
         }
@@ -40,7 +40,7 @@ namespace U9Editor.Core
                 if (before != v) list.Add((type, f, before, v));
             }
             if (list.Count == 0) return;
-            undo.Add(new Step { Description = list.Count == 1 ? $"{list[0].Item2} of type {type}" : $"type {type}", Types = list });
+            undo.Add(new Step { Description = list.Count == 1 ? $"change {list[0].Item2} of type {type}" : $"change type {type}", Types = list });
             redo.Clear();
             foreach (var (t, f, _, v) in list) PutType(t, f, v);
         }

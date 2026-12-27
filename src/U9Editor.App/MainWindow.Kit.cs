@@ -38,7 +38,7 @@ namespace U9Editor.App
             ShowMode();
             string corner = KitTypeField(KitCorner) is int c and >= 0 ? $", corners {c}" : "";
             string floor = KitTypeField(KitFloor) is int f and >= 0 ? $", floor {f}" : "";
-            StatusText.Text = $"Room (walls {string.Join(",", pattern)}{corner}{floor}): click the first side's two ends, then the depth; Enter builds, Esc cancels.";
+            StatusText.Text = $"Room (walls {string.Join(",", pattern)}{corner}{floor}): click both ends of the first side, then the depth. Enter builds, Esc cancels.";
             View.Focus();
         }
 
@@ -264,7 +264,7 @@ namespace U9Editor.App
             if (p == null) { KitJoins.Text = ""; return; }
             var joins = p.Joins.Take(5).Select(j => FormattableString.Invariant(
                 $"{(kit.Pieces.TryGetValue(j.To, out var q) ? q.Label : "type " + j.To)} at ({j.Offset.X:0}, {j.Offset.Y:0}, {j.Offset.Z:0}){(j.Turn != 0 ? $" turned {j.Turn}°" : "")} ×{j.Count}"));
-            KitJoins.Text = p.Joins.Count == 0 ? "No joins found for this piece: it snaps to the grid of the piece nearest to it." : "Joins: " + string.Join("; ", joins);
+            KitJoins.Text = p.Joins.Count == 0 ? "No joins found for this piece: it snaps to the grid of the nearest piece." : "Joins: " + string.Join("; ", joins);
             // a wall pattern: the piece itself when it follows itself in a run, else it and the piece that usually follows it
             if (kit.StraightStep(p.Type, p.Type) != null) KitPattern.Text = p.Type.ToString(CultureInfo.InvariantCulture);
             else
@@ -273,7 +273,7 @@ namespace U9Editor.App
                 KitPattern.Text = next >= 0 ? $"{p.Type},{next}" : p.Type.ToString(CultureInfo.InvariantCulture);
             }
             // a piece picked while placing: the ghost changes to it
-            if (kitTool == KitTool.Place) { DropKitGhost(); StatusText.Text = $"Placing {p.Label}: click to put it down, [ ] turn it, Esc stops."; }
+            if (kitTool == KitTool.Place) { DropKitGhost(); StatusText.Text = $"Placing {p.Label}: click to put it down, [ and ] turn it, Esc stops."; }
         }
 
         bool KitReady()
@@ -294,7 +294,7 @@ namespace U9Editor.App
             View.KitMode = true;
             View.Placing = true;
             ShowMode();
-            StatusText.Text = $"Placing {KitPicked.Label}: it follows the mouse; click to put it down, [ ] turn it, Esc stops.";
+            StatusText.Text = $"Placing {KitPicked.Label}: click to put it down, [ and ] turn it, Esc stops.";
             View.Focus();
         }
 
@@ -308,21 +308,21 @@ namespace U9Editor.App
             View.KitMode = true;
             View.Placing = true;
             ShowMode();
-            StatusText.Text = $"Draw wall ({string.Join(", ", pattern)}): click its points; Enter builds it, Backspace takes the last point back, Esc cancels.";
+            StatusText.Text = $"Draw wall ({string.Join(", ", pattern)}): click its points. Enter builds it, Backspace removes the last point, Esc cancels.";
             View.Focus();
         }
 
         void OnKitFloor(object sender, RoutedEventArgs e)
         {
             if (!KitReady()) return;
-            if (KitPicked == null) { StatusText.Text = "Pick the floor piece in the Kit list first (a tile, such as Shame's 663)."; return; }
+            if (KitPicked == null) { StatusText.Text = "Pick a floor tile in the Kit list first, such as Shame's 663."; return; }
             StopKit(null);
             kitTool = KitTool.Floor;
             wallPoints.Clear();
             View.KitMode = true;
             View.Placing = true;
             ShowMode();
-            StatusText.Text = $"Fill floor with {KitPicked.Label}: click the area's corners; Enter fills it, Backspace takes the last point back, Esc cancels.";
+            StatusText.Text = $"Fill floor with {KitPicked.Label}: click the area's corners. Enter fills it, Backspace removes the last point, Esc cancels.";
             View.Focus();
         }
 
@@ -335,7 +335,7 @@ namespace U9Editor.App
                 if (!int.TryParse(s, out int t) || !kit.Pieces.ContainsKey(t)) { StatusText.Text = $"Wall pattern: {s} is not a piece of map {kit.Map}'s kit."; return null; }
                 list.Add(t);
             }
-            if (list.Count == 0) { StatusText.Text = "Wall pattern: give the types the wall cycles through (e.g. 666,664), or pick a piece."; return null; }
+            if (list.Count == 0) { StatusText.Text = "Wall pattern: type the types the wall repeats, such as 666,664, or pick a piece."; return null; }
             return list;
         }
 
@@ -347,7 +347,7 @@ namespace U9Editor.App
         {
             if (e.Key != Key.Enter) return;
             View.WorkHeight = KitFixedHeight;
-            StatusText.Text = View.WorkHeight is { } z ? $"Building at height {z}: the mouse also meets a level plane there." : "Building on whatever is under the mouse.";
+            StatusText.Text = View.WorkHeight is { } z ? $"Building at height {z}, in empty space too." : "Building on whatever is under the mouse.";
             View.Focus();
             e.Handled = true;
         }
@@ -365,7 +365,7 @@ namespace U9Editor.App
             var p = KitPicked;
             if (p == null || editor == null) { StatusText.Text = "Pick a piece first."; return; }
             var o = editor.Objects.All.FirstOrDefault(x => !x.Source.Removed && x.Source.Type == p.Type && x != kitGhost);
-            if (o == null) { StatusText.Text = $"This map has no {p.Label}" + (current?.Number != kit.Map ? $"; open map {kit.Map} to see the source's." : "."); return; }
+            if (o == null) { StatusText.Text = $"This map has no {p.Label}" + (current?.Number != kit.Map ? $"; open map {kit.Map} to see one there." : "."); return; }
             View.Camera.Target = o.World;
             View.Camera.Distance = Math.Max(6f, p.Size.Length() / MapSpace.ObjectUnitsPerPoint * 3f);
             View.SelectObject(o);
@@ -426,10 +426,10 @@ namespace U9Editor.App
             }
             else if (KitDrawing)
             {
-                string what = kitTool == KitTool.Floor ? "floor" : "wall";
+                string what = kitTool == KitTool.Floor ? "floor" : kitTool == KitTool.Room ? "room" : "wall";
                 if (wallPoints.Count == 0) { HoverText.Text = FormattableString.Invariant($"{what} starts at ({p.MapX / 128.0:F2}, {p.MapY / 128.0:F2}) z {KitFixedHeight ?? (int)p.Z}"); return; }
                 var d = new Vector2(p.MapX, p.MapY) - wallPoints[^1];
-                HoverText.Text = FormattableString.Invariant($"next edge {d.Length():0} units at {MathF.Atan2(d.Y, d.X) * 180 / MathF.PI:0.#}°   ({wallPoints.Count} points; Enter builds the {what})");
+                HoverText.Text = FormattableString.Invariant($"next edge {d.Length():0} units at {MathF.Atan2(d.Y, d.X) * 180 / MathF.PI:0.#}°   ({wallPoints.Count} point{(wallPoints.Count == 1 ? "" : "s")}; Enter builds the {what})");
                 KitHoverPreview(new Vector2(p.MapX, p.MapY));
             }
         }
@@ -448,7 +448,7 @@ namespace U9Editor.App
                 {
                     View.SelectObject(made[0]);
                     kitYaw = spot.Yaw;      // the next piece starts turned like this one
-                    StatusText.Text = FormattableString.Invariant($"Placed {piece.Label} at ({spot.MapX / 128.0:F2}, {spot.MapY / 128.0:F2}) z {spot.Z}, turned {spot.Yaw:0.#}° ({how}). Ctrl+Z takes it back.");
+                    StatusText.Text = FormattableString.Invariant($"Placed {piece.Label} at ({spot.MapX / 128.0:F2}, {spot.MapY / 128.0:F2}) z {spot.Z}, turned {spot.Yaw:0.#}° ({how}). Ctrl+Z undoes it.");
                     UpdateTitle();
                 }
             }
@@ -480,7 +480,7 @@ namespace U9Editor.App
         {
             if (kitTool != KitTool.Floor) return KitPatternTypes();
             if (KitPicked is { } p) return new List<int> { p.Type };
-            StatusText.Text = "Pick the floor piece in the Kit list first.";
+            StatusText.Text = "Pick a floor tile in the Kit list first.";
             return null;
         }
 
@@ -507,7 +507,7 @@ namespace U9Editor.App
             string what = floor ? "Floor" : room ? "Room" : "Wall";
             StatusText.Text = wallPoints.Count < need
                 ? $"{what}: click the next point (Esc cancels)."
-                : $"{what}: {wallPoints.Count} points, {wallPlan?.Count ?? 0} pieces at height {wallZ}. Click on, Enter builds, Backspace takes the last point back, Esc cancels.";
+                : $"{what}: {wallPoints.Count} points, {wallPlan?.Count ?? 0} piece{(wallPlan?.Count == 1 ? "" : "s")} at height {wallZ}. Enter builds, Backspace removes the last point, Esc cancels.";
         }
 
         /// <summary>What the drawing tool builds from these points (enough of them assumed).</summary>
@@ -551,10 +551,11 @@ namespace U9Editor.App
             var pattern = KitDrawPattern();
             int need = kitTool == KitTool.Wall ? 2 : 3;
             List<KitPlacement> plan = null;
+            bool said = pattern == null;        // why it was not built is in the status bar already
             if (pattern != null && wallPoints.Count >= need)
             {
                 try { plan = KitPlan(pattern, wallPoints); }
-                catch (ArgumentException ex) { StatusText.Text = "Not done: " + ex.Message; }
+                catch (ArgumentException ex) { StatusText.Text = "Not done: " + ex.Message; said = true; }
             }
             string what = kitTool switch { KitTool.Floor => "floor", KitTool.Room => "room", _ => "wall" };
             DropWallPreview();
@@ -563,11 +564,11 @@ namespace U9Editor.App
             kitHoverPoint = kitHoverShown = null;
             if (plan is { Count: > 0 })
             {
-                Edit(() => editor.PlaceKit(plan, kitSource, ObjectFileKind.Fixed, $"{what} of {plan.Count} pieces"));
-                StatusText.Text = $"Built a {what} of {plan.Count} pieces. Ctrl+Z takes it back; click to start another.";
+                if (!Edit(() => editor.PlaceKit(plan, kitSource, ObjectFileKind.Fixed, $"{what} of {plan.Count} piece{(plan.Count == 1 ? "" : "s")}"))) return;
+                StatusText.Text = $"Built a {what} of {plan.Count} piece{(plan.Count == 1 ? "" : "s")}. Ctrl+Z undoes it; click to start another.";
                 UpdateTitle();
             }
-            else StatusText.Text = what == "wall" ? "No wall: it needs two points." : $"No {what}: it needs three clicks.";
+            else if (!said) StatusText.Text = what == "wall" ? "No wall built: it needs two points." : $"No {what} built: it needs three clicks.";
         }
 
         /// <summary>
@@ -648,7 +649,7 @@ namespace U9Editor.App
                     float step = KitAngleStep > 0 ? KitAngleStep : 15;
                     kitYaw = KitBuilding.Wrap(kitYaw + (key == Key.OemOpenBrackets ? step : -step));
                     if (kitGhost != null) View.Preview(kitGhost, kitGhost.Source.MapX, kitGhost.Source.MapY, kitGhost.Source.Z, KitBuilding.Upright(kitYaw));
-                    StatusText.Text = $"Turned to {kitYaw:0.#}° (when it does not snap to a join).";
+                    StatusText.Text = $"Turned to {kitYaw:0.#}°, unless it snaps to a join.";
                     return true;
             }
             return false;

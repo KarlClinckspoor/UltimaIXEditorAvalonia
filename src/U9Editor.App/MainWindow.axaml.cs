@@ -72,7 +72,7 @@ namespace U9Editor.App
             View.GroupDragged += (g, dx, dy) => Edit(() =>
             {
                 editor.MoveGroup(g, dx, dy, 0, View.FollowTerrain);
-                StatusText.Text = $"Moved {g.Count} objects by ({dx / 128.0:0.##}, {dy / 128.0:0.##}) points. Ctrl+Z takes it back.";
+                StatusText.Text = $"Moved {g.Count} objects by ({dx / 128.0:0.##}, {dy / 128.0:0.##}) points. Ctrl+Z undoes it.";
             });
             View.BoxChanged += ShowBox;
             View.SelectionChanged += () => { if (View.Selection.Count > 1) Select(selected); };
@@ -225,8 +225,9 @@ namespace U9Editor.App
             if (lookAfterLoad is { } look) { View.LookAt(look.X, look.Row, 30); lookAfterLoad = null; }
             ShowHighways();
             ShowMapInfo();
-            StatusText.Text = "Click selects; drag orbits, Shift+drag pans, wheel zooms, W/A/S/D move. Tools on the left: 1 Select, 2 Move, 3 Rotate, 4 Place, 5 Terrain; V flies.";
-            if (repairedOnLoad != null) StatusText.Text = $"Damage an older version of the editor left was put right ({repairedOnLoad}). Ctrl+S writes it, keeping the file as it was as .before-repair.";
+            StatusText.Text = "A click selects, a drag turns the view, the wheel zooms, W/A/S/D move. Keys 1 to 5 pick a tool.";
+            if (repairedOnLoad != null) StatusText.Text = $"Repaired damage left by an older version of the editor ({repairedOnLoad}). Ctrl+S writes it and keeps the old file as .before-repair.";
+            if (repairProblem != null) StatusText.Text = "Not checked for damage left by older versions of the editor: " + repairProblem;
         }
 
         void ShowMapInfo()
@@ -250,7 +251,7 @@ namespace U9Editor.App
         SceneObjects LoadObjects(int number, MapSpace space, TerrainRaster raster)
         {
             if (editor != null) Listen(editor, false);
-            repairedOnLoad = null;
+            repairedOnLoad = repairProblem = null;
             // a map with edits keeps them while other maps are looked at
             if (editors.TryGetValue(number, out var kept))
             {
@@ -263,7 +264,7 @@ namespace U9Editor.App
                 var nf = LoadObjectFile("runtime", "nonfixed", number, ObjectFileKind.Nonfixed);
                 editor = new MapEditor(number, fx, nf, SceneObjects.Build(fx, nf, space, typeNames), space, raster);
                 try { repairedOnLoad = editor.PrepareFiles(game.Root); }
-                catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException) { repairedOnLoad = "not checked for old damage: " + ex.Message; }
+                catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException) { repairProblem = ex.Message; }
             }
             editor.Scripts = triggerScripts;
             editor.Types = typeTable;
@@ -283,6 +284,8 @@ namespace U9Editor.App
 
         /// <summary>What was put right in the files of the map just opened (saved with the next Ctrl+S); null for nothing.</summary>
         string repairedOnLoad;
+        /// <summary>Why the files of the map just opened could not be checked for such damage; null when they were.</summary>
+        string repairProblem;
 
         void Listen(MapEditor ed, bool on)
         {
@@ -318,15 +321,17 @@ namespace U9Editor.App
         }
 
         /// <summary>Runs an edit, showing why if the files do not allow it.</summary>
-        void Edit(Action a)
+        /// <summary>Runs an edit; false, with the reason in the status bar, when it could not be done.</summary>
+        bool Edit(Action a)
         {
-            if (editor == null) return;
-            try { a(); }
+            if (editor == null) return false;
+            try { a(); return true; }
             catch (Exception ex) when (ex is InvalidOperationException || ex is ArgumentException || ex is InvalidDataException)
             {
                 StatusText.Text = "Not done: " + ex.Message;
                 if (View.Selection.Count > 0) View.RefreshEdited(View.Selection, false);
                 else if (selected != null) View.RefreshEdited(new[] { selected }, false);
+                return false;
             }
         }
 
@@ -355,14 +360,14 @@ namespace U9Editor.App
             }
             ObjectTitle.Text = $"{(o.Kind == ObjectFileKind.Fixed ? "Fixed" : "Nonfixed")} #{o.Id}: {o.Name ?? "(no name)"}, type {s.Type}";
             if (View.Selection.Count > 1)
-                ObjectTitle.Text = $"{View.Selection.Count} objects selected ({View.Selection.Count(x => x.Kind == ObjectFileKind.Fixed)} fixed): " +
-                                   "drag one to move them all; the buttons and keys act on all. Fields: " + ObjectTitle.Text;
+                ObjectTitle.Text = $"{View.Selection.Count} objects selected ({View.Selection.Count(x => x.Kind == ObjectFileKind.Fixed)} fixed). " +
+                                   "The buttons, keys and tools act on all of them; the fields are those of " + ObjectTitle.Text;
             EditX.Text = (s.MapX / 128.0).ToString("0.###", ci);
             EditRow.Text = (s.MapY / 128.0).ToString("0.###", ci);
             EditZ.Text = s.Z.ToString(ci);
             EditYaw.Text = (Math.Round(MapEditor.Yaw(s.Rotation), 1) + 0.0).ToString("0.#", ci);     // + 0.0: no "-0"
             ObjectDetails.Text = $"flags 0x{s.Flags:X}" + (o.Kind == ObjectFileKind.Nonfixed ? $", link {s.Link}, model {s.Model}" : "") +
-                                 (o.Model >= 0 ? $", draws model {o.Model}" : ", no model") + (o.IsLinkZone ? ", map change zone" : "") +
+                                 (o.Model >= 0 ? $", draws model {o.Model}" : ", no model") + (o.IsLinkZone ? ", map link zone" : "") +
                                  $"\nchunk ({s.ChunkX / 4096}, {s.ChunkY / 4096}), file offset 0x{s.FileOffset:X}" +
                                  (s.Map.CanLeaveChunk(s) ? "" : "\nNPC.FLX points at its record, so it stays in its chunk");
         }
@@ -388,7 +393,7 @@ namespace U9Editor.App
             if (!double.TryParse(EditX.Text, st, ci, out double x) || !double.TryParse(EditRow.Text, st, ci, out double row) ||
                 !int.TryParse(EditZ.Text, System.Globalization.NumberStyles.Integer, ci, out int z) || !float.TryParse(EditYaw.Text, st, ci, out float yaw))
             {
-                StatusText.Text = "Not done: X and Row are points (like 502.25), Z a whole number, Turn degrees.";
+                StatusText.Text = "Not done: X and Row are points (such as 502.25), Z is a whole number and Turn is in degrees.";
                 return;
             }
             var s = selected.Source;
@@ -399,7 +404,7 @@ namespace U9Editor.App
         }
 
         static string Moved(SceneObject o) =>
-            $"Moved {o.Name ?? "type " + o.Source.Type} to ({o.Source.MapX / 128.0:F2}, {o.Source.MapY / 128.0:F2}) z {o.Source.Z}. Ctrl+Z takes it back.";
+            $"Moved {o.Name ?? "type " + o.Source.Type} to ({o.Source.MapX / 128.0:F2}, {o.Source.MapY / 128.0:F2}) z {o.Source.Z}. Ctrl+Z undoes it.";
 
         // with several objects selected, the edit buttons and keys act on all of them
         List<SceneObject> Many => View.Selection.Count > 1 ? View.Selection.ToList() : null;
@@ -448,7 +453,7 @@ namespace U9Editor.App
 
         void Turn(float degrees)
         {
-            if (Many is { } g) { Edit(() => { editor.TurnGroup(g, degrees); StatusText.Text = $"Turned {g.Count} objects {degrees:0.#}° about their middle. Ctrl+Z takes it back."; }); return; }
+            if (Many is { } g) { Edit(() => { editor.TurnGroup(g, degrees); StatusText.Text = $"Turned {g.Count} objects {degrees:0.#}° about their middle. Ctrl+Z undoes it."; }); return; }
             if (selected == null) return;
             var o = selected;
             Edit(() => editor.Rotate(o, MapEditor.Turned(o.Source.Rotation, degrees)));
@@ -512,7 +517,7 @@ namespace U9Editor.App
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidDataException || ex is InvalidOperationException)
             {
                 UpdateTitle();
-                StatusText.Text = "Could not save: " + ex.Message + (written.Count > 0 ? $" ({string.Join(", ", written.Select(Path.GetFileName))} were written before that.)" : "");
+                StatusText.Text = "Could not save: " + ex.Message + (written.Count > 0 ? $" (Written before that: {string.Join(", ", written.Select(Path.GetFileName))}.)" : "");
                 return;
             }
             UpdateTitle();
@@ -554,7 +559,7 @@ namespace U9Editor.App
             LinkMarker.Text = li.Link.MarkerType.ToString();
             View.LookAt(li.Link.Zone.PointX, li.Link.Zone.PointRow, 30);
             View.SelectObject(View.Objects?.All.FirstOrDefault(o => o.Source.FileOffset == li.Link.Zone.FileOffset && o.Kind == ObjectFileKind.Nonfixed));
-            StatusText.Text = $"trigger {li.Link.TriggerSlot}: {li.Link.Ops}   destination link {li.Link.DestinationLink}, marker type {li.Link.MarkerType}, flags 0x{li.Link.Flags:X2}";
+            StatusText.Text = $"Script {li.Link.TriggerSlot}: {li.Link.Ops}   destination link {li.Link.DestinationLink}, marker type {li.Link.MarkerType}, flags 0x{li.Link.Flags:X2}";
         }
 
         void OnLinkGo(object sender, Avalonia.Input.TappedEventArgs e)
@@ -571,7 +576,7 @@ namespace U9Editor.App
             else View.LookAt(a.PointX, a.PointRow, 30);
             View.State.SelectedX = (int)a.PointX; View.State.SelectedRow = (int)a.PointRow;
             View.Redraw();
-            StatusText.Text = $"Arrived from map {li.Link.SourceMap} at ({a.PointX:F2}, {a.PointRow:F2}), height {a.TerrainHeight:F1}";
+            StatusText.Text = $"The link from map {li.Link.SourceMap} arrives at ({a.PointX:F2}, {a.PointRow:F2}), height {a.TerrainHeight:F1}.";
         }
 
         // ---- what objects carry: properties, contents, books
@@ -611,7 +616,7 @@ namespace U9Editor.App
             }
             var props = editor.PropertiesOf(propTarget);
             string name = propTarget == o.Source ? (o.Name ?? $"type {o.Source.Type}") : (typeNames?[propTarget.Type] ?? $"type {propTarget.Type}");
-            PropHeader.Text = props.Count == 0 ? $"{name}: no properties." : $"{name}{(propTarget == o.Source ? "" : $" (inside {o.Name ?? "the object"})")}: {props.Count} properties. Pick one to change it.";
+            PropHeader.Text = props.Count == 0 ? $"{name}: no properties." : $"{name}{(propTarget == o.Source ? "" : $" (inside {o.Name ?? "the object"})")}: {(props.Count == 1 ? "1 property" : props.Count + " properties")}. Pick one to change it.";
             PropList.ItemsSource = props.Select(p => new PropItem { Property = p }).ToList();
             var inside = editor.ContentsOf(propTarget);
             ContentsList.ItemsSource = inside.Select(i => new ContentItem
@@ -670,7 +675,7 @@ namespace U9Editor.App
             Edit(() =>
             {
                 editor.SetProperty(owner, target, pi.Property, a, b);
-                StatusText.Text = $"{pi.Property.Name} set to {a}, {b}. Ctrl+Z takes it back.";
+                StatusText.Text = $"{pi.Property.Name} set to {a}, {b}. Ctrl+Z undoes it.";
             });
             ShowContents(owner, sameObject: true);
         }
@@ -697,9 +702,9 @@ namespace U9Editor.App
             {
                 string text = (BookText.Text ?? "").Replace("\r\n", "\n").Replace("\n", "\r\n");
                 var odd = ((BookTitle.Text ?? "") + text).Where(c => c > 0xFF).Distinct().ToArray();
-                if (odd.Length > 0) throw new InvalidOperationException($"the game's books cannot hold {string.Join(" ", odd)} (only Latin-1 letters and signs, so plain quotes and hyphens).");
+                if (odd.Length > 0) throw new InvalidOperationException($"The game's books cannot hold {string.Join(" ", odd)}. They take only Latin-1 characters, so use plain quotes and hyphens.");
                 editor.SetBook(n, BookTitle.Text ?? "", text);
-                StatusText.Text = $"Book {n}'s text changed (Ctrl+S writes it, Ctrl+Z takes it back).";
+                StatusText.Text = $"Changed the text of book {n}. Ctrl+S writes it, Ctrl+Z undoes it.";
             });
             UpdateTitle();
         }
@@ -762,7 +767,7 @@ namespace U9Editor.App
             var here = found.Where(f => f.Object != null && f.Map == editor?.MapNumber && editor.Objects.Of(f.Object.Source) == f.Object && !f.Object.Source.Removed).Select(f => f.Object).ToList();
             if (here.Count == 0) { StatusText.Text = "None of the results is on this map."; return; }
             View.SetSelection(here, here[^1]);
-            StatusText.Text = $"Selected {here.Count} objects.";
+            StatusText.Text = $"Selected {here.Count} object{(here.Count == 1 ? "" : "s")}.";
         }
 
         /// <summary>Looks at a point of a map, opening it first if needed; with a bookmark's camera when given.</summary>
@@ -914,7 +919,7 @@ namespace U9Editor.App
             View.Mode = m;
             StatusText.Text = m switch
             {
-                ViewMode.Select => "Select: click selects, Ctrl+drag boxes; drags move the camera only.",
+                ViewMode.Select => "Select: click to select, Ctrl+drag to select a box. Other drags only move the camera.",
                 ViewMode.Move => "Move: drag the selection to move it.",
                 ViewMode.Rotate => "Rotate: drag sideways on the selection to turn it.",
                 ViewMode.Place => PlaceList.SelectedItem is TypeItem t ? $"Place: click the ground to place {t.Name ?? "type " + t.Type}; again for another. Esc stops." : "Place: pick a type in the Place tab, then click the ground.",
@@ -947,8 +952,8 @@ namespace U9Editor.App
         {
             CamOrbit.IsChecked = !View.Flying;
             CamFly.IsChecked = FlyItem.IsChecked = View.Flying;
-            StatusText.Text = View.Flying ? "Fly camera: drag to look, W/A/S/D to fly where you look, R/F up and down, wheel steps forward. V goes back to orbiting."
-                                          : "Orbit camera: drag to turn round the point looked at, wheel zooms.";
+            StatusText.Text = View.Flying ? "Fly camera: drag to look round, W/A/S/D fly where you look, R/F go up and down. V goes back to the orbit camera."
+                                          : "Orbit camera: a drag turns round the point looked at, the wheel zooms.";
         }
 
         void OnObjectsTurned(IReadOnlyList<SceneObject> list, float degrees)
@@ -958,7 +963,7 @@ namespace U9Editor.App
             {
                 if (list.Count > 1) editor.TurnGroup(list, degrees);
                 else editor.Rotate(list[0], MapEditor.Turned(list[0].Source.Rotation, degrees));
-                StatusText.Text = $"Turned {(list.Count > 1 ? list.Count + " objects" : list[0].Name ?? "type " + list[0].Source.Type)} {degrees:0}°. Ctrl+Z takes it back.";
+                StatusText.Text = $"Turned {(list.Count > 1 ? list.Count + " objects" : list[0].Name ?? "type " + list[0].Source.Type)} {degrees:0}°. Ctrl+Z undoes it.";
             });
         }
 
@@ -972,7 +977,7 @@ namespace U9Editor.App
             if (placed == null) return;
             View.SelectObject(placed);
             RefreshTypeList();
-            StatusText.Text = $"Placed {t.Name ?? "type " + t.Type} ({(kind == ObjectFileKind.Fixed ? "fixed" : "nonfixed")}) at ({mx / 128.0:F2}, {my / 128.0:F2}). Ctrl+Z takes it back.";
+            StatusText.Text = $"Placed {t.Name ?? "type " + t.Type} ({(kind == ObjectFileKind.Fixed ? "fixed" : "nonfixed")}) at ({mx / 128.0:F2}, {my / 128.0:F2}). Ctrl+Z undoes it.";
         }
 
         // ---- editing map links
@@ -1018,7 +1023,7 @@ namespace U9Editor.App
             Edit(() =>
             {
                 editor.RetargetLink(li.Link, map, link, marker);
-                StatusText.Text = $"The link now goes to map {map}, link {link} (a new script slot; Ctrl+Z takes it back).";
+                StatusText.Text = $"The link now goes to map {map}, link {link}, by a script of its own. Ctrl+Z undoes it.";
             });
             AfterLinkEdit(zone);
         }
@@ -1028,7 +1033,7 @@ namespace U9Editor.App
             if (!int.TryParse(LinkMap.Text, out int map)) { StatusText.Text = "Type the destination map first."; return; }
             var nf = editors.TryGetValue(map, out var ed) ? ed.Nonfixed : current?.Number == map ? editor?.Nonfixed : LoadObjectFile("runtime", "nonfixed", map, ObjectFileKind.Nonfixed);
             LinkNumber.Text = MapEditor.FreeLinkIn(nf).ToString();
-            StatusText.Text = $"Link {LinkNumber.Text} is free in map {map}. Put an arrival with it there (New arrival at point).";
+            StatusText.Text = $"Link {LinkNumber.Text} is free on map {map}. Put an arrival with it there (New arrival at point).";
         }
 
         void OnNewLink(object sender, RoutedEventArgs e)
@@ -1039,13 +1044,13 @@ namespace U9Editor.App
             var template = (LinksList.SelectedItem as LinkItem)?.Link.Zone
                            ?? mapLinks.From(current.Number).Select(l => l.Zone).FirstOrDefault()
                            ?? mapLinks.From(9).Select(l => l.Zone).FirstOrDefault(z => z.Map.CanLeaveChunk(z));
-            if (template == null) { StatusText.Text = "Not done: no map change zone to copy."; return; }
+            if (template == null) { StatusText.Text = "Not done: There is no map link zone to copy."; return; }
             var seg = template.Map.Data.AsSpan(template.Map.DataStart + template.PropertyOffset, 16).ToArray();
             SceneObject zone = null;
             Edit(() => zone = editor.NewLink(template.Raw, seg, mx, my, editor.GroundZ(mx, my), map, link, marker));
             if (zone == null) return;
             AfterLinkEdit(zone);
-            StatusText.Text = $"New map change at ({mx / 128.0:F1}, {my / 128.0:F1}) to map {map}, link {link}. It needs an arrival with link {link} there.";
+            StatusText.Text = $"New map link at ({mx / 128.0:F1}, {my / 128.0:F1}) to map {map}, link {link}. It needs an arrival with link {link} there.";
         }
 
         void OnNewArrival(object sender, RoutedEventArgs e)
@@ -1058,7 +1063,7 @@ namespace U9Editor.App
             Edit(() => arrival = editor.NewArrival(link, mx, my, editor.GroundZ(mx, my), marker));
             if (arrival == null) return;
             AfterLinkEdit(arrival);
-            StatusText.Text = $"New arrival (link {link}) at ({mx / 128.0:F1}, {my / 128.0:F1}). Links to this map with link {link} land here.";
+            StatusText.Text = $"New arrival (link {link}) at ({mx / 128.0:F1}, {my / 128.0:F1}). Links to this map with link {link} arrive here.";
         }
 
 
@@ -1223,11 +1228,11 @@ namespace U9Editor.App
             if (editor?.Terrain == null) return;
             if (!float.TryParse(WaterHeight.Text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float h) || h < -1000 || h > 5000)
             {
-                StatusText.Text = "Water height: a number of point heights (Britannia's sea is at 506).";
+                StatusText.Text = "Not done: Give the water height as a number, such as Britannia's 506.";
                 return;
             }
             editor.SetWaterHeight(h);
-            StatusText.Text = $"Water level {h:0.##} (Ctrl+Z takes it back).";
+            StatusText.Text = $"Water height set to {h:0.##}. Ctrl+Z undoes it.";
             View.Focus();       // so Ctrl+Z reaches the editor, not the field
         }
 
@@ -1374,12 +1379,12 @@ namespace U9Editor.App
             if (tr.IsTransition(t)) { BlendInfo.Text = $"Texture {t} is a transition set ({tr.Sets[t]}): paint one of the plain textures it blends."; return; }
             var partners = tr.Sets.Values.Where(s => s.A == t || s.B == t).Select(s => s.A == t ? s.B : s.A).Distinct().OrderBy(x => x).ToList();
             BlendInfo.Text = partners.Count == 0 ? $"This map has no transitions for texture {t}: its edges stay hard." :
-                $"Texture {t} blends into {string.Join(", ", partners)} on this map; edges against others stay hard.";
+                $"Texture {t} blends into {string.Join(", ", partners)} on this map. Its edges against other textures stay hard.";
         }
 
         void OnBrushPickTexture(object sender, RoutedEventArgs e)
         {
-            if (View.State.SelectedX < 0 || editor?.Raster == null) { StatusText.Text = "Click a ground point first (with the brush off)."; return; }
+            if (View.State.SelectedX < 0 || editor?.Raster == null) { StatusText.Text = "Click a ground point first, with the brush off."; return; }
             var p = editor.Raster[View.State.SelectedX, View.State.SelectedRow];
             BrushTexture.Text = p.Texture.ToString();
             BrushFrame.Text = p.Frame.ToString();
@@ -1402,7 +1407,7 @@ namespace U9Editor.App
                 View.SetTextures(textures);
                 FillPalette();
             }
-            StatusText.Text = editor.LastStrokeChanged ? $"Terrain: {editor.UndoDescription} (Ctrl+Z takes it back)." : "Nothing changed.";
+            StatusText.Text = editor.LastStrokeChanged ? $"Terrain: {editor.UndoDescription}. Ctrl+Z undoes it." : "Nothing changed.";
             UpdateTitle();
         }
 
@@ -1471,7 +1476,7 @@ namespace U9Editor.App
 
         void SavePng(string path, int w, int h, byte[] px)
         {
-            if (px == null) { StatusText.Text = "Could not read the frame: " + View.GlError; return; }
+            if (px == null) { StatusText.Text = "Could not take the picture: " + View.GlError; return; }
             using var bmp = new WriteableBitmap(new PixelSize(w, h), new Vector(96, 96), PixelFormat.Rgba8888, AlphaFormat.Opaque);
             using (var fb = bmp.Lock())
             {
@@ -1510,7 +1515,7 @@ namespace U9Editor.App
                 var glb = GltfModel.Export(models.Read(model), t => bmp != null && t >= 0 && t < bmp.Count && bmp.Has(t) ? bmp.Read(t) : null, 0,
                                            $"sappear {model} ({selected.Name ?? "type " + selected.Source.Type})");
                 File.WriteAllBytes(path, glb);
-                StatusText.Text = $"Model {model} exported to {path}. In Blender: File > Import > glTF; export back with Include > Custom Properties on.";
+                StatusText.Text = $"Model {model} exported to {path}. In Blender: File > Import > glTF. Export it with Include > Custom Properties on.";
             }
             catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException)
             {
@@ -1538,7 +1543,7 @@ namespace U9Editor.App
                     if (tris.Count == 0) { StatusText.Text = "The file has no triangles."; return; }
                     editors[editor.MapNumber] = editor;
                     editor.ReplaceModel(model, U9.Formats.Models.SappearWriter.Build(tris, models.Read(model)));
-                    StatusText.Text = $"Model {model} replaced: {tris.Count} triangles. Every object showing it changes. Ctrl+S writes sappear.flx, Ctrl+Z takes it back.";
+                    StatusText.Text = $"Replaced model {model} ({tris.Count} triangles) on every object that shows it. Ctrl+S writes sappear.flx, Ctrl+Z undoes it.";
                 }
                 catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { StatusText.Text = "Could not replace the model: " + ex.Message; }
             });

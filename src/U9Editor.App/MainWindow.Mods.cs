@@ -44,7 +44,7 @@ namespace U9Editor.App
             bool exe = GamePaths.FindExe(game.Root) is string x && (File.Exists(x + ".orig") || File.Exists(ExePatchFile.PathIn(game.Root)));
             if (changed.Count == 0 && !exe)
             {
-                StatusText.Text = "Nothing to export: no file of the game folder has a .orig copy (the editor keeps one the first time it saves a file), and there are no saved combat changes to u9.exe.";
+                StatusText.Text = "Nothing to export: no file has a .orig copy (the first save of a file keeps one), and no combat changes to u9.exe are saved.";
                 return;
             }
             var meta = await AskModDetails(changed.Count, exe, carried);
@@ -61,7 +61,7 @@ namespace U9Editor.App
             try
             {
                 var mod = await Task.Run(() => ModMaker.FromEditorCopies(root, meta));
-                if (mod.Files.Count == 0 && !mod.ChangesExe) { StatusText.Text = "Nothing to export: every changed file is back as it was."; return; }
+                if (mod.Files.Count == 0 && !mod.ChangesExe) { StatusText.Text = "Nothing to export: every file is the same as its .orig copy."; return; }
                 await Task.Run(() => mod.Write(path));
                 StatusText.Text = $"Saved {mod}: {mod.Summary()}, {new FileInfo(path).Length / 1024.0:0.#} KB, at {path}. The U9 Mod Manager applies it.";
             }
@@ -122,8 +122,8 @@ namespace U9Editor.App
             panel.Children.Add(new TextBlock
             {
                 TextWrapping = Avalonia.Media.TextWrapping.Wrap, FontSize = 12,
-                Text = $"The mod holds the differences of {files} file{(files == 1 ? "" : "s")} against their .orig copies (the originals the editor kept), " +
-                       (exe ? "and the changes to u9.exe's tables as patches (which the mod manager writes into a copy, u9-mod.exe), " : "") + "never the files themselves." +
+                Text = (files > 0 ? $"The mod holds only the differences between {files} file{(files == 1 ? "" : "s")} and the original{(files == 1 ? "" : "s")} the editor kept (.orig), never the files themselves." : "") +
+                       (exe ? (files > 0 ? " " : "") + "Changes to u9.exe's tables go in as patches, which the mod manager writes into a copy, u9-mod.exe." : "") +
                        (carried.Count > 0 ? $"\n\nThe game has mods applied ({string.Join(", ", carried)}), and you edited files they changed: the new mod carries their changes to those files too." : ""),
             });
             panel.Children.Add(grid);

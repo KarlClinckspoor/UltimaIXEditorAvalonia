@@ -16,14 +16,14 @@ namespace U9Editor.Core
         /// </summary>
         public void SetCameraMove(CameraShot shot, CameraMove move)
         {
-            if (Scripts == null) throw new InvalidOperationException("No TRIGGERS.FLX");
+            if (Scripts == null) throw new InvalidOperationException("The game has no TRIGGERS.FLX.");
             var before = Scripts[shot.Slot];
-            if (shot.OpIndex < 0 || shot.OpIndex >= before.Length) throw new InvalidOperationException("The script has changed since the scene was read");
+            if (shot.OpIndex < 0 || shot.OpIndex >= before.Length) throw new InvalidOperationException("The script has changed since the scene was read.");
             if (before[shot.OpIndex].B == move.B) return;
             var after = (TriggerOp[])before.Clone();
             after[shot.OpIndex] = before[shot.OpIndex].WithB(move.B);
             Scripts.Set(shot.Slot, after);
-            undo.Add(new Step { Description = $"camera move to point {shot.Point.Link}", Scripts = new() { (shot.Slot, before, after) } });
+            undo.Add(new Step { Description = $"change camera move to point {shot.Point.Link}", Scripts = new() { (shot.Slot, before, after) } });
             redo.Clear();
             scriptVersion++;
             ScriptsEdited?.Invoke();
@@ -42,7 +42,7 @@ namespace U9Editor.Core
             var q = CameraPoint.RotationFor(pose.Yaw, pose.Pitch);
             var dist = o.Map.PropertiesOf(o).FirstOrDefault(p => p.Id == PropertySegment.MiscUsecode1);
             int units = Math.Clamp((int)MathF.Round(pose.Distance * MapSpace.ObjectUnitsPerPoint), 8, 0xFFFF);
-            Apply(o.Map, $"camera point {o.Link} from the view", () =>
+            Apply(o.Map, $"move camera point {o.Link}", () =>
             {
                 o.MoveTo(mapX, mapY, z);
                 o.SetRotation(q);
@@ -54,12 +54,12 @@ namespace U9Editor.Core
         /// <summary>Replaces a script's ops (one undo step); every object running that script gets them.</summary>
         public void SetScriptOps(int slot, TriggerOp[] ops)
         {
-            if (Scripts == null) throw new InvalidOperationException("No TRIGGERS.FLX");
+            if (Scripts == null) throw new InvalidOperationException("The game has no TRIGGERS.FLX.");
             if (slot <= 0) throw new ArgumentOutOfRangeException(nameof(slot));
             var before = Scripts.IsUsed(slot) ? Scripts[slot] : Array.Empty<TriggerOp>();
             if (before.SequenceEqual(ops)) return;
             Scripts.Set(slot, ops);
-            undo.Add(new Step { Description = $"script {slot}", Scripts = new() { (slot, before, ops) } });
+            undo.Add(new Step { Description = $"change script {slot}", Scripts = new() { (slot, before, ops) } });
             redo.Clear();
             scriptVersion++;
             ScriptsEdited?.Invoke();

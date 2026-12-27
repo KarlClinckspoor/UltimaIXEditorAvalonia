@@ -101,7 +101,7 @@ namespace U9ModManager
             down.Click += (s, e) => Move(+1);
             import.Click += async (s, e) => await PickImport();
             remove.Click += (s, e) => RemoveSelected();
-            ToolTip.SetTip(up, "Ticked mods apply top first; where two change the same file their changes are merged");
+            ToolTip.SetTip(up, "Ticked mods apply from the top down; where two change the same file, their changes are merged");
             var left = new DockPanel { Margin = new Thickness(4) };
             var head = new TextBlock { Text = "Library: tick the mods to apply", FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 0, 0, 4) };
             var buttons = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
@@ -116,8 +116,8 @@ namespace U9ModManager
             applyButton.Click += async (s, e) => await Apply(chosenMods: true);
             originalButton.Click += async (s, e) => await Apply(chosenMods: false);
             playButton.Click += (s, e) => Play();
-            ToolTip.SetTip(applyButton, "Makes the game folder what the ticked mods give (all or nothing); the originals are kept in the manager's vault");
-            ToolTip.SetTip(originalButton, "Puts every file the manager changed back as shipped, and removes u9-mod.exe");
+            ToolTip.SetTip(applyButton, "Writes the ticked mods into the game folder, all or nothing. The manager keeps the originals.");
+            ToolTip.SetTip(originalButton, "Puts back the original of every file the manager changed, and removes u9-mod.exe");
             ToolTip.SetTip(playButton, "Starts u9-mod.exe when the active mods patch the executable, else u9.exe");
             var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 6, 0, 0) };
             actions.Children.Add(applyButton);
@@ -158,7 +158,7 @@ namespace U9ModManager
             row.Children.Add(refresh);
             var panel = new StackPanel { Spacing = 6, Margin = new Thickness(6) };
             panel.Children.Add(row);
-            panel.Children.Add(new TextBlock { Text = "A JSON list of mods (docs/mod-format.md); each download is checked against its SHA-256 and read whole before it enters the library.", Opacity = 0.7, TextWrapping = TextWrapping.Wrap });
+            panel.Children.Add(new TextBlock { Text = "The address of a JSON list of mods (docs/mod-format.md). Each download is checked against its SHA-256 and read in full before it enters the library.", Opacity = 0.7, TextWrapping = TextWrapping.Wrap });
             var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("420,*") };
             grid.Children.Add(catalogList);
             var right = new StackPanel { Spacing = 6, Margin = new Thickness(8, 0) };
@@ -239,7 +239,7 @@ namespace U9ModManager
             gameState.Text = (s.Active.Count == 0 ? "The original game." : "Active: " + string.Join(", ", s.Active.Select(a => $"{a.Name} {a.Version}")) + ".") +
                              (s.ExeCopy ? " Executable patches in u9-mod.exe." : "") +
                              $" u9.exe {game.ExeId.Size:N0} bytes, SHA-256 {game.ExeId.Sha256[..12]}…" +
-                             (u9gl == null ? "  U9GL: not here." : $"  U9GL {u9gl}{(ModLibrary.U9glLoaderInstalled(game.Root) ? ", installed" : ", unpacked (install it in U9GL)")}.") +
+                             (u9gl == null ? "  U9GL: not in this folder." : $"  U9GL {u9gl}{(ModLibrary.U9glLoaderInstalled(game.Root) ? ", installed" : ", unpacked (install it in U9GL)")}.") +
                              (drift.Count > 0 ? $"\nChanged since the manager wrote them: {string.Join(", ", drift)}." : "");
         }
 
@@ -275,7 +275,7 @@ namespace U9ModManager
             }
             modList.ItemsSource = rows;
             if (keep != null) modList.SelectedItem = rows.FirstOrDefault(r => (r.Tag as ModLibrary.Item)?.Path == keep.Path);
-            if (rows.Count == 0) details.Text = "The library is empty: Import a .u9mod file, or download one from the catalog.";
+            if (rows.Count == 0) details.Text = "The library is empty: import a .u9mod file, or download one from the Catalog tab.";
             UpdatePlan();
         }
 
@@ -306,7 +306,7 @@ namespace U9ModManager
             if (game == null) { plan.Text = ""; return; }
             int v = ++planVersion;
             var mods = ChosenMods();
-            plan.Text = mods.Count == 0 ? "No mods ticked: applying gives the original game." : "Working out what the mods give…";
+            plan.Text = mods.Count == 0 ? "No mods ticked: Apply gives the original game." : "Working out what the mods give…";
             if (mods.Count == 0) return;
             var g = game;
             StackResult r;
@@ -325,7 +325,7 @@ namespace U9ModManager
         void Move(int by)
         {
             var it = (modList.SelectedItem as Control)?.Tag as ModLibrary.Item;
-            if (it?.Mod == null || !chosen.Contains(it.Mod.Id)) { Status("Tick a mod first; the ticked ones apply in their order, top first."); return; }
+            if (it?.Mod == null || !chosen.Contains(it.Mod.Id)) { Status("Tick a mod first: only ticked mods have an order, and they apply from the top down."); return; }
             int i = chosen.IndexOf(it.Mod.Id), j = Math.Clamp(i + by, 0, chosen.Count - 1);
             chosen.RemoveAt(i);
             chosen.Insert(j, it.Mod.Id);
@@ -354,7 +354,7 @@ namespace U9ModManager
             var it = (modList.SelectedItem as Control)?.Tag as ModLibrary.Item;
             if (it == null) return;
             string name = it.Mod?.ToString() ?? Path.GetFileName(it.Path);
-            if (!await Ask($"Remove {name} from the library? Its file is deleted; a game it is applied to keeps it until you apply again.")) return;
+            if (!await Ask($"Remove {name} from the library? Its file is deleted. A game that has it keeps it until you press Apply again.")) return;
             if (it.Mod != null) { library.Remove(it.Mod.Id); chosen.Remove(it.Mod.Id); } else File.Delete(it.Path);
             ShowLibrary();
             Status($"Removed {name}.");
@@ -377,12 +377,12 @@ namespace U9ModManager
                     await Ask(r.Clashes[0] + "\n\nOverwrite them?"))
                     r = await Task.Run(() => g.Apply(mods, true, laaOn));
                 if (!chosenMods && r.Ok) chosen.Clear();
-                Status(r.Ok ? (mods.Count == 0 ? "The original game is back." : $"Applied: {string.Join(", ", mods.Select(m => m.Name))}. {r.Files.Count} files{(r.ExePatches.Count > 0 ? ", u9-mod.exe" : "")}.")
+                Status(r.Ok ? (mods.Count == 0 ? "The original game is back." : $"Applied: {string.Join(", ", mods.Select(m => m.Name))}. {r.Files.Count} file{(r.Files.Count == 1 ? "" : "s")}{(r.ExePatches.Count > 0 ? ", u9-mod.exe" : "")}.")
                             : "Nothing was changed: " + string.Join(" ", r.Clashes));
             }
             catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException || ex is InvalidOperationException)
             {
-                Status("Stopped: " + ex.Message + " (anything half done is finished the next time the manager opens the folder).");
+                Status("Stopped: " + ex.Message + " (Anything half done is finished the next time the manager opens the folder.)");
             }
             finally { busy = false; }
             ShowGameState();
@@ -403,7 +403,7 @@ namespace U9ModManager
         async Task RefreshCatalog()
         {
             string url = catalogUrl.Text?.Trim() ?? "";
-            if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || (u.Scheme != Uri.UriSchemeHttps && u.Scheme != Uri.UriSchemeFile)) { Status("The catalog is an https:// address of a JSON file."); return; }
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || (u.Scheme != Uri.UriSchemeHttps && u.Scheme != Uri.UriSchemeFile)) { Status("The catalog must be the https:// address of a JSON file."); return; }
             settings.CatalogUrl = url; settings.Save(home);
             Status("Reading the catalog…");
             try

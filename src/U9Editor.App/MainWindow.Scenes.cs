@@ -186,7 +186,7 @@ namespace U9Editor.App
             var c = View.Camera;
             Edit(() => editor.SetCameraPoint(so, new CameraPose(c.Target, c.Yaw, c.Pitch, c.Distance)));
             ShowScenes();
-            StatusText.Text = $"Camera point {it.Shot.Point.Link} put where the view is. Ctrl+Z takes it back.";
+            StatusText.Text = $"Moved camera point {it.Shot.Point.Link} to where the view is. Ctrl+Z undoes it.";
         }
 
         // ---- scripts and new scenes
@@ -211,10 +211,10 @@ namespace U9Editor.App
             ops = compiled.Ops;
             int slot = scriptSlot;
             string header = ScriptHeader.Text;
-            Edit(() => editor.SetScriptOps(slot, ops));
+            if (!Edit(() => editor.SetScriptOps(slot, ops))) return;
             UpdateTitle();
             ShowScript(slot, header);
-            StatusText.Text = $"Script {slot}: {ops.Length - 1} ops. Ctrl+Z takes it back, Ctrl+S saves TRIGGERS.FLX.";
+            StatusText.Text = $"Script {slot} applied: {ops.Length - 1} op{(ops.Length == 2 ? "" : "s")}. Ctrl+Z undoes it, Ctrl+S saves TRIGGERS.FLX.";
         }
 
         CameraPose ViewPose() { var c = View.Camera; return new CameraPose(c.Target, c.Yaw, c.Pitch, Math.Max(c.Distance, 0.07f)); }
@@ -226,7 +226,7 @@ namespace U9Editor.App
             bool ok(MapObject z) => z.Type == 1111 && z.Map.PropertiesOf(z).Any(p => p.Id == PropertySegment.OoTrigger) && z.Map.PropertiesOf(z).Any(p => p.Id == PropertySegment.TriggerArea);
             var z = editor?.Nonfixed?.Objects.FirstOrDefault(o => !o.Removed && ok(o))
                     ?? mapLinks?.From(9).Select(l => l.Zone).FirstOrDefault(ok);
-            if (z == null) { StatusText.Text = "Not done: no trigger zone to copy."; return false; }
+            if (z == null) { StatusText.Text = "Not done: There is no trigger zone to copy."; return false; }
             record = z.Raw;
             segment = z.Map.Data.AsSpan(z.Map.DataStart + z.PropertyOffset, 16).ToArray();
             return true;
@@ -238,7 +238,7 @@ namespace U9Editor.App
             ShowScenes();
             if (zone != null && ScenesList.ItemsSource is List<SceneItem> items && items.FirstOrDefault(i => i.Path.Starter == zone.Source) is SceneItem it)
                 ScenesList.SelectedItem = it;
-            StatusText.Text = what + " Ctrl+Z takes it back; Ctrl+S saves the objects and TRIGGERS.FLX.";
+            StatusText.Text = what + " Ctrl+Z undoes it; Ctrl+S saves the objects and TRIGGERS.FLX.";
         }
 
         void OnSceneNew(object sender, RoutedEventArgs e)
@@ -265,7 +265,7 @@ namespace U9Editor.App
 
         void OnSceneOrbit(object sender, RoutedEventArgs e)
         {
-            if (editor == null || selected == null) { StatusText.Text = "Select the object to circle first (its click also sets the zone's ground point)."; return; }
+            if (editor == null || selected == null) { StatusText.Text = "Select the object to circle first, then click the ground where the trigger zone goes."; return; }
             var ci = CultureInfo.InvariantCulture;
             if (!float.TryParse(OrbitRadius.Text?.Replace(',', '.'), NumberStyles.Float, ci, out float r) || r <= 0 ||
                 !int.TryParse(OrbitHeight.Text, out int h) || !int.TryParse(OrbitCount.Text, out int n) ||
@@ -277,7 +277,7 @@ namespace U9Editor.App
             int cz = o.Model >= 0 ? (int)Math.Round(o.BoundCentre.Y * MapSpace.HeightUnitsPerPoint * 4) : o.Source.Z;
             SceneObject zone = null;
             Edit(() => zone = editor.NewOrbitScene(rec, seg, mx, my, editor.GroundZ(mx, my), (float)o.Source.PointX, (float)o.Source.PointRow, cz, r, h, n, lap));
-            if (zone != null) AfterSceneMade(zone, $"Orbit scene round {o.Name ?? "type " + o.Source.Type}: {n} points, {r:0.#} points out, a {lap:0.#} s lap, started by the zone at ({mx / 128.0:F1}, {my / 128.0:F1}).");
+            if (zone != null) AfterSceneMade(zone, $"Orbit scene round {o.Name ?? "type " + o.Source.Type}: {n} camera points, radius {r:0.#}, {lap:0.#} s a lap, started by the zone at ({mx / 128.0:F1}, {my / 128.0:F1}).");
         }
 
         // ---- playing
@@ -404,7 +404,7 @@ namespace U9Editor.App
             if (sceneRun == null) return "";
             var parts = new List<string>();
             int moved = sceneRun.Actors.Count(a => a.Touched);
-            if (moved > 0) parts.Add($"{moved} object{(moved == 1 ? "" : "s")} and characters take part");
+            if (moved > 0) parts.Add(moved == 1 ? "1 object or character takes part" : $"{moved} objects and characters take part");
             if (sceneRun.Lines.Count > 0)
                 parts.Add($"{sceneRun.Lines.Count} line{(sceneRun.Lines.Count == 1 ? "" : "s")} said by {string.Join(", ", sceneRun.Lines.Select(l => sceneFiles.SpeakerName(l.Speaker)).Distinct())}"
                           + (sceneRun.Lines.Exists(l => l.Varies) ? " (what is said depends on the game so far)" : ""));
@@ -414,7 +414,7 @@ namespace U9Editor.App
             var hidden = sceneRun.Events.Where(e => e.Kind == SceneEventKind.Effect ? !SceneEffect.Knows(e.Value) : e.Kind is SceneEventKind.Movie or SceneEventKind.Other)
                 .Select(e => e.Kind == SceneEventKind.Effect ? $"effect {e.Value}" : e.Kind == SceneEventKind.Movie ? "a movie" : e.Text.Replace('_', ' ')).Distinct().ToList();
             if (hidden.Count > 0) parts.Add("not shown here: " + string.Join(", ", hidden));
-            if (sceneRun.Guesses > 0) parts.Add("some of its scripts' tests depend on the game so far; the way with the camera moves is shown");
+            if (sceneRun.Guesses > 0) parts.Add("some of its scripts depend on the game so far: the branch with the camera moves is shown");
             return parts.Count == 0 ? "" : string.Join("; ", parts) + ".";
         }
     }

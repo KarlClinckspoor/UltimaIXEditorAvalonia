@@ -143,7 +143,7 @@ namespace U9Editor.Core
         }
 
         public override string ToString() =>
-            $"{(Starter.Type == CameraPoint.Type ? "camera point" : "type " + Starter.Type)} link {Starter.Link} ({Starter.PointX:0.#}, {Starter.PointRow:0.#}), {ScriptName(StarterScript)}: {Shots.Count} moves, {TotalMs / 1000.0:0.#} s";
+            $"{(Starter.Type == CameraPoint.Type ? "camera point" : "type " + Starter.Type)} link {Starter.Link} ({Starter.PointX:0.#}, {Starter.PointRow:0.#}), {ScriptName(StarterScript)}: {Shots.Count} move{(Shots.Count == 1 ? "" : "s")}, {TotalMs / 1000.0:0.#} s";
     }
 
     /// <summary>

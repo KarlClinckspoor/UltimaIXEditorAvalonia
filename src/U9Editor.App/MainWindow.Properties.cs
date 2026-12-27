@@ -17,7 +17,7 @@ namespace U9Editor.App
             public int Id;
             /// <summary>What other objects of the type have there most often; null when none has the property.</summary>
             public (int A, int B)? Usual;
-            public override string ToString() => $"{PropertyNames.NameOf(Id)} (0x{Id:X2})" + (Usual is var (a, b) ? $": usual here, {a}, {b}" : "");
+            public override string ToString() => $"{PropertyNames.NameOf(Id)} (0x{Id:X2})" + (Usual is var (a, b) ? $": here usually {a}, {b}" : "");
         }
 
         static readonly (int Bit, string Name, string Tip)[] typeFlags =
@@ -72,7 +72,7 @@ namespace U9Editor.App
             Edit(() =>
             {
                 editor.AddProperty(owner, target, c.Id, a, b);
-                StatusText.Text = $"Added {PropertyNames.NameOf(c.Id)}: {a}, {b}. Ctrl+Z takes it back.";
+                StatusText.Text = $"Added {PropertyNames.NameOf(c.Id)}: {a}, {b}. Ctrl+Z undoes it.";
             });
             editors[editor.MapNumber] = editor;
             ShowContents(owner, sameObject: true);
@@ -153,7 +153,7 @@ namespace U9Editor.App
             Edit(() => editor.SetTypeFields(type, values));
             editors[editor.MapNumber] = editor;
             StatusText.Text = editor.UndoDescription != before
-                ? $"Type {type} changed for every object of it (Ctrl+S writes TYPES.DAT, Ctrl+Z takes it back)." : "Nothing changed.";
+                ? $"Changed type {type} for all its objects. Ctrl+S writes TYPES.DAT, Ctrl+Z undoes it." : "Nothing changed.";
             UpdateTitle();
         }
 

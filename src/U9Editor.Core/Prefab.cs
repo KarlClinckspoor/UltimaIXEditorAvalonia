@@ -160,7 +160,7 @@ namespace U9Editor.Core
             int f = Objects.Count(o => o.Kind == ObjectFileKind.Fixed), n = Objects.Count - f;
             string ground = HasGround ? $"{Width} x {Height} points of ground" : $"no ground ({Width} x {Height} points)";
             string scripts = Scripts.Count == 0 ? "" : Scripts.Count == 1 ? ", 1 script" : $", {Scripts.Count} scripts";
-            return $"{Objects.Count} objects ({f} fixed, {n} nonfixed), {ground}{scripts}, from map {SourceMap}";
+            return $"{Objects.Count} object{(Objects.Count == 1 ? "" : "s")} ({f} fixed, {n} nonfixed), {ground}{scripts}, from map {SourceMap}";
         }
 
         // ---- files
@@ -219,14 +219,14 @@ namespace U9Editor.Core
 
         public static Prefab FromJson(JsonNode n)
         {
-            if ((string)n["format"] != "u9prefab") throw new InvalidDataException("Not a U9 Editor prefab");
-            if ((int)n["version"] != 1) throw new InvalidDataException($"Prefab version {(int)n["version"]} is newer than this editor reads");
+            if ((string)n["format"] != "u9prefab") throw new InvalidDataException("Not a U9 Editor prefab.");
+            if ((int)n["version"] != 1) throw new InvalidDataException($"Prefab version {(int)n["version"]} is newer than this editor can read.");
             var p = new Prefab
             {
                 Name = (string)n["name"] ?? "", SourceMap = (int?)n["sourceMap"] ?? -1,
                 Width = (int)n["width"], Height = (int)n["height"], Margin = (int?)n["margin"] ?? 0,
             };
-            if (p.Width < 2 || p.Height < 2 || p.Width > 4096 || p.Height > 4096) throw new InvalidDataException("The prefab's size is out of range");
+            if (p.Width < 2 || p.Height < 2 || p.Width > 4096 || p.Height > 4096) throw new InvalidDataException("The prefab's size is out of range.");
             if (n["heights"] is JsonArray hs)
             {
                 p.Heights = hs.Select(h => Math.Clamp((int)h, 0, 0xFFF)).ToArray();
@@ -234,7 +234,7 @@ namespace U9Editor.Core
                 p.Quads = new uint[bytes.Length / 4];
                 for (int i = 0; i < p.Quads.Length; i++) p.Quads[i] = BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(4 * i)) & ~0xFFFu;
                 if (p.Heights.Length != p.Width * p.Height || p.Quads.Length != (p.Width - 1) * (p.Height - 1))
-                    throw new InvalidDataException("The prefab's ground does not match its size");
+                    throw new InvalidDataException("The prefab's ground does not match its size.");
             }
             foreach (var on in n["objects"].AsArray())
             {
@@ -251,18 +251,18 @@ namespace U9Editor.Core
         static ObjectTree TreeFrom(JsonNode n, int recordSize)
         {
             var t = new ObjectTree { Record = Convert.FromHexString((string)n["record"]) };
-            if (t.Record.Length != recordSize) throw new InvalidDataException($"A prefab record is {t.Record.Length} bytes, not {recordSize}");
+            if (t.Record.Length != recordSize) throw new InvalidDataException($"A prefab record is {t.Record.Length} bytes, not {recordSize}.");
             foreach (var s in n["segments"]?.AsArray() ?? new JsonArray())
             {
                 var b = Convert.FromHexString((string)s);
-                if (b.Length != 16) throw new InvalidDataException("A property segment is 16 bytes");
+                if (b.Length != 16) throw new InvalidDataException("A property segment is 16 bytes.");
                 t.Segments.Add(b);
             }
             foreach (var c in n["contents"]?.AsArray() ?? new JsonArray())
             {
                 int seg = (int)c["segment"], place = (int)c["place"];
                 if (seg < 0 || seg >= t.Segments.Count || place < 0 || place > 2 || t.Segments[seg][0] > 3 || place >= t.Segments[seg][0] || t.Segments[seg][1 + place] != PropertyNames.Contents)
-                    throw new InvalidDataException("The prefab has contents for a property that is not there");
+                    throw new InvalidDataException("The prefab has contents for a property that is not there.");
                 t.Contents.Add(new TreeContents { Segment = seg, Place = place, Items = c["items"].AsArray().Select(i => TreeFrom(i, recordSize)).ToList() });
             }
             return t;

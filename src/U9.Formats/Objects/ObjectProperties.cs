@@ -154,11 +154,11 @@ namespace U9.Formats.Objects
         /// </summary>
         public void AddProperty(MapObject o, int id, int a, int b)
         {
-            if (Kind != ObjectFileKind.Nonfixed) throw new InvalidOperationException("Only nonfixed objects have properties");
+            if (Kind != ObjectFileKind.Nonfixed) throw new InvalidOperationException("Only nonfixed objects have properties.");
             if (id == PropertyNames.NextPropertyPointer || id == PropertyNames.Contents || id <= 0 || id > 0xFF)
-                throw new ArgumentException($"{PropertyNames.NameOf(id)} cannot be added by hand", nameof(id));
-            if ((uint)a > 0xFFFF || (uint)b > 0xFFFF) throw new ArgumentOutOfRangeException(nameof(a), "Property values are 0 to 65535");
-            if (PropertiesOf(o).Any(p => p.Id == id)) throw new InvalidOperationException($"It already has {PropertyNames.NameOf(id)}");
+                throw new ArgumentException($"{PropertyNames.NameOf(id)} cannot be added by hand.", nameof(id));
+            if ((uint)a > 0xFFFF || (uint)b > 0xFFFF) throw new ArgumentOutOfRangeException(nameof(a), "Property values are 0 to 65535.");
+            if (PropertiesOf(o).Any(p => p.Id == id)) throw new InvalidOperationException($"It already has {PropertyNames.NameOf(id)}.");
             if (byOffset.TryGetValue(o.FileOffset, out var listed) && listed == o) Touch(o);
             int chunk = o.ChunkX / ChunkUnits + o.ChunkY / ChunkUnits * Width;
             int first = o.PropertyOffset;
@@ -220,13 +220,13 @@ namespace U9.Formats.Objects
         /// </summary>
         public void RemoveProperty(MapObject o, ObjectProperty p)
         {
-            if (Kind != ObjectFileKind.Nonfixed) throw new InvalidOperationException("Only nonfixed objects have properties");
+            if (Kind != ObjectFileKind.Nonfixed) throw new InvalidOperationException("Only nonfixed objects have properties.");
             if (p.SegmentOffset <= 0 || DataStart + (long)p.SegmentOffset + 16 > Data.Length || (uint)p.Place > 2)
-                throw new ArgumentException("The property is not in this file", nameof(p));
+                throw new ArgumentException("The property is not in this file.", nameof(p));
             int at = DataStart + p.SegmentOffset;
-            if (Data[at + 1 + p.Place] != p.Id) throw new InvalidOperationException("The property changed since it was read");
+            if (Data[at + 1 + p.Place] != p.Id) throw new InvalidOperationException("The property changed since it was read.");
             if (p.Id == PropertyNames.NextPropertyPointer || p.Id == PropertyNames.Contents)
-                throw new InvalidOperationException($"{p.Name} holds a file offset and is not removed by hand");
+                throw new InvalidOperationException($"{p.Name} holds a file offset and cannot be removed by hand.");
             if (byOffset.TryGetValue(o.FileOffset, out var listed) && listed == o) Touch(o);
             int count = Math.Min(3, (int)Data[at]);
             var seg = Data.AsSpan(at, 16).ToArray();
@@ -249,12 +249,12 @@ namespace U9.Formats.Objects
         /// <summary>Sets a property's two parameters where they are stored (undoable inside an edit).</summary>
         public void SetProperty(MapObject o, ObjectProperty p, int a, int b)
         {
-            if (Kind != ObjectFileKind.Nonfixed) throw new InvalidOperationException("Only nonfixed objects have properties");
+            if (Kind != ObjectFileKind.Nonfixed) throw new InvalidOperationException("Only nonfixed objects have properties.");
             if (p.SegmentOffset <= 0 || DataStart + (long)p.SegmentOffset + 16 > Data.Length || (uint)p.Place > 2)
-                throw new ArgumentException("The property is not in this file", nameof(p));
-            if (Data[DataStart + p.SegmentOffset + 1 + p.Place] != p.Id) throw new InvalidOperationException("The property changed since it was read");
+                throw new ArgumentException("The property is not in this file.", nameof(p));
+            if (Data[DataStart + p.SegmentOffset + 1 + p.Place] != p.Id) throw new InvalidOperationException("The property changed since it was read.");
             if (p.Id == PropertyNames.NextPropertyPointer || p.Id == PropertyNames.Contents)
-                throw new InvalidOperationException($"{p.Name} holds a file offset and is not edited by hand");
+                throw new InvalidOperationException($"{p.Name} holds a file offset and cannot be edited by hand.");
             if (byOffset.TryGetValue(o.FileOffset, out var listed) && listed == o) Touch(o);
             PutU16(DataStart + p.SegmentOffset + 4 + 4 * p.Place, a & 0xFFFF);
             PutU16(DataStart + p.SegmentOffset + 6 + 4 * p.Place, b & 0xFFFF);

@@ -8,14 +8,14 @@
       <MenuItem Header="_File">
         <MenuItem Header="_Open game folder…" Click="OnOpenFolder" />
         <Separator />
-        <MenuItem Header="_Save" InputGesture="Ctrl+S" Click="OnSave" ToolTip.Tip="Everything changed on every map: objects, terrain, scripts, books, types and models. The dialogue and combat windows have their own Save" />
+        <MenuItem Header="_Save" InputGesture="Ctrl+S" Click="OnSave" ToolTip.Tip="Saves the changes on every map: objects, terrain, scripts, highways, books, types and models. The dialogue and combat windows have their own Save." />
         <Separator />
         <MenuItem Header="Save _picture of the view…" Click="OnSavePicture" />
-        <MenuItem Header="Export changes as _text mod…" Click="OnExportTextMod" ToolTip.Tip="Saved combat tables and spoken lines as text files, for the mods folder of the mod-friendly Linux port" />
-        <MenuItem Header="Export changes as _mod…" Click="OnExportMod" ToolTip.Tip="A .u9mod of the saved changes (against the .orig copies the editor keeps), for the U9 Mod Manager; it holds differences only, never the game's files" />
+        <MenuItem Header="Export changes as _text mod…" Click="OnExportTextMod" ToolTip.Tip="Writes the saved combat numbers and dialogue lines as text files, for the mods folder of the mod-friendly Linux port" />
+        <MenuItem Header="Export changes as _mod…" Click="OnExportMod" ToolTip.Tip="Makes a .u9mod of the saved changes for the U9 Mod Manager. It holds only the differences from the .orig copies, never the game's files." />
           <Separator />
-          <MenuItem Header="_Export selected object's model (glTF)…" Click="OnExportModel" ToolTip.Tip="A .glb for Blender: textures embedded, x east, y north, z up, one terrain point = 1 m" />
-          <MenuItem Header="_Replace selected object's model from glTF…" Click="OnReplaceModel" ToolTip.Tip="The .glb's triangles in place of the model, on every object showing it on every map; Ctrl+S writes it into static/sappear.flx (first time keeping .orig), Ctrl+Z takes it back" />
+          <MenuItem Header="_Export selected object's model (glTF)…" Click="OnExportModel" ToolTip.Tip="Writes a .glb for Blender with the textures inside: x east, y north, z up; one terrain point is 1 m" />
+          <MenuItem Header="_Replace selected object's model from glTF…" Click="OnReplaceModel" ToolTip.Tip="Gives every object with this model, on every map, the shape in a .glb file. Ctrl+S writes static/sappear.flx, Ctrl+Z undoes it." />
         <Separator />
         <MenuItem Header="E_xit" Click="OnExit" />
       </MenuItem>
@@ -25,7 +25,7 @@
         <Separator />
         <MenuItem Header="_Copy the selected object" InputGesture="Ctrl+D" Click="OnDuplicate" />
         <MenuItem Header="Copy as _prefab (objects and ground)" InputGesture="Ctrl+C" Click="OnPrefabCopy" ToolTip.Tip="Copies the selected objects and the ground under them, to paste here or on another map" />
-        <MenuItem Header="_Paste prefab…" InputGesture="Ctrl+V" Click="OnPrefabPaste" ToolTip.Tip="Its outline follows the mouse; click to paste, [ and ] turn it, Esc stops" />
+        <MenuItem Header="_Paste prefab…" InputGesture="Ctrl+V" Click="OnPrefabPaste" ToolTip.Tip="The outline follows the mouse: click to paste, [ and ] turn it, Esc stops" />
         <MenuItem Header="_Delete the selected object" InputGesture="Delete" Click="OnDelete" />
         <MenuItem Header="Put it on the _ground" InputGesture="End" Click="OnDropToGround" />
         <MenuItem Header="Turn it _left (15°, Shift 1°)" InputGesture="OemOpenBrackets" Click="OnTurnLeft" />
@@ -33,9 +33,9 @@
         <MenuItem Header="Raise it (16 units, Shift 2)" InputGesture="PageUp" Click="OnRaise" />
         <MenuItem Header="Lower it (16 units, Shift 2)" InputGesture="PageDown" Click="OnLower" />
         <Separator />
-        <MenuItem Header="Trigger _scripts…" InputGesture="Ctrl+T" Click="OnOpenScriptEditor" ToolTip.Tip="The trigger script editor: every script of TRIGGERS.FLX in the trigger language" />
-        <MenuItem Header="_Dialogue…" InputGesture="Ctrl+G" Click="OnOpenDialogue" ToolTip.Tip="Every conversation line (static/text.flx) by conversation, with its voice clip (sound/Speech.flx)" />
-        <MenuItem Header="Combat _balance…" InputGesture="Ctrl+B" Click="OnOpenCombat" ToolTip.Tip="Hits to kill and to be killed for every creature, weapon and armour, and the editing of weapon, armour and creature stats (u9.exe's tables and NPC.FLX)" />
+        <MenuItem Header="Trigger _scripts…" InputGesture="Ctrl+T" Click="OnOpenScriptEditor" ToolTip.Tip="Every script in TRIGGERS.FLX, in the trigger language" />
+        <MenuItem Header="_Dialogue…" InputGesture="Ctrl+G" Click="OnOpenDialogue" ToolTip.Tip="The lines of every conversation (static/text.flx), with their voice clips (sound/Speech.flx)" />
+        <MenuItem Header="Combat _balance…" InputGesture="Ctrl+B" Click="OnOpenCombat" ToolTip.Tip="How many hits each fight takes, and the numbers behind it: weapons, armour and creatures (u9.exe's tables and NPC.FLX)" />
         <Separator />
         <MenuItem x:Name="FollowItem" Header="Dragged objects _follow the terrain" ToggleType="CheckBox" IsChecked="True" Click="OnToggleFollow" />
       </MenuItem>
@@ -53,9 +53,9 @@
         <MenuItem x:Name="WaterItem" Header="_Water" ToggleType="CheckBox" IsChecked="True" Click="OnToggleWater" />
         <MenuItem x:Name="HolesItem" Header="Show _holes in magenta" ToggleType="CheckBox" Click="OnToggleHoles" />
         <MenuItem x:Name="GridItem" Header="Tile _grid (16 points)" ToggleType="CheckBox" Click="OnToggleGrid" />
-        <MenuItem x:Name="HighwaysItem" Header="H_ighways" ToggleType="CheckBox" Click="OnToggleHighways" ToolTip.Tip="The ways characters travel by, also when the Highways tab is closed" />
+        <MenuItem x:Name="HighwaysItem" Header="H_ighways" ToggleType="CheckBox" Click="OnToggleHighways" ToolTip.Tip="The routes characters travel, shown even when the Highways tab is closed" />
         <Separator />
-        <MenuItem Header="_Object viewer…" InputGesture="F3" Click="OnOpenViewer" ToolTip.Tip="Any object type or model by itself, and where the game uses it. Opens at the selected object" />
+        <MenuItem Header="_Object viewer…" InputGesture="F3" Click="OnOpenViewer" ToolTip.Tip="Shows any object type or model by itself, and where the game uses it. Opens at the selected object." />
         <Separator />
         <MenuItem x:Name="FlyItem" Header="_Fly camera" ToggleType="CheckBox" InputGesture="V" Click="OnToggleFly" />
         <MenuItem x:Name="TopDownItem" Header="Top-_down map" ToggleType="CheckBox" InputGesture="Tab" Click="OnToggleTopDown" />
@@ -72,11 +72,11 @@
         <MenuItem x:Name="NorthItem" Header="_North is point row 0 (debug: the game puts north at the last row)" ToggleType="CheckBox" Click="OnToggleNorth" />
       </MenuItem>
       <MenuItem Header="_Play">
-        <MenuItem Header="Play from _here" InputGesture="F5" Click="OnPlayHere" ToolTip.Tip="Starts a new game in the middle of the view; F5 starts at the mouse. It runs in a folder of its own: the game folder and its saved games stay as they are" />
+        <MenuItem Header="Play from _here" InputGesture="F5" Click="OnPlayHere" ToolTip.Tip="Starts a new game at the middle of the view; F5 starts at the mouse. It runs in its own folder: the game folder and its saved games stay as they are." />
         <Separator />
         <MenuItem x:Name="PlayPortItem" Header="In the _Linux port" ToggleType="Radio" GroupName="playwith" Click="OnPlayWith" ToolTip.Tip="The game's own u9.exe in the u9linux loader, without Wine" />
-        <MenuItem x:Name="PlayRebuiltItem" Header="In the Linux port, _rebuilt program" ToggleType="Radio" GroupName="playwith" Click="OnPlayWith" ToolTip.Tip="u9_hybrid.exe in the same loader; it gets combat balance changes as a text mod, except damage multipliers" />
-        <MenuItem x:Name="PlayWineItem" Header="Under Wine, the _original game" ToggleType="Radio" GroupName="playwith" Click="OnPlayWith" ToolTip.Tip="The game's own u9.exe (1.19f) under Wine, drawn as its Options.ini says; without U9GL, also when that is installed" />
+        <MenuItem x:Name="PlayRebuiltItem" Header="In the Linux port, _rebuilt program" ToggleType="Radio" GroupName="playwith" Click="OnPlayWith" ToolTip.Tip="u9_hybrid.exe in the same loader. Combat changes reach it as a text mod, except damage multipliers." />
+        <MenuItem x:Name="PlayWineItem" Header="Under Wine, the _original game" ToggleType="Radio" GroupName="playwith" Click="OnPlayWith" ToolTip.Tip="The game's own u9.exe (1.19f) under Wine, drawn as its Options.ini says. U9GL is left out even if it is installed." />
         <MenuItem x:Name="PlayU9glItem" Header="Under _Wine with U9GL" ToggleType="Radio" GroupName="playwith" Click="OnPlayWith" ToolTip.Tip="u9.exe under Wine, with a U9GL build whose u9gl.ini has start_at" />
         <Separator />
         <MenuItem x:Name="PlaySafeItem" Header="_Invulnerable" ToggleType="CheckBox" Click="OnPlayCheats" />
@@ -89,14 +89,14 @@
         <MenuItem x:Name="PlayGameModsItem" Header="Text mods from the _game's own folder again" Click="OnPlayGameMods" />
       </MenuItem>
       <MenuItem Header="_Help">
-        <MenuItem Header="_Manual" InputGesture="F1" Click="OnManual" ToolTip.Tip="How to use the editor. F1 in a side tab opens the section about it" />
+        <MenuItem Header="_Manual" InputGesture="F1" Click="OnManual" ToolTip.Tip="How to use the editor. F1 in a side tab opens the section about it." />
       </MenuItem>
     </Menu>
     <Border DockPanel.Dock="Top" Padding="6,3" BorderThickness="0,0,0,1" Classes="bar">
       <StackPanel Orientation="Horizontal" Spacing="8">
         <TextBlock Text="Map" VerticalAlignment="Center" />
         <ComboBox x:Name="MapBox" MinWidth="360" SelectionChanged="OnMapChanged" />
-        <Button x:Name="PlayHere" Content="▶ Play from here" Click="OnPlayHere" ToolTip.Tip="Starts a new game with the Avatar at the point in the middle of the view (F5: at the mouse). The Play menu says in which program." />
+        <Button x:Name="PlayHere" Content="▶ Play from here" Click="OnPlayHere" ToolTip.Tip="Starts a new game with the Avatar at the middle of the view (F5: at the mouse). The Play menu picks the program." />
         <TextBlock x:Name="MapInfo" VerticalAlignment="Center" Opacity="0.75" />
       </StackPanel>
     </Border>
@@ -155,10 +155,10 @@
                   <TextBox x:Name="LinkMarker" Grid.Column="5" FontSize="12" Text="1134" />
                 </Grid>
                 <WrapPanel>
-                  <Button Content="Retarget selected" Click="OnRetarget" Margin="0,0,4,4" ToolTip.Tip="Send the selected link to the map and link above (it gets its own script)" />
-                  <Button Content="Free link" Click="OnFreeLink" Margin="0,0,4,4" ToolTip.Tip="A link number nobody uses in the destination map" />
-                  <Button Content="New link at point" Click="OnNewLink" Margin="0,0,4,4" ToolTip.Tip="A map change zone at the selected ground point, to the map and link above" />
-                  <Button Content="New arrival at point" Click="OnNewArrival" Margin="0,0,4,4" ToolTip.Tip="An arrival marker with the link above, at the selected ground point of this map" />
+                  <Button Content="Retarget selected" Click="OnRetarget" Margin="0,0,4,4" ToolTip.Tip="Sends the selected link to the map and link above (it gets its own script)" />
+                  <Button Content="Free link" Click="OnFreeLink" Margin="0,0,4,4" ToolTip.Tip="Fills in a link number that is not used on the destination map" />
+                  <Button Content="New link at point" Click="OnNewLink" Margin="0,0,4,4" ToolTip.Tip="Makes a map link zone at the selected ground point, leading to the map and link above" />
+                  <Button Content="New arrival at point" Click="OnNewArrival" Margin="0,0,4,4" ToolTip.Tip="Puts an arrival marker with the link above at the selected ground point of this map" />
                 </WrapPanel>
               </StackPanel>
               <ListBox x:Name="LinksList" FontSize="12" SelectionChanged="OnLinkSelected" DoubleTapped="OnLinkGo" />
@@ -177,21 +177,21 @@
                     <ComboBoxItem Content="nonfixed (items, NPCs)" />
                   </ComboBox>
                   <Button x:Name="PlaceButton" Content="Place" Click="OnPlace" />
-                  <Button Content="View…" Click="OnViewPlaced" ToolTip.Tip="The type in the object viewer (F3)" />
+                  <Button Content="View…" Click="OnViewPlaced" ToolTip.Tip="Shows the type in the object viewer (F3)" />
                 </StackPanel>
                 <TextBlock Opacity="0.6" FontSize="11" TextWrapping="Wrap"
-                           Text="Pick a type, press Place, then click the ground. Esc cancels. The new object takes its flags from one of its kind already on the map, or on another map." />
+                           Text="Pick a type, press Place, then click the ground. Esc stops. The new object copies its flags from one of its type on this map, or else on another map." />
               </StackPanel>
               <ListBox x:Name="PlaceList" FontSize="12" DoubleTapped="OnPlace" />
             </DockPanel>
           </TabItem>
-          <TabItem x:Name="KitTab" Header="Kit" FontSize="13" ToolTip.Tip="Build like the original maps: with the pieces a map is made of, snapped where its pieces join, and walls strung along a line">
+          <TabItem x:Name="KitTab" Header="Kit" FontSize="13" ToolTip.Tip="Build as the original maps were built: with the pieces of a map, snapped together where they join, and walls drawn along a line">
             <DockPanel>
               <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,4">
                 <Grid ColumnDefinitions="Auto,*">
                   <TextBlock Text="Pieces of" VerticalAlignment="Center" FontSize="12" Margin="0,0,6,0" />
                   <ComboBox x:Name="KitSource" Grid.Column="1" FontSize="12" HorizontalAlignment="Stretch" SelectionChanged="OnKitSource"
-                            ToolTip.Tip="The map whose pieces (and the way they join) to build with" />
+                            ToolTip.Tip="The map whose pieces you build with, joined as they are there" />
                 </Grid>
                 <TextBlock x:Name="KitSummary" FontSize="11" Opacity="0.7" TextWrapping="Wrap" />
                 <TextBox x:Name="KitSearch" Watermark="Filter by name or type number" FontSize="12" TextChanged="OnKitSearch" />
@@ -200,9 +200,9 @@
                 <TextBlock x:Name="KitJoins" FontSize="11" Opacity="0.8" TextWrapping="Wrap" MaxHeight="64" />
                 <WrapPanel>
                   <CheckBox x:Name="KitSnap" Content="Snap to pieces" IsChecked="True" FontSize="12" Margin="0,0,8,0"
-                            ToolTip.Tip="Put a piece where the source map puts that kind next to a piece already here, else on that piece's turned grid" />
+                            ToolTip.Tip="Puts a piece where the source map puts its type next to a piece already here, or else on that piece's grid" />
                   <TextBlock Text="Turns" VerticalAlignment="Center" FontSize="12" Margin="0,0,4,0" />
-                  <ComboBox x:Name="KitAngle" SelectedIndex="3" FontSize="12" ToolTip.Tip="Turn steps for [ and ], and for a wall's corners">
+                  <ComboBox x:Name="KitAngle" SelectedIndex="3" FontSize="12" ToolTip.Tip="The step by which [ and ] turn a piece, and a wall turns its corners">
                     <ComboBoxItem Content="free" />
                     <ComboBoxItem Content="15°" />
                     <ComboBoxItem Content="45°" />
@@ -212,33 +212,33 @@
                 <Grid ColumnDefinitions="Auto,*,Auto">
                   <TextBlock Text="Build height" VerticalAlignment="Center" FontSize="12" Margin="0,0,6,0" />
                   <TextBox x:Name="KitHeight" Grid.Column="1" FontSize="12" Watermark="under the mouse" LostFocus="OnKitHeight" KeyDown="OnKitHeightKey"
-                           ToolTip.Tip="Object height to build at: the mouse also meets a level plane there, so empty space can be built in. Empty: whatever is under the mouse" />
-                  <Button Grid.Column="2" Content="Take" Click="OnKitTakeHeight" Margin="4,0,0,0" FontSize="12" ToolTip.Tip="The selected object's height" />
+                           ToolTip.Tip="The object height to build at. The mouse also lands on a level plane there, so you can build in empty space. Empty: whatever is under the mouse." />
+                  <Button Grid.Column="2" Content="Take" Click="OnKitTakeHeight" Margin="4,0,0,0" FontSize="12" ToolTip.Tip="Fills in the selected object's height" />
                 </Grid>
                 <Grid ColumnDefinitions="Auto,*,Auto,70">
                   <TextBlock Text="Wall pattern" VerticalAlignment="Center" FontSize="12" Margin="0,0,6,0" />
                   <TextBox x:Name="KitPattern" Grid.Column="1" FontSize="12" Watermark="types, e.g. 666,664"
-                           ToolTip.Tip="The types a wall cycles through, in order. Picking a piece fills in it and the piece the source map most often puts after it" />
+                           ToolTip.Tip="The types a wall repeats, in order. Picking a piece fills in that piece and the one that most often follows it on the source map." />
                   <TextBlock Grid.Column="2" Text="Corner" VerticalAlignment="Center" FontSize="12" Margin="6,0,4,0" />
                   <TextBox x:Name="KitCorner" Grid.Column="3" FontSize="12" Watermark="none"
-                           ToolTip.Tip="A piece for the wall's corners (a pillar such as Shame's 664): it goes one step past the last piece of a leg, and the next leg starts from it" />
+                           ToolTip.Tip="A piece for the wall's corners, such as Shame's pillar 664. It goes one step past the last piece of a leg, and the next leg starts from it." />
                 </Grid>
                 <Grid ColumnDefinitions="Auto,70,*">
                   <TextBlock Text="Room floor" VerticalAlignment="Center" FontSize="12" Margin="0,0,6,0" />
                   <TextBox x:Name="KitFloor" Grid.Column="1" FontSize="12" Watermark="none"
-                           ToolTip.Tip="The tile a room's inside is filled with (Shame's 663 is floor and ceiling in one); empty: walls only" />
+                           ToolTip.Tip="The tile that fills a room (Shame's 663 is floor and ceiling in one). Empty: walls only." />
                   <TextBlock Grid.Column="2" Text="Room: three clicks, the first side then the depth" Opacity="0.6" FontSize="11" VerticalAlignment="Center" Margin="6,0,0,0" TextWrapping="Wrap" />
                 </Grid>
                 <WrapPanel>
-                  <Button x:Name="KitPlaceButton" Content="Place" Click="OnKitPlace" Margin="0,0,4,4" ToolTip.Tip="Place the picked piece: it follows the mouse; click to put it down. [ ] turn it, Esc stops" />
-                  <Button Content="Draw wall" Click="OnKitWall" Margin="0,0,4,4" ToolTip.Tip="Click the wall's points; Enter builds it, Backspace takes the last point back, Esc cancels" />
-                  <Button Content="Fill floor" Click="OnKitFloor" Margin="0,0,4,4" ToolTip.Tip="Click the corners of an area; Enter fills it with the picked piece (a floor tile such as Shame's 663) on a grid along the first edge" />
-                  <Button Content="Room" Click="OnKitRoom" Margin="0,0,4,4" ToolTip.Tip="Click the first side's two ends, then the depth: walls of the pattern all round (sides made whole wall steps so they close), the corner piece on the corners, the room floor inside. Enter builds" />
-                  <CheckBox x:Name="KitFlip" Content="Other face out" FontSize="12" Margin="0,0,4,4" ToolTip.Tip="Run the wall's pieces the other way round" />
-                  <Button Content="Show one" Click="OnKitShow" Margin="0,0,4,4" ToolTip.Tip="Look at a piece of this kind on this map (the source map's first, when this is the source)" />
+                  <Button x:Name="KitPlaceButton" Content="Place" Click="OnKitPlace" Margin="0,0,4,4" ToolTip.Tip="The picked piece follows the mouse: click to put it down. [ and ] turn it, Esc stops." />
+                  <Button Content="Draw wall" Click="OnKitWall" Margin="0,0,4,4" ToolTip.Tip="Click the wall's points. Enter builds it, Backspace removes the last point, Esc cancels." />
+                  <Button Content="Fill floor" Click="OnKitFloor" Margin="0,0,4,4" ToolTip.Tip="Click the corners of an area. Enter fills it with the picked floor tile, such as Shame's 663, on a grid along the first edge." />
+                  <Button Content="Room" Click="OnKitRoom" Margin="0,0,4,4" ToolTip.Tip="Click both ends of the first side, then the depth. Enter builds the wall pattern all round, with the corner piece at each corner and the room floor inside. The sides become whole numbers of wall pieces, so that they close." />
+                  <CheckBox x:Name="KitFlip" Content="Other face out" FontSize="12" Margin="0,0,4,4" ToolTip.Tip="Turns the wall's pieces round to face the other way" />
+                  <Button Content="Show one" Click="OnKitShow" Margin="0,0,4,4" ToolTip.Tip="Goes to a piece of this type on this map" />
                 </WrapPanel>
                 <TextBlock Opacity="0.6" FontSize="11" TextWrapping="Wrap"
-                           Text="Original maps are sections each laid on its own turned grid, with the same pieces reused. Pieces go in the fixed file, copied from one of their kind here or on the source map." />
+                           Text="The original maps are sections, each on its own turned grid, built from the same few pieces. New pieces go into the fixed file, copied from one of their type here or on the source map." />
               </StackPanel>
               <ListBox x:Name="KitList" FontSize="12" SelectionChanged="OnKitPicked" DoubleTapped="OnKitPlace" />
             </DockPanel>
@@ -253,15 +253,15 @@
                   <TextBox x:Name="PropA" Width="70" FontSize="12" KeyDown="OnPropKey" />
                   <TextBlock Text="B" VerticalAlignment="Center" FontSize="12" />
                   <TextBox x:Name="PropB" Width="70" FontSize="12" KeyDown="OnPropKey" />
-                  <Button Content="Set" Click="OnPropSet" FontSize="12" ToolTip.Tip="Writes the two values (0-65535) of the selected property; Enter does the same. Ctrl+Z takes it back." />
+                  <Button Content="Set" Click="OnPropSet" FontSize="12" ToolTip.Tip="Writes the two values (0-65535) of the selected property; Enter does the same. Ctrl+Z undoes it." />
                   <Button Content="Remove" Click="OnPropRemove" FontSize="12" ToolTip.Tip="Takes the selected property off the object (one undo step)" />
                 </StackPanel>
                 <TextBlock x:Name="PropHelpText" FontSize="11" Opacity="0.75" TextWrapping="Wrap" />
                 <StackPanel Orientation="Horizontal" Spacing="6" x:Name="PropAddRow" IsEnabled="False">
-                  <ComboBox x:Name="PropAddId" Width="175" FontSize="12" SelectionChanged="OnPropAddPicked" ToolTip.Tip="A property it does not have yet" />
+                  <ComboBox x:Name="PropAddId" Width="175" FontSize="12" SelectionChanged="OnPropAddPicked" ToolTip.Tip="A property the object does not have yet" />
                   <TextBox x:Name="PropAddA" Width="55" FontSize="12" PlaceholderText="A" />
                   <TextBox x:Name="PropAddB" Width="55" FontSize="12" PlaceholderText="B" />
-                  <Button Content="Add" Click="OnPropAdd" FontSize="12" ToolTip.Tip="Gives the object the property with these values (one undo step). A fourth property chains on a second segment, and the object then stays in its 32-point chunk when moved." />
+                  <Button Content="Add" Click="OnPropAdd" FontSize="12" ToolTip.Tip="Adds the property with these values (one undo step). A fourth property needs a second segment, and the object then stays in its 32-point chunk when moved." />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <TextBlock Text="Inside" FontWeight="SemiBold" VerticalAlignment="Center" />
@@ -279,15 +279,15 @@
                     <TextBox Grid.Row="0" Grid.Column="5" x:Name="TypeVolume" FontSize="12" ToolTip.Tip="TYPES.DAT +0xB: how much room it takes (0-255)" />
                     <TextBlock Grid.Row="1" Grid.Column="0" Text="Book" VerticalAlignment="Center" FontSize="12" Margin="0,4,4,0" ToolTip.Tip="TYPES.DAT +0xC (0-255): a book number for the type" />
                     <TextBox Grid.Row="1" Grid.Column="1" x:Name="TypeBook" FontSize="12" Margin="0,4,0,0" ToolTip.Tip="TYPES.DAT +0xC (0-255): a book number for the type" />
-                    <TextBlock Grid.Row="1" Grid.Column="2" Text="Model" VerticalAlignment="Center" FontSize="12" Margin="6,4,4,0" ToolTip.Tip="TYPES.DAT +6: the sappear.flx model objects of this type show unless they carry their own (nonfixed objects do)" />
-                    <TextBox Grid.Row="1" Grid.Column="3" x:Name="TypeModel" FontSize="12" Margin="0,4,0,0" ToolTip.Tip="TYPES.DAT +6: the sappear.flx model objects of this type show unless they carry their own (nonfixed objects do)" />
-                    <TextBlock Grid.Row="1" Grid.Column="4" Text="Usecode" VerticalAlignment="Center" FontSize="12" Margin="6,4,4,0" ToolTip.Tip="TYPES.DAT +4: the usecode class, which picks the C++ code in u9.exe that runs the type's behaviour (and what trigger scripts reach it as). Change with care." />
-                    <TextBox Grid.Row="1" Grid.Column="5" x:Name="TypeUsecode" FontSize="12" Margin="0,4,0,0" ToolTip.Tip="TYPES.DAT +4: the usecode class, which picks the C++ code in u9.exe that runs the type's behaviour (and what trigger scripts reach it as). Change with care." />
+                    <TextBlock Grid.Row="1" Grid.Column="2" Text="Model" VerticalAlignment="Center" FontSize="12" Margin="6,4,4,0" ToolTip.Tip="TYPES.DAT +6: the sappear.flx model of this type's objects, unless they carry their own (nonfixed objects do)" />
+                    <TextBox Grid.Row="1" Grid.Column="3" x:Name="TypeModel" FontSize="12" Margin="0,4,0,0" ToolTip.Tip="TYPES.DAT +6: the sappear.flx model of this type's objects, unless they carry their own (nonfixed objects do)" />
+                    <TextBlock Grid.Row="1" Grid.Column="4" Text="Usecode" VerticalAlignment="Center" FontSize="12" Margin="6,4,4,0" ToolTip.Tip="TYPES.DAT +4: the usecode class. It picks the code in u9.exe that runs the type, and trigger scripts find the type by it. Change it with care." />
+                    <TextBox Grid.Row="1" Grid.Column="5" x:Name="TypeUsecode" FontSize="12" Margin="0,4,0,0" ToolTip.Tip="TYPES.DAT +4: the usecode class. It picks the code in u9.exe that runs the type, and trigger scripts find the type by it. Change it with care." />
                   </Grid>
                   <WrapPanel x:Name="TypeFlagPanel" />
                   <StackPanel Orientation="Horizontal" Spacing="6">
-                    <Button Content="Set type" Click="OnTypeSet" FontSize="12" ToolTip.Tip="Writes the changed values into TYPES.DAT for every object of this type on every map (one undo step; Ctrl+S saves, the first time keeping TYPES.DAT.orig)" />
-                    <Button Content="View…" Click="OnViewType" FontSize="12" ToolTip.Tip="The type in the object viewer: its model, and where the game uses it" />
+                    <Button Content="Set type" Click="OnTypeSet" FontSize="12" ToolTip.Tip="Writes the changed values for every object of this type on every map (one undo step). Ctrl+S saves TYPES.DAT." />
+                    <Button Content="View…" Click="OnViewType" FontSize="12" ToolTip.Tip="Shows the type in the object viewer: its model, and where the game uses it" />
                     <TextBlock Opacity="0.6" FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap" Width="190" Text="For every object of this type, on every map." />
                   </StackPanel>
                 </StackPanel>
@@ -296,9 +296,9 @@
                   <TextBox x:Name="BookTitle" FontSize="12" />
                   <TextBox x:Name="BookText" FontSize="12" AcceptsReturn="True" TextWrapping="Wrap" Height="190" />
                   <StackPanel Orientation="Horizontal" Spacing="6">
-                    <Button Content="Set text" Click="OnBookSet" FontSize="12" ToolTip.Tip="Keeps the new title and text (one undo step); Ctrl+S writes the books file (first time keeping .orig)" />
+                    <Button Content="Set text" Click="OnBookSet" FontSize="12" ToolTip.Tip="Keeps the new title and text (one undo step). Ctrl+S saves the books file." />
                     <TextBlock Opacity="0.6" FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap" Width="230"
-                               Text="Lines end with CR LF; `f1, `f2 ... pick the font. Other objects showing this book change too." />
+                               Text="`f1 and `f2 set the font. Every object showing this book changes." />
                   </StackPanel>
                 </StackPanel>
               </StackPanel>
@@ -341,34 +341,34 @@
                 <Button Content="Select all found here" Click="OnSelectFound" FontSize="12" ToolTip.Tip="Selects every result on this map, to move, turn, copy or delete them together" />
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <TextBlock Text="Go to" VerticalAlignment="Center" FontSize="12" />
-                  <TextBox x:Name="GotoText" Width="150" FontSize="12" Watermark="x, row" KeyDown="OnGotoKey" ToolTip.Tip="A point of this map (as the status bar shows them), or map, x, row" />
+                  <TextBox x:Name="GotoText" Width="150" FontSize="12" Watermark="x, row" KeyDown="OnGotoKey" ToolTip.Tip="A point of this map, as the status bar shows it, or map, x, row" />
                   <Button Content="Go" Click="OnGoto" FontSize="12" />
                 </StackPanel>
                 <TextBlock Text="Bookmarks" FontWeight="SemiBold" Margin="0,4,0,0" />
                 <ListBox x:Name="BookmarkList" FontSize="12" Height="120" DoubleTapped="OnBookmarkGo" />
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <TextBox x:Name="BookmarkName" Width="170" FontSize="12" Watermark="name for this view" KeyDown="OnBookmarkKey" />
-                  <Button Content="Add" Click="OnBookmarkAdd" FontSize="12" ToolTip.Tip="Remembers the map and the point looked at, and the camera angle" />
+                  <Button Content="Add" Click="OnBookmarkAdd" FontSize="12" ToolTip.Tip="Remembers the map, the point looked at and the camera angle" />
                   <Button Content="Delete" Click="OnBookmarkDelete" FontSize="12" />
                 </StackPanel>
               </StackPanel>
               <ListBox x:Name="FindResults" FontSize="12" SelectionChanged="OnFindSelected" DoubleTapped="OnFindGo" />
             </DockPanel>
           </TabItem>
-          <TabItem Header="Scenes" FontSize="13" ToolTip.Tip="In-engine scenes: camera moves between camera points (type 2218) that trigger scripts chain">
+          <TabItem Header="Scenes" FontSize="13" ToolTip.Tip="Scenes played in the game's engine: chains of camera moves that trigger scripts start">
             <DockPanel>
               <StackPanel DockPanel.Dock="Top" Spacing="4">
                 <TextBlock x:Name="ScenesHeader" Text="Scenes" FontWeight="SemiBold" />
                 <TextBlock Opacity="0.6" FontSize="11" TextWrapping="Wrap"
-                           Text="Each scene is the camera moves one object's script starts. Click a scene to see where it starts, Play to watch it in the view; click a move to look from its camera point." />
+                           Text="A scene is a chain of camera moves that one object's script starts. Click a scene to see where it starts, press Play to watch it, or click a move to look from its camera point." />
                 <ListBox x:Name="ScenesList" FontSize="12" Height="110" SelectionChanged="OnSceneSelected" />
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                  <Button x:Name="ScenePlay" Content="Play" Click="OnScenePlay" ToolTip.Tip="Plays the scene in the 3D view: the camera, what its scripts move, show and hide, the characters and what they say. Again: stop and put the view back." />
+                  <Button x:Name="ScenePlay" Content="Play" Click="OnScenePlay" ToolTip.Tip="Plays the scene in the view: the camera, what its scripts move, show and hide, the characters and what they say. Press it again to stop and put the view back." />
                   <Slider x:Name="SceneTime" Width="190" Minimum="0" Maximum="1" ValueChanged="OnSceneScrub" ToolTip.Tip="Drag through the scene" />
                   <TextBlock x:Name="SceneClock" VerticalAlignment="Center" FontSize="12" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="16">
-                  <CheckBox x:Name="SceneVoices" IsCheckedChanged="OnSceneSoundChoice" Content="Voices" IsChecked="True" FontSize="12" ToolTip.Tip="Plays the voices of what is said while the scene plays" />
+                  <CheckBox x:Name="SceneVoices" IsCheckedChanged="OnSceneSoundChoice" Content="Voices" IsChecked="True" FontSize="12" ToolTip.Tip="Plays the characters' voices" />
                   <CheckBox x:Name="SceneSounds" IsCheckedChanged="OnSceneSoundChoice" Content="Sounds" IsChecked="True" FontSize="12" ToolTip.Tip="Plays the sound effects and music the scene's scripts start" />
                 </StackPanel>
                 <ScrollViewer MaxHeight="70">
@@ -384,9 +384,9 @@
                   <StackPanel Spacing="3">
                     <TextBlock x:Name="ScriptHeader" FontSize="11" TextWrapping="Wrap" Text="Pick a scene or a move to see its script." />
                     <TextBox x:Name="ScriptText" FontFamily="Cascadia Mono, Consolas, monospace" FontSize="11" AcceptsReturn="True" Height="130"
-                             TextWrapping="NoWrap" ToolTip.Tip="The script in the trigger language (docs/trigger-language.md): one statement a line. The script editor (Edit menu) has the checks, completion and lists." />
+                             TextWrapping="NoWrap" ToolTip.Tip="The script in the trigger language (docs/trigger-language.md), one statement a line. The script editor adds checks as you type, completion and lists." />
                     <StackPanel Orientation="Horizontal" Spacing="6">
-                      <Button Content="Apply script" Click="OnScriptApply" FontSize="12" ToolTip.Tip="Writes the ops into the script (one undo step); every object running it changes" />
+                      <Button Content="Apply script" Click="OnScriptApply" FontSize="12" ToolTip.Tip="Writes the text into the script (one undo step). Every object that runs it changes." />
                       <Button Content="Show again" Click="OnScriptReload" FontSize="12" />
                       <Button Content="Script editor" Click="OnScriptOpenEditor" FontSize="12" ToolTip.Tip="Opens this script in the trigger script editor" />
                     </StackPanel>
@@ -396,9 +396,9 @@
                   <StackPanel Spacing="3">
                     <WrapPanel>
                       <Button Content="New scene here" Click="OnSceneNew" FontSize="12" Margin="0,0,4,4"
-                              ToolTip.Tip="A trigger zone at the selected ground point; walking into it cuts the camera to a new camera point where the view is now, for the seconds above (Add move goes on from there)" />
+                              ToolTip.Tip="Makes a trigger zone at the selected ground point. Walking into it cuts to a new camera point, where the view is now, for the seconds above. Go on with Add move from view." />
                       <Button Content="Add move from view" Click="OnSceneAddMove" FontSize="12" Margin="0,0,4,4"
-                              ToolTip.Tip="A new camera point where the view is, reached after the scene's last move with the seconds, Glide and Straight above" />
+                              ToolTip.Tip="Makes a camera point where the view is now, reached after the scene's last move, with the seconds, Glide and Straight above" />
                     </WrapPanel>
                     <Grid ColumnDefinitions="Auto,*,Auto,*,Auto,*,Auto,*" >
                       <TextBlock Text="Radius" VerticalAlignment="Center" FontSize="12" Margin="0,0,3,0" />
@@ -406,12 +406,12 @@
                       <TextBlock Text="Height" Grid.Column="2" VerticalAlignment="Center" FontSize="12" Margin="0,0,3,0" />
                       <TextBox x:Name="OrbitHeight" Grid.Column="3" Text="300" FontSize="12" Margin="0,0,5,0" ToolTip.Tip="Object units above its middle (128 = one point)" />
                       <TextBlock Text="Points" Grid.Column="4" VerticalAlignment="Center" FontSize="12" Margin="0,0,3,0" />
-                      <TextBox x:Name="OrbitCount" Grid.Column="5" Text="12" FontSize="12" Margin="0,0,5,0" ToolTip.Tip="Camera points round the lap (3 to 64)" />
+                      <TextBox x:Name="OrbitCount" Grid.Column="5" Text="12" FontSize="12" Margin="0,0,5,0" ToolTip.Tip="Camera points on the circle (3 to 64)" />
                       <TextBlock Text="Lap s" Grid.Column="6" VerticalAlignment="Center" FontSize="12" Margin="0,0,3,0" />
                       <TextBox x:Name="OrbitSeconds" Grid.Column="7" Text="24" FontSize="12" ToolTip.Tip="Seconds for the whole circle" />
                     </Grid>
                     <Button Content="Orbit the selected object" Click="OnSceneOrbit" FontSize="12"
-                            ToolTip.Tip="A scene that circles the selected object, always looking at it; its trigger zone goes at the selected ground point (where you clicked)" />
+                            ToolTip.Tip="Makes a scene that circles the selected object, always looking at it. Its trigger zone goes at the selected ground point (where you clicked)." />
                   </StackPanel>
                 </Expander>
               </StackPanel>
@@ -419,7 +419,7 @@
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <TextBlock Text="Seconds" VerticalAlignment="Center" FontSize="12" />
                   <TextBox x:Name="ShotSeconds" Width="60" FontSize="12" KeyDown="OnShotKey" ToolTip.Tip="How long the move takes, in half seconds (0 to 1023.5)" />
-                  <CheckBox x:Name="ShotGlide" Content="Glide" FontSize="12" ToolTip.Tip="Glide there from where the camera is (B 0x8000); off: cut there and wait" />
+                  <CheckBox x:Name="ShotGlide" Content="Glide" FontSize="12" ToolTip.Tip="Glide there from where the camera is (0x8000); off: cut there and wait" />
                   <CheckBox x:Name="ShotStraight" Content="Straight" FontSize="12" ToolTip.Tip="Glide at an even speed (0x0800); off: ease in and out" />
                   <CheckBox x:Name="ShotBack" Content="Back" FontSize="12" ToolTip.Tip="Glide back to the view the camera had before the scene (0x4000)" />
                 </StackPanel>
@@ -429,8 +429,8 @@
                   <CheckBox x:Name="ShotThen2" Content="script 2" FontSize="12" ToolTip.Tip="When the time is up, run the point's second OO Trigger script (0x1000)" />
                 </StackPanel>
                 <WrapPanel>
-                  <Button Content="Set move" Click="OnShotSet" FontSize="12" Margin="0,0,4,4" ToolTip.Tip="Writes the move into its trigger script (one undo step; Ctrl+S saves TRIGGERS.FLX, first time keeping .orig). Every object running that script changes." />
-                  <Button Content="Point from view" Click="OnShotFromView" FontSize="12" Margin="0,0,4,4" ToolTip.Tip="Moves the move's camera point to where the view is: the point looked at, heading, pitch and distance (one undo step)" />
+                  <Button Content="Set move" Click="OnShotSet" FontSize="12" Margin="0,0,4,4" ToolTip.Tip="Writes the move into its trigger script (one undo step). Every object that runs that script changes. Ctrl+S saves TRIGGERS.FLX." />
+                  <Button Content="Point from view" Click="OnShotFromView" FontSize="12" Margin="0,0,4,4" ToolTip.Tip="Puts the camera point of this move where the view is: the point looked at, heading, pitch and distance (one undo step)" />
                   <Button Content="Look from point" Click="OnShotLook" FontSize="12" Margin="0,0,4,4" ToolTip.Tip="Puts the view where the camera is at the end of this move" />
                 </WrapPanel>
                 <TextBlock x:Name="ShotInfo" FontSize="11" Opacity="0.7" TextWrapping="Wrap" />
@@ -439,7 +439,7 @@
                 <Grid ColumnDefinitions="Auto,60,Auto,Auto,*" ColumnSpacing="6">
                   <TextBlock Text="At second" VerticalAlignment="Center" FontSize="12" />
                   <TextBox x:Name="ActionSeconds" Grid.Column="1" FontSize="12" ToolTip.Tip="When it happens, from the start of the scene" />
-                  <Button Grid.Column="2" Content="Now" Click="OnActionNow" FontSize="12" ToolTip.Tip="The moment the slider is at" />
+                  <Button Grid.Column="2" Content="Now" Click="OnActionNow" FontSize="12" ToolTip.Tip="Fills in the moment the slider is at" />
                   <TextBlock Grid.Column="3" Text="who" VerticalAlignment="Center" FontSize="12" />
                   <ComboBox x:Name="ActionWho" Grid.Column="4" FontSize="12" HorizontalAlignment="Stretch" SelectionChanged="OnActionWhat" ToolTip.Tip="The characters on this map" />
                 </Grid>
@@ -448,8 +448,8 @@
                   <ComboBox x:Name="ActionWith" Grid.Column="1" FontSize="12" HorizontalAlignment="Stretch" MaxDropDownHeight="360" />
                 </Grid>
                 <WrapPanel>
-                  <Button Content="Add" Click="OnActionAdd" FontSize="12" Margin="0,0,4,4" ToolTip.Tip="A new action at that second (one undo step): a timer that the scene's first script starts, with a script of its own" />
-                  <Button x:Name="ActionSet" Content="Set" Click="OnActionSet" FontSize="12" Margin="0,0,4,4" ToolTip.Tip="Changes the selected action to this (one undo step). Every object running its script changes." />
+                  <Button Content="Add" Click="OnActionAdd" FontSize="12" Margin="0,0,4,4" ToolTip.Tip="Adds this action at that second (one undo step), with its own script and a timer that the scene's first script starts" />
+                  <Button x:Name="ActionSet" Content="Set" Click="OnActionSet" FontSize="12" Margin="0,0,4,4" ToolTip.Tip="Changes the selected action to this (one undo step). Every object that runs its script changes." />
                   <Button x:Name="ActionRemove" Content="Remove" Click="OnActionRemove" FontSize="12" Margin="0,0,4,4" ToolTip.Tip="Takes the selected action out of its script (one undo step)" />
                 </WrapPanel>
                 <TextBlock x:Name="ActionInfo" MinHeight="44" FontSize="11" Opacity="0.7" TextWrapping="Wrap" />
@@ -463,7 +463,7 @@
           <TabItem x:Name="TerrainTab" Header="Terrain" FontSize="13">
             <StackPanel Spacing="6" x:Name="TerrainPanel">
               <StackPanel Orientation="Horizontal" Spacing="6">
-                <ToggleButton x:Name="BrushToggle" Content="Brush" Click="OnBrushToggle" ToolTip.Tip="B toggles it. While on, a left drag on the ground edits the terrain; right drag orbits, Shift+drag pans." />
+                <ToggleButton x:Name="BrushToggle" Content="Brush" Click="OnBrushToggle" ToolTip.Tip="B turns it on and off. While it is on, a left drag edits the ground, a right drag turns the view and Shift+drag slides it." />
                 <ComboBox x:Name="BrushTool" SelectedIndex="0" FontSize="12" SelectionChanged="OnBrushChanged" DropDownClosed="OnBrushToolClosed">
                   <ComboBoxItem Content="Raise" />
                   <ComboBoxItem Content="Lower" />
@@ -492,9 +492,9 @@
                 <TextBox x:Name="BrushFrame" Grid.Column="5" FontSize="12" Text="0" />
               </Grid>
               <WrapPanel>
-                <Button Content="Texture from selected point" Click="OnBrushPickTexture" Margin="0,0,4,4" FontSize="12" ToolTip.Tip="Click a ground point with the brush off, then this takes its texture and frame" />
+                <Button Content="Texture from selected point" Click="OnBrushPickTexture" Margin="0,0,4,4" FontSize="12" ToolTip.Tip="Click a ground point with the brush off, then press this to take its texture and frame" />
                 <CheckBox x:Name="BrushBlend" Content="Blend edges" IsChecked="True" FontSize="12" Click="OnBrushChanged" Margin="0,0,8,0"
-                          ToolTip.Tip="Paint the texture as ground and give the edge the map's transition frames into what was there (the frame field is then not used)" />
+                          ToolTip.Tip="Gives the edge of what you paint the map's transition pictures into what was there. The Frame field is then not used." />
                 <CheckBox x:Name="BrushTurn" Content="Random quarter turns" IsChecked="True" FontSize="12" Click="OnBrushChanged" Margin="0,0,8,0" />
                 <CheckBox x:Name="BrushFollow" Content="Objects follow the ground" IsChecked="True" FontSize="12" Click="OnBrushChanged" />
               </WrapPanel>
@@ -520,21 +520,21 @@
               </ListBox>
               <TextBlock x:Name="BlendInfo" FontSize="11" TextWrapping="Wrap" />
               <TextBlock Opacity="0.6" FontSize="11" TextWrapping="Wrap"
-                         Text="Strength: point heights (a quarter unit each) per dab for Raise and Lower, percent of the way per dab for Smooth and Flatten. Holding the mouse still keeps raising. [ and ] change the radius; Ctrl+click takes the height (Flatten) or texture (Paint) from the ground. Ctrl+Z takes back a whole stroke; Ctrl+S writes static/terrain.N (the first time keeping terrain.N.orig)." />
+                         Text="Strength is the change per dab: steps of height for Raise, Lower and Roughen, percent of the way for Smooth and Flatten. The tools go on while the button is down, even if the mouse stays still. [ and ] change the radius. Ctrl+click takes the height (Flatten) or texture (Paint) from the ground. Ctrl+Z undoes a whole stroke." />
             </StackPanel>
           </TabItem>
-          <TabItem x:Name="PrefabTab" Header="Prefabs" FontSize="13" ToolTip.Tip="Copy objects with the ground under them and paste them elsewhere, also on other maps; keep them in a library">
+          <TabItem x:Name="PrefabTab" Header="Prefabs" FontSize="13" ToolTip.Tip="Copy objects with the ground under them, paste them on this map or another, and keep them in a library">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel Spacing="5">
                 <TextBlock Text="Copy" FontWeight="SemiBold" />
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <CheckBox x:Name="PrefabWithGround" Content="With the ground, and" IsChecked="True" FontSize="12" />
                   <NumericUpDown x:Name="PrefabMargin" Value="3" Minimum="0" Maximum="32" Increment="1" FormatString="0" Width="105" FontSize="12"
-                                 ToolTip.Tip="Points of ground round the objects: the edge a paste blends into the ground it lands on" />
+                                 ToolTip.Tip="Points of ground round the objects. Across this margin a paste blends into the ground it lands on." />
                   <TextBlock Text="points round" VerticalAlignment="Center" FontSize="12" />
                 </StackPanel>
                 <Button Content="Copy the selection (Ctrl+C)" Click="OnPrefabCopy" FontSize="12" />
-                <TextBlock x:Name="PrefabInfo" FontSize="11" TextWrapping="Wrap" Opacity="0.8" Text="Nothing copied yet: select objects (Ctrl+drag boxes them) and press Ctrl+C." />
+                <TextBlock x:Name="PrefabInfo" FontSize="11" TextWrapping="Wrap" Opacity="0.8" Text="Nothing copied yet: select objects (Ctrl+drag selects a box) and press Ctrl+C." />
                 <TextBlock Text="Paste" FontWeight="SemiBold" Margin="0,4,0,0" />
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <TextBlock Text="Ground" VerticalAlignment="Center" FontSize="12" />
@@ -545,23 +545,23 @@
                   </ComboBox>
                 </StackPanel>
                 <CheckBox x:Name="PrefabFit" Content="Fit its heights to the ground here" IsChecked="True" FontSize="12"
-                          ToolTip.Tip="Raises or lowers the pasted ground as a whole so its edge meets the ground it lands on; off, the heights are pasted as copied" />
+                          ToolTip.Tip="Raises or lowers the pasted ground as a whole so that its edge meets the ground here. Off: the heights are pasted as copied." />
                 <CheckBox x:Name="PrefabBlend" Content="Blend its edge into the ground here" IsChecked="True" FontSize="12"
-                          ToolTip.Tip="Across the margin the heights fade into the ground there, and textures stop halfway" />
+                          ToolTip.Tip="Across the margin the heights fade into the ground here, and the textures stop halfway" />
                 <CheckBox x:Name="PrefabFollow" Content="Without ground: objects keep their height above it" IsChecked="True" FontSize="12"
-                          ToolTip.Tip="Off, all objects move up or down by one amount, as the parts of a building must" />
+                          ToolTip.Tip="Off: all objects move up or down by the same amount, as the parts of a building must" />
                 <CheckBox x:Name="PrefabNewLinks" Content="New link numbers (keeping their offsets)" IsChecked="True" FontSize="12"
-                          ToolTip.Tip="The objects' links move up together to the nearest numbers free on this map (they stay when they are free already), so scripts that reach link + n still find each other and nothing here is mixed up with them" />
+                          ToolTip.Tip="Moves the objects' link numbers up together to numbers that are free on this map. Their scripts still find each other, and nothing here is mixed up with them. Numbers that are free already stay." />
                 <CheckBox x:Name="PrefabCopyScripts" Content="Own copies of their scripts" IsChecked="True" FontSize="12"
-                          ToolTip.Tip="Each script the objects run gets a new slot (with its links renumbered), so editing the copy leaves the original alone" />
+                          ToolTip.Tip="Copies each script the objects run to a new slot, with its links renumbered, so that editing the copy leaves the original alone" />
                 <CheckBox x:Name="PrefabClear" Content="Delete the objects already in its area" FontSize="12"
-                          ToolTip.Tip="Objects of this map standing inside the prefab's area (within its margin) are deleted with the paste" />
-                <Button Content="Paste… (Ctrl+V)" Click="OnPrefabPaste" FontSize="12" ToolTip.Tip="The outline follows the mouse; click to paste, [ and ] turn it a quarter, Esc stops" />
+                          ToolTip.Tip="The paste also deletes this map's objects inside the prefab's area, not counting its margin" />
+                <Button Content="Paste… (Ctrl+V)" Click="OnPrefabPaste" FontSize="12" ToolTip.Tip="The outline follows the mouse: click to paste, [ and ] turn it a quarter, Esc stops" />
                 <TextBlock Text="Library" FontWeight="SemiBold" Margin="0,4,0,0" />
                 <ListBox x:Name="PrefabList" FontSize="12" Height="110" DoubleTapped="OnPrefabUse" />
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <TextBox x:Name="PrefabName" Width="200" FontSize="12" PlaceholderText="name for what is copied" />
-                  <Button Content="Save" Click="OnPrefabSave" FontSize="12" ToolTip.Tip="Keeps what is copied as a prefab file in the library" />
+                  <Button Content="Save" Click="OnPrefabSave" FontSize="12" ToolTip.Tip="Saves what is copied as a prefab file in the library" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <Button Content="Paste this one" Click="OnPrefabUse" FontSize="12" />
@@ -569,11 +569,11 @@
                   <Button Content="Open folder" Click="OnPrefabFolder" FontSize="12" />
                 </StackPanel>
                 <TextBlock Opacity="0.6" FontSize="11" TextWrapping="Wrap"
-                           Text="A prefab keeps the objects whole (properties, contents, chained properties) and the scripts they run, so it pastes the same into any map and any game folder. Each paste is one undo step; Ctrl+S writes the map's files (and TRIGGERS.FLX for copied scripts)." />
+                           Text="A prefab holds whole objects, with their properties, contents and scripts, so it can be pasted into any map and any game folder. Each paste is one undo step. Ctrl+S saves the map's files, and TRIGGERS.FLX if scripts were copied." />
               </StackPanel>
             </ScrollViewer>
           </TabItem>
-          <TabItem x:Name="HighwayTab" Header="Highways" FontSize="13" ToolTip.Tip="The ways characters travel by when their schedules send them somewhere">
+          <TabItem x:Name="HighwayTab" Header="Highways" FontSize="13" ToolTip.Tip="The routes characters travel when their schedules send them somewhere">
             <DockPanel>
               <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,4">
                 <TextBlock x:Name="HighwayHeader" FontSize="12" TextWrapping="Wrap" />
@@ -581,8 +581,8 @@
               </StackPanel>
               <StackPanel DockPanel.Dock="Bottom" Spacing="4" Margin="0,6,0,0">
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                  <Button x:Name="HighwayNew" Content="New highway…" Click="OnHighwayNew" FontSize="12" ToolTip.Tip="Click its points in the view, in order: points there are, or the ground for new ones" />
-                  <CheckBox x:Name="HighwayBack" Content="And the way back" IsChecked="True" FontSize="12" ToolTip.Tip="Highways go one way: this makes a second one with the same points" />
+                  <Button x:Name="HighwayNew" Content="New highway…" Click="OnHighwayNew" FontSize="12" ToolTip.Tip="Click its points in the view, in order: existing points, or the ground for new ones" />
+                  <CheckBox x:Name="HighwayBack" Content="And the way back" IsChecked="True" FontSize="12" ToolTip.Tip="Highways go one way: this makes a second one with the same points in reverse" />
                   <Button x:Name="HighwayDelete" Content="Delete" Click="OnHighwayDelete" IsEnabled="False" FontSize="12" ToolTip.Tip="Deletes the highway picked in the list; its points stay" />
                 </StackPanel>
                 <TextBlock Text="Its points" FontWeight="SemiBold" FontSize="12" Margin="0,4,0,0" />
@@ -595,7 +595,7 @@
                 <TextBlock x:Name="HighwayPointText" FontSize="12" TextWrapping="Wrap" MaxHeight="80" Text="Click a point in the view to select it. The Move tool (2) moves it with its highways." />
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <Button Content="New point…" Click="OnHighwayPointNew" FontSize="12" ToolTip.Tip="A point by itself, to join to others later" />
-                  <Button x:Name="HighwayPointDelete" Content="Delete point" Click="OnHighwayPointDelete" IsEnabled="False" FontSize="12" ToolTip.Tip="Deletes the selected point and its marker, when no highway uses it" />
+                  <Button x:Name="HighwayPointDelete" Content="Delete point" Click="OnHighwayPointDelete" IsEnabled="False" FontSize="12" ToolTip.Tip="Deletes the selected point and its marker, if no highway uses it" />
                 </StackPanel>
               </StackPanel>
               <ListBox x:Name="HighwayList" FontSize="12" SelectionChanged="OnHighwaySelected" DoubleTapped="OnHighwayGo" />
@@ -607,7 +607,7 @@
     <Border DockPanel.Dock="Left" Classes="toolbox">
       <StackPanel Spacing="2">
         <ToggleButton x:Name="ModeSelect" Classes="tool" Tag="Select" Click="OnModeButton" IsChecked="True"
-                      ToolTip.Tip="Select (1): click selects, Ctrl+click adds or takes away, Ctrl+drag selects a box. Drags only move the camera: nothing is edited.">
+                      ToolTip.Tip="Select (1): click selects, Ctrl+click adds or removes, Ctrl+drag selects a box. Other drags only move the camera: nothing is edited.">
           <Path Classes="solid" Data="M5,2 L5,17 L9,13.5 L12,19.5 L14.5,18.3 L11.6,12.5 L16.5,12.5 Z" />
         </ToggleButton>
         <ToggleButton x:Name="ModeMove" Classes="tool" Tag="Move" Click="OnModeButton"

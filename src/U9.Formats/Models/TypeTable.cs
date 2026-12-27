@@ -49,7 +49,7 @@ namespace U9.Formats.Models
         public static TypeTable Read(byte[] bytes) => new TypeTable((byte[])bytes.Clone(), null);
 
         public byte[] ToBytes() => (byte[])data.Clone();
-        public void Save() => Save(Path ?? throw new InvalidOperationException("Loaded from bytes: give a path"));
+        public void Save() => Save(Path ?? throw new InvalidOperationException("Loaded from bytes: give a path."));
         public void Save(string path)
         {
             string temp = path + ".new";
@@ -78,7 +78,7 @@ namespace U9.Formats.Models
         public void Set(int type, TypeField f, int value)
         {
             if ((uint)type >= (uint)Count) throw new ArgumentOutOfRangeException(nameof(type));
-            if ((uint)value > (uint)MaxOf(f)) throw new ArgumentOutOfRangeException(nameof(value), $"{f} is 0 to {MaxOf(f)}");
+            if ((uint)value > (uint)MaxOf(f)) throw new ArgumentOutOfRangeException(nameof(value), $"{f} is 0 to {MaxOf(f)}.");
             var (o, n) = Where(f);
             int at = HeaderSize + EntrySize * type + o;
             if (n == 1) data[at] = (byte)value; else BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(at), (ushort)value);

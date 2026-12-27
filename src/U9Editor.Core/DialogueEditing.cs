@@ -167,9 +167,9 @@ namespace U9Editor.Core
         public void ImportWav(int line, byte[] wav)
         {
             if (line < 0 || line >= Text.Count) throw new ArgumentOutOfRangeException(nameof(line));
-            if (SpeechPath == null) throw new InvalidDataException("the game folder has no sound/Speech.flx");
+            if (SpeechPath == null) throw new InvalidDataException("The game folder has no sound/Speech.flx.");
             if (line >= SpeechTable.SlotCount(SpeechPath))
-                throw new InvalidDataException($"Speech.flx has slots for lines 0 to {SpeechTable.SlotCount(SpeechPath) - 1}, so line {line} cannot have a voice");
+                throw new InvalidDataException($"Speech.flx has slots for lines 0 to {SpeechTable.SlotCount(SpeechPath) - 1}, so line {line} cannot have a voice.");
             var samples = WavReader.ToMono16(wav, SpeechRate);
             string name = ClipOf(line)?.Name is string n && n.Length > 0 ? n : $"Line_{line:D5}.wav";
             var rec = PcmRecord(line, name, samples, SpeechRate);
@@ -355,7 +355,7 @@ namespace U9Editor.Core
         public static short[] ToMono16(byte[] wav, int rate)
         {
             if (wav.Length < 12 || System.Text.Encoding.ASCII.GetString(wav, 0, 4) != "RIFF" || System.Text.Encoding.ASCII.GetString(wav, 8, 4) != "WAVE")
-                throw new InvalidDataException("not a WAV file");
+                throw new InvalidDataException("This is not a WAV file.");
             int fmt = 0, channels = 0, srcRate = 0, bits = 0, dataAt = -1, dataLen = 0;
             for (int p = 12; p + 8 <= wav.Length;)
             {
@@ -373,9 +373,9 @@ namespace U9Editor.Core
                 else if (id == "data") { dataAt = p + 8; dataLen = len; }
                 p += 8 + len + (len & 1);
             }
-            if (dataAt < 0 || channels < 1 || srcRate < 1000) throw new InvalidDataException("the WAV has no sound data or no format");
+            if (dataAt < 0 || channels < 1 || srcRate < 1000) throw new InvalidDataException("The WAV has no sound data or no format.");
             if (!(fmt == 1 && (bits == 8 || bits == 16 || bits == 24 || bits == 32) || fmt == 3 && bits == 32))
-                throw new InvalidDataException($"WAV format {fmt} with {bits}-bit samples: use uncompressed PCM or float");
+                throw new InvalidDataException($"WAV format {fmt} with {bits}-bit samples cannot be read: use uncompressed PCM or float.");
             int frame = channels * bits / 8, frames = dataLen / frame;
             var mono = new double[frames];
             for (int i = 0; i < frames; i++)

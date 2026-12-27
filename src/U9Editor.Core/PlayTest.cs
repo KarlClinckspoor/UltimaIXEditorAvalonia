@@ -79,20 +79,20 @@ namespace U9Editor.Core
         /// <summary>Why this cannot be started, or null.</summary>
         public static string Problem(PlayOptions o)
         {
-            if (!OperatingSystem.IsLinux()) return "Play from here works on Linux only so far.";
-            if (o.With == PlayWith.Wine) return FindProgram(WineProgram) == null ? $"there is no {WineProgram}: install Wine, or name its program in U9_WINE." : null;
+            if (!OperatingSystem.IsLinux()) return "Play from here works only on Linux so far.";
+            if (o.With == PlayWith.Wine) return FindProgram(WineProgram) == null ? $"There is no {WineProgram}: install Wine, or name its program in U9_WINE." : null;
             if (o.With == PlayWith.U9gl)
             {
-                if (string.IsNullOrEmpty(o.U9glFolder)) return "the U9GL build's folder is not set.";
+                if (string.IsNullOrEmpty(o.U9glFolder)) return "The U9GL build's folder is not set.";
                 foreach (var f in new[] { "dsound.dll", "u9log.dll", "u9gl.ini" })
                     if (!File.Exists(Path.Combine(o.U9glFolder, f))) return $"{o.U9glFolder} has no {f}.";
                 if (!Regex.IsMatch(File.ReadAllText(Path.Combine(o.U9glFolder, "u9gl.ini"), Encoding.Latin1), @"(?m)^start_at\s*="))
-                    return "this U9GL build cannot start at a point: its u9gl.ini has no start_at.";
+                    return "This U9GL build cannot start at a point: its u9gl.ini has no start_at.";
                 return null;
             }
-            if (string.IsNullOrEmpty(o.Loader)) return "the u9linux program is not set.";
+            if (string.IsNullOrEmpty(o.Loader)) return "The u9linux program is not set.";
             if (!File.Exists(o.Loader)) return $"{o.Loader} is not there.";
-            if (o.With == PlayWith.LinuxPortRebuilt && RebuiltProgram(o.Loader) == null) return $"there is no {RebuiltName} beside {o.Loader} or in its build folder.";
+            if (o.With == PlayWith.LinuxPortRebuilt && RebuiltProgram(o.Loader) == null) return $"There is no {RebuiltName} beside {o.Loader} or in its build folder.";
             return null;
         }
 
@@ -109,7 +109,7 @@ namespace U9Editor.Core
             // short names: the game keeps paths in small buffers
             string folder = Enumerable.Range(1, 1000).Select(n => Path.Combine(playRoot, $"play-{n}")).First(d => !Directory.Exists(d));
             if (o.With is PlayWith.U9gl or PlayWith.Wine && folder.Length > LongestFolder)
-                throw new InvalidOperationException($"the path of the folder for the run is too long for the game ({folder.Length} characters, {LongestFolder} at most): {folder}. XDG_CACHE_HOME can name a shorter place.");
+                throw new InvalidOperationException($"The path of the run's folder is too long for the game ({folder.Length} characters, {LongestFolder} at most): {folder}. Set XDG_CACHE_HOME to a shorter one.");
             Directory.CreateDirectory(folder);
             File.WriteAllText(Path.Combine(folder, Marker), Environment.ProcessId.ToString(CultureInfo.InvariantCulture));       // until the game has its own
             try
@@ -226,7 +226,7 @@ namespace U9Editor.Core
         }
 
         /// <summary>The keys a test run adds to the key map: the game's own cheat commands.</summary>
-        public const string CheatKeysHelp = "Ctrl+H an hour later, Ctrl+Y fly";
+        public const string CheatKeysHelp = "Ctrl+H passes an hour, Ctrl+Y switches flying";
 
         public static string WithCheatKeys(string kmp)
         {

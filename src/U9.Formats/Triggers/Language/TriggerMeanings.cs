@@ -40,7 +40,7 @@ namespace U9.Formats.Triggers.Language
             ["fade_tint"] = "a tenth of the way to this colour, each time the script runs",
             ["set_flags"] = "sets object flags, by name or number",
             ["clear_flags"] = "clears object flags, by name or number",
-            ["toggle_flags"] = "turns object flags over, by name or number",
+            ["toggle_flags"] = "flips object flags, by name or number",
             ["activity"] = "NPCs: what they do, and with what",
             ["special"] = "one of the game's built-in special functions",
         };
@@ -61,7 +61,7 @@ namespace U9.Formats.Triggers.Language
         static readonly Dictionary<string, string> Statements = new()
         {
             ["if"] = "if (test) goto label, or end",
-            ["goto"] = "goes on at a label",
+            ["goto"] = "continues at a label",
             ["end"] = "the script ends here",
             ["each"] = "each(selection).action: does it to every matching object",
             ["link"] = "the script's link: =, += or -=",

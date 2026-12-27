@@ -980,6 +980,8 @@ namespace U9Editor.App
             }
             switch (e.Key)
             {
+                // the fly camera has no distance to zoom
+                case Key.Add or Key.OemPlus or Key.Subtract or Key.OemMinus when Flying: return;
                 case Key.Add: case Key.OemPlus: Camera.Zoom(0.8f); break;
                 case Key.Subtract: case Key.OemMinus: Camera.Zoom(1.25f); break;
                 case Key.Home: FrameMap(); break;

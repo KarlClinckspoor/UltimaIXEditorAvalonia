@@ -73,7 +73,7 @@ namespace U9Editor.Core
             if (InStroke) EndStroke();
             int stored = (int)MathF.Round(height * 4f);
             if (stored == Terrain.WaterLevel) return;
-            undo.Add(new Step { Description = "water level", Water = (Terrain.WaterLevel, stored) });
+            undo.Add(new Step { Description = "change water height", Water = (Terrain.WaterLevel, stored) });
             redo.Clear();
             terrainVersion++;
             SetWater(stored);

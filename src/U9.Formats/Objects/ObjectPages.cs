@@ -126,7 +126,7 @@ namespace U9.Formats.Objects
                     Count(page + 0x18, +1);
                     return at;
                 }
-                if (again) throw new InvalidDataException("A new page has no room");
+                if (again) throw new InvalidDataException("A new page has no room.");
                 AddPage(chunk);
             }
         }
@@ -346,7 +346,7 @@ namespace U9.Formats.Objects
         /// </summary>
         public ObjectRepair Repair()
         {
-            if (journal != null) throw new InvalidOperationException("An edit is open");
+            if (journal != null) throw new InvalidOperationException("An edit is open.");
             var chunks = UnsafeChunks();         // reads every tree it will store again before anything is changed
             if (chunks.Count == 0) return null;
             foreach (var c in chunks)

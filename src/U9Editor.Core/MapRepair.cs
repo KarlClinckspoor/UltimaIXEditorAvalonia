@@ -22,7 +22,7 @@ namespace U9Editor.Core
         /// </summary>
         public string PrepareFiles(string gameRoot)
         {
-            if (undo.Count > 0 || redo.Count > 0) throw new InvalidOperationException("Files are repaired before they are edited");
+            if (undo.Count > 0 || redo.Count > 0) throw new InvalidOperationException("Files are repaired before they are edited.");
             if (MapNumber == 0 && Nonfixed != null && GamePaths.Find(gameRoot, "runtime/npc.flx") is string npc)
                 Nonfixed.Pinned = NpcTable.Load(npc).MapRecordOffsets().ToHashSet();
             fixedRepair = Fixed?.Repair();

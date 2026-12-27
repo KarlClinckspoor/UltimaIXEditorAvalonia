@@ -113,8 +113,8 @@ namespace U9Editor.Core
 
         void NeedHighways()
         {
-            if (Highways == null) throw new InvalidOperationException("this game folder has no static/highway.dat.");
-            if (Nonfixed == null) throw new InvalidOperationException("this map has no nonfixed object file.");
+            if (Highways == null) throw new InvalidOperationException("This game folder has no static/highway.dat.");
+            if (Nonfixed == null) throw new InvalidOperationException("This map has no nonfixed object file.");
         }
 
         /// <summary>A number for a new point: one above the highest, or a gap, that no point and nothing on this map has.</summary>
@@ -124,14 +124,14 @@ namespace U9Editor.Core
             int id = Highways.Points.Select(p => p.Id).DefaultIfEmpty(49999).Max() + 1;
             while (id <= 65000 && used.Contains(id)) id++;
             if (id > 65000) for (id = 50000; used.Contains(id);) id++;
-            return id <= 65000 ? id : throw new InvalidOperationException("no number is free for another point.");
+            return id <= 65000 ? id : throw new InvalidOperationException("No number is free for another point.");
         }
 
         int Stop(HighwayStop s, byte[] marker)
         {
             if (!s.IsNew)
             {
-                if (HighwayPlaces?.MapOf(s.Id) is int map && map != MapNumber) throw new InvalidOperationException($"point {s.Id} is on map {map}. A highway stays on one map.");
+                if (HighwayPlaces?.MapOf(s.Id) is int map && map != MapNumber) throw new InvalidOperationException($"Point {s.Id} is on map {map}. A highway stays on one map.");
                 return s.Id;
             }
             int id = FreePoint();
@@ -159,12 +159,12 @@ namespace U9Editor.Core
         public Highway NewHighway(IReadOnlyList<HighwayStop> stops, bool back)
         {
             NeedHighways();
-            if (stops.Count < 2) throw new InvalidOperationException("a highway needs at least two points.");
+            if (stops.Count < 2) throw new InvalidOperationException("A highway needs at least two points.");
             bool round = !stops[0].IsNew && stops[0].Id == stops[^1].Id;
-            if (round && stops.Count < 3) throw new InvalidOperationException("a round trip needs a point between its start and its end.");
+            if (round && stops.Count < 3) throw new InvalidOperationException("A round trip needs a point between its start and its end.");
             back &= !round;
             if (!stops[0].IsNew && !stops[^1].IsNew && (Highways.Find(stops[0].Id, stops[^1].Id) != null || (back && Highways.Find(stops[^1].Id, stops[0].Id) != null)))
-                throw new InvalidOperationException($"there already is a highway between {stops[0].Id} and {stops[^1].Id}. Change its points instead.");
+                throw new InvalidOperationException($"There is already a highway between {stops[0].Id} and {stops[^1].Id}. Change its points instead.");
             var marker = TemplateFor(ObjectFileKind.Nonfixed, 1134);
             return Apply(Nonfixed, "new highway", () =>
             {
@@ -179,9 +179,9 @@ namespace U9Editor.Core
         public Highway InsertHighwayPoint(Highway h, int after, HighwayStop stop)
         {
             NeedHighways();
-            if (after < 0 || after >= h.Points.Count - 1) throw new InvalidOperationException("a point goes between two others: the ends are what schedules ask for.");
+            if (after < 0 || after >= h.Points.Count - 1) throw new InvalidOperationException("A point goes between two others. The ends stay, because schedules ask for them.");
             var marker = TemplateFor(ObjectFileKind.Nonfixed, 1134);
-            return Apply(Nonfixed, "point into highway", () =>
+            return Apply(Nonfixed, "insert highway point", () =>
             {
                 var ids = h.Points.ToList();
                 ids.Insert(after + 1, Stop(stop, marker));
@@ -193,8 +193,8 @@ namespace U9Editor.Core
         public Highway TakeFromHighway(Highway h, int index)
         {
             NeedHighways();
-            if (index <= 0 || index >= h.Points.Count - 1) throw new InvalidOperationException("the ends stay: they are what schedules ask for. Delete the highway instead.");
-            return Apply(Nonfixed, "point out of highway", () => Highways.SetHighway(h.Points.Where((_, i) => i != index).ToList()));
+            if (index <= 0 || index >= h.Points.Count - 1) throw new InvalidOperationException("The ends stay, because schedules ask for them. Delete the highway instead.");
+            return Apply(Nonfixed, "take out highway point", () => Highways.SetHighway(h.Points.Where((_, i) => i != index).ToList()));
         }
 
         public void DeleteHighway(Highway h)
@@ -207,10 +207,10 @@ namespace U9Editor.Core
         public void DeleteHighwayPoint(SceneObject marker)
         {
             NeedHighways();
-            if (HighwayPointOf(marker) is not { } p) throw new InvalidOperationException("this is not the marker of a highway point.");
+            if (HighwayPointOf(marker) is not { } p) throw new InvalidOperationException("This is not the marker of a highway point.");
             int ways = Highways.Through(p.Id).Count();
-            if (ways > 0) throw new InvalidOperationException($"point {p.Id} is on {(ways == 1 ? "a highway" : ways + " highways")}. Take it out of {(ways == 1 ? "it" : "them")} first.");
-            if (HighwayPlaces.Goers(p.Id).Count > 0) throw new InvalidOperationException($"schedules send characters straight to point {p.Id}.");
+            if (ways > 0) throw new InvalidOperationException($"Point {p.Id} is on {(ways == 1 ? "a highway" : ways + " highways")}. Take it out of {(ways == 1 ? "it" : "them")} first.");
+            if (HighwayPlaces.Goers(p.Id).Count > 0) throw new InvalidOperationException($"Schedules send characters straight to point {p.Id}.");
             Apply(Nonfixed, "delete highway point", () => { Highways.RemovePoint(p.Id); Nonfixed.Remove(marker.Source); return 0; });
         }
     }

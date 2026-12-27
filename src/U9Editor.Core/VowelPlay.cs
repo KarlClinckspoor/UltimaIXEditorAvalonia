@@ -31,7 +31,7 @@ namespace U9Editor.Core
             if (kept.Count > 0)
             {
                 sb.AppendLine();
-                sb.AppendLine("Staying:");
+                sb.AppendLine("Unchanged:");
                 foreach (var n in kept) sb.AppendLine($"  {n.Was}: {n.Stays}");
             }
             sb.AppendLine();
@@ -156,7 +156,7 @@ namespace U9Editor.Core
                     if (c == n || all.Contains(u) || vocabulary.Contains(u) || taken.Contains(u) || protect.Contains(u)) continue;
                     got = c;
                 }
-                if (got == null) { v.Stays = "every new spelling tried was already a word or a name"; continue; }
+                if (got == null) { v.Stays = "every spelling tried was already a word or a name"; continue; }
                 v.Now = got;
                 taken.Add(got.ToUpperInvariant());
             }

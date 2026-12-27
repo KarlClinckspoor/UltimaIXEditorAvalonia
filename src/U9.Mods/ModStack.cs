@@ -38,7 +38,7 @@ namespace U9.Mods
             foreach (var path in mods.SelectMany(m => m.Files).Select(f => f.Path).Distinct(StringComparer.Ordinal).OrderBy(p => p, StringComparer.Ordinal))
             {
                 var original = readOriginal(path);
-                if (original == null) { r.Clashes.Add($"The game has no {path}, which {string.Join(", ", mods.Where(m => m.Files.Any(f => f.Path == path)).Select(m => m.Name))} change."); continue; }
+                if (original == null) { r.Clashes.Add($"The game has no {path}, which these mods change: {string.Join(", ", mods.Where(m => m.Files.Any(f => f.Path == path)).Select(m => m.Name))}."); continue; }
                 var results = new List<(ModPackage Mod, byte[] Bytes)>();
                 foreach (var m in mods)
                 {
@@ -60,7 +60,7 @@ namespace U9.Mods
 
         static byte[] Clash(string path, List<(ModPackage Mod, byte[] Bytes)> results, StackResult r)
         {
-            r.Clashes.Add($"{string.Join(" and ", results.Select(x => x.Mod.Name))} all change {path} in ways that cannot be combined (its length changes).");
+            r.Clashes.Add($"{string.Join(" and ", results.Select(x => x.Mod.Name))} change {path} in ways that cannot be combined (its length changes).");
             return null;
         }
 
@@ -70,11 +70,11 @@ namespace U9.Mods
             try { units = MergeUnits.For(path, original); }
             catch (Exception ex) when (ex is InvalidDataException || ex is ArgumentException || ex is IndexOutOfRangeException)
             {
-                r.Clashes.Add($"{Names(results)} all change {path}, which cannot be read to combine them ({ex.Message}).");
+                r.Clashes.Add($"{Names(results)} change {path}, which cannot be read to combine their changes ({ex.Message}).");
                 return null;
             }
             var output = MergeBytes(path, original, results, units, r);
-            if (output != null) r.How[path] = "merged changes of " + string.Join(", ", results.Select(x => x.Mod.Name));
+            if (output != null) r.How[path] = "merged changes from " + string.Join(", ", results.Select(x => x.Mod.Name));
             return output;
         }
 
@@ -163,7 +163,7 @@ namespace U9.Mods
                 foreach (var kv in changes) baseArchive.Write(kv.Key, kv.Value.Bytes);
                 using var ms = new MemoryStream();
                 baseArchive.Save(ms, FlxLayout.Preserve);
-                r.How[path] = $"merged records of {string.Join(", ", results.Select(x => x.Mod.Name))} ({changes.Count} records)";
+                r.How[path] = $"merged records from {string.Join(", ", results.Select(x => x.Mod.Name))} ({changes.Count} records)";
                 return ms.ToArray();
             }
         }

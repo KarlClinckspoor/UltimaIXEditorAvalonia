@@ -89,7 +89,7 @@ namespace U9Editor.Core
             var r = new LineCheck();
             line ??= "";
             r.Bytes = Convert(line);
-            if (line.Length == 0) r.Errors.Add("An empty line shows the exe's English text instead (as if the line were missing), with no voice.");
+            if (line.Length == 0) r.Errors.Add("An empty line shows the English text in u9.exe instead, with no voice.");
 
             var controls = line.Where(c => c < 0x20).Distinct().ToList();
             if (controls.Contains('\u0005')) r.Errors.Add("Control code 0x05 ends the line without being consumed by the layout: never use it.");
@@ -109,7 +109,7 @@ namespace U9Editor.Core
                 if (back != c.ToString()) lost.Add($"{c} (U+{(int)c:X4}) → {back}");
             }
             if (lost.Count > 0) r.Warnings.Add("Not in the game's code page, shown as: " + string.Join(", ", lost.Take(10)) + (lost.Count > 10 ? " …" : "") +
-                                               ". The game draws single bytes with a 224-glyph font: CJK is impossible without an exe patch.");
+                                               ". The game draws single bytes with a 224-glyph font: CJK text would need a patched u9.exe.");
             var blank = r.Bytes.Where(font.Blank).Distinct().Select(b => Cp1252.GetString(new[] { b })).ToList();
             if (blank.Count > 0) r.Warnings.Add("The subtitle font has no glyph for " + string.Join(" ", blank) + ": drawn as a gap.");
 

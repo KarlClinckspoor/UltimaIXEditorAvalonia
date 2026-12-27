@@ -172,7 +172,7 @@ namespace U9.Formats.Triggers.Language
                     case "no_end":
                         p++;
                         noEnd = true;
-                        Warn(first, "no end op is added: unless one of the ops is an end, the game runs on into whatever its buffer held");
+                        Warn(first, "no end op is added: unless one of the ops is an end, the game runs on into whatever is left in its buffer");
                         if (!AtStatementEnd) throw new ParseError(Peek(), "no_end stands alone");
                         while (Peek().Kind == TokenKind.Newline || Is(";")) p++;
                         if (Peek().Kind != TokenKind.End) throw new ParseError(Peek(), "no_end must be the last statement");

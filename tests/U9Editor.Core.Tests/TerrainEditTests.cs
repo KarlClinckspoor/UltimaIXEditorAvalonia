@@ -187,7 +187,7 @@ namespace U9Editor.Core.Tests
                 ed.WaterEdited += w => seen = w;
                 ed.SetWaterHeight(520.25f);
                 Assert.Equal((2081, 2081), (ed.Terrain.WaterLevel, seen));
-                Assert.Equal("water level", ed.UndoDescription);
+                Assert.Equal("change water height", ed.UndoDescription);
                 Assert.True(ed.TerrainChanged);
                 ed.Undo();
                 Assert.Equal((2024, 2024), (ed.Terrain.WaterLevel, seen));

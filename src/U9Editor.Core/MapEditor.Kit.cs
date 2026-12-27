@@ -15,7 +15,7 @@ namespace U9Editor.Core
         {
             if (plan.Count == 0) return new List<SceneObject>();
             var map = kind == ObjectFileKind.Fixed ? Fixed : Nonfixed;
-            if (map == null) throw new InvalidOperationException($"This map has no {(kind == ObjectFileKind.Fixed ? "fixed" : "nonfixed")} object file");
+            if (map == null) throw new InvalidOperationException($"This map has no {(kind == ObjectFileKind.Fixed ? "fixed" : "nonfixed")} object file.");
             var made = Apply(map, description ?? (plan.Count == 1 ? "place piece" : $"build {plan.Count} pieces"),
                              () => KitBuilding.AddAll(map, source, plan));
             return made.Select(o => Objects.Of(o)).Where(o => o != null).ToList();

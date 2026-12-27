@@ -30,7 +30,7 @@ namespace U9Editor.App
         {
             if (editor == null) return;
             var list = SelectionForCopy();
-            if (list.Count == 0) { StatusText.Text = "Select the objects to copy first (Ctrl+click adds one, Ctrl+drag boxes them)."; return; }
+            if (list.Count == 0) { StatusText.Text = "Select the objects to copy first (Ctrl+click adds one, Ctrl+drag selects a box)."; return; }
             try
             {
                 prefabClip = Prefab.Copy(editor, list, (int)(PrefabMargin.Value ?? 3), PrefabWithGround.IsChecked == true);
@@ -66,8 +66,8 @@ namespace U9Editor.App
             var p = prefabClip;
             bool swap = (prefabTurns & 1) != 0;
             View.Paste = (swap ? p.Height : p.Width, swap ? p.Width : p.Height, p.HasGround ? p.Margin : 0, prefabTurns & 3);
-            StatusText.Text = $"Paste {p.Name}: click where it goes (its outline follows the mouse; the orange side is its north as copied). " +
-                              "[ and ] turn it a quarter, Esc stops.";
+            StatusText.Text = $"Paste {p.Name}: click where it goes. [ and ] turn it a quarter, Esc stops. " +
+                              "The orange side was north when it was copied.";
         }
 
         void StopPasting()
@@ -111,14 +111,14 @@ namespace U9Editor.App
                 FillPalette();
             }
             if (r.Objects.Count > 0) View.SetSelection(r.Objects, r.Objects[^1]);
-            var parts = new List<string> { $"Pasted {r.Objects.Count} objects at ({x}, {row})" };
+            var parts = new List<string> { $"Pasted {r.Objects.Count} object{(r.Objects.Count == 1 ? "" : "s")} at ({x}, {row})" };
             if (r.GroundPasted) parts.Add(r.HeightOffset != 0 ? $"the ground {(r.HeightOffset > 0 ? "raised" : "lowered")} {Math.Abs(r.HeightOffset)} to fit" : "with its ground");
             if (r.LinkShift != 0) parts.Add($"links moved up by {r.LinkShift}");
             if (r.Slots.Count > 0) parts.Add($"{r.Slots.Count} script{(r.Slots.Count == 1 ? "" : "s")} copied to slot{(r.Slots.Count == 1 ? "" : "s")} {string.Join(", ", r.Slots.Values)}");
-            if (r.Cleared > 0) parts.Add($"{r.Cleared} objects there deleted");
-            if (r.Skipped > 0) parts.Add($"{r.Skipped} left out (outside the map, or of a file this map has not)");
+            if (r.Cleared > 0) parts.Add($"{r.Cleared} object{(r.Cleared == 1 ? "" : "s")} there deleted");
+            if (r.Skipped > 0) parts.Add($"{r.Skipped} left out (outside the map, or this map has no file for them)");
             parts.AddRange(r.Notes);
-            StatusText.Text = string.Join("; ", parts) + ". Ctrl+Z takes it back; click again for another, Esc stops.";
+            StatusText.Text = string.Join("; ", parts) + ". Ctrl+Z undoes it; click again for another, Esc stops.";
             UpdateTitle();
         }
 
@@ -173,7 +173,7 @@ namespace U9Editor.App
                     try
                     {
                         var p = Prefab.Load(f);
-                        items.Add(new PrefabItem { Path = f, Name = string.IsNullOrWhiteSpace(p.Name) ? Path.GetFileNameWithoutExtension(f) : p.Name, Info = $"{p.Objects.Count} objects, {p.Width} x {p.Height}, map {p.SourceMap}" });
+                        items.Add(new PrefabItem { Path = f, Name = string.IsNullOrWhiteSpace(p.Name) ? Path.GetFileNameWithoutExtension(f) : p.Name, Info = $"{p.Objects.Count} object{(p.Objects.Count == 1 ? "" : "s")}, {p.Width} x {p.Height}, map {p.SourceMap}" });
                     }
                     catch (Exception ex) { items.Add(new PrefabItem { Path = f, Name = Path.GetFileNameWithoutExtension(f), Info = "unreadable: " + ex.Message }); }
                 }

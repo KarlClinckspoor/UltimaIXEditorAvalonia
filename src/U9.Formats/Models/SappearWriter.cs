@@ -27,8 +27,8 @@ namespace U9.Formats.Models
 
         public static byte[] Build(IReadOnlyList<ModelTriangle> tris, byte[] template = null)
         {
-            if (tris == null || tris.Count == 0) throw new ArgumentException("A model needs at least one triangle", nameof(tris));
-            if (tris.Count > 0xFFFF) throw new ArgumentException("Too many triangles for a model (65535 at most)", nameof(tris));
+            if (tris == null || tris.Count == 0) throw new ArgumentException("A model needs at least one triangle.", nameof(tris));
+            if (tris.Count > 0xFFFF) throw new ArgumentException("Too many triangles for a model (65535 at most).", nameof(tris));
             bool haveTemplate = SappearModel.IsModel(template);
 
             // faces sorted into material runs; corners merged into shared vertices by position

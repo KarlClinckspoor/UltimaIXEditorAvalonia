@@ -44,7 +44,7 @@ namespace U9Editor.App
         readonly StackPanel page = new() { Spacing = 8, Margin = new Thickness(4, 0, 18, 24) };
         readonly ScrollViewer scroller;
         readonly ListBox toc = new() { FontSize = 12 };
-        readonly TextBox search = new() { PlaceholderText = "Search the manual (Enter: the next place)", FontSize = 12 };
+        readonly TextBox search = new() { PlaceholderText = "Search the manual (Enter: next match)", FontSize = 12 };
         readonly TextBlock status = new() { FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
         readonly List<(string Title, Control Target, int Level)> headings = new();
         readonly List<(TextBlock[] Blocks, string Text)> searchable = new();

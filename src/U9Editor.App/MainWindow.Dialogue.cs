@@ -22,7 +22,7 @@ namespace U9Editor.App
             try { editing = DialogueEditing.Open(game.Root); }
             catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException)
             {
-                StatusText.Text = "No dialogue: " + ex.Message;
+                StatusText.Text = "Could not open the dialogue: " + ex.Message;
                 return;
             }
             dialogueWindow = new DialogueWindow(editing);

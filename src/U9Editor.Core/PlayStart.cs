@@ -51,7 +51,7 @@ namespace U9Editor.Core
         {
             bool Has(uint va, byte[] bytes) => ExePatches.FileOffset(image, va) is >= 0 and var at && at + bytes.Length <= image.Length && image.AsSpan(at, bytes.Length).SequenceEqual(bytes);
             return Has(Loop, LoopCall) && Expected.All(e => Has(e.Va, Convert.FromHexString(e.Bytes))) ? null
-                : "this u9.exe is not version 1.19f, the only one that can be started at a point.";
+                : "This u9.exe is not version 1.19f, the only one that can be started at a point.";
         }
 
         /// <summary>The program with the start in it, as new bytes: a section more at its end, and the message loop's call led there.</summary>

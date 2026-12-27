@@ -54,7 +54,7 @@ namespace U9Editor.App
 
         async void OnPlayFindMods(object sender, RoutedEventArgs e)
         {
-            string path = (await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Folder of text mods (one folder in it for each mod)" })).FirstOrDefault()?.TryGetLocalPath();
+            string path = (await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "The folder of text mods (each mod is a folder in it)" })).FirstOrDefault()?.TryGetLocalPath();
             if (path == null) return;
             settings.TextModsFolder = path;
             settings.PlayTextMods = true;
@@ -90,7 +90,7 @@ namespace U9Editor.App
             {
                 var r = TextMod.Export(game.Root, path);
                 string left = r.LeftOut.Count > 0 ? $" Not in it: {string.Join("; ", r.LeftOut)}." : "";
-                StatusText.Text = r.Written.Count == 0 ? "No text mod made: there are no saved changes to combat tables or spoken lines." + left
+                StatusText.Text = r.Written.Count == 0 ? "No text mod made: no changes to combat numbers or dialogue lines are saved." + left
                                                        : $"Text mod written: {string.Join(", ", r.Written.Select(f => Path.GetRelativePath(path, f)))} in {path}.{left}";
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidDataException || ex is InvalidOperationException) { StatusText.Text = "No text mod made: " + ex.Message; }
@@ -139,7 +139,7 @@ namespace U9Editor.App
                 };
                 if (OperatingSystem.IsLinux() && o.With != PlayWith.Wine && (o.With == PlayWith.U9gl ? o.U9glFolder == null || !Directory.Exists(o.U9glFolder) : o.Loader == null || !File.Exists(o.Loader)))
                 {
-                    if (!await FindLoader(o.With)) { StatusText.Text = "Not started: Play > Where … is says where the program is."; return; }
+                    if (!await FindLoader(o.With)) { StatusText.Text = $"Not started: Set the program's place first, with Play > {(o.With == PlayWith.U9gl ? "Where the U9GL build is…" : "Where the Linux port is…")}"; return; }
                     o.Loader = settings.LinuxPort;
                     o.U9glFolder = settings.U9glFolder;
                 }
@@ -152,8 +152,8 @@ namespace U9Editor.App
                 p.Start();
                 playing = p;
                 bool multipliers = o.With == PlayWith.LinuxPortRebuilt && TextMod.OtherChanges(File.ReadAllBytes(GamePaths.FindExe(root)), File.ReadAllBytes(Path.Combine(folder, "u9.exe")));
-                StatusText.Text = $"A new game starts at ({k.MapX / 128:0.0}, {k.MapY / 128:0.0}) z {spot.Z}{(k.On != null ? $", on {k.On.Name ?? "type " + k.On.Source.Type}" : "")}, {where}: any key gets the Avatar up. {PlayTest.CheatKeysHelp}. Its saves are thrown away." +
-                                  (multipliers ? " Changed damage multipliers are not in the rebuilt program." : "");
+                StatusText.Text = $"A new game starts at ({k.MapX / 128:0.0}, {k.MapY / 128:0.0}) z {spot.Z}{(k.On != null ? $", on {k.On.Name ?? "type " + k.On.Source.Type}" : "")}, {where}. Any key gets the Avatar up; {PlayTest.CheatKeysHelp}. Games saved in it are not kept." +
+                                  (multipliers ? " The rebuilt program does not use changed damage multipliers." : "");
                 if (Directory.Exists(Path.Combine(folder, "mods"))) ShowModReport(p, folder);
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidDataException || ex is InvalidOperationException || ex is System.ComponentModel.Win32Exception)

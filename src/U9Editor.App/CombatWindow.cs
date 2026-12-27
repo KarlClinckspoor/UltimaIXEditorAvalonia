@@ -169,7 +169,7 @@ namespace U9Editor.App
             var p = new StackPanel { Margin = new Thickness(14), Spacing = 10 };
             p.Children.Add(new TextBlock { Text = "Save the combat changes before closing?", FontSize = 13 });
             var b = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
-            foreach (var (label, key) in new[] { ("Save", "save"), ("Don't save", "drop"), ("Cancel", "") })
+            foreach (var (label, key) in new[] { ("Save", "save"), ("Discard", "drop"), ("Cancel", "") })
             {
                 var btn = new Button { Content = label };
                 btn.Click += (s, a) => { answer = key; dlg.Close(); };
@@ -269,9 +269,9 @@ namespace U9Editor.App
                 classes.Children.Add(classShown[c]);
             }
             side.Children.Add(classes);
-            side.Children.Add(Label("Mean hits from the game's own rules: damage random(min, max) times the creature's multiplier for the attack's damage types, " +
+            side.Children.Add(Label("The mean number of hits by the game's own rules: damage random(min, max) times the creature's multiplier for the attack's damage types, " +
                                     "plus strength, minus the defender's defence roll. Not counted: blocking, poison and other on-hit effects, spells, and the " +
-                                    "per-object Min/Max Damage and Defense properties placed creatures may carry. Kind -1 creatures read multipliers from outside the table: shown as 1.", 11));
+                                    "Min/Max Damage and Defense properties of single creatures. Creatures of kind -1 read multipliers from outside the table: shown as 1.", 11));
 
             var sideScroll = new ScrollViewer { Content = side, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto };
 
@@ -535,7 +535,7 @@ namespace U9Editor.App
         Control WeaponsTab()
         {
             var items = ed.Tables.Weapons().Where(w => w.Type != 9999).Select(w => (Row)new WeaponRow { W = this, Index = w.Index, Name = TypeName(w.Type) + $" ({w.Type})" });
-            return Table("Weapons, shields and lights of u9.exe's two weapon tables (T2 holds a second record for 13 types; the game takes T1's first). " +
+            return Table("Weapons, shields and lights from u9.exe's two weapon tables (T2 holds a second record for 13 types; the game uses the one in T1). " +
                          "Damage is random(min, max); a shield's min and max are its block roll, of which a tenth is taken off each hit. Reach is the distance of the hit " +
                          "sphere in front (a bow's range); hit radius is that sphere's size. Damage types come from the attack-mode table (by type, else by class).",
                 new[] { ("Weapon", 210.0), ("Type", 50.0), ("Class", 90.0), ("Table", 40.0), ("Min", 60.0), ("Max", 60.0), ("Reach", 64.0), ("Radius", 60.0), ("Attacks and damage types", 520.0) },
@@ -621,9 +621,9 @@ namespace U9Editor.App
             choiceLabels.AddRange(all.Select(a => a.Label));
             var items = ed.Npcs.Records().Where(n => n.Name.Length > 0).Select(n => (Row)new CreatureRow { W = this, Index = n.Index }).ToList();
             var filter = new TextBox { PlaceholderText = "Filter by name", FontSize = 12, Margin = new Thickness(8, 4), Width = 260, HorizontalAlignment = HorizontalAlignment.Left };
-            var table = Table("NPC.FLX's characters and creature templates (a creature's type number is its record number). HP sets current, maximum and base maximum. " +
-                              "Defence: random(0, this) comes off each hit it takes. Kind: its row of damage multipliers (and AI class). Attack: what the balance uses for its " +
-                              "hits on the Avatar (not stored in the game). New games only: saves keep their own copy.",
+            var table = Table("The characters and creature templates in NPC.FLX (a creature's type number is its record number). HP sets current, maximum and base maximum. " +
+                              "Defence: random(0, this) comes off each hit it takes. Kind: its row of damage multipliers (and AI class). Attack: what the Balance tab uses for its " +
+                              "hits on the Avatar (not stored in the game). Changes reach new games only: saved games keep their own copy.",
                 new[] { ("#", 40.0), ("Name", 190.0), ("HP", 64.0), ("Defence", 64.0), ("Kind", 50.0), ("Kind's creatures", 230.0), ("Flags", 170.0), ("Attack (for the balance)", 330.0) },
                 items, (r, i) => i switch
                 {
@@ -665,7 +665,7 @@ namespace U9Editor.App
             public string Types { get => CombatMath.FlagNames(Now.Flags); set { if (ParseFlags(value) is int f) W.ed.Set(CombatTables.NaturalFlags(Index), f); else Refresh(); } }
             public string Reach => F(Now.Reach);
             public string Users => string.Join(", ", W.ed.Npcs.Records().Where(n => W.attackChoice.GetValueOrDefault(n.Index) == $"n:{Index}" || CreatureAttacks.DefaultsOf(n).Contains($"n:{Index}")).Select(n => n.Name).Distinct());
-            public string Note => Index <= 2 ? "Avatar's punch/kick/headbutt: the game works these out from strength, min and max unused" : Now.Special == 4 ? "poisons" : Now.Special == 12 ? "fire burst" : Now.Special == 14 ? "drains mana" : "";
+            public string Note => Index <= 2 ? "The Avatar's punch, kick and headbutt: the game works them out from strength and ignores min and max" : Now.Special == 4 ? "poisons" : Now.Special == 12 ? "fire burst" : Now.Special == 14 ? "drains mana" : "";
             void Put(ExeStat s, string v) { if (TryNumber(v, out double d)) W.ed.Set(s, d); else Refresh(); }
         }
 

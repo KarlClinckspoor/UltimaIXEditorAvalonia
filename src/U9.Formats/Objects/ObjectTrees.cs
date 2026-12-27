@@ -127,9 +127,9 @@ namespace U9.Formats.Objects
         /// </summary>
         public MapObject AddTree(ObjectTree tree, int mapX, int mapY, int z)
         {
-            if (tree?.Record == null || tree.Record.Length != RecordSize) throw new ArgumentException($"A record is {RecordSize} bytes", nameof(tree));
-            if (Kind != ObjectFileKind.Nonfixed && (tree.Segments.Count > 0 || tree.Contents.Count > 0)) throw new ArgumentException("Only nonfixed objects carry properties and contents", nameof(tree));
-            if (mapX < 0 || mapY < 0 || mapX >= Width * ChunkUnits || mapY >= Height * ChunkUnits) throw new ArgumentOutOfRangeException(nameof(mapX), "Outside the map");
+            if (tree?.Record == null || tree.Record.Length != RecordSize) throw new ArgumentException($"A record is {RecordSize} bytes.", nameof(tree));
+            if (Kind != ObjectFileKind.Nonfixed && (tree.Segments.Count > 0 || tree.Contents.Count > 0)) throw new ArgumentException("Only nonfixed objects carry properties and contents.", nameof(tree));
+            if (mapX < 0 || mapY < 0 || mapX >= Width * ChunkUnits || mapY >= Height * ChunkUnits) throw new ArgumentOutOfRangeException(nameof(mapX), "Outside the map.");
             if ((uint)z > 0xFFFF) throw new ArgumentOutOfRangeException(nameof(z));
             int chunk = mapX / ChunkUnits + mapY / ChunkUnits * Width;
             int x = mapX % ChunkUnits, y = mapY % ChunkUnits;
@@ -158,7 +158,7 @@ namespace U9.Formats.Objects
         /// <param name="record">Data offset of the slot it already has, 0 to take one.</param>
         int WriteTree(int chunk, ObjectTree t, int depth, int parent, bool keep, int record = 0)
         {
-            if (depth > MaxTreeDepth) throw new ArgumentException("Contents nest too deep");
+            if (depth > MaxTreeDepth) throw new ArgumentException("Contents nest too deep.");
             int rec = record != 0 ? record : TakeRecord(chunk);
             var raw = (byte[])t.Record.Clone();
             // the list link (or, inside a container, the link to the next item) is set by the caller; keep its flag bit
@@ -196,7 +196,7 @@ namespace U9.Formats.Objects
             }
             foreach (var c in t.Contents)
             {
-                if (c.Segment < 0 || c.Segment >= segs.Count || (uint)c.Place > 2) throw new ArgumentException("The contents name a property that is not there");
+                if (c.Segment < 0 || c.Segment >= segs.Count || (uint)c.Place > 2) throw new ArgumentException("The contents name a property that is not there.");
                 int first = 0, prev = 0;
                 foreach (var item in c.Items)
                 {

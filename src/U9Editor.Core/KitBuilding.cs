@@ -118,11 +118,11 @@ namespace U9Editor.Core
         /// </summary>
         public static List<KitPlacement> Wall(KitCatalog kit, IReadOnlyList<int> pattern, IReadOnlyList<Vector2> points, int z, bool flip = false, float snapDegrees = 0, int corner = -1)
         {
-            if (corner >= 0 && !kit.Pieces.ContainsKey(corner)) throw new ArgumentException($"Type {corner} is not in the kit of map {kit.Map}");
+            if (corner >= 0 && !kit.Pieces.ContainsKey(corner)) throw new ArgumentException($"Type {corner} is not in the kit of map {kit.Map}.");
             float? firstHeading = null;
             float prevYaw = 0;
-            if (pattern.Count == 0) throw new ArgumentException("No pieces to build with", nameof(pattern));
-            foreach (int t in pattern) if (!kit.Pieces.ContainsKey(t)) throw new ArgumentException($"Type {t} is not in the kit of map {kit.Map}");
+            if (pattern.Count == 0) throw new ArgumentException("No pieces to build with.", nameof(pattern));
+            foreach (int t in pattern) if (!kit.Pieces.ContainsKey(t)) throw new ArgumentException($"Type {t} is not in the kit of map {kit.Map}.");
             var result = new List<KitPlacement>();
             int k = 0;
             // the run's direction in the pieces' own frame, from the pattern's first step (reversed: the other face out)
@@ -187,7 +187,7 @@ namespace U9Editor.Core
         /// </summary>
         public static List<KitPlacement> Fill(KitCatalog kit, int type, IReadOnlyList<Vector2> points, int z, float snapDegrees = 0)
         {
-            if (!kit.Pieces.TryGetValue(type, out var piece)) throw new ArgumentException($"Type {type} is not in the kit of map {kit.Map}");
+            if (!kit.Pieces.TryGetValue(type, out var piece)) throw new ArgumentException($"Type {type} is not in the kit of map {kit.Map}.");
             var poly = SnappedPolygon(points, snapDegrees);
             var result = new List<KitPlacement>();
             if (poly.Count < 3) return result;
@@ -226,11 +226,11 @@ namespace U9Editor.Core
         /// </summary>
         public static List<KitPlacement> Room(KitCatalog kit, int floor, IReadOnlyList<int> pattern, int corner, Vector2 a, Vector2 b, Vector2 c, int z, bool flip = false)
         {
-            if (pattern.Count == 0) throw new ArgumentException("No wall pieces", nameof(pattern));
+            if (pattern.Count == 0) throw new ArgumentException("No wall pieces.", nameof(pattern));
             foreach (int t in pattern.Append(corner).Append(floor).Where(t => t >= 0))
-                if (!kit.Pieces.ContainsKey(t)) throw new ArgumentException($"Type {t} is not in the kit of map {kit.Map}");
+                if (!kit.Pieces.ContainsKey(t)) throw new ArgumentException($"Type {t} is not in the kit of map {kit.Map}.");
             var ab = b - a;
-            if (ab.Length() < 1) throw new ArgumentException("The first side has no length");
+            if (ab.Length() < 1) throw new ArgumentException("The first side has no length.");
             var u = Vector2.Normalize(ab);
             var v = new Vector2(-u.Y, u.X);
             if (Vector2.Dot(c - a, v) < 0) v = -v;          // the depth goes the side C is on

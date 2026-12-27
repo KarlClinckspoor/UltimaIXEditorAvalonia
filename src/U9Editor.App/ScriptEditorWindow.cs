@@ -120,7 +120,7 @@ namespace U9Editor.App
             Control Sep() => new Border { Width = 1, Margin = new Thickness(4, 2, 8, 2), Background = Scheme.Pick("#555555", "#B0B0B0") };
             var bar = new WrapPanel { Margin = new Thickness(4) };
             bar.Children.Add(B("New", "A new, empty script in the first free slot after the shipped ones (one undo step of the open map)", (o, e) => NewScript()));
-            bar.Children.Add(B("Delete", "Frees the script's slot (one undo step); objects that run it then run nothing", async (o, e) => await DeleteScript()));
+            bar.Children.Add(B("Delete", "Empties the script (one undo step); objects that run it then do nothing", async (o, e) => await DeleteScript()));
             bar.Children.Add(Sep());
             bar.Children.Add(B("Apply", "Compiles the text into the script (Ctrl+Enter; one undo step, Ctrl+S in the main window saves TRIGGERS.FLX)", (o, e) => Apply()));
             bar.Children.Add(B("Revert", "Shows the script as it is now, dropping the changes in the text", (o, e) => Load(slot)));
@@ -379,7 +379,7 @@ namespace U9Editor.App
             dirty = false;
             UpdateHeader();
             FillList();
-            status.Text = $"Script {s}: {r.Ops.Count(o => o.Command != TriggerOp.End)} ops applied. Ctrl+Z in the main window takes it back; Ctrl+S there saves TRIGGERS.FLX.";
+            status.Text = $"Script {s}: {r.Ops.Count(o => o.Command != TriggerOp.End)} ops applied. In the main window, Ctrl+Z undoes it and Ctrl+S saves TRIGGERS.FLX.";
         }
 
         async void NewScript()
@@ -391,7 +391,7 @@ namespace U9Editor.App
             filter.Text = "";
             FillList();
             Load(s);
-            status.Text = $"Script {s} made. Write its statements and Apply; give it to an object as its OO or SF Trigger in the main window's properties.";
+            status.Text = $"Script {s} made. Write it and press Apply, then give it to an object as its OO Trigger or SF Trigger property (Contents tab).";
             ed.TextArea.Focus();
         }
 
@@ -508,14 +508,14 @@ namespace U9Editor.App
                 else if (!names.TryClass(t.Text, out cls)) { status.Text = $"'{t.Text}' is not a known class."; return; }
                 string now = names.ClassName(cls);
                 string typesText = string.Join(", ", names.TypesOf(cls).Take(12));
-                string n = await Ask($"Name class {cls} (types {typesText}). PascalCase; empty takes your own name for it away.", now ?? "");
+                string n = await Ask($"Name class {cls} (types {typesText}). PascalCase; leave it empty to remove your own name for it.", now ?? "");
                 if (n == null) return;
                 try
                 {
                     if (n.Length > 0) names.SetClass(cls, n);
                     else if (!names.ResetClass(cls, host.ShippedNames))
                     {
-                        status.Text = now == null ? $"Class {cls} has no name." : $"{now} is not a name of yours but the one class {cls} comes with; type another to change it.";
+                        status.Text = now == null ? $"Class {cls} has no name." : $"{now} is the name class {cls} comes with; type another to change it.";
                         return;
                     }
                 }

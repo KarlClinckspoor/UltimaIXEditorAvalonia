@@ -81,14 +81,14 @@ namespace U9Editor.Core
         static void SetOoScript(MapObject o, int which, int slot)
         {
             var p = o.Map.PropertiesOf(o).FirstOrDefault(q => q.Id == PropertySegment.OoTrigger)
-                    ?? throw new InvalidOperationException($"The object (type {o.Type}, link {o.Link}) has no OO Trigger property to run a script from");
+                    ?? throw new InvalidOperationException($"The object (type {o.Type}, link {o.Link}) has no OO Trigger property to run a script from.");
             o.Map.SetProperty(o, p, which == 0 ? slot : p.A, which == 1 ? slot : p.B);
         }
 
         void RequireScenes()
         {
-            if (Scripts == null) throw new InvalidOperationException("No TRIGGERS.FLX");
-            if (Nonfixed == null) throw new InvalidOperationException("This map has no nonfixed object file");
+            if (Scripts == null) throw new InvalidOperationException("The game has no TRIGGERS.FLX.");
+            if (Nonfixed == null) throw new InvalidOperationException("This map has no nonfixed object file.");
         }
 
         /// <summary>
@@ -101,7 +101,7 @@ namespace U9Editor.Core
             RequireScenes();
             var seg = new PropertySegment(zoneSegment);
             int k = Array.FindIndex(seg.Ids, id => id == PropertySegment.OoTrigger);
-            if (k < 0) throw new ArgumentException("The template zone has no OO Trigger property");
+            if (k < 0) throw new ArgumentException("The template zone has no OO Trigger property.");
             var zone = Apply(Nonfixed, "new scene", () =>
             {
                 int link = FreeLinks(1)[0];
@@ -124,9 +124,9 @@ namespace U9Editor.Core
         public SceneObject AddSceneMove(CameraPath scene, CameraPose pose, CameraMove move)
         {
             RequireScenes();
-            var last = scene.Shots.LastOrDefault() ?? throw new ArgumentException("The scene has no moves");
+            var last = scene.Shots.LastOrDefault() ?? throw new ArgumentException("The scene has no moves.");
             if (last.Move.RunsFirst || last.Move.RunsSecond)
-                throw new InvalidOperationException("The scene's last move already runs a script when it ends");
+                throw new InvalidOperationException("The scene's last move already runs a script when it ends.");
             var o = Apply(Nonfixed, $"add a move to point {last.Point.Link}'s scene", () => AppendMove(last, pose, move));
             return Objects.Of(o);
         }
@@ -154,11 +154,11 @@ namespace U9Editor.Core
                                          float centreX, float centreRow, int centreZ, float radius, int height, int count, float seconds)
         {
             RequireScenes();
-            if (count < 3 || count > 64) throw new ArgumentOutOfRangeException(nameof(count), "3 to 64 camera points");
+            if (count < 3 || count > 64) throw new ArgumentOutOfRangeException(nameof(count), "An orbit takes 3 to 64 camera points.");
             if (radius <= 0) throw new ArgumentOutOfRangeException(nameof(radius));
             var seg = new PropertySegment(zoneSegment);
             int k = Array.FindIndex(seg.Ids, id => id == PropertySegment.OoTrigger);
-            if (k < 0) throw new ArgumentException("The template zone has no OO Trigger property");
+            if (k < 0) throw new ArgumentException("The template zone has no OO Trigger property.");
             int half = Math.Clamp((int)MathF.Round(seconds * 2 / count), 1, 0x7FF);
             var poses = OrbitPoses(centreX, centreRow, centreZ, radius, height, count);
             var zone = Apply(Nonfixed, "new orbit scene", () =>

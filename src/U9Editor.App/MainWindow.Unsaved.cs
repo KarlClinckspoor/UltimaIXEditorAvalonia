@@ -139,11 +139,11 @@ namespace U9Editor.App
                 try
                 {
                     var what = Unsaved();
-                    string text = $"Something went wrong that the editor did not expect:\n{error.Message}" + (log != null ? $"\n\nThe details are in {log}." : "");
-                    if (what.Count == 0) await Ask("Unexpected error", text, ("Go on", null));
+                    string text = $"The editor ran into an unexpected error:\n{error.Message}" + (log != null ? $"\n\nThe details are in {log}." : "");
+                    if (what.Count == 0) await Ask("Unexpected error", text, ("Continue", null));
                     else
                     {
-                        string answer = await Ask("Unexpected error", text + $"\n\nNot saved: {string.Join(", ", what)}. Save now? The originals stay beside the files as .orig.", ("Save", "save"), ("Go on without saving", null));
+                        string answer = await Ask("Unexpected error", text + $"\n\nNot saved: {string.Join(", ", what)}. Save now? The originals stay beside the files as .orig.", ("Save", "save"), ("Continue without saving", null));
                         if (answer == "save") SaveEverything();
                     }
                 }

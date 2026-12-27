@@ -30,7 +30,7 @@ namespace U9Editor.Core.Tests
                 ed.SetTypeField(throne, TypeField.HitPoints, hp == 99 ? 98 : 99);
                 Assert.Equal(throne, seen);
                 Assert.True(ed.TypesChanged && ed.HasChanges);
-                Assert.Equal("HitPoints of type 2894", ed.UndoDescription);
+                Assert.Equal("change HitPoints of type 2894", ed.UndoDescription);
                 ed.Undo();
                 Assert.Equal(hp, ed.Types[throne].HitPoints);
                 Assert.False(ed.HasChanges);

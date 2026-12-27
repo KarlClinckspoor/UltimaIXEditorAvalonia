@@ -17,10 +17,10 @@ namespace U9ModManager.Cli
   u9mod list                                the library
   u9mod remove <id>                         take a mod out of the library
   u9mod plan <game> <id>...                 what applying these mods (in order) would do; nothing is written
-  u9mod apply <game> <id>... [--overwrite]  make the game folder what these mods give (all or nothing)
+  u9mod apply <game> <id>... [--overwrite]  write these mods into the game folder (all or nothing)
   u9mod original <game> [--overwrite]       put the original game back
   u9mod status <game>                       the active mods, and files changed since the manager wrote them
-  u9mod recover <game>                      finish a change cut off half way
+  u9mod recover <game>                      finish a change that was interrupted
   u9mod play <game>                         start the game (u9-mod.exe when mods patch the executable)
   u9mod catalog [<url>]                     list the catalog's mods (the url is remembered)
   u9mod download <id>                       download a mod from the catalog into the library
@@ -99,7 +99,7 @@ u9.exe is never changed: executable patches go into u9-mod.exe.";
                         var game = new GameInstall(a[1], home);
                         var r = a[0] == "plan" ? game.Plan(mods) : game.Apply(mods, overwrite, settings.LargeAddressAware);
                         foreach (var kv in r.Files) Console.WriteLine($"  {kv.Key}: {(r.How.TryGetValue(kv.Key, out var how) ? how : "")}");
-                        if (r.ExePatches.Count > 0) Console.WriteLine($"  u9-mod.exe: {r.ExePatches.Count} patches");
+                        if (r.ExePatches.Count > 0) Console.WriteLine($"  u9-mod.exe: {r.ExePatches.Count} patch{(r.ExePatches.Count == 1 ? "" : "es")}");
                         foreach (var c in r.Clashes) Console.Error.WriteLine("  refused: " + c);
                         if (r.Ok && a[0] == "apply")
                         {
@@ -130,7 +130,7 @@ u9.exe is never changed: executable patches go into u9-mod.exe.";
                     }
                 case "recover" when a.Length == 2:
                     new GameInstall(a[1], home);         // recovers on opening
-                    Console.WriteLine("nothing left half done");
+                    Console.WriteLine("nothing is left half done");
                     return 0;
                 case "play" when a.Length == 2:
                     new GameInstall(a[1], home).Launch();

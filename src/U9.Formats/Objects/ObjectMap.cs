@@ -69,12 +69,12 @@ namespace U9.Formats.Objects
             Kind = kind;
             Data = data;
             int sizeAt = kind == ObjectFileKind.Fixed ? 0x10 : 0x14;
-            if (data.Length < TableStart) throw new InvalidDataException("File is shorter than an object file header");
+            if (data.Length < TableStart) throw new InvalidDataException("File is shorter than an object file header.");
             Width = (int)BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(sizeAt));
             Height = (int)BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(sizeAt + 4));
-            if (Width < 0 || Height < 0 || Width > 256 || Height > 256) throw new InvalidDataException($"Object file size {Width}x{Height} chunks is not plausible");
+            if (Width < 0 || Height < 0 || Width > 256 || Height > 256) throw new InvalidDataException($"Object file size {Width}x{Height} chunks is not plausible.");
             DataStart = TableStart + 4 * Width * Height + 4;
-            if (DataStart > data.Length) throw new InvalidDataException("Chunk table runs past the end of the file");
+            if (DataStart > data.Length) throw new InvalidDataException("Chunk table runs past the end of the file.");
 
             chunkPages = new List<int>[Width * Height];
             var allPages = new HashSet<int>();
@@ -171,14 +171,14 @@ namespace U9.Formats.Objects
         /// <summary>Starts collecting changes into one undoable edit.</summary>
         public void BeginEdit(string description)
         {
-            if (journal != null) throw new InvalidOperationException("An edit is already open");
+            if (journal != null) throw new InvalidOperationException("An edit is already open.");
             journal = new ObjectEdit { Description = description, OldLength = Data.Length };
         }
 
         /// <summary>Ends the edit begun with <see cref="BeginEdit"/>; null if nothing changed.</summary>
         public ObjectEdit EndEdit()
         {
-            var e = journal ?? throw new InvalidOperationException("No edit is open");
+            var e = journal ?? throw new InvalidOperationException("No edit is open.");
             journal = null;
             e.NewLength = Data.Length;
             foreach (var o in e.Before.Keys) e.After[o] = ObjectEdit.State.Of(o);
@@ -188,7 +188,7 @@ namespace U9.Formats.Objects
 
         public void Undo(ObjectEdit e)
         {
-            if (journal != null) throw new InvalidOperationException("An edit is open");
+            if (journal != null) throw new InvalidOperationException("An edit is open.");
             for (int i = e.Writes.Count - 1; i >= 0; i--) e.Writes[i].Old.CopyTo(Data.AsSpan(e.Writes[i].At));
             if (Data.Length != e.OldLength) Grow(e.OldLength);
             Restore(e.Before, e.PagesBefore);
@@ -196,7 +196,7 @@ namespace U9.Formats.Objects
 
         public void Redo(ObjectEdit e)
         {
-            if (journal != null) throw new InvalidOperationException("An edit is open");
+            if (journal != null) throw new InvalidOperationException("An edit is open.");
             if (Data.Length != e.NewLength) Grow(e.NewLength);
             foreach (var w in e.Writes) w.New.CopyTo(Data.AsSpan(w.At));
             Restore(e.After, e.PagesAfter);
@@ -223,8 +223,8 @@ namespace U9.Formats.Objects
 
         internal void Move(MapObject o, int mapX, int mapY, int z)
         {
-            if (o.Removed) throw new InvalidOperationException("The object was removed");
-            if (mapX < 0 || mapY < 0 || mapX >= Width * ChunkUnits || mapY >= Height * ChunkUnits) throw new ArgumentOutOfRangeException(nameof(mapX), "Outside the map");
+            if (o.Removed) throw new InvalidOperationException("The object was removed.");
+            if (mapX < 0 || mapY < 0 || mapX >= Width * ChunkUnits || mapY >= Height * ChunkUnits) throw new ArgumentOutOfRangeException(nameof(mapX), "Outside the map.");
             if ((uint)z > 0xFFFF) throw new ArgumentOutOfRangeException(nameof(z));
             int chunk = mapX / ChunkUnits + mapY / ChunkUnits * Width;
             int x = mapX % ChunkUnits, y = mapY % ChunkUnits, sub = x / SubchunkUnits + y / SubchunkUnits * 4;
@@ -256,7 +256,7 @@ namespace U9.Formats.Objects
 
         internal void Rotate(MapObject o, Quaternion q)
         {
-            if (o.Removed) throw new InvalidOperationException("The object was removed");
+            if (o.Removed) throw new InvalidOperationException("The object was removed.");
             q = q.LengthSquared() < 1e-8f ? Quaternion.Identity : Quaternion.Normalize(q);
             if (q.W < 0) q = -q;
             Span<byte> b = stackalloc byte[8];
@@ -270,7 +270,7 @@ namespace U9.Formats.Objects
         /// <summary>Sets a nonfixed object's link number (+0x1A), which triggers use to find it.</summary>
         public void SetLink(MapObject o, int link)
         {
-            if (Kind != ObjectFileKind.Nonfixed) throw new InvalidOperationException("Only nonfixed objects have a link");
+            if (Kind != ObjectFileKind.Nonfixed) throw new InvalidOperationException("Only nonfixed objects have a link.");
             Touch(o);
             PutU16(o.FileOffset + 0x1A, link & 0xFFFF);
         }
@@ -279,7 +279,7 @@ namespace U9.Formats.Objects
         public void SetPropertyParam(MapObject o, int index, int value)
         {
             int p = o.PropertyOffset;
-            if (p == 0 || DataStart + p + 16 > Data.Length) throw new InvalidOperationException("The object has no property segment");
+            if (p == 0 || DataStart + p + 16 > Data.Length) throw new InvalidOperationException("The object has no property segment.");
             if ((uint)index > 5) throw new ArgumentOutOfRangeException(nameof(index));
             Touch(o);
             PutU16(DataStart + p + 4 + 2 * index, value & 0xFFFF);
@@ -291,7 +291,7 @@ namespace U9.Formats.Objects
         public void Remove(MapObject o)
         {
             if (o.Owner != this || o.Removed) return;
-            if (IsPinned(o)) throw new InvalidOperationException("NPC.FLX points at this record, so it cannot be deleted");
+            if (IsPinned(o)) throw new InvalidOperationException("NPC.FLX points at this record, so it cannot be deleted.");
             Touch(o);
             Unlink(o);
             GiveBackTree(o.FileOffset - DataStart);
@@ -303,7 +303,7 @@ namespace U9.Formats.Objects
         /// <summary>A copy of an object, its properties and everything inside it, at a position across the map in object units.</summary>
         public MapObject Duplicate(MapObject o, int mapX, int mapY, int z)
         {
-            if (o.Removed) throw new InvalidOperationException("The object was removed");
+            if (o.Removed) throw new InvalidOperationException("The object was removed.");
             return AddTree(TreeOf(o), mapX, mapY, z);
         }
 
@@ -314,8 +314,8 @@ namespace U9.Formats.Objects
         /// </summary>
         public MapObject Add(byte[] record, byte[] segment, int mapX, int mapY, int z)
         {
-            if (segment != null && (Kind != ObjectFileKind.Nonfixed || segment.Length != 16)) throw new ArgumentException("A property segment is 16 bytes, nonfixed only", nameof(segment));
-            if (segment != null && NextSegment(segment) != 0) throw new ArgumentException("A property segment that chains on cannot be copied", nameof(segment));
+            if (segment != null && (Kind != ObjectFileKind.Nonfixed || segment.Length != 16)) throw new ArgumentException("A property segment is 16 bytes, nonfixed only.", nameof(segment));
+            if (segment != null && NextSegment(segment) != 0) throw new ArgumentException("A property segment that chains on cannot be copied.", nameof(segment));
             var t = new ObjectTree { Record = record };
             if (segment != null) t.Segments.Add(segment);
             return AddTree(t, mapX, mapY, z);
@@ -334,7 +334,7 @@ namespace U9.Formats.Objects
 
         void CheckMovable(MapObject o)
         {
-            if (IsPinned(o)) throw new InvalidOperationException("NPC.FLX points at this record; it can only move inside its chunk");
+            if (IsPinned(o)) throw new InvalidOperationException("NPC.FLX points at this record; it can only move inside its chunk.");
         }
 
         /// <summary>The file offset of the u32 that points at the object (a list head or the previous record), or -1.</summary>
@@ -358,7 +358,7 @@ namespace U9.Formats.Objects
         void Unlink(MapObject o)
         {
             int slot = LinkSlot(o);
-            if (slot < 0) throw new InvalidDataException($"Object at 0x{o.FileOffset:X} is not in its subchunk's list");
+            if (slot < 0) throw new InvalidDataException($"Object at 0x{o.FileOffset:X} is not in its subchunk's list.");
             PutU32(slot, U32(o.FileOffset));
             PutU32(o.FileOffset, 0);
         }

@@ -302,41 +302,41 @@ namespace U9Editor.Core
 
         static (string Json, byte[] Bin) ReadGlb(byte[] glb)
         {
-            if (glb.Length < 20 || BitConverter.ToUInt32(glb, 0) != 0x46546C67) throw new InvalidDataException("Not a binary glTF (.glb) file");
+            if (glb.Length < 20 || BitConverter.ToUInt32(glb, 0) != 0x46546C67) throw new InvalidDataException("Not a binary glTF (.glb) file.");
             int at = 12;
             string json = null; byte[] bin = Array.Empty<byte>();
             while (at + 8 <= glb.Length)
             {
                 int len = BitConverter.ToInt32(glb, at);
                 uint type = BitConverter.ToUInt32(glb, at + 4);
-                if (len < 0 || at + 8 + len > glb.Length) throw new InvalidDataException("A .glb chunk runs past the end");
+                if (len < 0 || at + 8 + len > glb.Length) throw new InvalidDataException("A .glb chunk runs past the end.");
                 if (type == 0x4E4F534A) json = Encoding.UTF8.GetString(glb, at + 8, len);
                 else if (type == 0x004E4942) bin = glb.AsSpan(at + 8, len).ToArray();
                 at += 8 + len;
             }
-            if (json == null) throw new InvalidDataException("The .glb has no JSON chunk");
+            if (json == null) throw new InvalidDataException("The .glb has no JSON chunk.");
             return (json, bin);
         }
 
         static (byte[] Data, int Offset, int Stride, int Count, int ComponentType) View(JsonObject root, byte[] bin, int accessor)
         {
             var a = root["accessors"][accessor].AsObject();
-            if (a["bufferView"] == null) throw new InvalidDataException("Sparse or empty accessors are not supported");
+            if (a["bufferView"] == null) throw new InvalidDataException("Sparse or empty accessors are not supported.");
             var v = root["bufferViews"][a["bufferView"].GetValue<int>()].AsObject();
-            if ((v["buffer"]?.GetValue<int>() ?? 0) != 0) throw new InvalidDataException("Only the .glb's own buffer is supported");
+            if ((v["buffer"]?.GetValue<int>() ?? 0) != 0) throw new InvalidDataException("Only the .glb's own buffer is supported.");
             int offset = (v["byteOffset"]?.GetValue<int>() ?? 0) + (a["byteOffset"]?.GetValue<int>() ?? 0);
             return (bin, offset, v["byteStride"]?.GetValue<int>() ?? 0, a["count"].GetValue<int>(), a["componentType"].GetValue<int>());
         }
 
         static void CheckRoom(byte[] data, int offset, int stride, int count, int size)
         {
-            if (offset < 0 || stride < 0 || count < 0 || count > 0 && offset + (long)stride * (count - 1) + size > data.Length) throw new InvalidDataException("The .glb names data past its end");
+            if (offset < 0 || stride < 0 || count < 0 || count > 0 && offset + (long)stride * (count - 1) + size > data.Length) throw new InvalidDataException("The .glb names data past its end.");
         }
 
         static float[] Floats(JsonObject root, byte[] bin, int accessor, int components)
         {
             var (data, offset, stride, count, type) = View(root, bin, accessor);
-            if (type != 5126) throw new InvalidDataException("Only float positions, normals and UVs are supported");
+            if (type != 5126) throw new InvalidDataException("Only float positions, normals and UVs are supported.");
             if (stride == 0) stride = 4 * components;
             CheckRoom(data, offset, stride, count, 4 * components);
             var f = new float[count * components];
@@ -348,7 +348,7 @@ namespace U9Editor.Core
         static int[] Indices(JsonObject root, byte[] bin, int accessor)
         {
             var (data, offset, stride, count, type) = View(root, bin, accessor);
-            int size = type switch { 5121 => 1, 5123 => 2, 5125 => 4, _ => throw new InvalidDataException("Unknown index type") };
+            int size = type switch { 5121 => 1, 5123 => 2, 5125 => 4, _ => throw new InvalidDataException("Unknown index type.") };
             if (stride == 0) stride = size;
             CheckRoom(data, offset, stride, count, size);
             var r = new int[count];

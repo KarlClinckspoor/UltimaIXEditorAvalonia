@@ -201,7 +201,7 @@ namespace U9Editor.Core
             z = Math.Clamp(z, 0, 0xFFFF);
             if (!o.Source.Map.CanLeaveChunk(o.Source) &&
                 (mapX / ObjectMap.ChunkUnits != o.Source.ChunkX / ObjectMap.ChunkUnits || mapY / ObjectMap.ChunkUnits != o.Source.ChunkY / ObjectMap.ChunkUnits))
-                throw new InvalidOperationException("NPC.FLX points at this NPC's record, so it can only move inside its 32-point chunk.");
+                throw new InvalidOperationException("NPC.FLX points at this object's record, so it can only move inside its 32-point chunk.");
             Apply(o.Source.Map, rotation != null ? "move and turn" : "move", () =>
             {
                 if (mapX != o.Source.MapX || mapY != o.Source.MapY || z != o.Source.Z) o.Source.MoveTo(mapX, mapY, z);
@@ -231,15 +231,15 @@ namespace U9Editor.Core
             string stale = null;
             if (s.Scripts != null)
                 foreach (var g in s.Scripts.GroupBy(x => x.Slot))
-                    if (!(undoing ? g.Last().After : g.First().Before ?? Array.Empty<TriggerOp>()).AsSpan().SequenceEqual(Scripts[g.Key])) stale = $"script {g.Key}";
-            if (s.Book is { } b && Books != null && Books.Get(b.Number) != (undoing ? b.After : b.Before)) stale = $"book {b.Number}";
+                    if (!(undoing ? g.Last().After : g.First().Before ?? Array.Empty<TriggerOp>()).AsSpan().SequenceEqual(Scripts[g.Key])) stale = $"Script {g.Key}";
+            if (s.Book is { } b && Books != null && Books.Get(b.Number) != (undoing ? b.After : b.Before)) stale = $"Book {b.Number}";
             if (s.Types != null)
                 foreach (var g in s.Types.GroupBy(x => (x.Type, x.Field)))
                     if (Types.Get(g.Key.Type, g.Key.Field) != (undoing ? g.Last().After : g.First().Before)) stale = $"{g.Key.Field} of type {g.Key.Type}";
-            if (s.Model is { } m && !SameBytes(ModelFile.Read(m.Number), undoing ? m.After : m.Before)) stale = $"model {m.Number}";
-            if (s.Highways is { } w && !SameBytes(Highways.ToBytes(), undoing ? w.After : w.Before)) stale = "the highways";
+            if (s.Model is { } m && !SameBytes(ModelFile.Read(m.Number), undoing ? m.After : m.Before)) stale = $"Model {m.Number}";
+            if (s.Highways is { } w && !SameBytes(Highways.ToBytes(), undoing ? w.After : w.Before)) stale = "The highways";
             if (stale != null)
-                throw new InvalidOperationException($"cannot {(undoing ? "undo" : "redo")} \"{s.Description}\": {stale} {(s.Highways != null && stale == "the highways" ? "were" : "was")} changed since from another map. Undo that change on its map first.");
+                throw new InvalidOperationException($"{stale} {(s.Highways != null && stale == "The highways" ? "were" : "was")} changed on another map since \"{s.Description}\". Undo that change on its map first.");
         }
 
         /// <summary>
@@ -347,7 +347,7 @@ namespace U9Editor.Core
         public SceneObject Place(ObjectFileKind kind, int type, int mapX, int mapY, int z)
         {
             var map = kind == ObjectFileKind.Fixed ? Fixed : Nonfixed;
-            if (map == null) throw new InvalidOperationException($"This map has no {(kind == ObjectFileKind.Fixed ? "fixed" : "nonfixed")} object file");
+            if (map == null) throw new InvalidOperationException($"This map has no {(kind == ObjectFileKind.Fixed ? "fixed" : "nonfixed")} object file.");
             var record = TemplateFor(kind, type);
             mapX = Math.Clamp(mapX, 0, map.Width * ObjectMap.ChunkUnits - 1);
             mapY = Math.Clamp(mapY, 0, map.Height * ObjectMap.ChunkUnits - 1);
@@ -396,10 +396,10 @@ namespace U9Editor.Core
         /// </summary>
         public void RetargetLink(MapLink link, int destinationMap, int destinationLink, int markerType)
         {
-            if (Scripts == null) throw new InvalidOperationException("No TRIGGERS.FLX");
+            if (Scripts == null) throw new InvalidOperationException("The game has no TRIGGERS.FLX.");
             var zone = link.Zone;
             int param = TriggerParam(zone, link.TriggerSlot);
-            if (param < 0) throw new InvalidOperationException("The zone's properties no longer name that trigger");
+            if (param < 0) throw new InvalidOperationException("The zone's properties no longer name that script.");
             int flags = Scripts[link.TriggerSlot].Where(o => o.Command == TriggerOp.ChangeMap).Select(o => o.B >> 8).FirstOrDefault();
             Apply(zone.Map, "retarget link", () =>
             {
@@ -416,11 +416,11 @@ namespace U9Editor.Core
         /// </summary>
         public SceneObject NewLink(byte[] zoneRecord, byte[] zoneSegment, int mapX, int mapY, int z, int destinationMap, int destinationLink, int markerType = 1134)
         {
-            if (Scripts == null) throw new InvalidOperationException("No TRIGGERS.FLX");
-            if (Nonfixed == null) throw new InvalidOperationException("This map has no nonfixed object file");
+            if (Scripts == null) throw new InvalidOperationException("The game has no TRIGGERS.FLX.");
+            if (Nonfixed == null) throw new InvalidOperationException("This map has no nonfixed object file.");
             var seg = new PropertySegment(zoneSegment);
             int k = Array.FindIndex(seg.Ids, id => id == PropertySegment.OoTrigger || id == PropertySegment.SfTrigger);
-            if (k < 0) throw new ArgumentException("The template zone has no trigger property");
+            if (k < 0) throw new ArgumentException("The template zone has no trigger property.");
             var o = Apply(Nonfixed, "new link", () =>
             {
                 var zone = Nonfixed.Add(zoneRecord, zoneSegment, mapX, mapY, Math.Clamp(z, 0, 0xFFFF));
@@ -437,7 +437,7 @@ namespace U9Editor.Core
         /// <summary>A new arrival marker (type 1134 unless told otherwise) with a link, where map changes can land.</summary>
         public SceneObject NewArrival(int link, int mapX, int mapY, int z, int markerType = 1134)
         {
-            if (Nonfixed == null) throw new InvalidOperationException("This map has no nonfixed object file");
+            if (Nonfixed == null) throw new InvalidOperationException("This map has no nonfixed object file.");
             var record = TemplateFor(ObjectFileKind.Nonfixed, markerType);
             var o = Apply(Nonfixed, "new arrival", () =>
             {

@@ -60,7 +60,7 @@ namespace U9Editor.Core
             int stuck = moves.Count(m => !m.O.Map.CanLeaveChunk(m.O) && LeavesChunk(m.O, m.X, m.Y));
             if (stuck > 0)
                 throw new InvalidOperationException($"{Count(stuck)} would leave {(stuck == 1 ? "its" : "their")} 32-point chunk, " +
-                                                    "but NPC.FLX points at such records, so they can only move inside it.");
+                                                    $"but NPC.FLX points at {(stuck == 1 ? "its record" : "their records")}, so {(stuck == 1 ? "it" : "they")} can only move inside it.");
         }
 
         /// <summary>

@@ -60,7 +60,7 @@ namespace U9Editor.Cli
             }
             catch (Exception e) when (e is FormatException || e is OverflowException || e is ArgumentException || e is InvalidOperationException)
             {
-                Console.Error.WriteLine($"error: {e.Message} (u9 without arguments lists the commands and what they take)");
+                Console.Error.WriteLine($"error: {e.Message} (u9 without arguments lists the commands and their options)");
                 return 2;
             }
         }
@@ -70,7 +70,7 @@ namespace U9Editor.Cli
         {
             string path = U9.Mods.GamePaths.Find(gamedata, "sound/speech.flx") ?? throw new IOException("no sound/Speech.flx in " + gamedata);
             var rec = U9.Formats.Text.SpeechTable.ReadRecord(path, line) ?? throw new IOException($"line {line} has no voice clip");
-            var clip = SceneFiles.Decode(rec, line) ?? throw new InvalidDataException($"line {line}'s voice clip is in a form that is not decoded");
+            var clip = SceneFiles.Decode(rec, line) ?? throw new InvalidDataException($"line {line}'s voice clip is in a format that cannot be decoded");
             File.WriteAllBytes(output, U9.Formats.Text.MicroTalk.Wav(clip.Samples, clip.Rate, clip.Channels));
             Console.WriteLine($"{clip.Name}: {clip.Frames} samples, {clip.Frames / (double)clip.Rate:0.00} s -> {output}");
             return 0;
@@ -90,7 +90,7 @@ namespace U9Editor.Cli
   u9 flx-info <file.flx>                     list the records of an FLX archive
   u9 flx-unpack <file.flx> <out-dir>         write each record to <out-dir>/NNNNN.bin
   u9 terrain-info <terrain.N>                header, tile and chunk summary
-  u9 terrain-heightmap <terrain.N> <out.png> grayscale height picture (point row 0 at the top, 1 pixel per point)
+  u9 terrain-heightmap <terrain.N> <out.png> greyscale height picture (point row 0 at the top, 1 pixel per point)
   u9 terrain-textures <terrain.N> <out.png>  false-colour picture of the texture numbers
   u9 bitmap-frames <bitmap16.flx> <record> <out.png>  every frame of a bitmap record, side by side (row 0 at the top)
   u9 export-web <gamedata> <out> [--maps 9,10,...] [--texture-max 128] [--no-models]
@@ -104,7 +104,7 @@ namespace U9Editor.Cli
   u9 objects <gamedata> <map> [fixed|nonfixed] [--type n] [--props] [--contents]
                                              list a map's objects: file, type, name, point x / row, z, link, model,
                                              with --props their property segments and with --contents what is inside
-  u9 links <gamedata> <map>                  the map's ways to other maps:
+  u9 links <gamedata> <map>                  the map's links to other maps:
                                              zone, target map, link and marker type, trigger slot, where it arrives
   u9 kit <gamedata> <map> [--type N] [--max N] [--grid-only] [nonfixed]
                                              the pieces a map is built from (its fixed objects by default): use
@@ -114,7 +114,7 @@ namespace U9Editor.Cli
   u9 wall <gamedata> <map> --types a,b,.. --z Z [--kit N] [--angle 90] [--corner T] [--flip] [--dry-run] [--file F] x,y x,y ...
                                              pieces of map N's kit (default: this map's) strung along the points
                                              (object units), turned along each leg, cycling the types; written to
-                                             static/fixed.<map> (first time keeping .orig), or into fixed file F
+                                             static/fixed.<map> (the first time keeping .orig), or into fixed file F
   u9 floor <gamedata> <map> --type T --z Z [--kit N] [--angle 90] [--dry-run] [--file F] x,y x,y x,y ...
                                              tiles of type T filling the polygon, on a grid along its first edge
                                              (the tile's joins to itself, else its size); written like u9 wall
@@ -150,16 +150,16 @@ namespace U9Editor.Cli
                                              link and which of their four scripts it is, and the tp and run
                                              commands that go there and run it with tools/u9mon.py
   u9 script-places <gamedata> <op> [<op>...] [--map N] [--max N] [--b-mask HEX]
-                                             where those commands run with nobody using anything: from trigger
+                                             where those commands run without anybody using anything: from trigger
                                              zones, proximity objects and puzzle timers, through 0x28 calls,
                                              with the global values to set first and the other tests on the way
   u9 script-compile <gamedata> <slot> <file> compile the file into that script slot and write static/TRIGGERS.FLX
-                                             (first time keeping .orig); errors and warnings go to stderr
+                                             (the first time keeping .orig); errors and warnings go to stderr
   u9 camera-point <gamedata> <map> <link> <x> <row> <z> <heading> <pitch> [distance]
                                              put a camera point (type 2218, by link) where a camera should be: the
                                              point looked at (point x, row; z in object units), heading clockwise
                                              from north, pitch down, distance in object units; writes
-                                             runtime/nonfixed.N (first time keeping .orig)
+                                             runtime/nonfixed.N (the first time keeping .orig)
   u9 prefab-copy <gamedata> <map> <x0> <row0> <x1> <row1> <out.u9prefab> [--margin n] [--no-ground]
                                              every object in that rectangle of points and the
                                              ground under it (n points round, default 3) as a
@@ -168,11 +168,11 @@ namespace U9Editor.Cli
                   [--keep-heights] [--no-blend] [--keep-links] [--share-scripts] [--clear] [--together]
                                              paste it with its first point at (x, row), k
                                              quarter turns counter-clockwise; writes the map's
-                                             files and TRIGGERS.FLX (first time keeping .orig)
+                                             files and TRIGGERS.FLX (the first time keeping .orig)
   u9 orbit-scene <gamedata> <map> <x> <row> <z> <radius> <height> <points> <seconds> <zone x> <zone row> [<zone z>]
                                              a scene circling the point (x, row; z object units) at radius points
                                              and height units above it, started by a new trigger zone; writes
-                                             runtime/nonfixed.N and static/TRIGGERS.FLX (first time keeping .orig)");
+                                             runtime/nonfixed.N and static/TRIGGERS.FLX (the first time keeping .orig)");
             return 2;
         }
 

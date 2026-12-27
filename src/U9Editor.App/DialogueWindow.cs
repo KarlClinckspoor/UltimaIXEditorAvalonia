@@ -24,7 +24,7 @@ namespace U9Editor.App
         readonly DialogueEditing ed;
         readonly ListBox convList = new ListBox { FontSize = 12 };
         readonly TextBox convFilter = new TextBox { PlaceholderText = "Filter conversations", FontSize = 12, Margin = new Thickness(0, 0, 0, 4) };
-        readonly TextBox search = new TextBox { PlaceholderText = "Find in every line (text, clip name or line number), Enter", FontSize = 12 };
+        readonly TextBox search = new TextBox { PlaceholderText = "Find lines by text, clip name or number, then press Enter", FontSize = 12 };
         readonly ListBox lineList = new ListBox { FontSize = 12, FontFamily = new FontFamily("Consolas, Courier New, monospace") };
         readonly ObservableCollection<LineItem> lines = new();
         readonly TextBlock header = new TextBlock { FontWeight = FontWeight.SemiBold, FontSize = 13, Margin = new Thickness(0, 4) };
@@ -83,7 +83,7 @@ namespace U9Editor.App
             var set = new Button { Content = "Set (Enter)", FontSize = 12 };
             set.Click += (s, e) => Apply();
             var revert = new Button { Content = "Original", FontSize = 12 };
-            ToolTip.SetTip(revert, "Put back the line as the game shipped it (text.flx.orig, or the file as loaded)");
+            ToolTip.SetTip(revert, "Puts back the line as shipped (from text.flx.orig, or the file as it was loaded)");
             revert.Click += (s, e) => { if (current >= 0 && original.TryGetValue(current, out var o)) { editor.Text = o; Apply(); } };
             var play = new Button { Content = "▶ Play voice", FontSize = 12 };
             play.Click += (s, e) => PlayCurrent();
@@ -95,7 +95,7 @@ namespace U9Editor.App
             editButtons.Children.Add(set); editButtons.Children.Add(revert);
             editButtons.Children.Add(new Border { Width = 16 });
             var importWav = new Button { Content = "Replace voice from WAV…", FontSize = 12 };
-            ToolTip.SetTip(importWav, "Stored as uncompressed PCM (22,050 Hz, 16-bit mono; converted when the WAV is not). The game's speech code accepts it, but no shipped clip uses it: try it in the game.");
+            ToolTip.SetTip(importWav, "Stores a WAV as uncompressed PCM (22,050 Hz, 16-bit mono; other formats are converted). The game's code accepts this, but no shipped clip uses it: try it in the game.");
             importWav.Click += async (s, e) => await ImportWav();
             fix.Click += (s, e) => { editor.Text = DialogueCheck.FixC1(editor.Text ?? ""); };
             ToolTip.SetTip(fix, "Replaces U+0080-U+009F (which the game shows as \"?\") with the Windows-1252 characters at those codes, e.g. U+0092 with ’");
@@ -130,7 +130,7 @@ namespace U9Editor.App
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
             buttons.Children.Add(save); buttons.Children.Add(undo); buttons.Children.Add(redo);
             var vowel = new Button { Content = "Vowel play…", FontSize = 12 };
-            ToolTip.SetTip(vowel, "Shuffle the vowels of proper names in every line (an idea from Merrow, the Quest 64 randomizer)");
+            ToolTip.SetTip(vowel, "Gives the proper names in every line new vowels (an idea from Merrow, the Quest 64 randomizer)");
             vowel.Click += async (s, e) => await VowelPlayDialog();
             buttons.Children.Add(vowel);
             DockPanel.SetDock(buttons, Dock.Left);
@@ -184,7 +184,7 @@ namespace U9Editor.App
 
         void ShowConversation(Conversation c)
         {
-            header.Text = $"{c.Name}: lines {c.First}-{c.Last}   ({c.Source})";
+            header.Text = $"{c.Name}: {(c.Last < c.First ? "no lines" : c.Last == c.First ? $"line {c.First}" : $"lines {c.First}-{c.Last}")}   ({c.Source})";
             lines.Clear();
             for (int i = c.First; i <= c.Last; i++) lines.Add(new LineItem { Line = i, Text = Describe(i) });
         }
@@ -192,7 +192,7 @@ namespace U9Editor.App
         void ShowFound(string q)
         {
             var found = ed.Find(q).Take(2000).ToList();
-            header.Text = found.Count == 0 ? $"Nothing has \"{q}\"." : $"{found.Count}{(found.Count == 2000 ? "+" : "")} lines with \"{q}\"";
+            header.Text = found.Count == 0 ? $"Nothing has \"{q}\"." : $"{found.Count}{(found.Count == 2000 ? "+" : "")} line{(found.Count == 1 ? "" : "s")} with \"{q}\"";
             lines.Clear();
             foreach (int i in found) lines.Add(new LineItem { Line = i, WithConversation = true, Text = $"{ed.ConversationOf(i)?.Name,-12} " + Describe(i) });
         }
@@ -231,7 +231,7 @@ namespace U9Editor.App
             {
                 var wav = ed.ClipWav(current);
                 if (wav == null) { status.Text = $"Line {current} has no voice clip."; return; }
-                status.Text = SoundPlayback.Play(wav) ? $"Playing {ed.ClipOf(current)?.Name} ({ed.SecondsOf(current):0.0} s)." : "No program to play it with (pw-play, paplay or aplay): save the WAV instead.";
+                status.Text = SoundPlayback.Play(wav) ? $"Playing {ed.ClipOf(current)?.Name} ({ed.SecondsOf(current):0.0} s)." : "No program found to play it (pw-play, paplay or aplay): save it as WAV instead.";
             }
             catch (Exception ex) when (ex is IOException || ex is InvalidDataException) { status.Text = "Cannot play: " + ex.Message; }
         }
@@ -279,10 +279,10 @@ namespace U9Editor.App
             try
             {
                 ed.ImportWav(current, File.ReadAllBytes(path));
-                status.Text = $"Line {current} now has the voice of {Path.GetFileName(path)} ({ed.SecondsOf(current):0.0} s, PCM). Untried in the game: check it there. Ctrl+S writes Speech.flx (140 MB; the first save keeps Speech.flx.orig).";
+                status.Text = $"Line {current} now has the voice of {Path.GetFileName(path)} ({ed.SecondsOf(current):0.0} s, PCM). Check it in the game. Ctrl+S writes Speech.flx (140 MB; the first save keeps Speech.flx.orig).";
                 Select(current);
             }
-            catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException) { status.Text = "No voice imported: " + ex.Message; }
+            catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException) { status.Text = "Voice not replaced: " + ex.Message; }
         }
 
         void Apply()
@@ -317,7 +317,7 @@ namespace U9Editor.App
             try
             {
                 var p = ed.Save();
-                status.Text = p.Count == 0 ? "Nothing to save." : $"Saved {string.Join(", ", p.Select(Path.GetFileName))} (the first save keeps a .orig). File > Export changes as mod carries the text" + (p.Contains(ed.SpeechPath) ? ", but not the voices: mods hold no sound files." : ".");
+                status.Text = p.Count == 0 ? "Nothing to save." : $"Saved {string.Join(", ", p.Select(Path.GetFileName))} (the first save keeps the original as .orig). File > Export changes as mod carries the text" + (p.Contains(ed.SpeechPath) ? ", but not the voices: mods hold no sound files." : ".");
                 Title = "Dialogue";
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidOperationException || ex is InvalidDataException) { status.Text = "Not saved: " + ex.Message; }
@@ -348,7 +348,7 @@ namespace U9Editor.App
             var p = new StackPanel { Margin = new Thickness(14), Spacing = 10 };
             p.Children.Add(new TextBlock { Text = "Save the dialogue changes before closing?", FontSize = 13 });
             var b = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
-            foreach (var (label, key) in new[] { ("Save", "save"), ("Don't save", "drop"), ("Cancel", "") })
+            foreach (var (label, key) in new[] { ("Save", "save"), ("Discard", "drop"), ("Cancel", "") })
             {
                 var btn = new Button { Content = label };
                 btn.Click += (s, a) => { answer = key; dlg.Close(); };
@@ -395,7 +395,7 @@ namespace U9Editor.App
                 Preview();
                 if (last != null && ed.SetLines(last.Edits))
                 {
-                    status.Text = $"Vowel play (seed {last.Seed}) changed {last.Edits.Count} lines: one undo step. Ctrl+S saves text.flx.";
+                    status.Text = $"Vowel play (seed {last.Seed}) changed {last.Edits.Count} line{(last.Edits.Count == 1 ? "" : "s")}: one undo step. Ctrl+S saves text.flx.";
                     if (current >= 0) Select(current);
                     ShowStatus();
                 }
@@ -407,8 +407,8 @@ namespace U9Editor.App
             top.Children.Add(new TextBlock
             {
                 TextWrapping = TextWrapping.Wrap, FontSize = 12,
-                Text = "Each proper name gets its vowels drawn again (a, e, i, o, u, case kept), the same new spelling everywhere it appears in the dialogue, " +
-                       "the journal and the replies; a new spelling is never a word the text already uses. The idea is Merrow's \"Vowel play\", from the " +
+                Text = "Each proper name gets new random vowels (a, e, i, o, u; capitals stay capitals), spelt the same everywhere in the dialogue, " +
+                       "the journal and the replies. A new spelling is never a word the text already uses. The idea is Merrow's \"Vowel play\", from the " +
                        "Quest 64 randomizer by hangedmandesign (github.com/hangedmandesign/merrow). The voices still say the old names; the speaker names " +
                        "in NPC.FLX stay (the game finds lines by them). Names to change (edit freely):",
             });

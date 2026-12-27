@@ -96,9 +96,9 @@ namespace U9Editor.Core
             }
             Error = what switch
             {
-                "prop" => "After prop: comes a property's name, with =, < or > and a number if you like: prop:quantity>5.",
+                "prop" => "After prop: comes a property's name, then =, < or > and a number if you like: prop:quantity>5.",
                 "holds" => "After holds: comes a name or a type number.",
-                "command" => "After command: comes a command's number, such as 39.",
+                "command" => "After command: comes a command's number in hex, such as 39.",
                 _ => $"After {what}: comes a number.",
             };
         }

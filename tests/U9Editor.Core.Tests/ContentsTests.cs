@@ -67,7 +67,7 @@ namespace U9Editor.Core.Tests
                     ed.SetBook(6, before.Title, "Changed.");
                     Assert.Equal(6, edited);
                     Assert.True(ed.BooksChanged && ed.HasChanges);
-                    Assert.Equal("text of book 6", ed.UndoDescription);
+                    Assert.Equal("change text of book 6", ed.UndoDescription);
                     ed.Undo();
                     Assert.Equal(before.Text, ed.Books.Get(6).Value.Text);
                     Assert.False(ed.HasChanges);

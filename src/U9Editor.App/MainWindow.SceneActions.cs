@@ -91,7 +91,7 @@ namespace U9Editor.App
             ActionSet.IsEnabled = ActionRemove.IsEnabled = a != null;
             if (a == null)
             {
-                ActionInfo.Text = "Pick one to change it, or fill this in and press Add.";
+                ActionInfo.Text = "Pick an entry to change it, or fill in the fields and press Add.";
                 ActionSeconds.Text ??= "0";
                 FillDoes(null, SceneAction.Gesture);
                 return;
@@ -169,21 +169,21 @@ namespace U9Editor.App
         {
             ask = null; ms = 0;
             if (!double.TryParse(ActionSeconds.Text?.Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double sec) || sec < 0)
-            { StatusText.Text = "At second: a number, from the start of the scene."; return false; }
+            { StatusText.Text = "Not done: Give At second as a number of seconds from the start of the scene."; return false; }
             ms = (int)Math.Round(sec * 100) * 10;
             if (a != null && Math.Abs(ms - a.Ms) < 10) ms = a.Ms;
-            if (ms > SceneMs) { StatusText.Text = $"The scene ends at {SceneMs / 1000.0:0.0} s; make its camera moves longer first."; return false; }
+            if (ms > SceneMs) { StatusText.Text = $"The scene ends at {SceneMs / 1000.0:0.0} s: make its last camera move longer first."; return false; }
             int who = ChosenWho, kind = ChosenDo;
             var with = ActionWith.SelectedItem as Choice;
             if (kind == DoAsItIs)
             {
-                if (a == null || who != a.Who) { StatusText.Text = "Pick what this character is to do."; return false; }
+                if (a == null || who != a.Who) { StatusText.Text = "Pick what this character should do."; return false; }
                 ask = new SceneAsk(who, a.Command, a.Op.B);
                 return true;
             }
-            if (who == SceneTalk.Hawkwind) { StatusText.Text = "Hawkwind is a voice here; pick a character."; return false; }
+            if (who == SceneTalk.Hawkwind) { StatusText.Text = "Hawkwind is only a voice here: pick another character."; return false; }
             if (kind == SceneAction.Pray) { ask = SceneAsk.Do(who, kind); return true; }
-            if (with == null) { StatusText.Text = kind == DoSay ? $"{WhoName(who)} has no talk that a script can start." : "Pick what with."; return false; }
+            if (with == null) { StatusText.Text = kind == DoSay ? $"{WhoName(who)} has no talk that a script can start." : "Pick something in the list on the right first."; return false; }
             if (kind == DoSay) { ask = SceneAsk.Say(who, with.Value); return true; }
             ask = SceneAsk.Do(who, kind, with.Here ? 0 : with.Value);
             if (!with.Here) return true;
@@ -215,7 +215,7 @@ namespace U9Editor.App
             if (editor == null || ActionsList.SelectedItem is not ActionItem it) return;
             var run = sceneRun;
             string what = it.Text.Trim();
-            if (ChangeActions(() => editor.RemoveSceneAction(run, it.Action))) StatusText.Text = $"Taken out: {what}. Ctrl+Z takes it back; Ctrl+S saves.";
+            if (ChangeActions(() => editor.RemoveSceneAction(run, it.Action))) StatusText.Text = $"Removed: {what}. Ctrl+Z puts it back; Ctrl+S saves.";
         }
 
         bool ChangeActions(Action change)
@@ -246,9 +246,9 @@ namespace U9Editor.App
                 int still = SceneMs;
                 var end = who.At(still).Position;
                 while (still > ms && Vector3.DistanceSquared(who.At(still - 100).Position, end) < 1) still -= 100;
-                more = still <= ms ? " Nobody moves: is the place too near?" : still > SceneMs - 100 ? " They are still walking when the scene ends." : $" They stand still from {still / 1000.0:0.0} s on.";
+                more = still <= ms ? " The character does not move: is the place too near?" : still > SceneMs - 100 ? " They are still walking when the scene ends." : $" They stand still from {still / 1000.0:0.0} s on.";
             }
-            StatusText.Text = $"{word}: {text ?? SceneAction.Describe(ask.Command, ask.B)}.{more} Ctrl+Z takes it back; Ctrl+S saves.";
+            StatusText.Text = $"{word}: {text ?? SceneAction.Describe(ask.Command, ask.B)}.{more} Ctrl+Z undoes it; Ctrl+S saves.";
         }
     }
 }

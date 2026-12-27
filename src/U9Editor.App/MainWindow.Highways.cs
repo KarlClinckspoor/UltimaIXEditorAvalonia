@@ -104,15 +104,15 @@ namespace U9Editor.App
             var had = (HighwayList.SelectedItem as HighwayItem)?.Way;
             int point = HighwayPoints.SelectedIndex;
             string q = HighwayFilter.Text?.Trim() ?? "";
-            var items = here.Select(h => new HighwayItem { Way = h, Text = $"{h.From} → {h.To}   {h.Points.Count} points, cost {h.Cost}   {(highwayPlaces.Travellers(h.From, h.To) is { Count: > 0 } t ? PeopleOf(t) : "nobody yet")}" })
+            var items = here.Select(h => new HighwayItem { Way = h, Text = $"{h.From} → {h.To}   {h.Points.Count} points, cost {h.Cost}   {(highwayPlaces.Travellers(h.From, h.To) is { Count: > 0 } t ? PeopleOf(t) : "nobody")}" })
                             .Where(i => i.Text.Contains(q, StringComparison.OrdinalIgnoreCase) || (int.TryParse(q, out int id) && i.Way.Points.Contains(id))).ToList();
             fillingHighways = true;
             HighwayList.ItemsSource = items;
             HighwayList.SelectedItem = had == null ? null : items.FirstOrDefault(i => i.Way.From == had.From && i.Way.To == had.To);
             fillingHighways = false;
             int points = highways.Points.Count(p => highwayPlaces.MapOf(p.Id) == editor.MapNumber);
-            HighwayHeader.Text = here.Count == 0 && points == 0 ? $"No highway is on this map. The game has {highways.Highways.Count}, most of them on map 9."
-                : $"{here.Count} highways and {points} points on this map" + (items.Count < here.Count ? $", {items.Count} shown" : "") + ".";
+            HighwayHeader.Text = here.Count == 0 && points == 0 ? $"This map has no highways. The game has {highways.Highways.Count}, most of them on map 9."
+                : $"{here.Count} highway{(here.Count == 1 ? "" : "s")} and {points} point{(points == 1 ? "" : "s")} on this map" + (items.Count < here.Count ? $", {items.Count} shown" : "") + ".";
             ShowHighwayPoints(point);
             ShowHighwayLines();
         }
@@ -179,7 +179,7 @@ namespace U9Editor.App
             var ways = highways.Through(at.Id).ToList();
             var goers = highwayPlaces.Goers(at.Id);
             HighwayPointText.Text = $"Point {at.Id}: " + (ways.Count == 0 ? "on no highway" : $"on {string.Join(", ", ways.Select(h => $"{h.From} → {h.To}"))}") + "." +
-                                    (goers.Count > 0 ? $" Schedules put {PeopleOf(goers)} here at once." : "");
+                                    (goers.Count > 0 ? $" Schedules send {PeopleOf(goers)} straight here." : "");
         }
 
         // ---- making and changing
@@ -187,14 +187,14 @@ namespace U9Editor.App
         void OnHighwayNew(object sender, RoutedEventArgs e)
         {
             if (highwayPick == HighwayPick.Way) { FinishHighway(); return; }
-            BeginHighwayPick(HighwayPick.Way, "New highway: click its points in order, on points there are or on the ground. Enter or Finish makes it, Backspace takes the last one back, Esc stops.");
+            BeginHighwayPick(HighwayPick.Way, "New highway: click existing points or the ground, in order. Enter or Finish makes it, Backspace removes the last point, Esc stops.");
             HighwayNew.Content = "Finish";
         }
 
         void OnHighwayInsert(object sender, RoutedEventArgs e)
         {
             if (PickedHighway is not { } h) return;
-            if (HighwayPoints.SelectedIndex < 0 || HighwayPoints.SelectedIndex >= h.Points.Count - 1) { StatusText.Text = "Pick the point it comes after, any but the last."; return; }
+            if (HighwayPoints.SelectedIndex < 0 || HighwayPoints.SelectedIndex >= h.Points.Count - 1) { StatusText.Text = "Pick the point to insert after: any but the last."; return; }
             BeginHighwayPick(HighwayPick.Insert, $"Click the point that comes after {h.Points[HighwayPoints.SelectedIndex]}, or the ground for a new one. Esc stops.");
         }
 
@@ -228,7 +228,7 @@ namespace U9Editor.App
 
         void BeginHighwayPick(HighwayPick pick, string say)
         {
-            if (editor == null || highways == null || highwayPlaces == null) { StatusText.Text = "The highways are not read yet."; return; }
+            if (editor == null || highways == null || highwayPlaces == null) { StatusText.Text = "The highways are not loaded."; return; }
             SetMode(ViewMode.Select);
             StopHighwayPick(null);
             highwayPick = pick;
@@ -265,7 +265,7 @@ namespace U9Editor.App
                 case HighwayPick.Way:
                     if (highwayStops.Count > 0 && !stop.IsNew && highwayStops[^1].Id == stop.Id) return true;
                     highwayStops.Add(stop);
-                    StatusText.Text = $"New highway: {highwayStops.Count} point{(highwayStops.Count == 1 ? "" : "s")}. Enter makes it, Backspace takes the last one back, Esc stops.";
+                    SayHighwayStops();
                     ShowHighwayLines();
                     break;
                 case HighwayPick.Insert when PickedHighway is { } h:
@@ -274,7 +274,7 @@ namespace U9Editor.App
                     Edit(() =>
                     {
                         var now = editor.InsertHighwayPoint(h, after, stop);
-                        StatusText.Text = $"Point {now.Points[after + 1]} is now on {h.From} → {h.To}, cost {now.Cost}. Ctrl+Z takes it back.";
+                        StatusText.Text = $"Point {now.Points[after + 1]} is now on {h.From} → {h.To}, cost {now.Cost}. Ctrl+Z undoes it.";
                     });
                     HighwayPoints.SelectedIndex = after + 1;
                     break;
@@ -284,13 +284,16 @@ namespace U9Editor.App
                     {
                         int made = editor.NewHighwayPoint(stop.X, stop.Y, stop.Z);
                         if (editor.HighwayPointsHere().TryGetValue(made, out var p) && p.Marker != null) View.SelectObject(p.Marker);
-                        StatusText.Text = $"Made point {made}. Ctrl+Z takes it back.";
+                        StatusText.Text = $"Made point {made}. Ctrl+Z undoes it.";
                     });
                     break;
                 default: StopHighwayPick(null); break;
             }
             return true;
         }
+
+        void SayHighwayStops() =>
+            StatusText.Text = $"New highway: {highwayStops.Count} point{(highwayStops.Count == 1 ? "" : "s")}. Enter makes it, Backspace removes the last point, Esc stops.";
 
         void FinishHighway()
         {
@@ -306,7 +309,7 @@ namespace U9Editor.App
                 HighwayList.SelectedItem = (HighwayList.ItemsSource as List<HighwayItem>)?.FirstOrDefault(i => i.Way.From == h.From && i.Way.To == h.To);
                 if (HighwayList.SelectedItem != null) HighwayList.ScrollIntoView(HighwayList.SelectedItem);
                 StatusText.Text = $"Made the highway {h.From} → {h.To}{(back && h.From != h.To ? " and the way back" : "")}, cost {h.Cost}." +
-                                  (highwayPlaces.Travellers(h.From, h.To).Count == 0 ? " No schedule asks for it yet." : "") + " Ctrl+Z takes it back.";
+                                  (highwayPlaces.Travellers(h.From, h.To).Count == 0 ? " No schedule uses it." : "") + " Ctrl+Z undoes it.";
             });
         }
 
@@ -320,6 +323,7 @@ namespace U9Editor.App
                 case Key.Enter when highwayPick == HighwayPick.Way: FinishHighway(); return true;
                 case Key.Back when highwayPick == HighwayPick.Way:
                     if (highwayStops.Count > 0) highwayStops.RemoveAt(highwayStops.Count - 1);
+                    SayHighwayStops();
                     ShowHighwayLines();
                     return true;
             }

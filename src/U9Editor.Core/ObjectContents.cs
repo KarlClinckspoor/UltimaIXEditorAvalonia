@@ -65,7 +65,7 @@ namespace U9Editor.Core
             if (before is { } bv && bv.Title == title && bv.Text == text) return;
             PutBook(number, (title, text));
             // what the file now holds: characters it has no code for became "?"
-            undo.Add(new Step { Description = $"text of book {number}", Book = (number, before, Books.Get(number)) });
+            undo.Add(new Step { Description = $"change text of book {number}", Book = (number, before, Books.Get(number)) });
             redo.Clear();
         }
 

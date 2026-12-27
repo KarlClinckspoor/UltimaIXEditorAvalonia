@@ -104,7 +104,7 @@ namespace U9Editor.Core
         {
             RequireScenes();
             CheckAsk(ask);
-            Apply(Nonfixed, "add to scene: " + SceneAction.Describe(ask.Command, ask.B), () => { AddAction(scene, WithMarkers(ask).ToOp(), ms); return 0; });
+            Apply(Nonfixed, "add scene action: " + SceneAction.Describe(ask.Command, ask.B), () => { AddAction(scene, WithMarkers(ask).ToOp(), ms); return 0; });
         }
 
         /// <summary>Changes what an action is, who does it and when. One undo step.</summary>
@@ -116,7 +116,7 @@ namespace U9Editor.Core
             if (same && ms == a.Ms) return;
             if (!same) CheckAsk(ask);
             if (ms != a.Ms) CheckTime(run, a);
-            Apply(Nonfixed, "change scene: " + SceneAction.Describe(ask.Command, ask.B), () =>
+            Apply(Nonfixed, "change scene action: " + SceneAction.Describe(ask.Command, ask.B), () =>
             {
                 var op = a.Op;
                 if (!same)
@@ -133,7 +133,7 @@ namespace U9Editor.Core
                 }
                 else
                 {
-                    if (op.UsesLink) throw new InvalidOperationException("The script reaches this one by a link number; change the time in the script");
+                    if (op.UsesLink) throw new InvalidOperationException("The script reaches this character by a link number: change the time in the script.");
                     TakeOut(a);
                     AddAction(scene, op, ms);
                 }
@@ -153,13 +153,13 @@ namespace U9Editor.Core
         {
             RequireScenes();
             CheckCurrent(a);
-            Apply(Nonfixed, "take out of scene: " + SceneAction.Describe(a.Command, a.Op.B), () => { TakeOut(a); DropMarkers(run, a); return 0; });
+            Apply(Nonfixed, "remove scene action: " + SceneAction.Describe(a.Command, a.Op.B), () => { TakeOut(a); DropMarkers(run, a); return 0; });
         }
 
         /// <summary>Asks for a walk or a turn to a place: on the ground there, unless the character is on a floor well above or below it.</summary>
         public SceneAsk AskToPlace(SceneRun run, int who, int activity, int mapX, int mapY, int ms)
         {
-            var from = run.Actors.FirstOrDefault(x => x.Type == who && x.IsNpc && !x.IsCopy)?.At(ms).Position ?? throw new ArgumentException($"Character {who} is not on this map");
+            var from = run.Actors.FirstOrDefault(x => x.Type == who && x.IsNpc && !x.IsCopy)?.At(ms).Position ?? throw new ArgumentException($"Character {who} is not on this map.");
             int ground = GroundZ(mapX, mapY);
             return SceneAsk.Do(who, activity) with { From = from, To = (mapX, mapY, Math.Abs(ground - from.Z) < 384 ? ground : (int)from.Z) };
         }
@@ -167,19 +167,19 @@ namespace U9Editor.Core
         void CheckCurrent(SceneAction a)
         {
             var ops = Scripts[a.Slot];
-            if (a.OpIndex >= ops.Length || !ops[a.OpIndex].Equals(a.Op)) throw new InvalidOperationException("The script has changed since the scene was read");
+            if (a.OpIndex >= ops.Length || !ops[a.OpIndex].Equals(a.Op)) throw new InvalidOperationException("The script has changed since the scene was read.");
         }
 
         static void CheckAsk(SceneAsk ask)
         {
-            if (ask.Who is < 0 or >= 0x200) throw new ArgumentException("Not a character");
-            if (ask.Command is not (SceneAction.Activity or SceneAction.Talk)) throw new ArgumentException("Only activities and talk can be asked for here");
+            if (ask.Who is < 0 or >= 0x200) throw new ArgumentException("Not a character.");
+            if (ask.Command is not (SceneAction.Activity or SceneAction.Talk)) throw new ArgumentException("Only activities and talk can be asked for here.");
         }
 
         static void CheckTime(SceneRun run, SceneAction a)
         {
             if (run.Actions.Count(x => x.Slot == a.Slot && x.OpIndex == a.OpIndex && x.Ms != a.Ms) > 0)
-                throw new InvalidOperationException("This script runs several times in the scene; change the times in the scripts");
+                throw new InvalidOperationException("This script runs several times in the scene: change the times in the scripts.");
         }
 
         /// <summary>The time property of the timer that runs this action, when that is all the timer's script does.</summary>
@@ -223,7 +223,7 @@ namespace U9Editor.Core
         /// <summary>Inside an edit: a timer with a script for the op, started by the scene's first script.</summary>
         void AddAction(CameraPath scene, TriggerOp op, int ms)
         {
-            if (ms > MaxTimerMs) throw new ArgumentException($"A timer counts at most {MaxTimerMs / 1000} s");
+            if (ms > MaxTimerMs) throw new ArgumentException($"A timer counts at most {MaxTimerMs / 1000} s.");
             var starter = scene.Starter;
             int link = TimerLink(starter.Link), slot = AddScript(ActionScript(op));
             var seg = new byte[16];
@@ -256,7 +256,7 @@ namespace U9Editor.Core
             {
                 // what follows goes on from the object's own link, so the link is put back
                 int by = link - own, far = Math.Abs(by);
-                if (far > 0x7FFF) throw new InvalidOperationException("No link number near enough to the scene's start is free");
+                if (far > 0x7FFF) throw new InvalidOperationException("No link number near enough to the scene's start is free.");
                 TriggerOp Add(bool back) => new(0x1012, 0, (ushort)(far | (back != by < 0 ? 0x8000 : 0)));
                 l.InsertRange(0, new[] { Add(false), start, Add(true) });
             }
@@ -272,7 +272,7 @@ namespace U9Editor.Core
             if (Math.Abs(above - near) <= 0x7FFF) return above;
             var used = Nonfixed.Objects.Where(o => !o.Removed).Select(o => o.Link).ToHashSet();
             for (int l = Math.Max(MaxTarget + 1, near - 0x7000); l < Math.Min(0xF000, near + 0x7000); l++) if (!used.Contains(l)) return l;
-            throw new InvalidOperationException("No link number is free");
+            throw new InvalidOperationException("No link number is free.");
         }
 
         /// <summary>A nonfixed record of a type with the flags markers and timers have, whatever those of the one it is copied from are.</summary>
@@ -333,7 +333,7 @@ namespace U9Editor.Core
             var used = Nonfixed.Objects.Where(o => !o.Removed).Select(o => o.Link).ToHashSet();
             for (int l = MaxTarget - count; l > 1; l--)
                 if (Enumerable.Range(l - 1, count + 2).All(x => !used.Contains(x))) return l;
-            throw new InvalidOperationException("No link numbers up to 511 are free on this map");
+            throw new InvalidOperationException("No link numbers up to 511 are free on this map.");
         }
 
         /// <summary>Inside an edit: removes the markers made for an action, unless another action of the scene goes to them.</summary>
