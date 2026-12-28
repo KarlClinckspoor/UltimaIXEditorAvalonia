@@ -9,8 +9,14 @@ namespace U9Editor.Render
     /// <summary>What the view should show and highlight this frame.</summary>
     public sealed class ViewState
     {
-        public enum Colouring { Height = 0, TextureNumber = 1, Flags = 2, Textures = 3 }
+        public enum Colouring { Height = 0, TextureNumber = 1, Flags = 2, Textures = 3, Footsteps = 4 }
         public Colouring Colour = Colouring.Textures;
+        /// <summary>For <see cref="Colouring.Footsteps"/>: red, green and blue for each of 64 texture numbers, the last for all above.</summary>
+        public float[] StepColours = new float[64 * 3];
+        /// <summary>Tints ground and objects steeper than this (the tangent of the slope); 0 for none.</summary>
+        public float Slide;
+        /// <summary>The objects (ids) whose faces hold someone up, for <see cref="Slide"/>; bump <see cref="GroupVersion"/> after a change.</summary>
+        public IReadOnlyCollection<int> StoodOn = Array.Empty<int>();
         /// <summary>Debug: quarter turns for every quad's texture, and texture rows the other way.</summary>
         public int UvRotate;
         public bool UvFlipV;
@@ -498,6 +504,8 @@ namespace U9Editor.Render
                 gl.Uniform1(U(terrainProg, "uNorthRow0"), s.NorthIsRowZero ? 1 : 0);
                 gl.Uniform1(U(terrainProg, "uHeightScale"), 1f / MapSpace.HeightUnitsPerPoint);
                 gl.Uniform1(U(terrainProg, "uColourMode"), (int)st.Colour);
+                if (st.Colour == ViewState.Colouring.Footsteps) fixed (float* c = st.StepColours) gl.Uniform3(U(terrainProg, "uStepColour"), 64, c);
+                gl.Uniform1(U(terrainProg, "uSlide"), st.Slide);
                 gl.Uniform1(U(terrainProg, "uWaterY"), waterY);
                 gl.Uniform1(U(terrainProg, "uMaxY"), MapSpace.WorldY(r.MaxHeight));
                 gl.Uniform1(U(terrainProg, "uHoleMode"), st.ShowHoles ? 1 : 0);
@@ -554,6 +562,7 @@ namespace U9Editor.Render
                     gl.Uniform1(U(modelProg, "uTexB"), 4);
                     gl.Uniform4(U(modelProg, "uTint"), 1f, 1f, 1f, 1f);
                     gl.Uniform1(U(modelProg, "uPiece"), 0);
+                    gl.Uniform1(U(modelProg, "uSlide"), st.Slide);
                     Lights(modelProg);
                     gl.BindVertexArray(modelVao);
                     gl.BindBuffer(BufferTargetARB.ArrayBuffer, instVbo);
@@ -678,11 +687,13 @@ namespace U9Editor.Render
             if (st.GroupVersion == uploadedGroupVersion) return;
             uploadedGroupVersion = st.GroupVersion;
             var ids = st.Group;
-            int max = 0;
+            int max = -1;
             foreach (int id in ids) max = Math.Max(max, id);
-            groupRows = ids.Count == 0 ? 0 : max / GroupWidth + 1;
+            foreach (int id in st.StoodOn) max = Math.Max(max, id);
+            groupRows = max < 0 ? 0 : max / GroupWidth + 1;
             var bytes = new byte[GroupWidth * Math.Max(1, groupRows)];
             foreach (int id in ids) if (id >= 0) bytes[id] = 1;
+            foreach (int id in st.StoodOn) if (id >= 0) bytes[id] |= 2;
             gl.BindTexture(TextureTarget.Texture2D, groupTex);
             gl.PixelStore(PixelStoreParameter.UnpackAlignment, 1);
             fixed (byte* p = bytes)

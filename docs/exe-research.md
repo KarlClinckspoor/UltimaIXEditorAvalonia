@@ -832,7 +832,37 @@ body, the step up and the drop. Numbers below are for full size; the Avatar's ow
   flag 0x100 count as a box (0x5650D0).
 
 **Measured against the editor.** `AvatarMoves.cs` gives the same ends as the port on ramps, a platform, a pit and a ridge
-(`AvatarMovesTests.cs`). On Britannia the Avatar ran north from 34 points of the highways: at 28 the editor named the place
+(`AvatarMovesTests.cs`). On Britannia the Avatar ran south from 34 points of the highways: at 28 the editor named the place
 where they stopped, or that nothing stops them, to within 0.35 of a terrain point. Of the other six, three stopped or never
 started with nothing in the way (two of them at shrines, whose scenes may hold them: **medium**), one slid off sideways, one
 is a house whose furniture depends on the story, and one is 0.4 of a point off.
+
+## 18. What the ground does (read in the decompile, and measured in the Linux port, 2026-12-28)
+
+**The ground's texture** is looked up (0x4E0BC0) for drawing, footsteps, footprints and one spell. Nothing else depends on it.
+
+**Footsteps** (0x4955D0)
+- On the ground, the texture number of the square gives a kind through a table of 58 numbers at 0x786738; -1 is silent. The
+  names are at 0x786530: burned, dirt, grass, gravel, leaves, mud, rock, sand, snow, water, wood. A texture above 57 reads
+  past the table. Heard in the port over stripes of all textures: 44 of the 46 with a sound gave the sounds of their kind and
+  no other kind's, the 12 silent ones gave none; 56 and 57 (grass) were not reached.
+- On an object (support found within 5 units, 0x4C0580) the "Stepped On" sounds of its sound template play, else rock's.
+- Water higher over the feet than a tenth of the body gives the water step whatever is below (0x4BBFD0).
+- Maps with bit 0 of the terrain's flags use the template "Footsteps with Echo", unless environmental audio is on.
+- Sliding plays "Footfall - Slide".
+
+**Footprints** (0x4BC0A0) are left on mud, dirt, snow and sand, each with its own opacity, and for 2 to 5 steps after
+standing in one of the blood pools 1322, 1324 and 1325.
+
+**Create Reagents** (0x6508D0) is meant to choose the reagent by the ground under the caster, by a table of its own. It hands
+the position over in object units where points are expected, without the division by 128, so the square looked at is somewhere
+else on the map. Read in the machine code too, not tried in the game.
+
+**Liquids** go by the water of each block of 8 x 8 points (0x4E12F0), which "Water" objects set, not by texture. With the
+feet in lava (kind 2) 1 point of magic damage every 15 ms (0x4BC430); in sludge (kind 1) the Avatar is poisoned, unless they
+wear the Swamp Boots (0x418B80, 0x4196A0). Flasks and buckets fill only in kinds 0 and 3 (0x5EA590, 0x5EA410). The sound of
+the surroundings follows the kind as well: swamp, lava or river (0x52CDF0). Read only: **medium**.
+
+**Slides** (0x5805A0, 0x569D90). The limit of 48.1 degrees (section 17) holds for objects as for the ground. The flattest
+surface within 2 units of height under the body counts. Tried in the port on roofs of Britain: on four places of 32 degrees
+the Avatar stood still; from four of 50 degrees they slid down, 500 to 650 units.

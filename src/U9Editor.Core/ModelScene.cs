@@ -27,7 +27,8 @@ namespace U9Editor.Core
     /// The models of a map's objects, ready to draw instanced: one vertex buffer holding every model the map uses
     /// once, the instances grouped by model, and the texture layers the models need. Models are read once; after an
     /// edit only the instances are rebuilt (<see cref="RebuildInstances"/>), or one object's (<see cref="SetInstance"/>).
-    /// <para>Vertex: position (3), normal (3), uv (2), texture layer (1, -1 = untextured), colour RGBA (4) = 13 floats.</para>
+    /// <para>Vertex: position (3), normal (3), uv (2), texture layer (1, -1 = untextured), colour RGBA (4; an opacity of 2 marks faces the
+    /// game walks through) = 13 floats.</para>
     /// <para>Placement: model space is x east, y north, z up, in object units. An object's model goes to object space
     /// by its quaternion and its position (chunk base + x, y, z), then to the editor's world by dividing by 128
     /// (one point spacing) and swapping y and z, since the editor keeps y up.</para>
@@ -204,9 +205,10 @@ namespace U9Editor.Core
         {
             int layer = Layer(t.Texture, t.Frame);
             float cr = (t.Colour & 0xFF) / 255f, cg = ((t.Colour >> 8) & 0xFF) / 255f, cb = ((t.Colour >> 16) & 0xFF) / 255f;
-            Add(v, t.P0, t.N0, t.T0, layer, cr, cg, cb);
-            Add(v, t.P1, t.N1, t.T1, layer, cr, cg, cb);
-            Add(v, t.P2, t.N2, t.T2, layer, cr, cg, cb);
+            float a = (t.Flags & 0x10) != 0 ? 2 : 1;
+            Add(v, t.P0, t.N0, t.T0, layer, cr, cg, cb, a);
+            Add(v, t.P1, t.N1, t.T1, layer, cr, cg, cb, a);
+            Add(v, t.P2, t.N2, t.T2, layer, cr, cg, cb, a);
         }
 
         int Layer(int tex, int frame)
@@ -377,13 +379,13 @@ namespace U9Editor.Core
             return t > 0 ? t : float.PositiveInfinity;
         }
 
-        static void Add(List<float> v, Vector3 p, Vector3 n, Vector2 uv, int layer, float r, float g, float b)
+        static void Add(List<float> v, Vector3 p, Vector3 n, Vector2 uv, int layer, float r, float g, float b, float a)
         {
             v.Add(p.X); v.Add(p.Y); v.Add(p.Z);
             v.Add(n.X); v.Add(n.Y); v.Add(n.Z);
             v.Add(uv.X); v.Add(uv.Y);
             v.Add(layer);
-            v.Add(r); v.Add(g); v.Add(b); v.Add(1);
+            v.Add(r); v.Add(g); v.Add(b); v.Add(a);
         }
 
         static byte[] Resample(BitmapFrame f, int size)

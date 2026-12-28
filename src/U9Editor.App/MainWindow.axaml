@@ -73,6 +73,9 @@
           <MenuItem x:Name="ThemeDarkItem" Header="_Dark" ToggleType="Radio" GroupName="theme" Click="OnThemeDark" />
         </MenuItem>
         <MenuItem x:Name="NorthItem" Header="_North is point row 0 (debug: the game puts north at the last row)" ToggleType="CheckBox" Click="OnToggleNorth" />
+        <Separator />
+        <MenuItem x:Name="SlideItem" Header="What the Avatar _slides on, in red" ToggleType="CheckBox" Click="OnToggleSlide" ToolTip.Tip="Ground, roofs and rocks steeper than 48 degrees: the Avatar slides down them and cannot climb them" />
+        <MenuItem Header="Colour by footste_p sound" Click="OnColourSteps" ToolTip.Tip="What steps on the ground sound like, which its texture decides. Textures, at the top of this menu, goes back." />
       </MenuItem>
       <MenuItem Header="_Play">
         <MenuItem Header="Play from _here" InputGesture="F5" Click="OnPlayHere" ToolTip.Tip="Starts a new game at the middle of the view; F5 starts at the mouse. It runs in its own folder: the game folder and its saved games stay as they are." />
@@ -694,6 +697,9 @@
           <Polygon Points="28,50 23,28 33,28" Fill="#DDDDDD" />
           <TextBlock Text="N" Canvas.Left="24" Canvas.Top="-16" Foreground="White" FontWeight="Bold" />
         </Canvas>
+      </Border>
+      <Border x:Name="GroundLegend" IsVisible="False" IsHitTestVisible="False" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10" Padding="10,8" CornerRadius="6" Background="#D0202020">
+        <StackPanel x:Name="GroundLegendText" Spacing="2" />
       </Border>
       <Border x:Name="MeasurePanel" IsVisible="False" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10" Padding="10,8" Width="350" CornerRadius="6" Background="#D0202020">
         <StackPanel x:Name="MeasureText" Spacing="5" />

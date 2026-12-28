@@ -40,6 +40,14 @@ namespace U9Editor.Core
             MaxHeight = max;
         }
 
+        /// <summary>The slope of the steeper of a square's two triangles, in radians.</summary>
+        public float SlopeAt(int x, int row)
+        {
+            float sw = HeightAt(x, row), se = HeightAt(x + 1, row), nw = HeightAt(x, row + 1), ne = HeightAt(x + 1, row + 1);
+            static float Of(float dx, float dy) => MathF.Atan(MathF.Sqrt(dx * dx + dy * dy) / MapSpace.HeightUnitsPerPoint);
+            return this[x, row].Bit15 ? MathF.Max(Of(se - sw, nw - sw), Of(ne - nw, ne - se)) : MathF.Max(Of(se - sw, ne - se), Of(ne - nw, nw - sw));
+        }
+
         public TerrainPoint this[int x, int row] => new TerrainPoint(Points[x + row * Width]);
 
         /// <summary>Point height at a clamped position.</summary>

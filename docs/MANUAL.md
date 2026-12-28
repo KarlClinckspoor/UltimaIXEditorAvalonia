@@ -111,6 +111,7 @@ In the View menu:
 - **Hide texture 29:** the game never draws this ground texture. Turn it off to see where it is.
 - **Show holes in magenta**, and **Tile grid** (a line every 16 points).
 - **Highways** draws the routes characters travel, even when the [Highways](#highways) tab is closed.
+- **What the Avatar slides on, in red**, and **Colour by footstep sound**: see [What the ground does](#what-the-ground-does).
 - **Theme:** light or dark, remembered.
 - **Texture debug** and **North is point row 0** are for checking the editor itself. Leave them off.
 
@@ -376,6 +377,27 @@ order. Double-click it, or one of its points, to go there.
 - The cost is the length of the highway. The game divides it by the time a schedule allows to get the walking speed. The
   editor works it out again for each highway you change.
 - If you delete a point's marker as an object, the point stays in the network, at its old place.
+
+## What the ground does
+
+**View > What the Avatar slides on, in red** tints everything steeper than 48 degrees: ground, roofs, rocks. The Avatar
+cannot climb it and slides down when they land on it. While it is on, the status bar tells the slope of the ground under the mouse.
+
+- Faces steeper than 80 degrees are walls and stay as they are.
+- Where a flatter surface at the same height is also under the Avatar's feet, that one counts. A narrow red strip may
+  therefore hold them.
+- Only things that are solid in the game are tinted. Characters are left out.
+
+**View > Colour by footstep sound** shows what steps on the ground sound like, with a list of the colours at the bottom
+left. The ground's texture alone decides it, so painting another texture changes the sound. View > Textures goes back.
+
+- *Silent* textures make no sound at all.
+- On an object, such as a floor or a bridge, the object decides. The status bar tells it for the one under the mouse.
+- Water over the feet always sounds like water.
+- The Avatar leaves footprints on dirt, mud, sand and snow.
+
+Nothing else follows from the ground's texture. Lava and swamp hurt because of the liquid in them, which comes from Water
+objects, not because of the ground painted there.
 
 ## Measuring jumps and runs
 

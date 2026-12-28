@@ -67,7 +67,7 @@ namespace U9Editor.App
             // the hover readout has its own place, so messages about edits stay until the next one
             View.Hovered += h => HoverText.Text = objectStatus ?? Describe(h, "");
             View.Picked += h => HoverText.Text = objectStatus ?? Describe(h, "selected ");
-            View.ObjectHovered += o => objectStatus = o?.ToString();
+            View.ObjectHovered += o => objectStatus = o == null ? null : o + StepsOn(o);
             View.ObjectPicked += o => { objectStatus = o != null ? "selected " + o : null; Select(o); };
             View.ObjectDragging += (o, x, y, z) => StatusText.Text = $"moving {o.Name ?? "type " + o.Source.Type} to ({x / 128.0:F2}, {y / 128.0:F2}) z {z}   (Esc puts it back)";
             View.ObjectDragged += (o, x, y, z) => Edit(() => { editor.Move(o, x, y, z, View.DragRotation); StatusText.Text = Moved(o); });
@@ -228,6 +228,7 @@ namespace U9Editor.App
             View.FrameMap();
             ShowScenes();
             if (lookAfterLoad is { } look) { View.LookAt(look.X, look.Row, 30); lookAfterLoad = null; }
+            ShowSlides();
             ShowHighways();
             scheduleWindow?.Changed(-1);
             ShowMapInfo();
@@ -389,6 +390,7 @@ namespace U9Editor.App
             UndoItem.Header = editor?.UndoDescription != null ? $"_Undo {editor.UndoDescription}" : "_Undo";
             RedoItem.Header = editor?.RedoDescription != null ? $"_Redo {editor.RedoDescription}" : "_Redo";
             MeasureAgain();
+            SlidesAgain();
         }
 
         void OnObjectPanelKey(object sender, KeyEventArgs e)
@@ -1088,7 +1090,7 @@ namespace U9Editor.App
             if (!h.Hit || terrain == null) return "";
             var p = View.Raster[h.X, h.Row];
             int tile = h.X / 16 + h.Row / 16 * terrain.TilesX;
-            return $"{prefix}point ({h.X}, {h.Row})  height {p.Height}  texture {p.Texture}  frame {p.Frame}" +
+            return $"{prefix}point ({h.X}, {h.Row})  height {p.Height}{SlopeOf(h)}  texture {p.Texture}{StepsOn(p.Texture)}  frame {p.Frame}" +
                    $"{(p.Hole ? "  hole" : "")}  turn {p.Rotation}{(p.Bit15 ? "  bit15" : "")}" +
                    $"   tile {h.X / 16},{h.Row / 16}  chunk {terrain.TileChunks[tile]}   raw 0x{p.Raw:X8}";
         }
@@ -1595,7 +1597,7 @@ namespace U9Editor.App
 
         void OnExit(object sender, RoutedEventArgs e) => Close();
 
-        void SetColour(ViewState.Colouring c) { View.State.Colour = c; View.Redraw(); }
+        void SetColour(ViewState.Colouring c) { View.State.Colour = c; ShowGroundLegend(); View.Redraw(); }
         void OnColourTextures(object sender, RoutedEventArgs e) => SetColour(ViewState.Colouring.Textures);
         void OnUvRotate(object sender, RoutedEventArgs e) { View.State.UvRotate = (View.State.UvRotate + 1) & 3; StatusText.Text = $"Texture quarter turns: {View.State.UvRotate}"; View.Redraw(); }
         void OnUvFlip(object sender, RoutedEventArgs e) { View.State.UvFlipV = FlipVItem.IsChecked; View.Redraw(); }

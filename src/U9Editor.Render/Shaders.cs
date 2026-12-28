@@ -52,7 +52,10 @@ in vec3 vNormal;
 in vec2 vPoint;
 uniform usampler2D uPoints;
 uniform ivec2 uSize;
-uniform int uColourMode;      // 0 height, 1 texture number, 2 flags, 3 textures
+uniform int uColourMode;      // 0 height, 1 texture number, 2 flags, 3 textures, 4 footsteps
+uniform vec3 uStepColour[64]; // by texture number: the colour of what steps on it sound like
+uniform float uSlide;         // tint what is steeper than this (the tangent); 0 for not
+uniform float uHeightScale;
 uniform sampler2DArray uTerrainTex;
 uniform usampler2D uLookup;   // (frame, texture) -> layer + 1
 uniform int uHaveTextures;
@@ -71,11 +74,21 @@ uniform vec4 uRegion;         // a prefab's footprint: first and last point (x, 
 uniform float uRegionMargin;  // its edge, in points, drawn as a second outline inside
 uniform int uRegionNorth;     // which side its north (as copied) faces now: 0 north, 1 west, 2 south, 3 east
 " + EffectLights + @"out vec4 fragColour;
-
+" + SlideColour + @"
 vec3 hashColour(uint n)
 {
     uint h = n * 2654435761u;
     return vec3(float((h >> 24) & 255u), float((h >> 16) & 255u), float((h >> 8) & 255u)) / 255.0 * 0.75 + 0.2;
+}
+
+float cornerHeight(ivec2 p) { return float(texelFetch(uPoints, min(p, uSize - ivec2(1)), 0).r & 0xFFFu) * uHeightScale; }
+
+// the slope (tangent) of the triangle of a square that a point is in
+float slopeAt(ivec2 q, vec2 f, uint raw)
+{
+    float sw = cornerHeight(q), se = cornerHeight(q + ivec2(1, 0)), nw = cornerHeight(q + ivec2(0, 1)), ne = cornerHeight(q + ivec2(1, 1));
+    if ((raw & 0x8000u) != 0u) return f.x + f.y < 1.0 ? length(vec2(se - sw, nw - sw)) : length(vec2(ne - nw, ne - se));
+    return f.x > f.y ? length(vec2(se - sw, ne - se)) : length(vec2(ne - nw, nw - sw));
 }
 
 vec3 heightColour(float y)
@@ -119,12 +132,14 @@ void main()
     else if (uColourMode == 1) base = hashColour(raw >> 22);
     else if (uColourMode == 2)
         base = vec3((raw & 0x2000u) != 0u ? 0.9 : 0.25, (raw & 0x4000u) != 0u ? 0.9 : 0.25, (raw & 0x8000u) != 0u ? 0.9 : 0.25);   // rotation bits, bit 15
+    else if (uColourMode == 4) base = uStepColour[min(raw >> 22, 63u)];
     else if (uColourMode == 0 || uColourMode == 3) base = heightColour(vWorld.y);
 
     vec3 sun = normalize(vec3(-0.45, 0.8, 0.35));
     float light = 0.35 + 0.65 * max(dot(normalize(vNormal), sun), 0.0);
     vec3 col = base * (light + effectLight(vWorld, normalize(vNormal), 0.0));
 
+    if (uSlide > 0.0 && slopeAt(q, vPoint - vec2(q), raw) > uSlide) col = mix(col, slideColour, 0.6);
     if (hole) col = vec3(1.0, 0.0, 1.0);
     if (uTileGrid == 1)
     {
@@ -169,10 +184,10 @@ uniform float uPointScale;
 uniform int uHover;
 uniform int uSelected;
 uniform int uOnlyZones;       // models are shown: mark only the map-change zones
-uniform highp usampler2D uGroup;    // one texel per object id: 1 = in the selected group
+uniform highp usampler2D uGroup;    // one texel per object id: bit 0 = in the selected group, bit 1 = stood on
 uniform int uGroupRows;
 out vec3 vColour;
-bool InGroup(int id) { return id >= 0 && (id >> 10) < uGroupRows && texelFetch(uGroup, ivec2(id & 1023, id >> 10), 0).r > 0u; }
+bool InGroup(int id) { return id >= 0 && (id >> 10) < uGroupRows && (texelFetch(uGroup, ivec2(id & 1023, id >> 10), 0).r & 1u) != 0u; }
 void main()
 {
     gl_Position = uViewProj * vec4(aPos, 1.0);
@@ -220,6 +235,7 @@ out vec2 vUv;
 out float vLayer;
 out vec4 vColour;
 flat out int vMark;
+flat out int vStoodOn;
 void main()
 {
     mat4 m = mat4(aM0, aM1, aM2, aM3);
@@ -231,9 +247,12 @@ void main()
     vLayer = aLayer;
     vColour = aColour;
     int id = int(aId + 0.5);
-    bool inGroup = id >= 0 && (id >> 10) < uGroupRows && texelFetch(uGroup, ivec2(id & 1023, id >> 10), 0).r > 0u;
-    vMark = id == uSelected || inGroup ? 2 : (id == uHover ? 1 : 0);
+    uint what = id >= 0 && (id >> 10) < uGroupRows ? texelFetch(uGroup, ivec2(id & 1023, id >> 10), 0).r : 0u;
+    vStoodOn = (what & 2u) != 0u && aColour.a < 1.5 ? 1 : 0;
+    vMark = id == uSelected || (what & 1u) != 0u ? 2 : (id == uHover ? 1 : 0);
 }";
+
+        const string SlideColour = "const vec3 slideColour = vec3(1.0, 0.08, 0.05);\n";
 
         const string EffectLights = @"uniform int uLights;            // lights of a scene's effects
 uniform vec3 uLightAt[4];
@@ -261,15 +280,18 @@ in vec2 vUv;
 in float vLayer;
 in vec4 vColour;
 flat in int vMark;
+flat in int vStoodOn;
+uniform float uSlide;           // tint faces steeper than this (the tangent) that the Avatar can come to stand on; 0 for not
 uniform sampler2DArray uTexA;
 uniform sampler2DArray uTexB;
 uniform int uSplit;
 uniform vec4 uTint;             // factors for the colours; the opacity
 uniform int uPiece;             // a piece of an effect: shines by itself, its texture says how much is seen
 out vec4 fragColour;
-" + EffectLights + @"void main()
+" + SlideColour + EffectLights + @"void main()
 {
-    vec4 c = vColour;
+    vec3 face = cross(dFdx(vAt), dFdy(vAt));     // the face itself: vNormal is rounded off
+    vec4 c = vec4(vColour.rgb, 1.0);
     int layer = int(vLayer + 0.5);
     if (vLayer >= -0.5)
     {
@@ -287,6 +309,8 @@ out vec4 fragColour;
     vec3 sun = normalize(vec3(-0.45, 0.8, 0.35));
     float light = 0.4 + 0.6 * abs(dot(n, sun));
     vec3 col = min(c.rgb * uTint.rgb * (light + effectLight(vAt, n, 1.0)), vec3(1.0));
+    float up = abs(face.y), across = length(face.xz);
+    if (uSlide > 0.0 && vStoodOn == 1 && across > up * uSlide && across < up * 5.67) col = mix(col, slideColour, 0.6);     // over 80 degrees it is a wall
     if (vMark == 2) col = mix(col, vec3(1.0, 0.2, 0.9), 0.55);
     else if (vMark == 1) col = mix(col, vec3(1.0), 0.35);
     fragColour = vec4(col, uTint.a);

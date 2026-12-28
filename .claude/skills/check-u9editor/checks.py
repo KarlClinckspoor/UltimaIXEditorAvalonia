@@ -262,6 +262,25 @@ def measure(c):
     raise Look("2 the jump lands short, the one with the Legs of Sentri gets there, 2.7 s to run; 4 the roof not reached and a red cross at the wall; 5 the measurement still there; 6 no panel, no lines")
 
 
+@check("what the ground does: slides in red, the colours of footsteps, both, and off again")
+def ground(c):
+    g = c.game()
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 9, "--look", "505,480", "--distance", 45, "--pitch", 50)
+
+        def shot(name, y=None):
+            if y:
+                e.click(106, 12)
+                e.click(200, y)
+                e.move(590, 560)
+            time.sleep(1.5)
+            return pixels(d.picture(name))
+        e.move(590, 560)
+        seen = [shot("0-before"), shot("1-slides", 526), shot("2-both", 548), shot("3-steps", 526), shot("4-textures", 41)]
+        need(len(set(seen[:4])) == 4, "two pictures are the same: a menu entry did nothing")
+    raise Look("1 steep roofs and banks red, the large roof at the right not; 2 also grass green, streets grey; 3 no red; 4 as 0, no list of colours")
+
+
 @check("highways: a point dragged, a highway made of a point there is and two on the ground, a point put in and one taken out")
 def highways(c):
     g = c.game()

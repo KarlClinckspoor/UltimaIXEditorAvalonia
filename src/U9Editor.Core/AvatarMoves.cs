@@ -32,6 +32,32 @@ namespace U9Editor.Core
             !o.Removed && o.Type >= NpcTypes && o.Type != TypeTable.PlaceholderType && (o.Flags & SolidFlag) != 0
             && ((o.Flags & AbsentFlags) != AbsentFlags || furnished.Contains(o.Link));
 
+        /// <summary>Things that can be moved and have no mesh of their own count as the box around them (0x5650D0) when they are one part.</summary>
+        static bool Movable(MapObject o, TypeTable types) =>
+            o.Map.Kind == ObjectFileKind.Nonfixed && types[o.Type].Weight != Immovable && (types[o.Type].Flags & MeshCollision) == 0;
+
+        /// <summary>
+        /// The objects (their numbers in the scene) whose own faces hold the Avatar up, so that the steep ones make them slide.
+        /// Not those that count as a box, whose top is flat.
+        /// </summary>
+        public static HashSet<int> WithSlopes(SceneObjects objects, TypeTable types, Func<int, byte[]> readModel)
+        {
+            var furnished = Furnished(objects.All.Select(o => o.Source));
+            var parts = new Dictionary<int, int>();
+            var ids = new HashSet<int>();
+            foreach (var o in objects.All)
+            {
+                if (o.Model < 0 || !Solid(o.Source, furnished)) continue;
+                if (Movable(o.Source, types))
+                {
+                    if (!parts.TryGetValue(o.Model, out int n)) parts[o.Model] = n = SappearModel.Parts(readModel(o.Model));
+                    if (n == 1) continue;
+                }
+                ids.Add(o.Id);
+            }
+            return ids;
+        }
+
         readonly record struct Face(Vector3 A, Vector3 B, Vector3 C, float Slope);
         readonly record struct Shape(Vector3[] Corners, float Radius);
 
@@ -57,8 +83,7 @@ namespace U9Editor.Core
                 if (far > 8192) continue;                       // larger than any model
                 int model = o.Model >= 0 ? o.Model : types[o.Type].DefaultModel;
                 if (model <= 0) continue;
-                // things that can be moved and have no mesh of their own count as the box around them (0x5650D0)
-                bool box = o.Map.Kind == ObjectFileKind.Nonfixed && types[o.Type].Weight != Immovable && (types[o.Type].Flags & MeshCollision) == 0;
+                bool box = Movable(o, types);
                 if (!shapes.TryGetValue((model, box), out var shape)) shapes[(model, box)] = shape = Read(readModel(model), box);
                 if (shape is not { } s) continue;
                 var (sx, sy, sz) = o.Map.ScaleOf(o);
@@ -249,7 +274,7 @@ namespace U9Editor.Core
         public const float Near = 32;
         const float Radius = 20, Body = 128, StepUp = 50, Drop = 150, Wading = 101, MiddleUp = 35, Tolerance = 25;
         /// <summary>The limit is 40 degrees (0.698), but the game takes the arctangent of an angle and compares that, so it is 48.</summary>
-        static readonly float Steep = MathF.Tan(0.698131739f);
+        public static readonly float Steep = MathF.Tan(0.698131739f);
         static readonly int[] jumps = { 479, 480, 481 };
 
         /// <summary>Of full size: 0.8 for the Avatar as the game comes.</summary>
