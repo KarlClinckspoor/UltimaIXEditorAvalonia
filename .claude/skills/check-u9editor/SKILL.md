@@ -50,6 +50,7 @@ See in the picture which it is; correct the position in `checks.py`, or fix the 
 | `conversations` | Edit > Conversations: changed, tried, saved in a new mod, and run in the game; needs `--port`. `talk_compare.py` compares the reader with the port's on thousands of files with one mistake each |
 | `play_start` | Play > Play from the start with a moved start; needs `--port` |
 | `schedules` | The NPC schedules window: entries added, undone, redone, saved; with `--port`, the character walks the way in the game |
+| `measure` | The Measure tool: two places clicked, both jumps and the run, Backspace, another tool, Esc |
 | `highways` | The Highways tab: a point dragged, a highway made with its way back, a point put in and one taken out |
 | `scripts` | Completion and a new line in the script window, applied, undone, done again, saved |
 | `names` | A class named with F2 in the script window, and its name taken away again |

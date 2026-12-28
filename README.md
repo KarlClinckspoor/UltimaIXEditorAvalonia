@@ -24,6 +24,8 @@ It reads and writes the game's own files, so changes show up in the real game.
   the trigger scripts in `TRIGGERS.FLX`.
 - **Highways**: the ways characters travel by, drawn over the map with who uses them; move their points, make new
   ones and change existing ones. Saves `highway.dat` and `nonfixed.N`.
+- **Measuring**: whether the Avatar can jump from one place to another, with and without the Legs of Sentri, and how long
+  running there takes.
 - **Terrain**: brushes to raise, lower, smooth, flatten, roughen, paint textures (with the map's own blended
   edges) and cut holes; objects on the ground follow it. Change the sea level. Saves `terrain.N`.
 - **Scenes**: the game's in-engine scenes (camera moves chained by trigger scripts), listed per map and played

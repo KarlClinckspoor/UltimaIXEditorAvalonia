@@ -235,6 +235,33 @@ def highway_file(folder):
     return points, ways
 
 
+@check("the Measure tool: two places clicked, one click taken back, another tool, Esc")
+def measure(c):
+    g = c.game()
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 9, "--look", "399,294.5", "--distance", 7, "--pitch", 30)
+
+        def shot(name):
+            time.sleep(1)
+            return pixels(d.picture(name))
+        before = shot("0-before")
+        e.key("m")
+        e.click(330, 560)
+        one = shot("1-a")
+        e.click(800, 470)
+        two = shot("2-b")
+        e.key("BackSpace")
+        need(shot("3-back") != two, "Backspace did nothing")
+        e.click(690, 200)                               # the roof
+        roof = shot("4-roof")
+        e.key("1")
+        e.click(560, 640)
+        need(len({before, one, two, roof, shot("5-select")}) == 5, "two pictures are the same: a click or a key did nothing")
+        e.key("Escape")
+        shot("6-gone")
+    raise Look("2 the jump lands short, the one with the Legs of Sentri gets there, 2.7 s to run; 4 the roof not reached and a red cross at the wall; 5 the measurement still there; 6 no panel, no lines")
+
+
 @check("highways: a point dragged, a highway made of a point there is and two on the ground, a point put in and one taken out")
 def highways(c):
     g = c.game()

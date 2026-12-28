@@ -377,6 +377,40 @@ order. Double-click it, or one of its points, to go there.
   editor works it out again for each highway you change.
 - If you delete a point's marker as an object, the point stays in the network, at its old place.
 
+## Measuring jumps and runs
+
+The Measure tool answers two questions about two places, A and B: can the Avatar jump from A to B, and how long does
+running there take? Press M or the arc at the bottom of the tool bar, click A, then click B. The next click starts again.
+Backspace takes the last click back, and Esc or M puts the measuring away. Another tool (1 to 5) leaves the last
+measurement in view until you press Close or Esc. After an edit the same two places are measured again.
+
+| Line | What it is |
+|---|---|
+| Orange | the jump: at most 360 units across and 160 up |
+| Blue | the jump with the Legs of Sentri on: at most 540 across and 200 up. No other item changes how far the Avatar jumps. |
+| Yellow | the run along the ground, 219 units a second, up and down slopes as fast as on the level |
+
+A line of a jump follows the Avatar's body as the game draws it. The body crouches before and after, so the line dips below
+the ground there. A place counts as reached when the jump ends within 32 units of it.
+
+The line ends where the jump ends. When B is out of reach the Avatar still jumps, as far as they can that way. A
+jump may also hit something, slide off ground too steep to stand on, fall more than 120 units or land in water. The panel
+says which.
+
+The Avatar cannot stand right at the foot of a wall. A place clicked there moves to the nearest one with room.
+
+A run goes in a straight line. Red crosses mark what stops the Avatar on it: a wall or a step higher than 40 units, a slope
+over 48 degrees, a drop or deep water. The time then counts as if they were not there, so the real way takes longer.
+
+**What it does not know:**
+
+- Characters are left out, because they move about.
+- Doors count as they stand on the map, open or closed.
+- Scripts can move things or stop the Avatar. Furniture that appears as the Avatar walks into a building does count.
+- A step sideways of the line can make the difference, as the Avatar slips round small things in the game.
+
+The command line has the same as `u9 way`.
+
 ## Characters and schedules
 
 Edit > Characters and schedules (Ctrl+N) shows who the characters are, where they live and what they do through the day. It
@@ -752,6 +786,7 @@ F1 opens this manual, in the main window and in the script, dialogue, combat and
 |---|---|
 | 1 2 3 4 5 | Select, Move, Rotate, Place, Terrain |
 | B | turn the terrain brush on and off |
+| M | measure a jump and a run between two places |
 | W A S D, arrows, Q E, R F, + - | move the camera; see [Moving around](#moving-around) |
 | V, Tab, Home | fly camera, top-down map, the whole map |
 | Ctrl+click, Ctrl+drag | add to the selection |
@@ -830,6 +865,7 @@ copies, as the editor does.
 | Look at a map | `objects`, `links`, `scenes`, `terrain-info` |
 | Prefabs | `prefab-copy`, `prefab-paste` |
 | Kit building | `kit`, `wall`, `floor`, `room` |
+| Jumps and running times | `way` |
 | An adventure of its own | `new-map`, `start`, `character`, `sample` (builds Lantern Isle) |
 | Conversations | `conversation` (checks files for the Linux port) |
 | Scenes | `camera-point`, `orbit-scene`, `scene-do`, `scene-sound` |
@@ -847,6 +883,7 @@ u9 objects <gamedata> <map> [fixed|nonfixed] [--type n] [--props] [--contents]
 u9 prefab-copy <gamedata> <map> <x0> <row0> <x1> <row1> <out.u9prefab> [--margin n] [--no-ground]
 u9 wall <gamedata> <map> --types 666 --corner 664 --z 1073 [--kit N] [--dry-run] x,y x,y ...
 u9 room <gamedata> <map> --types 666 --corner 664 --floor 663 --z 1073 a b c
+u9 way <gamedata> <map> <x,row[,z]> <x,row[,z]>
 u9 scene-do <gamedata> <map> <scene> <second> <npc> walk X ROW
 u9 new-map <gamedata> 91 "The Isle" --size 256
 u9 character <gamedata> 91 home <map> <x> <row> <z>

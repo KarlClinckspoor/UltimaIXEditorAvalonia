@@ -186,6 +186,7 @@ namespace U9Editor.App
         {
             KitMapLeaving();
             StopHighwayPick(null);
+            CloseMeasure();
             try
             {
                 // a map with unsaved terrain edits keeps them while other maps are looked at
@@ -387,6 +388,7 @@ namespace U9Editor.App
             Title = $"U9 Editor — {game?.Root}{dirty}";
             UndoItem.Header = editor?.UndoDescription != null ? $"_Undo {editor.UndoDescription}" : "_Undo";
             RedoItem.Header = editor?.RedoDescription != null ? $"_Redo {editor.RedoDescription}" : "_Redo";
+            MeasureAgain();
         }
 
         void OnObjectPanelKey(object sender, KeyEventArgs e)
@@ -922,10 +924,12 @@ namespace U9Editor.App
         {
             if (m == ViewMode.Terrain)
             {
+                StopMeasuring();
                 if (View.Brush == null) { BrushToggle.IsChecked = true; OnBrushToggle(null, null); }
                 return;
             }
             if (View.Brush != null) { BrushToggle.IsChecked = false; OnBrushToggle(null, null); }
+            StopMeasuring();
             View.Mode = m;
             StatusText.Text = m switch
             {
@@ -1168,6 +1172,7 @@ namespace U9Editor.App
                 }
                 return false;
             }
+            if (MeasureKey(e.Key)) return true;
             if (HighwayKey(e.Key)) return true;
             if (KitKey(e.Key)) return true;
             switch (e.Key)
@@ -1190,6 +1195,7 @@ namespace U9Editor.App
                 case Key.D5: SetMode(ViewMode.Terrain); return true;
                 case Key.V: View.SetFlying(!View.Flying); return true;
                 case Key.F5: PlayAtMouse(); return true;
+                case Key.M: OnMeasure(null, null); return true;
                 case Key.F3: OnOpenViewer(null, null); return true;
                 case Key.Delete: OnDelete(null, null); return true;
                 case Key.End: OnDropToGround(null, null); return true;

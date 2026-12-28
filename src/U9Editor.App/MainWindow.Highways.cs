@@ -40,7 +40,7 @@ namespace U9Editor.App
         {
             HighwayLines.View = View;
             View.FrameDrawn += () => { if (HighwayLines.IsVisible) HighwayLines.InvalidateVisual(); };
-            View.ClickTaken = OnHighwayClick;
+            View.ClickTaken = at => OnMeasureClick(at) || OnHighwayClick(at);
             SideTabs.SelectionChanged += (s, e) => { if (e.Source == SideTabs) ShowHighwayLines(); };
         }
 

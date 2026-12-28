@@ -665,11 +665,20 @@
                       ToolTip.Tip="Fly camera (V switches): drags look round, W/A/S/D fly where you look, R/F up and down, Q/E turn, the wheel steps forward; Shift is faster.">
           <Path Classes="solid" Data="M1,9.5 L19,2 L12.5,18 L9.5,11.5 Z" />
         </ToggleButton>
+        <Separator Margin="0,4" />
+        <ToggleButton x:Name="MeasureButton" Classes="tool" Click="OnMeasure"
+                      ToolTip.Tip="Measure (M): click two places to see whether the Avatar can jump from the first to the second, with and without the Legs of Sentri, and how long running there takes. Esc stops.">
+          <Grid>
+            <Path Classes="line" StrokeThickness="1.8" Data="M3,15 Q10,-3 17,15" />
+            <Path Classes="solid" Data="M0.8,15 A2.2,2.2 0 1 1 5.2,15 A2.2,2.2 0 1 1 0.8,15 M14.8,15 A2.2,2.2 0 1 1 19.2,15 A2.2,2.2 0 1 1 14.8,15" />
+          </Grid>
+        </ToggleButton>
       </StackPanel>
     </Border>
     <Grid>
       <local:MapView x:Name="View" />
       <local:HighwayOverlay x:Name="HighwayLines" IsVisible="False" />
+      <local:MeasureOverlay x:Name="MeasureLines" IsVisible="False" />
       <Canvas IsHitTestVisible="False" ClipToBounds="True">
         <Rectangle x:Name="SelectBox" IsVisible="False" Stroke="#FFFF33E6" StrokeThickness="1.5" Fill="#22FF33E6" StrokeDashArray="4,3" />
       </Canvas>
@@ -685,6 +694,9 @@
           <Polygon Points="28,50 23,28 33,28" Fill="#DDDDDD" />
           <TextBlock Text="N" Canvas.Left="24" Canvas.Top="-16" Foreground="White" FontWeight="Bold" />
         </Canvas>
+      </Border>
+      <Border x:Name="MeasurePanel" IsVisible="False" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10" Padding="10,8" Width="350" CornerRadius="6" Background="#D0202020">
+        <StackPanel x:Name="MeasureText" Spacing="5" />
       </Border>
     </Grid>
   </DockPanel>

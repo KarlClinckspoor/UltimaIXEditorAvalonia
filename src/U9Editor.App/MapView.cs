@@ -241,14 +241,24 @@ namespace U9Editor.App
         /// What the mouse ray meets first: a model (shown kinds, not <see cref="KitIgnore"/>), the work-height plane, or
         /// the terrain (when shown); null for nothing.
         /// </summary>
-        public KitPoint? KitPointAt(Point p)
+        public KitPoint? KitPointAt(Point p) => PointAt(p, WorkHeight, o => o != KitIgnore);
+
+        /// <summary>The place under a screen point where someone can stand: the ground or a solid object, not plants, light or water.</summary>
+        public KitPoint? StandingPointAt(Point p)
+        {
+            if (objects == null) return null;
+            var furnished = StandingGround.Furnished(objects.All.Select(o => o.Source));
+            return PointAt(p, null, o => StandingGround.Solid(o.Source, furnished));
+        }
+
+        KitPoint? PointAt(Point p, float? height, Func<SceneObject, bool> counts)
         {
             if (space == null || objects == null) return null;
             Camera.Ray((float)p.X, (float)p.Y, (float)Bounds.Width, (float)Bounds.Height, out var origin, out var dir);
             var th = PickAt(p);
             float best = th.Hit && State.ShowTerrain ? Vector3.Dot(th.World - origin, dir) : float.PositiveInfinity;
             Vector3? at = best < float.PositiveInfinity ? th.World : null;
-            if (WorkHeight is { } wh && RayToHeight(p, MapSpace.WorldYFromObject(wh), out var onPlane))
+            if (height is { } wh && RayToHeight(p, MapSpace.WorldYFromObject(wh), out var onPlane))
             {
                 float t = Vector3.Dot(onPlane - origin, dir);
                 if (t > 0 && t < best) { best = t; at = onPlane; }
@@ -256,7 +266,7 @@ namespace U9Editor.App
             SceneObject on = null;
             if (ModelsDrawn)
             {
-                var m = objects.PickModel(models, space, origin, dir, best, o => KindShown(o) && o != KitIgnore, out float mt);
+                var m = objects.PickModel(models, space, origin, dir, best, o => KindShown(o) && counts(o), out float mt);
                 if (m != null) { on = m; at = origin + dir * mt; }
             }
             if (at is not { } w) return null;

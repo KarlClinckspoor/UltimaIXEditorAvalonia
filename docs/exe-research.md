@@ -793,3 +793,46 @@ Avatar came to the map 2 s after the start, strayed from the straight line, and 
   in `NPC.FLX` names it (map +0x58, place +0x5C to +0x64), if they have an object of their own (+0x00).
 - Tried: with those five numbers changed, a new game began at (64, 70) on a new map 91, and a character moved to that map
   was there.
+
+## 17. How the Avatar runs and jumps (read in the decompile, audited, and measured in the Linux port, 2026-12-28)
+
+Lengths are object units (128 a terrain point). Confidence is high unless a line says otherwise. The real slope
+limit and the detector zones were found after the audit: the first was measured, the second read in the 50 zones' scripts of
+Britannia, all of which show their objects.
+
+**Size.** The Avatar's record in `NPC.FLX` has the size 80 at +0x6C to +0x6E. 0x4E9BA0 and 0x57C870 make that a factor of
+0.8 at +0x638 of the movement controller. It scales the speed, the limits of a jump, the radius (20) and height (128) of the
+body, the step up and the drop. Numbers below are for full size; the Avatar's own are in brackets.
+
+**Running** (0x582CA0, 0x583450)
+- The speed is the root movement of animation 173: 201 units in 0.7333 s, 274 a second [219]. Speeding up takes 0.15 s.
+- It is measured along the slope: on a ramp of 20.6 degrees the Avatar ran as fast as on the level, both up and down.
+- No item changes it. Only the speed factor at 0x7944EC does (0x584720).
+- A step up of more than 50 [40] is refused, a drop of more than 150 [120] is a fall. The 150 is set at 0x4BB83A; the
+  base class has 100. (0x580280, 0x57FD10, 0x5805A0)
+- The slope limit is meant to be 40 degrees (0.698 rad), but the slope is the arctangent of an angle, so the real limit is
+  48.1 degrees. Tried: ramps of 46.7 and 47.6 degrees are climbed, 48.4 and 49.9 are not.
+
+**Jumping** (0x57F310)
+- The aim is the point under the crosshair. It is cut to 450 across [360] and 200 up [160]. With armour level 7 in the leg
+  slot, which only the Legs of Sentri (type 5425) have, it is 675 [540] and 250 [200] (0x413A50, 0x413860, 0x413880,
+  0x413BD0). The limit down is 150 and is not scaled. A cut jump still happens, only shorter.
+- The way is tested as two straight legs, to a point 35 [28] over the middle and on to the aim, in steps of the radius. It
+  is blocked where the ground found is more than 25 (not scaled) over the leg. Blocked at the first step there is no jump;
+  later, the jump ends at the last free step.
+- Below the end, a drop over the limit is a fall, too steep a slope a slide; otherwise the Avatar lands or is in the water.
+- What is seen is the root movement of animation 479, 480 or 481 (192, 96 and 48 units long), whichever is nearest to the
+  distance, stretched to it (0x583870, 0x57CA00, 0x581680). This curve is never tested against anything. A jump takes 1.33 s.
+
+**Ground** (0x56EAB0, 0x56E6A0, 0x569D90)
+- It is the highest surface at or below the feet, raised to the top of whatever leaves less room than the body is high.
+- Objects count with flag 0x2, unless both bits of 0x40100 are set (not there until a script shows
+  them). A building's detector zone (type 5608) shows the objects with its link when the Avatar walks in, and hides them
+  again, so that furniture does stop the Avatar. Faces with flag 0x10 do not. Movable objects of one part without type
+  flag 0x100 count as a box (0x5650D0).
+
+**Measured against the editor.** `AvatarMoves.cs` gives the same ends as the port on ramps, a platform, a pit and a ridge
+(`AvatarMovesTests.cs`). On Britannia the Avatar ran north from 34 points of the highways: at 28 the editor named the place
+where they stopped, or that nothing stops them, to within 0.35 of a terrain point. Of the other six, three stopped or never
+started with nothing in the way (two of them at shrines, whose scenes may hold them: **medium**), one slid off sideways, one
+is a house whose furniture depends on the story, and one is 0.4 of a point off.

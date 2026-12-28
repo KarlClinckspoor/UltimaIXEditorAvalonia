@@ -101,6 +101,9 @@ namespace U9.Formats.Models
             return (flags & 0x80) != 0 ? Facing.Upright : (flags & 0x20) != 0 ? Facing.Full : Facing.None;
         }
 
+        /// <summary>Number of submeshes (header +0x00).</summary>
+        public static int Parts(byte[] r) => IsModel(r) ? U32(r, 0) : 0;
+
         /// <summary>Number of LODs (header +0x04).</summary>
         public static int LodCount(byte[] r) => IsModel(r) ? (int)BinaryPrimitives.ReadUInt32LittleEndian(r.AsSpan(4)) : 0;
 
