@@ -16,12 +16,14 @@ It has one of each thing an adventure needs:
 
 ## Building it
 
-There are no files of the game here. The sample is built from your own copy:
+There are no files of the game here. The editor's **Example adventure** button builds the sample from your game, in a copy of
+its own, and opens it at map 91. Then choose Play > **Play from the start**. The conversations need the Linux port.
+
+Or build it from the command line:
 
     u9 sample <a copy of your game folder>
 
-**Use a copy.** It changes characters, scripts and the start of the game. Open the copy in the editor afterwards and look at
-map 91, or choose **Play from the start**. The conversations need the Linux port.
+**Use a copy there.** It changes characters, scripts and the start of the game.
 
 To pass on an adventure made like this, choose File > Export changes as mod and pick its conversations there: one `.u9mod`
 holds everything. See "Making a mod" in the manual. A mod made from this sample holds parts of the

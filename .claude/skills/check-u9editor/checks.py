@@ -515,6 +515,62 @@ def play_start(c):
     return f"the game began at {x:.1f},{row:.1f}"
 
 
+@check("the Example adventure button: the sample made in a copy of the game, opened, played from its start; back to the game, and opened again")
+def example(c):
+    g = c.game()
+    before = fingerprint(g)
+    made = c.work / "data/U9Editor/lantern-isle"
+    other = c.work / "other-mods"                       # a chosen folder of text mods must not hide the sample's conversations
+    other.mkdir()
+    stand_in = c.work / "u9linux"
+    if c.port:
+        (c.work / "keys.txt").write_text("150 end\n")
+        stand_in.write_text(f"#!/bin/sh\nexport U9_SIM='{c.work}/keys.txt' U9_SIM_EVENTS='{c.work}/events.txt'\nexec '{c.port}' \"$@\"\n")
+        stand_in.chmod(0o755)
+    try:
+        with Display(c.work) as d:
+            e = Editor(d, g, "--map", 140, "--look", "27,107", "--distance", 14, port=stand_in if c.port else None, settings={"TextModsFolder": str(other)})
+
+            def press(answer, picture, opened):
+                Window.click(e, 610, 39)                # the button in the bar at the top
+                w = Window(d, e.p, "Example adventure")
+                time.sleep(0.5)
+                d.picture(picture)
+                w.key(answer)
+                end = time.time() + 90
+                while time.time() < end and not d.windows(f"U9 Editor.*/{opened}$"):
+                    if d.windows("Making the example") and not (c.work / "2-making.png").exists():
+                        d.picture("2-making")
+                    time.sleep(0.2)
+                need(d.windows(f"U9 Editor.*/{opened}$"), f"the editor did not open {opened}")
+                e.focus()
+                e.settle()
+            press("Return", "1-asked", "lantern-isle")
+            d.picture("3-opened")
+            need((made / "static/terrain.91").is_file(), "there is no map 91 in the copy")
+            need(not [f for f in made.rglob("*") if f.is_symlink()], "the copy has links into the game folder")
+            if c.port:
+                e.click(152, 12)
+                e.click(230, 63)
+                end = time.time() + 40
+                while time.time() < end and "end" not in state(c.work):
+                    time.sleep(0.5)
+                ev = [l.split() for l in (c.work / "events.txt").read_text().splitlines()] if (c.work / "events.txt").exists() else []
+                me = [v for v in ev if v[1] == "at" and v[2] == "0"]
+                need(me, "the game did not start")
+                x, row = int(me[0][3]) / UNITS, int(me[0][4]) / UNITS
+                need(math.dist((x, row), (61, 88)) < 1.5, f"the Avatar began at {x:.1f},{row:.1f}, not on the shore at 61,88")
+                need(list((c.work / "cache/U9Editor/play").glob("play-*/mods/lantern-isle/dialogue/orla.txt")), "the game ran without the sample's conversations")
+                time.sleep(2)
+            press("Return", "4-back", g.name)
+            press("Return", "5-again", "lantern-isle")
+            d.picture("6-opened-again")
+        need(fingerprint(g) == before, "the game folder was changed")
+    finally:
+        shutil.rmtree(made.parent, ignore_errors=True)  # over a gigabyte
+    raise Look("1, 4 and 5: the question, nothing cut off; 2: how far the copy is; 3 and 6: the island with its house, and the button beside Play from here")
+
+
 @check("Edit > Conversations: one is changed, tried, saved in a new mod, and runs in the game", port=True)
 def conversations(c):
     g = c.game()

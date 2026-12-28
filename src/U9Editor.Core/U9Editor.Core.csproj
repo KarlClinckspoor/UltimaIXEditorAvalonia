@@ -9,6 +9,8 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Data/talk.tsv" LogicalName="talk.tsv" />
+    <!-- the sample adventure, for the Example adventure button and u9 sample -->
+    <EmbeddedResource Include="../../samples/lantern-isle/**/*.txt" LogicalName="lantern-isle/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

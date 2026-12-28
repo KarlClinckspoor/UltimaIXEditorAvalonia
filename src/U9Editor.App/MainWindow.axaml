@@ -95,6 +95,7 @@
       </MenuItem>
       <MenuItem Header="_Help">
         <MenuItem Header="_Manual" InputGesture="F1" Click="OnManual" ToolTip.Tip="How to use the editor. F1 in a side tab opens the section about it." />
+        <MenuItem Header="_Example adventure…" Click="OnExampleAdventure" ToolTip.Tip="Opens Lantern Isle, a small finished adventure, in a copy of your game" />
       </MenuItem>
     </Menu>
     <Border DockPanel.Dock="Top" Padding="6,3" BorderThickness="0,0,0,1" Classes="bar">
@@ -102,6 +103,7 @@
         <TextBlock Text="Map" VerticalAlignment="Center" />
         <ComboBox x:Name="MapBox" MinWidth="360" SelectionChanged="OnMapChanged" />
         <Button x:Name="PlayHere" Content="▶ Play from here" Click="OnPlayHere" ToolTip.Tip="Starts a new game with the Avatar at the middle of the view (F5: at the mouse). The Play menu picks the program." />
+        <Button x:Name="ExampleButton" Content="Example adventure" Click="OnExampleAdventure" ToolTip.Tip="Lantern Isle, a small finished adventure, in a copy of your game: made the first time, then opened. Your own game folder stays as it is." />
         <TextBlock x:Name="MapInfo" VerticalAlignment="Center" Opacity="0.75" />
       </StackPanel>
     </Border>

@@ -360,32 +360,12 @@ namespace U9Editor.Cli
         }
 
         /// <summary>A map's editor from the game folder, for the commands that edit and save: editor, fixed and nonfixed paths.</summary>
-        static (MapEditor Editor, string Fixed, string Nonfixed) OpenMap(GameFolder game, int map)
-        {
-            var opt = new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive };
-            string fxPath = Directory.EnumerateFiles(game.StaticFolder, "fixed." + map, opt).FirstOrDefault();
-            string nfPath = Directory.EnumerateFiles(Path.Combine(game.Root, "runtime"), "nonfixed." + map, opt).FirstOrDefault();
-            string tPath = Directory.EnumerateFiles(game.StaticFolder, "terrain." + map, opt).FirstOrDefault() ?? throw new IOException($"map {map} has no terrain file");
-            var t = U9.Formats.Terrain.TerrainMap.Load(tPath);
-            var space = new MapSpace(t.Width, t.Height);
-            var fx = fxPath != null ? U9.Formats.Objects.ObjectMap.Load(fxPath, U9.Formats.Objects.ObjectFileKind.Fixed) : null;
-            var nf = nfPath != null ? U9.Formats.Objects.ObjectMap.Load(nfPath, U9.Formats.Objects.ObjectFileKind.Nonfixed) : null;
-            string namesPath = Directory.EnumerateFiles(game.StaticFolder, "typename.flx", opt).FirstOrDefault();
-            var names = namesPath != null ? U9.Formats.Objects.TypeNames.Load(namesPath) : null;
-            var ed = new MapEditor(map, fx, nf, SceneObjects.Build(fx, nf, space, names), space, new TerrainRaster(t)) { Terrain = t, TerrainPath = tPath };
-            if (ed.PrepareFiles(game.Root) is string repaired) Console.WriteLine("repaired what an older version had saved: " + repaired);
-            string trig = Directory.EnumerateFiles(game.StaticFolder, "triggers.flx", opt).FirstOrDefault();
-            if (trig != null) ed.Scripts = U9.Formats.Triggers.TriggerScripts.Load(trig);
-            if (map != 9) ed.OtherTransitions = () => TerrainTransitions.OfBritannia(game.Root);
-            return (ed, fxPath, nfPath);
-        }
+        static (MapEditor Editor, string Fixed, string Nonfixed) OpenMap(GameFolder game, int map) => MapFiles.Open(game, map, Console.WriteLine);
 
         static int Sample(string[] a)
         {
-            string folder = a.Length > 2 ? a[2] : null;
-            for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null && folder == null; d = d.Parent)
-                if (Directory.Exists(Path.Combine(d.FullName, "samples", "lantern-isle"))) folder = Path.Combine(d.FullName, "samples", "lantern-isle");
-            return SampleAdventure.Build(a[1], folder ?? throw new IOException("Give the folder of the sample."), OpenMap, ScriptSetup(a[1]).Names);
+            SampleAdventure.Build(a[1], Path.Combine(AppContext.BaseDirectory, "names", "trigger-names.txt"), Console.WriteLine, a.Length > 2 ? a[2] : null);
+            return 0;
         }
 
         static int PrefabCopy(string[] a)

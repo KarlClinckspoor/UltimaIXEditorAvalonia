@@ -75,7 +75,7 @@ namespace U9Editor.App
         string TextMods()
         {
             if (!settings.PlayTextMods) return null;
-            if (settings.TextModsFolder != null && Directory.Exists(settings.TextModsFolder)) return settings.TextModsFolder;
+            if (ChosenTextMods is string chosen) return chosen;
             return Directory.EnumerateDirectories(game.Root).FirstOrDefault(d => Path.GetFileName(d).Equals("mods", StringComparison.OrdinalIgnoreCase));
         }
 

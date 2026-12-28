@@ -272,8 +272,17 @@ once and the map opens. Its size cannot be changed later.
 ### A sample to take apart
 
 [Lantern Isle](https://github.com/KarlClinckspoor/UltimaIXEditorAvalonia/tree/main/samples/lantern-isle) is a small finished
-adventure: an island, three characters with their own days and conversations, and a scene. It holds no files of the game;
-`u9 sample <a copy of your game folder>` builds it from yours.
+adventure: an island, three characters with their own days and conversations, and a scene.
+
+1. Press **Example adventure** in the bar at the top (or Help > Example adventure…). The editor copies your game without its
+   films, builds the island into the copy and opens it. Your own game folder and its saved games stay as they are.
+2. Look round, change what you like, and save. **Play from the start** in the Play menu plays it. The conversations need the
+   Linux port.
+3. Press **Example adventure** again to go back to your game, or to make the island anew.
+
+The copy starts from the original files, without the changes you saved in the editor; mods applied with the mod manager stay
+in it. The button names its folder, which can be deleted when you no longer want it. `u9 sample <a copy of your game folder>`
+builds the same into a folder of your choice.
 
 ### Where a new game starts
 

@@ -9,58 +9,82 @@ using U9.Formats.Objects;
 using U9.Formats.Triggers;
 using U9.Formats.Triggers.Language;
 using U9.Mods;
-using U9Editor.Core;
+
+namespace U9Editor.Core;
 
 /// <summary>
 /// Builds the sample adventure (samples/lantern-isle) into a copy of the game, each step with what the editor's windows use:
 /// a new map, its ground, a house copied from Britannia, characters with days of their own, a scene, the start of the game
-/// and the conversations as a text mod. Nothing of the game is in the sample's own files.
+/// and the conversations as a text mod. Nothing of the game is in the sample's own files, which this library carries along.
 /// </summary>
-static class SampleAdventure
+public static class SampleAdventure
 {
-    const int Map = 91, Size = 128, Sea = 256, Beacon = 200, Shore = 210;
+    public const int Map = 91;
+    const int Size = 128, Sea = 256, Beacon = 200, Shore = 210;
     const int SeaFloor = 24, Grass = 8, Dirt = 11;
     const int Orla = 261, Bram = 311, Pip = 275;
     // where things are, in points
     static readonly Vector2 Hill = new(62, 44), House = new(74, 62), Fire = new(47, 66), Start = new(61, 88);
 
-    public static int Build(string gameRoot, string sample, Func<GameFolder, int, (MapEditor Editor, string Fixed, string Nonfixed)> open, TriggerNames names)
+    /// <summary>The sample's scripts and conversations by their path in its folder: those built in, or a folder's.</summary>
+    static Dictionary<string, byte[]> Files(string sample)
     {
+        if (sample != null)
+            return new[] { "scripts", "dialogue" }.Select(d => Path.Combine(sample, d)).Where(Directory.Exists).SelectMany(d => Directory.GetFiles(d, "*.txt"))
+                .ToDictionary(f => Path.GetRelativePath(sample, f).Replace('\\', '/'), File.ReadAllBytes);
+        const string Built = "lantern-isle/";
+        var here = typeof(SampleAdventure).Assembly;
+        return here.GetManifestResourceNames().Select(n => (Name: n, Path: n.Replace('\\', '/'))).Where(n => n.Path.StartsWith(Built, StringComparison.Ordinal)).ToDictionary(n => n.Path[Built.Length..], n =>
+        {
+            using var from = here.GetManifestResourceStream(n.Name);
+            using var all = new MemoryStream();
+            from.CopyTo(all);
+            return all.ToArray();
+        });
+    }
+
+    /// <param name="gameRoot">A copy of the game: its files are changed.</param>
+    /// <param name="shippedNames">The names file that comes with the editor (names/trigger-names.txt), for the scripts.</param>
+    /// <param name="say">Told what was written.</param>
+    /// <param name="sample">A folder with other scripts and conversations; null for those built in.</param>
+    public static void Build(string gameRoot, string shippedNames, Action<string> say = null, string sample = null)
+    {
+        say ??= _ => { };
         var game = GameFolder.TryOpen(gameRoot) ?? throw new IOException("not a game folder: " + gameRoot);
-        if (!File.Exists(Path.Combine(sample, "scripts", "beacon.txt"))) throw new IOException("not the sample's folder: " + sample);
+        var files = Files(sample);
+        if (!files.ContainsKey("scripts/beacon.txt")) throw new IOException("not the sample's folder: " + sample);
         if (NewGameStart.Of(game.Root) == null) throw new InvalidOperationException("The folder has no u9.exe of version 1.19f.");
+        var names = TriggerNames.Build(TypeNames.Load(GamePaths.Find(game.Root, "static/typename.flx")), TypeTable.Load(GamePaths.Find(game.Root, "static/types.dat")), shippedNames);
         // the scripts first: a mistake in them must not leave half an adventure behind
         TriggerOp[] Compile(string file)
         {
-            var r = TriggerCompiler.Compile(File.ReadAllText(Path.Combine(sample, "scripts", file)), names, 0);
+            var r = TriggerCompiler.Compile(System.Text.Encoding.UTF8.GetString(files["scripts/" + file]), names, 0);
             if (!r.Ok) throw new InvalidDataException(file + ": " + string.Join("; ", r.Diagnostics));
             return r.Ops[..^1];             // without the end, for what follows
         }
         TriggerOp[] beacon = Compile("beacon.txt"), light = Compile("light.txt"), clothes = Compile("clothes.txt");
-        var talk = Directory.GetFiles(Path.Combine(sample, "dialogue"), "*.txt");
 
-        foreach (var f in NewMap.Create(game.Root, new NewMapOptions(Map, "Lantern Isle", Size) { Ground = 150, Water = Sea, Texture = SeaFloor })) Console.WriteLine(f);
-        var (ed, fixedPath, nonfixedPath) = open(game, Map);
-        var (britannia, _, _) = open(game, 9);
+        foreach (var f in NewMap.Create(game.Root, new NewMapOptions(Map, "Lantern Isle", Size) { Ground = 150, Water = Sea, Texture = SeaFloor })) say(f);
+        var (ed, fixedPath, nonfixedPath) = MapFiles.Open(game, Map, say);
+        var (britannia, _, _) = MapFiles.Open(game, 9, say);
         ed.Templates = new ObjectTemplates(game.Root);
         ed.Types = TypeTable.Load(GamePaths.Find(game.Root, "static/types.dat"));
         ed.Characters = NpcTable.Load(GamePaths.Find(game.Root, "runtime/npc.flx"));
         ed.Schedules = NpcScheduleFile.Load(GamePaths.Find(game.Root, "static/activity.flx"));
 
         Ground(ed);
-        CopyHouse(britannia, ed);
+        CopyHouse(britannia, ed, say);
         Plants(ed);
         Paths(ed);
         People(ed);
         Scene(ed, britannia, beacon, light, clothes);
-        foreach (var f in ed.Save(fixedPath, nonfixedPath)) Console.WriteLine(f);
+        foreach (var f in ed.Save(fixedPath, nonfixedPath)) say(f);
 
         NewGameStart.Set(game.Root, new StartPlace(Map, Start.X * 128, Start.Y * 128, ed.GroundZ(Start.X * 128, Start.Y * 128) + 16, 18 * 60));
         string mod = Path.Combine(game.Root, "mods", "lantern-isle", "dialogue");
         Directory.CreateDirectory(mod);
-        foreach (var f in talk) File.Copy(f, Path.Combine(mod, Path.GetFileName(f)), true);
-        Console.WriteLine(mod);
-        return 0;
+        foreach (var (name, text) in files.Where(f => f.Key.StartsWith("dialogue/", StringComparison.Ordinal))) File.WriteAllBytes(Path.Combine(mod, Path.GetFileName(name)), text);
+        say(mod);
     }
 
     static float Smooth(float from, float to, float v) { float t = Math.Clamp((v - from) / (to - from), 0, 1); return t * t * (3 - 2 * t); }
@@ -104,14 +128,14 @@ static class SampleAdventure
     }
 
     /// <summary>A house of Britannia with what is in it, but without its people, zones, markers, shop signs and oil.</summary>
-    static void CopyHouse(MapEditor from, MapEditor to)
+    static void CopyHouse(MapEditor from, MapEditor to, Action<string> say)
     {
         int[] not = { 1111, 1134, 5608, 968, 1251, 2465, 2466, 3542, 1094, 1220 };
         var house = from.Objects.All.Where(o => o.Source.PointX is >= 505 and <= 514 && o.Source.PointRow is >= 458.2 and <= 465
             && !not.Contains(o.Source.Type) && (o.Kind == ObjectFileKind.Fixed || o.Source.Type >= 0x200)).ToList();
         var p = Prefab.Copy(from, house, 2, true);
         var r = to.PastePrefab(p, (int)House.X - p.Width / 2, (int)House.Y - p.Height / 2, new PasteOptions { Ground = PrefabGround.Heights });
-        Console.WriteLine($"the house: {r.Objects.Count} objects");
+        say($"the house: {r.Objects.Count} objects");
     }
 
     static void Plants(MapEditor ed)
