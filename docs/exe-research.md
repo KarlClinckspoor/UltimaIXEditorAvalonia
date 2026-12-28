@@ -866,3 +866,44 @@ the surroundings follows the kind as well: swamp, lava or river (0x52CDF0). Read
 **Slides** (0x5805A0, 0x569D90). The limit of 48.1 degrees (section 17) holds for objects as for the ground. The flattest
 surface within 2 units of height under the body counts. Tried in the port on roofs of Britain: on four places of 32 degrees
 the Avatar stood still; from four of 50 degrees they slid down, 500 to 650 units.
+
+## 19. Blows of creatures out of view (read in the decompile, and tried in the Linux port, 2026-12-28)
+
+**A creature the camera does not see mostly strikes at nothing.** A natural attack (0x4FA110) tests a ball at a bone of the
+attacker: head, hand or claw. Three things keep that bone from being where it should be:
+- The drawing pass switches the bones' movement on for models in view and off for the others (0x55AFE0, 0x55B010, both
+  called from 0x55FB40). A model never drawn starts with it off, and the animation step (0x559CA0) then poses nothing.
+- After a pose the bones are only marked as out of date (0x5A7F70). Their places in the world are worked out when the model
+  is drawn or tested for collisions (0x5A7FE0).
+- Animations, sounds and the moment of the blow go on as usual, so the fight looks and sounds complete in a log.
+
+Tried with four pairs of creatures at four places round the Avatar: Zombie against Thug was decided in view and stayed
+without a scratch for 40 seconds at two places out of view. With the three points changed in a private copy of the program
+(bones always posed, places worked out after each pose) the same creature won at all four. In view the changed and the
+unchanged program gave the same winners for eight pairs. **High.** In play it means that creatures fighting each other,
+or the Avatar from behind the camera, do less harm than their numbers say; the second part is a conclusion, not tried.
+
+## 20. The sky (read in the decompile, 2026-12-28)
+
+The sky is made of ordinary models, loaded at 0x5B7E00 and drawn round the camera at 0x5BB470. Each dome exists twice; the
+option HiResSky chooses the finer one.
+
+| Sky | Type, HiResSky=1 (model) | Type, HiResSky=0 (model) |
+|---|---|---|
+| Day | 3483 (2375) | 3710 (2583) |
+| Night | 3675 (2555) | 3741 (1133) |
+| Dawn and dusk | 3695 (2579) | 3752 (2616) |
+| Storm | 4507 (2004) | 4511 (2340) |
+
+The type numbers stand at 0x7A76FC to 0x7A7710, 0x7A775C and 0x7A7760. A dome has 60 triangles, each group with a texture of
+its own (5399 to 5551). The time of day chooses the dome, with a cross-fade; the storm dome lies over it. Every map with a sky
+shares them. The colours of the light by time of day are a table in the program (0x5B9F90). **Medium**: not tried in the game.
+
+## 21. What a monster generator counts (read, and tried in the Linux port, 2026-12-28)
+
+A generator (0x5E9A30) makes a creature only while fewer than its limit (property 0x82) of that type are within 1,900 units on
+both axes. The count (0x4C23B0) takes in creatures placed by hand and hidden ones; the routine that strips hidden objects from
+such a list (0x4C2D30) is not called. Asked in the running game, the count at the Crusty generator near 474,260 on Britannia
+was 1 as shipped and 0 with the hidden Crusty deleted. **High** for the count. Deleting hidden creatures alone did not wake
+any of five generators tried: at three a visible creature fills the limit too, and at the Crusty's the new creature does not
+fit at the generator's place.
