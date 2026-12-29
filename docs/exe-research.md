@@ -909,3 +909,10 @@ such a list (0x4C2D30) is not called. Asked in the running game, the count at th
 was 1 as shipped and 0 with the hidden Crusty deleted. **High** for the count. Deleting hidden creatures alone did not wake
 any of five generators tried: at three a visible creature fills the limit too, and at the Crusty's the new creature does not
 fit at the generator's place.
+
+## 22. The Avatar below the ground (tried in the Linux port, 2026-12-29)
+
+Put on a map 240 units below flat ground, the Avatar falls to height 0 of the world and stays there unharmed; seen with ground
+at 320 and at 1024. From 90 units below ground at 160 the game lifted them back onto it. Dragons and the Slasher Demon, which go
+by the Avatar's place, fight other creatures better with the Avatar down there: see
+[creature-strengths.md](mechanics/creature-strengths.md). **High** for the fall, which was the same in each game looked at.

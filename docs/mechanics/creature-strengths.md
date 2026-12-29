@@ -1,57 +1,59 @@
 # How strong the creatures are against each other
 
-Measured on 2026-12-28 in the Linux port: 47 creatures, everybody against everybody, four times each (4,324 fights; the
-places of the two were exchanged and the random numbers changed). Nothing here is worked out from tables; it is what happened.
+Measured on 2026-12-28 and 2026-12-29 in the Linux port: 46 creatures, everybody against everybody, 20 times each (20,415 usable
+fights; the places of the two were exchanged and the random numbers changed). Nothing here is worked out from tables; it is what
+happened.
 
 | # | Creature (type) | Rating | ± | Won | Lost | Undecided | Typical win (s) |
 |---|---|---|---|---|---|---|---|
-| 1 | Bloated Demon (33) | 1423 | 37 | 135 | 0 | 45 | 11 |
-| 2 | GenericGhost1 (66) | 1418 | 35 | 146 | 12 | 22 | 9 |
-| 3 | Demon (184) | 1418 | 28 | 134 | 0 | 46 | 11 |
-| 4 | Slasher Demon* (130) | 1413 | 30 | 140 | 7 | 33 | 18 |
-| 5 | Stone Demon (134) | 1336 | 32 | 116 | 1 | 63 | 24 |
-| 6 | GenericWrongGuard (74) | 1285 | 26 | 115 | 14 | 51 | 13 |
-| 7 | Liche (300) | 1257 | 30 | 121 | 28 | 31 | 26 |
-| 8 | Gazer (202) | 1247 | 25 | 119 | 29 | 32 | 7 |
-| 9 | Goblin Captain (34) | 1244 | 23 | 120 | 31 | 29 | 10 |
-| 10 | Hellhound (47) | 1234 | 24 | 116 | 30 | 34 | 7 |
-| 11 | Terfin Gargoyle Drone (137) | 1228 | 27 | 116 | 32 | 32 | 10 |
-| 12 | Skeleton (203) | 1215 | 31 | 118 | 38 | 24 | 7 |
-| 13 | Creeper Plant (45) | 1209 | 25 | 110 | 32 | 38 | 7 |
-| 14 | Dragon* (326) | 1127 | 23 | 78 | 28 | 74 | 2 |
-| 15 | Blue Dragon* (149) | 1111 | 19 | 70 | 26 | 84 | 2 |
-| 16 | Phase Spider (195) | 1102 | 21 | 99 | 58 | 23 | 4 |
-| 17 | GargoyleDrone (220) | 1075 | 23 | 92 | 61 | 27 | 7 |
-| 18 | Ice Hound (46) | 1065 | 28 | 92 | 65 | 23 | 14 |
-| 19 | Crusty (142) | 1054 | 17 | 80 | 57 | 43 | 11 |
-| 20 | Amys Gazer (191) | 1017 | 25 | 85 | 76 | 19 | 6 |
-| 21 | Arctic Wolf (152) | 1002 | 21 | 76 | 73 | 31 | 8 |
-| 22 | Generic Pirate (15) | 950 | 20 | 66 | 83 | 31 | 20 |
-| 23 | Giant Spider (242) | 937 | 20 | 69 | 91 | 20 | 6 |
-| 24 | Generic Ninja (44) | 929 | 19 | 40 | 65 | 75 | 26 |
-| 25 | generic spirits (210) | 909 | 18 | 0 | 33 | 147 | - |
-| 26 | Vampire Bat (35) | 906 | 24 | 10 | 44 | 126 | 40 |
-| 27 | Giant Bat (193) | 898 | 17 | 0 | 37 | 143 | - |
-| 28 | Goblin Grunt (192) | 890 | 24 | 55 | 95 | 30 | 9 |
-| 29 | Wolf (198) | 890 | 21 | 56 | 96 | 28 | 8 |
-| 30 | Zombie (206) | 888 | 21 | 51 | 92 | 37 | 10 |
-| 31 | Vulture (187) | 880 | 16 | 13 | 57 | 110 | 7 |
-| 32 | Generic Brute (207) | 869 | 20 | 27 | 75 | 78 | 46 |
-| 33 | Terfin Winged Gargoyle (56) | 858 | 17 | 1 | 53 | 126 | 30 |
-| 34 | Skeleton Archer (196) | 837 | 20 | 21 | 81 | 78 | 30 |
-| 35 | Generic Bandit (19) | 831 | 18 | 46 | 108 | 26 | 14 |
-| 36 | Generic Robinhood (50) | 814 | 17 | 29 | 97 | 54 | 29 |
-| 37 | SmallSpider (158) | 795 | 26 | 31 | 106 | 43 | 11 |
-| 38 | Giant Rat (194) | 780 | 24 | 37 | 117 | 26 | 18 |
-| 39 | Goblin Commander (17) | 708 | 19 | 0 | 103 | 77 | - |
-| 40 | Winged Gargoyle (16) | 705 | 20 | 0 | 104 | 76 | - |
-| 41 | Leggy (204) | 680 | 17 | 0 | 111 | 69 | - |
-| 42 | Torsoid (205) | 680 | 22 | 0 | 111 | 69 | - |
-| 43 | Generic Thug (288) | 662 | 24 | 8 | 124 | 48 | 16 |
-| 44 | Generic Mage (76) | 615 | 22 | 0 | 128 | 52 | - |
-| 45 | Dog (304) | 611 | 25 | 1 | 130 | 49 | 52 |
+| 1 | Slasher Demon* (130) | 1495 | 15 | 762 | 45 | 84 | 15 |
+| 2 | Bloated Demon (33) | 1472 | 14 | 703 | 0 | 197 | 11 |
+| 3 | Demon (184) | 1456 | 11 | 688 | 0 | 212 | 11 |
+| 4 | GenericGhost1 (66) | 1411 | 17 | 722 | 79 | 99 | 10 |
+| 5 | Stone Demon (134) | 1365 | 11 | 592 | 0 | 308 | 25 |
+| 6 | GenericWrongGuard (74) | 1310 | 15 | 605 | 82 | 213 | 15 |
+| 7 | Liche (300) | 1275 | 10 | 600 | 134 | 138 | 26 |
+| 8 | Hellhound (47) | 1272 | 13 | 602 | 132 | 166 | 7 |
+| 9 | Gazer (202) | 1267 | 14 | 627 | 162 | 101 | 8 |
+| 10 | Skeleton (203) | 1258 | 20 | 623 | 172 | 105 | 8 |
+| 11 | Goblin Captain (34) | 1228 | 11 | 582 | 176 | 142 | 10 |
+| 12 | Terfin Gargoyle Drone (137) | 1216 | 14 | 557 | 169 | 173 | 9 |
+| 13 | Creeper Plant (45) | 1195 | 11 | 546 | 190 | 162 | 7 |
+| 14 | Blue Dragon* (149) | 1132 | 7 | 395 | 146 | 351 | 2 |
+| 15 | Dragon* (326) | 1126 | 10 | 391 | 152 | 349 | 2 |
+| 16 | Phase Spider (195) | 1106 | 8 | 506 | 301 | 93 | 5 |
+| 17 | GargoyleDrone (220) | 1069 | 10 | 452 | 311 | 136 | 7 |
+| 18 | Ice Hound (46) | 1062 | 10 | 473 | 345 | 82 | 15 |
+| 19 | Amys Gazer (191) | 1042 | 10 | 463 | 368 | 63 | 7 |
+| 20 | Crusty (142) | 1040 | 9 | 393 | 306 | 201 | 12 |
+| 21 | Red Dragon* (212) | 1031 | 9 | 197 | 124 | 571 | 2 |
+| 22 | Arctic Wolf (152) | 981 | 10 | 362 | 383 | 155 | 8 |
+| 23 | Generic Pirate (15) | 945 | 11 | 328 | 416 | 156 | 18 |
+| 24 | generic spirits (210) | 940 | 5 | 0 | 153 | 667 | - |
+| 25 | Generic Ninja (44) | 937 | 10 | 216 | 319 | 365 | 27 |
+| 26 | Giant Spider (242) | 927 | 11 | 346 | 468 | 86 | 6 |
+| 27 | Vampire Bat (35) | 904 | 8 | 62 | 227 | 611 | 38 |
+| 28 | Giant Bat (193) | 893 | 10 | 1 | 186 | 713 | 70 |
+| 29 | Zombie (206) | 888 | 10 | 270 | 462 | 166 | 9 |
+| 30 | Goblin Grunt (192) | 877 | 13 | 274 | 488 | 138 | 7 |
+| 31 | Vulture (187) | 872 | 7 | 60 | 283 | 557 | 7 |
+| 32 | Wolf (198) | 859 | 9 | 264 | 510 | 126 | 8 |
+| 33 | Generic Brute (207) | 859 | 8 | 131 | 376 | 391 | 19 |
+| 34 | Terfin Winged Gargoyle (56) | 853 | 11 | 1 | 257 | 640 | 30 |
+| 35 | Skeleton Archer (196) | 826 | 10 | 102 | 407 | 391 | 35 |
+| 36 | Generic Bandit (19) | 822 | 11 | 240 | 553 | 107 | 14 |
+| 37 | Generic Robinhood (50) | 817 | 9 | 144 | 465 | 291 | 37 |
+| 38 | Giant Rat (194) | 758 | 12 | 183 | 602 | 115 | 18 |
+| 39 | SmallSpider (158) | 750 | 10 | 143 | 575 | 182 | 12 |
+| 40 | Goblin Commander (17) | 690 | 12 | 0 | 522 | 298 | - |
+| 41 | Winged Gargoyle (16) | 671 | 11 | 1 | 543 | 275 | 46 |
+| 42 | Torsoid (205) | 653 | 11 | 1 | 563 | 255 | 85 |
+| 43 | Leggy (204) | 651 | 10 | 2 | 566 | 251 | 56 |
+| 44 | Generic Thug (288) | 634 | 11 | 48 | 646 | 206 | 16 |
+| 45 | Generic Mage (76) | 594 | 16 | 0 | 620 | 200 | - |
+| 46 | Dog (304) | 568 | 11 | 1 | 675 | 224 | 52 |
 
-\* Only roughly comparable, see below.
+\* With the Avatar below the floor under the fight, see below.
 
 **Reading it.** The average is 1000. 100 points more means winning about 64 of 100 decided fights, 200 points about 76, 400
 points about 91. An undecided fight counts as half a win for each. The third column is one standard deviation, from drawing
@@ -62,7 +64,9 @@ Names are those of `NPC.FLX`.
 
 - An empty flat map of 256 x 256 points. Two creatures stand about 280 units apart (dragons and their opponents 520 or more)
   and come out of monster generators with a link number of their own each, which makes them enemies.
-- The Avatar stands by, and the creatures leave them alone (bit 0x2000 of record +0xC4).
+- The Avatar stands by, and the creatures leave them alone (bit 0x2000 of record +0xC4). In fights with a dragon or the Slasher
+  Demon they lie about 280 units below the floor instead, under the middle of the fight.
+- 15 pairs among six creatures that hurt hardly anybody fought only 4 times; 17 other pairs have 12 to 19 usable fights.
 - A fight lasts at most 90 seconds of game time (120 for dragon against dragon). Whose own body falls first has lost,
   whatever it leaves behind or has called up. A demon's Hellhound and a Liche's undead do fight on its side.
 - Strength is a Bradley-Terry fit with one drawn fight against an average creature added for each.
@@ -71,23 +75,25 @@ Names are those of `NPC.FLX`.
 
 ## What to know about single creatures
 
-- **About a third of the fights stay undecided.** In two thirds of those nobody was hurt at all.
+- **28 of 100 fights stay undecided.** In six out of ten of those nobody was hurt at all.
 - **Dragons and the Slasher Demon are made for the Avatar.** They measure the distance to the Avatar, not to their opponent
-  (0x4507B0, 0x528E70), and a dragon turns towards the Avatar and breathes only if it then sees its target (0x450B10). Their
-  rating depends on where everybody stands. The Slasher Demon hurt nobody in 170 fights, nearly all 2,100 units from the Avatar, and won
-  140 of 180 at 700 units.
-- **The Red Dragon (212) has no rating.** Its range is 500 units (the Blue Dragon's 1000, the Dragon's 1800); it stood about
-  700 from the Avatar and hardly fought.
-- **The Chest Mimic (186) has no rating** either: it stays a closed chest until somebody opens it. All its fights were draws.
-- **Never hurt anybody:** Goblin Commander, Winged Gargoyle, Generic Mage, Leggy, Torsoid and the generic spirits (whose
-  blow drains mana only). The Giant Bat, the Terfin Winged Gargoyle and the Dog did so once or twice in some 180 fights.
+  (0x4507B0, 0x528E70), and a dragon turns towards the Avatar and breathes only if it then sees its target (0x450B10). So their
+  rating depends on where the Avatar is. From under the fight, "towards the Avatar" is roughly "towards the opponent". The same 29
+  pairs fought once each way: 14 fights were decided with the Avatar about 700 units aside, 22 with them below, and none only
+  aside. In 30 pairs of other creatures that had mostly stayed undecided it did not help (8 aside, 4 below).
+- **The Red Dragon (212)** notices nothing beyond 500 units of the Avatar (the Blue Dragon 1000, the Dragon 1800). With the
+  Avatar further away it hardly fights; its rating holds for the Avatar close by.
+- **The Chest Mimic (186) has no rating:** it stays a closed chest until somebody opens it. All its fights were draws.
+- **Hardly ever hurt anybody:** the opponents of the Goblin Commander, Winged Gargoyle, Generic Mage, Leggy, Torsoid and the
+  generic spirits (whose blow drains mana only) were hurt in one or two of some 820 fights each. For the Giant Bat, the Terfin
+  Winged Gargoyle and the Dog it was 4 to 9 of 900.
 - **The Zombie** falls into a Leggy and a Torsoid. They have no link number, so its opponent does not take them for enemies.
 - **Not in the table:** Magic Dart, Pirate Ship, Predatory Fish, Sea Monster (needs water), Bills Mage, Demon Triumvirate
   (cannot be hurt), Bandit 296 (never attacks), Hariam, GenericWyrmguard and a second ghost (69).
 
 ## Against the numbers on paper
 
-`u9 combat-balance` reckons the blows the Avatar needs for each creature, and the damage of its own blow. For the 39 rated
-creatures with both numbers the rank correlation with the rating is 0.77 for the first, 0.76 for the second and 0.85 for their
+`u9 combat-balance` reckons the blows the Avatar needs for each creature, and the damage of its own blow. For the 38 rated
+creatures with both numbers the rank correlation with the rating is 0.79 for the first, 0.77 for the second and 0.86 for their
 product. So the tables give a fair idea of the order. They miss what depends on behaviour: who circles, who waits, who cannot
 reach.

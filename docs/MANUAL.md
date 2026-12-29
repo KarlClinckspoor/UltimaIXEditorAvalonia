@@ -453,7 +453,7 @@ builds the same into a folder of your choice.
 - The creatures leave the Avatar alone, and the Avatar cannot be hurt. It lies in front of
   the fight, so that you see over it; a movement key gets it up and lets you walk round. Stay near, though: dragons
   stop fighting when the Avatar is far away.
-- The number behind a name is its strength as measured in 4,300 fights in the original game, 1000 being average.
+- The number behind a name is its strength as measured in 20,000 fights in the original game, 1000 being average.
 - Changes you saved in the [Combat balance](#combat-balance) window count, so a fight also tries those out.
 
 The arena is made for each fight in a folder of its own, so nothing is added to your game.

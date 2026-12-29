@@ -11,7 +11,7 @@ documents build on it and do not repeat it.
 |---|---|
 | [spells.md](spells.md) | The magic system: all 47 table entries (number, name, mantra, circle, cost, damage, drain, class), how a spell is defined and cast, the spell classes and their virtual methods, damage and resistance, how the Avatar learns and casts (spellbook, Bind ritual, scrolls, wands, potions), how creatures cast, and what is data versus code |
 | [enemy-ai.md](enemy-ai.md) | Creature and NPC AI: kind to AI class for all 64 kinds, the class hierarchy and `AI_Base` methods, perception ranges, target choice, wandering, attack choice, spell use, the dragon, winged gargoyle, Slasher Demon, Zhah and Liche attacks, and what can be changed through NPC.FLX and object properties |
-| [creature-strengths.md](creature-strengths.md) | How strong 47 creatures are against each other, from 4,324 fights in the game, and how far that agrees with the tables |
+| [creature-strengths.md](creature-strengths.md) | How strong 46 creatures are against each other, from 20,415 fights in the game, and how far that agrees with the tables |
 
 ## Conventions
 

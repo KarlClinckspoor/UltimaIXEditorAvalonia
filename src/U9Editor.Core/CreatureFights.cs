@@ -46,16 +46,18 @@ namespace U9Editor.Core
 
         public static readonly IReadOnlyList<Fighter> All = new Fighter[]
         {
-            new(33, "Bloated Demon", 1423), new(66, "Ghost", 1418), new(184, "Demon", 1418), new(130, "Slasher Demon", 1413), new(134, "Stone Demon", 1336),
-            new(74, "Guard of Wrong", 1285), new(300, "Liche", 1257), new(202, "Gazer", 1247), new(34, "Goblin Captain", 1244), new(47, "Hellhound", 1234),
-            new(137, "Terfin Gargoyle Drone", 1228), new(203, "Skeleton", 1215), new(45, "Creeper Plant", 1209), new(326, "Dragon", 1127, true), new(149, "Blue Dragon", 1111, true),
-            new(195, "Phase Spider", 1102), new(220, "Gargoyle Drone", 1075), new(46, "Ice Hound", 1065), new(142, "Crusty", 1054), new(191, "Amy's Gazer", 1017),
-            new(152, "Arctic Wolf", 1002), new(15, "Pirate", 950), new(242, "Giant Spider", 937), new(44, "Ninja", 929), new(210, "Spirit", 909, Note: "drains mana only"),
-            new(35, "Vampire Bat", 906), new(193, "Giant Bat", 898, Note: "hardly ever bites"), new(192, "Goblin Grunt", 890), new(198, "Wolf", 890), new(206, "Zombie", 888),
-            new(187, "Vulture", 880), new(207, "Brute", 869), new(56, "Terfin Winged Gargoyle", 858, Note: "hardly ever hits"), new(196, "Skeleton Archer", 837), new(19, "Bandit", 831),
-            new(50, "Robinhood", 814), new(158, "Small Spider", 795), new(194, "Giant Rat", 780), new(17, "Goblin Commander", 708, Note: "never hits"),
-            new(16, "Winged Gargoyle", 705, Note: "never hits"), new(204, "Leggy", 680, Note: "never hits"), new(205, "Torsoid", 680, Note: "never hits"), new(288, "Thug", 662),
-            new(76, "Mage", 615, Note: "never hits"), new(304, "Dog", 611, Note: "hardly ever bites"), new(212, "Red Dragon", 0, true, "not measured"),
+            new(130, "Slasher Demon", 1495), new(33, "Bloated Demon", 1472), new(184, "Demon", 1456), new(66, "Ghost", 1411),
+            new(134, "Stone Demon", 1365), new(74, "Guard of Wrong", 1310), new(300, "Liche", 1275), new(47, "Hellhound", 1272),
+            new(202, "Gazer", 1267), new(203, "Skeleton", 1258), new(34, "Goblin Captain", 1228), new(137, "Terfin Gargoyle Drone", 1216),
+            new(45, "Creeper Plant", 1195), new(149, "Blue Dragon", 1132, true), new(326, "Dragon", 1126, true), new(195, "Phase Spider", 1106),
+            new(220, "Gargoyle Drone", 1069), new(46, "Ice Hound", 1062), new(191, "Amy's Gazer", 1042), new(142, "Crusty", 1040),
+            new(212, "Red Dragon", 1031, true), new(152, "Arctic Wolf", 981), new(15, "Pirate", 945), new(210, "Spirit", 940, Note: "drains mana only"),
+            new(44, "Ninja", 937), new(242, "Giant Spider", 927), new(35, "Vampire Bat", 904), new(193, "Giant Bat", 893, Note: "hardly ever bites"),
+            new(206, "Zombie", 888), new(192, "Goblin Grunt", 877), new(187, "Vulture", 872), new(198, "Wolf", 859),
+            new(207, "Brute", 859), new(56, "Terfin Winged Gargoyle", 853, Note: "hardly ever hits"), new(196, "Skeleton Archer", 826), new(19, "Bandit", 822),
+            new(50, "Robinhood", 817), new(194, "Giant Rat", 758), new(158, "Small Spider", 750), new(17, "Goblin Commander", 690, Note: "hardly ever hits"),
+            new(16, "Winged Gargoyle", 671, Note: "hardly ever hits"), new(205, "Torsoid", 653, Note: "hardly ever hits"), new(204, "Leggy", 651, Note: "hardly ever hits"), new(288, "Thug", 634),
+            new(76, "Mage", 594, Note: "hardly ever hits"), new(304, "Dog", 568, Note: "hardly ever bites"),
         };
 
         /// <summary>Why the two cannot fight, or null.</summary>
