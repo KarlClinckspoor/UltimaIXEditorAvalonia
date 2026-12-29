@@ -9,7 +9,7 @@ using Xunit;
 
 namespace U9Editor.Core.Tests
 {
-    /// <summary>The Example adventure button's work: the sample in a copy of the game.</summary>
+    /// <summary>The work of Open Lantern Isle in the Examples tab: the sample in a copy of the game.</summary>
     public sealed class SampleGameTests : IDisposable
     {
         static readonly GameFolder game = GameFolder.FindNear(AppContext.BaseDirectory);

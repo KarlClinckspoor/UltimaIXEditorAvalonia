@@ -561,7 +561,7 @@ def play_start(c):
     return f"the game began at {x:.1f},{row:.1f}"
 
 
-@check("the Example adventure button: the sample made in a copy of the game, opened, played from its start; back to the game, and opened again")
+@check("Examples > Open Lantern Isle: the sample made in a copy of the game, opened, played from its start; back to the game, and opened again")
 def example(c):
     g = c.game()
     before = fingerprint(g)
@@ -575,10 +575,10 @@ def example(c):
         stand_in.chmod(0o755)
     try:
         with Display(c.work) as d:
-            e = Editor(d, g, "--map", 140, "--look", "27,107", "--distance", 14, port=stand_in if c.port else None, settings={"TextModsFolder": str(other)})
+            e = Editor(d, g, "--map", 140, "--look", "27,107", "--distance", 14, "--tab", "Examples", port=stand_in if c.port else None, settings={"TextModsFolder": str(other)})
 
             def press(answer, picture, opened):
-                Window.click(e, 610, 39)                # the button in the bar at the top
+                Window.click(e, 1104, 366)              # the button in the Examples tab
                 w = Window(d, e.p, "Example adventure")
                 time.sleep(0.5)
                 d.picture(picture)
@@ -614,7 +614,81 @@ def example(c):
         need(fingerprint(g) == before, "the game folder was changed")
     finally:
         shutil.rmtree(made.parent, ignore_errors=True)  # over a gigabyte
-    raise Look("1, 4 and 5: the question, nothing cut off; 2: how far the copy is; 3 and 6: the island with its house, and the button beside Play from here")
+    raise Look("1, 4 and 5: the question, nothing cut off; 2: how far the copy is; 3 and 6: the island with its house, and the Examples tab, whose button says Back to my game")
+
+
+def fight_window(c, d, e):
+    e.click(1090, 496)                          # Set up a fight, in the Examples tab
+    w = Window(d, e.p, "Creature fights")
+    time.sleep(1)
+    return w
+
+
+def runs_of(c):
+    return sorted((c.work / "cache/U9Editor/play").glob("play-*"))
+
+
+@check("Examples > Creature fights: one against three, watched in the game", port=True)
+def fight(c):
+    g = c.game()
+    before = fingerprint(g)
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 140, "--tab", "Examples", port=c.port)
+        d.picture("1-tab")
+        w = fight_window(c, d, e)
+        w.click(45, 111)                        # how many of the second
+        w.key("Down", "Down", "Return")
+        d.picture("2-set-up")
+        w.click(39, 614)                        # Start: a Bloated Demon against three Skeletons
+        Window(d, e.p, "Ultima", wait=40)
+        for i in range(4):
+            time.sleep(6)
+            d.picture(f"3-fight-{i + 1}")
+        d.xdo("windowraise", w.id)
+        time.sleep(1.5)
+        time.sleep(4)
+        d.picture("4-how-it-went")
+        need(len(runs_of(c)) == 1, "there is not one run")
+        maps = [f.name for f in (runs_of(c)[0] / "static").iterdir() if not f.is_symlink()]
+        need(len(maps) == 2, f"the arena's files in the run: {maps}")
+    need(fingerprint(g) == before, "the game folder was changed")
+    raise Look("1 and 2: the tab and the window; 3: both in view by daylight, over the lying Avatar; 4: how it stands, with three on the right side")
+
+
+@check("Examples > Creature fights: a knockout of three, the next fight started by the window, then stopped", port=True)
+def tournament(c):
+    g = c.game()
+    before = fingerprint(g)
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 140, "--tab", "Examples", port=c.port)
+        w = fight_window(c, d, e)
+        w.click(155, 25)                        # A tournament
+        w.click(152, 110)                       # None
+        for y in (134, 158, 182):               # the first three of the list
+            w.click(20, y)
+        d.picture("1-set-up")
+        w.click(39, 614)                        # Start
+        end = time.time() + 150
+        def script():
+            f = [r / "play.calls" for r in runs_of(c)]
+            return f[-1].read_text() if f and f[-1].exists() else ""
+        while not script() and time.time() < end:
+            time.sleep(0.5)
+        first = script()
+        while time.time() < end and script() in ("", first):       # the folder of an ended run is used again
+            time.sleep(0.5)
+        need(script() not in ("", first), "the second fight did not start")
+        time.sleep(12)
+        d.xdo("windowraise", w.id)
+        w.focus()
+        time.sleep(1)
+        d.picture("3-between")
+        w.click(97, 614)                        # Stop
+        time.sleep(2)
+        d.picture("4-stopped")
+        need(not d.windows("Ultima"), "the game runs on after Stop")
+    need(fingerprint(g) == before, "the game folder was changed")
+    raise Look("1: three chosen, 2 fights planned; 3: the first fight's outcome and who is still in; 4: stopped")
 
 
 @check("Edit > Conversations: one is changed, tried, saved in a new mod, and runs in the game", port=True)

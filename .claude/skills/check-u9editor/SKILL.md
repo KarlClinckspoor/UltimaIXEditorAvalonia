@@ -44,7 +44,9 @@ See in the picture which it is; correct the position in `checks.py`, or fix the 
 | `adventure` | From nothing to a player: new map, start and character made into a mod, installed on a clean copy, taken out again; with `--port` also played |
 | `adventure_windows` | The windows for the same: File > New map, Edit > Characters and schedules, Play > Where a new game starts |
 | `sample` | Lantern Isle built, made into a mod, installed on a clean copy and played to its end; the flags are read after each part |
-| `example` | The Example adventure button: Lantern Isle made in a copy of the game (over 1 GB in DIR for the time of the check), opened, with the port also started; back to the game, opened again |
+| `example` | Examples > Open Lantern Isle: the island made in a copy of the game (over 1 GB in DIR for the time of the check), opened, with the port also started; back to the game, opened again |
+| `fight` | Examples > Creature fights: one against three, watched in the game; needs `--port` |
+| `tournament` | The same with a knockout: the window starts the next fight by itself, Stop ends it; needs `--port` |
 | `export` | File > Export changes as mod with the conversations of a text mod picked; the package looked into |
 | `zone` | A zone made in the script window, given a size and a link number in the Contents tab, saved |
 | `conversations` | Edit > Conversations: changed, tried, saved in a new mod, and run in the game; needs `--port`. `talk_compare.py` compares the reader with the port's on thousands of files with one mistake each |

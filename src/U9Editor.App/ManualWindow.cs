@@ -36,6 +36,7 @@ namespace U9Editor.App
             { "Terrain", "Terrain" },
             { "Prefabs", "Prefabs" },
             { "Highways", "Highways" },
+            { "Examples", "Examples" },
         };
 
         static readonly FontFamily Mono = new("Cascadia Mono, Consolas, DejaVu Sans Mono, monospace");

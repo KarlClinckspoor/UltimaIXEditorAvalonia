@@ -270,21 +270,6 @@ once and the map opens. Its size cannot be changed later.
 - **Export changes as mod** puts new maps into the mod in whole.
 - To take a map away, delete its three files: `static/terrain.N`, `static/fixed.N` and `runtime/nonfixed.N`.
 
-### A sample to take apart
-
-[Lantern Isle](https://github.com/KarlClinckspoor/UltimaIXEditorAvalonia/tree/main/samples/lantern-isle) is a small finished
-adventure: an island, three characters with their own days and conversations, and a scene.
-
-1. Press **Example adventure** in the bar at the top (or Help > Example adventure…). The editor copies your game without its
-   films, builds the island into the copy and opens it. Your own game folder and its saved games stay as they are.
-2. Look round, change what you like, and save. **Play from the start** in the Play menu plays it. The conversations need the
-   Linux port.
-3. Press **Example adventure** again to go back to your game, or to make the island anew.
-
-The copy starts from the original files, without the changes you saved in the editor; mods applied with the mod manager stay
-in it. The button names its folder, which can be deleted when you no longer want it. `u9 sample <a copy of your game folder>`
-builds the same into a folder of your choice.
-
 ### Where a new game starts
 
 Play > Where a new game starts… lets new games begin in the middle of the view, at the time of day you give. **As the game
@@ -432,6 +417,46 @@ over 48 degrees, a drop or deep water. The time then counts as if they were not 
 - A step sideways of the line can make the difference, as the Avatar slips round small things in the game.
 
 The command line has the same as `u9 way`.
+
+## Examples
+
+The **Examples** tab has finished things to look at.
+
+### Lantern Isle
+
+[Lantern Isle](https://github.com/KarlClinckspoor/UltimaIXEditorAvalonia/tree/main/samples/lantern-isle) is a small finished
+adventure to take apart: an island, three characters with their own days and conversations, and a scene.
+
+1. Press **Open Lantern Isle…** in the Examples tab. The editor copies your game without its films, builds the island into the
+   copy and opens it. Your own game folder and its saved games stay as they are.
+2. Look round, change what you like, and save. **Play from the start** in the Play menu plays it. The conversations need the
+   Linux port.
+3. The same button, now **Back to my game…**, goes back to your game or makes the island anew.
+
+The copy starts from the original files, without the changes you saved in the editor; mods applied with the mod manager stay
+in it. The button names its folder, which can be deleted when you no longer want it. `u9 sample <a copy of your game folder>`
+builds the same into a folder of your choice.
+
+### Creature fights
+
+**Set up a fight…** lets creatures fight each other in the game while the Avatar looks on. It needs Linux and the Linux port.
+
+- **A single fight**: choose two different creatures, and 1 to 5 of each. Creatures of one kind do not fight each other, and of
+  the dragons only one fits on a side. The game stays open after the fight.
+- **A tournament**: tick who takes part. In a **knockout** the loser is out; in **everybody against everybody** each pair meets
+  once and an undecided fight gives both half a point. Each fight is a new start of the game, and the window goes on to the next
+  one by itself. **Stop** ends it.
+- A side loses when its last creature falls. What a creature calls up in the fight does not count for its side. A creature
+  that has fallen stays beaten, also a skeleton that puts itself together again.
+- When the time is up the fight is undecided. In a knockout the one with more of its health left then goes on; if both have the
+  same, it is drawn by lot. Some creatures hardly ever hit; the list says which.
+- The creatures leave the Avatar alone, and the Avatar cannot be hurt. It lies in front of
+  the fight, so that you see over it; a movement key gets it up and lets you walk round. Stay near, though: dragons
+  stop fighting when the Avatar is far away.
+- The number behind a name is its strength as measured in 4,300 fights in the original game, 1000 being average.
+- Changes you saved in the [Combat balance](#combat-balance) window count, so a fight also tries those out.
+
+The arena is made for each fight in a folder of its own, so nothing is added to your game.
 
 ## Characters and schedules
 

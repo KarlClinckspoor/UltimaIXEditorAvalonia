@@ -49,7 +49,8 @@ namespace U9Editor.Core
     /// </summary>
     public static class PlayTest
     {
-        const string Marker = "u9editor-play.txt", LogName = "play.log", CallsName = "play.calls";
+        const string Marker = "u9editor-play.txt", LogName = "play.log";
+        internal const string CallsName = "play.calls";
         /// <summary>The rebuilt program; until December 2026 it was called u9_hybrid.exe.</summary>
         const string RebuiltName = "u9_clang.exe", OldRebuiltName = "u9_hybrid.exe";
         /// <summary>The text mod a run of the rebuilt program gets with the combat changes; it loads last.</summary>

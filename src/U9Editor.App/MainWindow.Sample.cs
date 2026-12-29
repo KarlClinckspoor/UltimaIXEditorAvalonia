@@ -13,7 +13,7 @@ using U9Editor.Core;
 
 namespace U9Editor.App
 {
-    /// <summary>The Example adventure button: Lantern Isle, built into a copy of the game and opened there.</summary>
+    /// <summary>Open Lantern Isle in the Examples tab: the island, built into a copy of the game and opened there.</summary>
     public partial class MainWindow
     {
         bool openingSample;
@@ -27,6 +27,9 @@ namespace U9Editor.App
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidDataException || ex is InvalidOperationException) { StatusText.Text = "Example adventure not opened: " + ex.Message; }
             finally { openingSample = false; }
         }
+
+        /// <summary>The Examples tab says what its button does in the open game.</summary>
+        void ShowExamples() => IsleButton.Content = SampleGame.SourceOf(game.Root) != null ? "Back to my game…" : "Open Lantern Isle…";
 
         async Task ExampleAdventure()
         {
@@ -61,7 +64,7 @@ namespace U9Editor.App
             var g = GameFolder.TryOpen(folder) ?? throw new IOException($"{folder} is not a game folder.");
             LeaveGame();
             OpenGame(g, SampleAdventure.Map);
-            StatusText.Text = "Lantern Isle, in a copy of your game. Play > Play from the start plays it; Example adventure goes back.";
+            StatusText.Text = "Lantern Isle, in a copy of your game. Play > Play from the start plays it; the Examples tab goes back.";
         }
 
         /// <summary>Makes the copy while a window shows how far it is. False when it was cancelled.</summary>

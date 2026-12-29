@@ -148,6 +148,7 @@ namespace U9Editor.App
                 try { books = U9.Formats.Books.BookTexts.Load(booksPath); }
                 catch (Exception ex) when (ex is IOException || ex is InvalidDataException) { books = null; }
             settings.GameFolder = g.Root;
+            ShowExamples();
             bitmaps?.Dispose();
             bitmaps = null;
             string bmpPath = Path.Combine(g.StaticFolder, "bitmap16.flx");

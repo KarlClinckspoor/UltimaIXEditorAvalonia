@@ -144,7 +144,7 @@ Usable for object, link, terrain, contents and model editing on any map. Work is
     with a new schedule walks its highway.
 14. **An adventure of its own** (begun): new blank maps, mods that add maps, another start for new games, characters and
     types with other names, characters with other homes. Checked in the game, from the editor to a player's clean copy.
-    [Lantern Isle](samples/lantern-isle) is a small sample to take apart: the Example adventure button builds and opens it, and its
+    [Lantern Isle](samples/lantern-isle) is a small sample to take apart: the Examples tab builds and opens it, and its
     story was played to the end.
     Still missing: conversations for new characters, which the game's program holds. They are to come with the Linux port.
 

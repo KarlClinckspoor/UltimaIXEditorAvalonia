@@ -98,7 +98,6 @@
       </MenuItem>
       <MenuItem Header="_Help">
         <MenuItem Header="_Manual" InputGesture="F1" Click="OnManual" ToolTip.Tip="How to use the editor. F1 in a side tab opens the section about it." />
-        <MenuItem Header="_Example adventure…" Click="OnExampleAdventure" ToolTip.Tip="Opens Lantern Isle, a small finished adventure, in a copy of your game" />
       </MenuItem>
     </Menu>
     <Border DockPanel.Dock="Top" Padding="6,3" BorderThickness="0,0,0,1" Classes="bar">
@@ -106,7 +105,6 @@
         <TextBlock Text="Map" VerticalAlignment="Center" />
         <ComboBox x:Name="MapBox" MinWidth="360" SelectionChanged="OnMapChanged" />
         <Button x:Name="PlayHere" Content="▶ Play from here" Click="OnPlayHere" ToolTip.Tip="Starts a new game with the Avatar at the middle of the view (F5: at the mouse). The Play menu picks the program." />
-        <Button x:Name="ExampleButton" Content="Example adventure" Click="OnExampleAdventure" ToolTip.Tip="Lantern Isle, a small finished adventure, in a copy of your game: made the first time, then opened. Your own game folder stays as it is." />
         <TextBlock x:Name="MapInfo" VerticalAlignment="Center" Opacity="0.75" />
       </StackPanel>
     </Border>
@@ -627,6 +625,25 @@
               </StackPanel>
               <ListBox x:Name="HighwayList" FontSize="12" SelectionChanged="OnHighwaySelected" DoubleTapped="OnHighwayGo" />
             </DockPanel>
+          </TabItem>
+          <TabItem x:Name="ExamplesTab" Header="Examples" FontSize="13" ToolTip.Tip="Finished things to look at: a small adventure, and creatures fighting each other">
+            <ScrollViewer>
+              <StackPanel Spacing="18" Margin="0,0,8,8">
+                <StackPanel Spacing="6">
+                  <TextBlock Text="Lantern Isle" FontWeight="SemiBold" />
+                  <TextBlock x:Name="IsleText" FontSize="12" TextWrapping="Wrap"
+                             Text="A small finished adventure to play and take apart: an island, three characters with their own days and conversations, a scene and a story. It opens in a copy of your game; your own game folder stays as it is." />
+                  <Button x:Name="IsleButton" Content="Open Lantern Isle…" Click="OnExampleAdventure" />
+                </StackPanel>
+                <StackPanel Spacing="6">
+                  <TextBlock Text="Creature fights" FontWeight="SemiBold" />
+                  <TextBlock FontSize="12" TextWrapping="Wrap"
+                             Text="Watch creatures fight each other in the game: a single fight, or a tournament. The Avatar looks on and nobody touches them. Combat changes you have saved count, so this also tries them out." />
+                  <Button x:Name="FightsButton" Content="Set up a fight…" Click="OnCreatureFights" />
+                  <TextBlock FontSize="11" Opacity="0.7" TextWrapping="Wrap" Text="Needs the Linux port (Play > Where the Linux port is…)." />
+                </StackPanel>
+              </StackPanel>
+            </ScrollViewer>
           </TabItem>
         </TabControl>
       </DockPanel>

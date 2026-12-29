@@ -396,7 +396,9 @@ running game on 2026-11-25, on the test arena (map 91) and on Britannia, unless 
 folder the game starts a new one by itself: it plays movie 0 (`column.dat`), then `intro.dat`, and leaves out either when
 its file is missing. The world is up when the first message loop runs; 0x4DF250 (a map by its number) and 0x49ED20 (the
 Avatar to a map and point) can be called 2 s later. The Avatar keeps the pose of the opening scene, lying down, until the
-first key. The game writes and removes files in `runtime/` as it starts. 0x5DFEC0, which joins folder, subfolder and
+first key. On the game's own starting map the clock is put to 6:20 within the first second, whatever start time is set at
+0x51EBFA; with another starting map the set time stays (2026-12-28, read back in the Linux loader; what sets it was not looked
+for). The clock is at +0xA8 of the object that 0x83D3B0 points to, and 0x42F020 sets it. The game writes and removes files in `runtime/` as it starts. 0x5DFEC0, which joins folder, subfolder and
 file name, uses ten static buffers of 80 bytes in turn (0x13335B0) and checks no length: with a longer path (`Z:` and the
 end included) it writes over the next buffer and what is behind them, and the game crashes there or later. So the folder's
 own path may have some 53 characters; with 46 the game ran, with 57 and more it did not.

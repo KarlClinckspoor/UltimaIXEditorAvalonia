@@ -16,7 +16,7 @@ It has one of each thing an adventure needs:
 
 ## Building it
 
-There are no files of the game here. The editor's **Example adventure** button builds the sample from your game, in a copy of
+There are no files of the game here. **Open Lantern Isle…** in the editor's Examples tab builds the sample from your game, in a copy of
 its own, and opens it at map 91. Then choose Play > **Play from the start**. The conversations need the Linux port.
 
 Or build it from the command line:
