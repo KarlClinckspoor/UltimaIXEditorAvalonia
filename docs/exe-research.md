@@ -931,3 +931,59 @@ Put on a map 240 units below flat ground, the Avatar falls to height 0 of the wo
 at 320 and at 1024. From 90 units below ground at 160 the game lifted them back onto it. Dragons and the Slasher Demon, which go
 by the Avatar's place, fight other creatures better with the Avatar down there: see
 [creature-strengths.md](mechanics/creature-strengths.md). **High** for the fall, which was the same in each game looked at.
+
+## 23. Saved games (read in the decompile, and tried in the original program in a simulator without a window, 2026-12-30)
+
+**The file** `savegame/u9gameN.sav` begins with `U9:008`. Then come, each with its length in front, the name and the description;
+52 bytes (place as three floats, rotation as four, three camera angles, the map at +40, a clock at +44); and, again with
+lengths, the picture, the state of the program (`processes.dat`), the journal, and for each map visited its number and its
+`nonfixed.N`. The number -1 ends it. **High**: every file tried is written back byte for byte.
+
+**The state** begins with the versions 8 and 2, 1,024 story flags of a byte each, and 512 characters of 316 bytes. The characters
+are in it a second time behind the processes, and that table is read last and counts. In a character: strength, dexterity and
+intelligence at +0x28, +0x2C and +0x30; health now, largest and base as 16-bit numbers from +0x34, mana from +0x3A; the place
+at +0x5C; the mark of the serpent venom, 0x400, at +0xC4; 64 spells as bits at +0x118; five weapon skills from +0x124. Between
+the tables are the object handles, the camera, a camera flight if one is going on, and the processes: a type and what the
+class writes, without lengths. **High**.
+
+**Where the Avatar is** stands in both character tables, behind the first one, in their object in `nonfixed.N`, in the handle that
+points at it, in a table of object offsets behind the second one, and in the record of their movement (process type 0xA6),
+which has the last word: with the others changed and this one not, they stand where they were. While the game loads, it looks
+for the saved movement of every character in a loaded chunk of the ground, and crashes (0x4E9D26) when a chunk is added in which
+somebody stands who had none. **High**, from tries.
+
+**What makes a saved game crash at every load:**
+
+| Saved | Why | What helps |
+|---|---|---|
+| while silver serpent venom works | its process (type 0xD2) cannot be read back; crash at 0x5AF034 | take it out, clear the mark and flag 0x1E3 |
+| within 2 seconds of a white potion | the fading in of the armor (type 0x99) looks for the model of a spell that has none; 0x4D5FFD | take it out |
+| while Armageddon is cast | its process (type 0x97) writes its type and nothing else; 0x5F3273 | take the type out |
+| less than a picture before a blow lands | loading takes away the list of marks where blows were tried (0x98F328); it is made again by 0x4F72F0, after the animations have run once; 0x5E0E98, called by 0x4F5780 | set the animation's time behind the blow |
+
+The fourth was found here, in a file the game wrote in a fight when its save routine (0x51D250) was called from outside. The
+decompile project then made such files through the journal with real keys: opened at 9 single pictures of a fight, 2 of the files
+crashed. The journal stops the world, so the blow stays as near as it was. It is rare, about one picture for each blow. With one goblin's attack set to several times, a blow
+3, 15 and 30 ms ahead crashed the game and one 50, 80, 120 and 200 ms ahead did not; the simulator shows a picture each 33 ms,
+so on a slow computer the time is longer. Blows are events of kind 2 in `anim.flx`; the values 253 to 255 and 994 to 999
+are not blows. **High** for the crash and what helps; each of the four was loaded before and after. A file saved during a camera
+flight did not crash in the tries but had the interface in a state that made no sense. Of those saved while poisoned a few are
+said not to load; that was not seen here.
+
+**Six more**, found by the decompile project with an outside review, and tried here on its files, broken and repaired:
+
+| Saved | What stays | What helps |
+|---|---|---|
+| while the doors of a wardrobe swing | process type 0x3C: crash at 0x4BF7BC at every load | take it out |
+| during Time Stop (possible after choosing another spell) | process type 0x87 writes only its type; the scheduler's run mask is wrong after the load, and the next Time Stop crashes at 0x5DD610 (that crash seen by the decompile project only) | take the type out |
+| on the way to a chair or bed | the height the Avatar can step over, 290 bytes into the own part of their movement, is 15 instead of 50, for good | set it to 50, and the marks as below |
+| in bed or on a chair | in the marks 4 bytes into that part 0x4000 is missing and 0x400 and 0x800 are set (0x0D39 for 0x4139 in bed); who sits or lies is not saved | set 0x4000, clear 0xE00 |
+| within 5 seconds of a purple potion | bit 0 of +0x48 in the Avatar's record: no damage, for good | clear it in both tables |
+| after invisibility went through a map change | bit 0x200 there, with no process of type 0x84 left to clear it | the same |
+
+**High**: loaded and saved again in the original, the broken files kept the fault and the repaired ones were free of it. Things
+that are used (0x65D320) write 152 bytes between the common part of a process and their own.
+
+**A trigger zone under the Avatar** in a saved game does nothing until they take a step, and nothing when they fall through it. A map
+change with 0x8000 in its B needs a marker (type 1134) on the old map with a link number one less than the arrival's, and
+crashes without it (0x4BE730, called by 0x49ED20). **High**, from tries.

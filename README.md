@@ -147,6 +147,9 @@ Usable for object, link, terrain, contents and model editing on any map. Work is
     [Lantern Isle](samples/lantern-isle) is a small sample to take apart: the Examples tab builds and opens it, and its
     story was played to the end.
     Still missing: conversations for new characters, which the game's program holds. They are to come with the Linux port.
+15. **Saved games** (on the command line): `u9 save-info`, `save-repair`, `save-set` and `save-move` repair saved games that crash the
+    original game, change health, skills, spells and story flags, and move the Avatar
+    ([manual](docs/MANUAL.md#saved-games)). Checked in the original program.
 
 ## Getting started
 

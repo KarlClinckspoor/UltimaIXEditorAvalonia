@@ -1,3 +1,4 @@
+using U9.Formats.Saves;
 using U9Editor.Core;
 using System;
 using System.Collections.Generic;
@@ -51,6 +52,11 @@ namespace U9Editor.Cli
                     case "objects" when args.Length >= 3: return Objects(args[1], int.Parse(args[2]), args.Skip(3).ToArray());
                     case "links" when args.Length == 3: return Links(args[1], int.Parse(args[2]));
                     case "speech-wav" when args.Length == 4: return SpeechWav(args[1], int.Parse(args[2]), args[3]);
+                    case "save-info" when args.Length == 2 || args.Length == 4 && args[2] == "--game": return SaveCommands.Info(args[1], args.ElementAtOrDefault(3));
+                    case "save-repair" when args.Length >= 5 && args[^2] == "--game": return SaveCommands.Repair(args[1], args[2], args[3..^2], args[^1]);
+                    case "save-repair" when args.Length >= 3: return SaveCommands.Repair(args[1], args[2], args[3..], null);
+                    case "save-set" when args.Length >= 4: return SaveCommands.Set(args[1], args[2], args.Skip(3).ToArray());
+                    case "save-move" when args.Length is 7 or 8: return SaveCommands.Move(args[1], args[2], args[3], args.Skip(4).ToArray());
                     case "line" when args.Length == 3: return LinePrint(args[1], int.Parse(args[2]));
                     case "combat" when args.Length == 2: return CombatCommands.Print(args[1]);
                     case "combat-set" when args.Length >= 3: return CombatCommands.Set(args[1], args.Skip(2));
@@ -93,6 +99,17 @@ namespace U9Editor.Cli
         static int Usage()
         {
             Console.Error.WriteLine(@"usage:
+  u9 save-info <u9gameN.sav> [--game <gamedata>]
+                                             a saved game: place, health, skills, spells, story flags, known faults
+  u9 save-repair <in.sav> <out.sav> [fault ...] [--game <gamedata>]
+                                             takes out what makes the original game crash when it loads the saved game, all of
+                                             it or only the faults named as save-info names them
+  u9 save-set <in.sav> <out.sav> name=number ...
+                                             health maxhealth mana maxmana strength dexterity intelligence barehands
+                                             onehanded twohanded staff bow flag:N spell:N (a new file; the first is kept)
+  u9 save-move <gamedata> <in.sav> <out.sav> <map> <x> <row> [z]
+                                             puts the Avatar elsewhere; z a little above the ground (another map: at the nearest
+                                             arrival of a door, without z)
   u9 flx-info <file.flx>                     list the records of an FLX archive
   u9 flx-unpack <file.flx> <out-dir>         write each record to <out-dir>/NNNNN.bin
   u9 terrain-info <terrain.N>                header, tile and chunk summary

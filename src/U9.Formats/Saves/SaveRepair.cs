@@ -1,0 +1,217 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+
+namespace U9.Formats.Saves
+{
+    /// <summary>Something in a saved game that makes the original game crash, or may.</summary>
+    public enum SaveFault
+    {
+        /// <summary>Saved while silver serpent venom works: crashes at every load.</summary>
+        SerpentVenom,
+        /// <summary>Saved within about 2 seconds of drinking a white potion (Infernal Armor): crashes at every load.</summary>
+        ArmorFade,
+        /// <summary>Saved while Armageddon was being cast: crashes at every load.</summary>
+        Armageddon,
+        /// <summary>Saved in a fight less than a picture before a blow lands: crashes at every load. Found only with <see cref="SavedGame.Animations"/>.</summary>
+        Blow,
+        /// <summary>Saved while the doors of a wardrobe swing: crashes at every load.</summary>
+        WardrobeDoors,
+        /// <summary>Saved during Time Stop: crashes at the next Time Stop after loading.</summary>
+        TimeStop,
+        /// <summary>Saved on the way to a chair or bed, or on it: the Avatar steps over 15 units only instead of 50, or keeps the marks of one who lies, for good.</summary>
+        Seat,
+        /// <summary>Saved within 5 seconds of a purple potion: the Avatar takes no damage, for good.</summary>
+        Invulnerable,
+        /// <summary>The Avatar is invisible without a spell that would end it.</summary>
+        Invisible,
+        /// <summary>Saved while the camera flew by itself: can crash when the flight ends, or leaves the interface hidden.</summary>
+        CameraFlight,
+        /// <summary>Saved while poisoned: about 1 in 300 of these cannot be loaded, and nothing in the file says which.</summary>
+        PoisonEdge,
+        /// <summary>A door this program put on another map to move the Avatar is still there, and would take them away again.</summary>
+        UsedDoor,
+    }
+
+    public sealed partial class SavedGame
+    {
+        const int VenomType = 0xD2, FadeType = 0x99, ArmageddonType = 0x97, PoisonType = 0xA3, LastType = 0xE4;
+        /// <summary>The part all processes write first: nine numbers and a name of 100 bytes.</summary>
+        const int BaseSize = 136;
+        const int WardrobeType = 0x3C, TimeStopType = 0x87, InvisibilityType = 0x84;
+        /// <summary>Bits of the number at 0x48 of a character.</summary>
+        const int State = 0x48, InvulnerableBit = 1, InvisibleBit = 0x200;
+        const float WrongStep = 15, RightStep = 50;
+        /// <summary>Marks of the Avatar's movement: 0x4000 is missing while they sit or lie, the others are set then.</summary>
+        const int Standing = 0x4000, SeatMarks = 0xE00;
+        const int VenomFlag = 0x1E3, VenomMark = 0x400;
+
+        /// <summary>Whether a process's own part can begin here: a name that ends inside its 100 bytes, version 0, at most ten objects.</summary>
+        bool IsProcessPart(int at)
+        {
+            if (at + BaseSize + 12 > characters2) return false;
+            int z = state.AsSpan(at + 36, 100).IndexOf((byte)0);
+            if (z < 3) return false;
+            foreach (byte c in state.AsSpan(at + 36, z)) if (c is < 32 or > 126) return false;
+            return I32(at + BaseSize) == 0 && I32(at + BaseSize + 4) is >= 0 and <= 10;
+        }
+
+        int EndOfProcessPart(int at) => at + BaseSize + 12 + 4 * I32(at + BaseSize + 4);
+
+        bool IsType(int at) => at + 4 <= characters2 && (I32(at) == -1 || I32(at) is > 0 and <= LastType);
+
+        /// <summary>
+        /// The records of one type in the list of processes, as (start, end). They have no length, so each must fit what its
+        /// class writes, and another record or the end of the list must follow.
+        /// </summary>
+        /// <param name="lead">Bytes the class writes before the common part.</param>
+        /// <param name="own">Bytes it writes behind it.</param>
+        IEnumerable<(int Start, int End)> Records(int type, int lead, int own, Func<int, int, bool> fits)
+        {
+            for (int at = processes; at + 4 + lead + BaseSize + 12 + own < characters2; at++)
+            {
+                if (I32(at) != type || !IsProcessPart(at + 4 + lead)) continue;
+                int mine = EndOfProcessPart(at + 4 + lead), end = mine + own;
+                if (IsType(end) && fits(at, mine)) yield return (at, end);
+            }
+        }
+
+        List<(int Start, int End)> VenomRecords() => Records(VenomType, 0, 24, (_, own) => I32(own) == 0).ToList();
+        // only the fading in (the number at 12 is 0) takes model and light from a spell that has none
+        List<(int Start, int End)> FadeRecords() => Records(FadeType, 0, 36, (_, own) => I32(own) == 1 && I32(own + 12) == 0).ToList();
+        List<(int Start, int End)> PoisonRecords() => Records(PoisonType, 4, 18, (at, _) => F32(at + 4) == 1.4f).ToList();
+
+        /// <summary>Things that are used write 152 bytes more (0x65D320); then come version 2, the angle and step of the doors, whether they open, and four zeros.</summary>
+        List<(int Start, int End)> WardrobeRecords() => Records(WardrobeType, 0, 152 + 29, (_, own) => I32(own) == 0 && I32(own + 152) == 2 && I32(own + 156) == 110 && I32(own + 160) == 10).ToList();
+
+        List<(int Start, int End)> ArmageddonRecords() => BareRecords(ArmageddonType);
+        List<(int Start, int End)> TimeStopRecords() => BareRecords(TimeStopType);
+
+        /// <summary>Armageddon and Time Stop write nothing but their type: a number right in front of the next record.</summary>
+        List<(int Start, int End)> BareRecords(int type)
+        {
+            var l = new List<(int, int)>();
+            for (int at = processes; at + 8 <= characters2; at++)
+            {
+                if (I32(at) != type) continue;
+                int next = I32(at + 4);
+                bool end = next == -1 && at + 8 < characters2 && I32(at + 8) == 1;      // the end of the list, then the loaded chunks
+                bool record = next is > 0 and <= LastType && (IsProcessPart(at + 8) || IsProcessPart(at + 12));
+                if (end || record) l.Add((at, at + 4));
+            }
+            return l;
+        }
+
+        /// <summary>The own part of the Avatar's movement, or -1 when it is not as expected: marks at 4, the height they can step over at 290 (a float).</summary>
+        int OwnMovement()
+        {
+            for (int at = processes; at + 400 <= characters2; at++)
+            {
+                if (I32(at) != MovementType || I32(at + 4) != 3 || !IsProcessPart(at + 49)) continue;
+                int own = EndOfProcessPart(at + 49);
+                return I32(own) == 1 && own + 294 <= characters2 ? own : -1;
+            }
+            return -1;
+        }
+
+        /// <summary>Who sits or lies is not in a saved game, so after loading these are leftovers in any case.</summary>
+        bool HasSeatMarks => OwnMovement() is > 0 and var own && (F32(own + 290) == WrongStep || (I32(own + 4) & Standing) == 0);
+
+        void StandUp()
+        {
+            if (!HasSeatMarks) return;
+            int own = OwnMovement();
+            Put(own + 290, RightStep);
+            Put(own + 4, I32(own + 4) & ~SeatMarks | Standing);
+        }
+
+        int AvatarState => System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(Raw2(0).Slice(State));
+        void ClearAvatarState(int bit) => Character(0).PutInt(State, AvatarState & ~bit);
+
+        bool HasSpell(int type)
+        {
+            for (int at = processes; at + 4 < characters2; at++) if (I32(at) == type && IsProcessPart(at + 4)) return true;
+            return false;
+        }
+
+        /// <summary>What in this saved game crashes the original game, or may.</summary>
+        public IReadOnlyList<SaveFault> Faults()
+        {
+            var l = new List<SaveFault>();
+            if (VenomRecords().Count > 0) l.Add(SaveFault.SerpentVenom);
+            if (FadeRecords().Count > 0) l.Add(SaveFault.ArmorFade);
+            if (ArmageddonRecords().Count > 0) l.Add(SaveFault.Armageddon);
+            if (WardrobeRecords().Count > 0) l.Add(SaveFault.WardrobeDoors);
+            if (TimeStopRecords().Count > 0) l.Add(SaveFault.TimeStop);
+            if (Blows().Count > 0) l.Add(SaveFault.Blow);
+            if (InFlight) l.Add(SaveFault.CameraFlight);
+            if (HasSeatMarks) l.Add(SaveFault.Seat);
+            if ((AvatarState & InvulnerableBit) != 0) l.Add(SaveFault.Invulnerable);
+            if ((AvatarState & InvisibleBit) != 0 && !HasSpell(InvisibilityType)) l.Add(SaveFault.Invisible);
+            if (PoisonRecords().Count > 0) l.Add(SaveFault.PoisonEdge);
+            if (UsedDoors().Count > 0) l.Add(SaveFault.UsedDoor);
+            return l;
+        }
+
+        /// <summary>Takes a fault out, so that the original game can load the saved game. Nothing happens when it is not there.</summary>
+        public void Repair(SaveFault fault)
+        {
+            switch (fault)
+            {
+                case SaveFault.SerpentVenom:
+                    if (VenomRecords().Count == 0) return;
+                    CutAll(VenomRecords);
+                    // what the end of the venom does, without its damage: the mark of the drinker and the story flag
+                    var avatar = Character(0);
+                    avatar.PutInt(0xC4, System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(Raw2(0).Slice(0xC4)) & ~VenomMark);
+                    SetFlag(VenomFlag, 0);
+                    break;
+                case SaveFault.ArmorFade: CutAll(FadeRecords); break;          // the spell then puts the armor on itself
+                case SaveFault.Armageddon: CutAll(ArmageddonRecords); break;
+                case SaveFault.WardrobeDoors: CutAll(WardrobeRecords); break;
+                case SaveFault.TimeStop: CutAll(TimeStopRecords); break;
+                case SaveFault.Seat: StandUp(); break;
+                case SaveFault.Invulnerable: ClearAvatarState(InvulnerableBit); break;
+                case SaveFault.Invisible: ClearAvatarState(InvisibleBit); break;
+                case SaveFault.Blow: SkipBlows(); break;
+                case SaveFault.PoisonEdge: CutAll(PoisonRecords); break;
+                case SaveFault.CameraFlight: EndFlight(); break;
+                case SaveFault.UsedDoor: RemoveUsedDoors(); break;
+            }
+        }
+
+        void CutAll(Func<List<(int Start, int End)>> find)
+        {
+            for (var l = find(); l.Count > 0; l = find())
+            {
+                int before = state.Length;
+                Cut(l[^1].Start, l[^1].End - l[^1].Start);
+                if (state.Length >= before) throw new InvalidDataException("The record could not be taken out.");
+            }
+        }
+
+        /// <summary>Ends a camera flight as the game does: the camera goes back to where it was, interface and control come back.</summary>
+        void EndFlight()
+        {
+            if (!InFlight) return;
+            int flight = view + ViewSize;
+            if (I32(flight) != 5) throw new InvalidDataException("The camera flight in the saved game has a version the game does not write.");
+            state.AsSpan(flight + 16, 12).CopyTo(state.AsSpan(camera + 4));     // place, then yaw and pitch
+            state.AsSpan(flight + 28, 8).CopyTo(state.AsSpan(camera + 16));
+            Put(camera + 28, (int)F32(flight + 36));                            // distance
+            // the panel, behind the characters' second table: owned, shown, state
+            int panel = Panel;
+            if (I32(panel) != 3) throw new InvalidDataException("The interface was not found in the saved game.");
+            state.AsSpan(panel + 4, 11).CopyTo(state.AsSpan(panel + 15));
+            Put(panel + 26, 0);
+            state[panel + 30] = 1;
+            Put(view + FlightFlag, 0);
+            Cut(flight, FlightSize);
+        }
+
+        /// <summary>Behind the characters: 512 x 16 bytes, the offsets of their objects and 3 numbers, 352 numbers, 4 spare ones; then the interface.</summary>
+        int ObjectTable => characters2 + CharacterSize * CharacterCount + 16 * CharacterCount;
+        int Panel => ObjectTable + 4 * CharacterCount + 12 + 4 * 352 + 16;
+    }
+}

@@ -821,6 +821,53 @@ The game reads the saved files, so the editor asks about unsaved work first. Eac
 `~/.cache/U9Editor/play`. The game folder and its saved games stay as they are; games saved in a run are gone at the next
 start.
 
+## Saved games
+
+The command line looks at saved games, changes and repairs them, for the original game as it was sold. It reads
+`savegame/u9gameN.sav` and always writes a new file, never over another one. To use the new file, put the old one away and give
+the new one its name.
+
+```
+u9 save-info u9game3.sav
+u9 save-repair u9game3.sav repaired.sav
+u9 save-set u9game3.sav changed.sav maxhealth=180 strength=3 bow=2 flag:480=1 spell:12=1
+u9 save-move <gamedata> u9game3.sav moved.sav 9 512 530 2700
+```
+
+**Repairing.** Some saved games crash the original game each time they are loaded, others keep something that should have ended. `save-info` says what is wrong, and `save-repair`
+takes it out:
+
+| Fault | Saved | Afterwards |
+|---|---|---|
+| `SerpentVenom` | while silver serpent venom worked | the venom is gone, without its damage |
+| `ArmorFade` | just after a white potion | the armor is there at once |
+| `Armageddon` | while Armageddon was being cast | the spell does not happen |
+| `Blow` | in a fight, just before a blow lands | that blow misses |
+| `WardrobeDoors` | while the doors of a wardrobe swung | the doors stand as they were |
+| `TimeStop` | during Time Stop | time runs; the next Time Stop does not crash the game |
+| `Seat` | on the way to a chair or bed, or on it | the Avatar moves and steps up as before |
+| `Invulnerable` | just after a purple potion, or with a cheat on | the Avatar takes damage again |
+| `Invisible` | with an invisibility that would never end | the Avatar is seen again |
+| `CameraFlight` | while the camera flew by itself | control is back; what the scene would have started at its end does not happen |
+| `PoisonEdge` | while poisoned (a few of these do not load) | the poison is gone |
+| `UsedDoor` | after `save-move` to another map | the door it made is gone |
+
+Name faults behind the files to repair only those; a scene that loads well is better left alone. For `Blow` the program needs the
+game's `static/anim.flx`. It finds it when the file is in the game's `savegame` folder; otherwise add `--game <gamedata>`.
+
+**Changing numbers.** Attributes and weapon skills go from 0 to 3. A new `maxhealth` or `maxmana` also fills up. In the game a point of
+strength gives 30 health and one of intelligence 10 mana; here only what you name changes. A story flag you set does not make
+the game do what usually goes with it.
+
+**Moving the Avatar.** Give the map, x, row and height as the editor shows them, the height a little above the ground: below it they
+fall out of the world. Two things to know:
+
+- A place is refused when somebody stands in the same square of 8 by 8 points, because the game would crash. Take one a little
+  further.
+- On another map the Avatar comes to the arrival of a door, the nearest to the place you give. Load the new file and take a step,
+  and the game changes the map. Save there and run `save-repair` on that file, since the door on the old map would take you away
+  again. Then `save-move` can go anywhere else on that map. A few maps have no door that can be used.
+
 ## Mods
 
 ### Making a mod
@@ -957,6 +1004,7 @@ copies, as the editor does.
 | Dialogue | `line` (the text), `speech-wav` (the voice, yours when you replaced it) |
 | Pictures and archives | `terrain-heightmap`, `terrain-textures`, `bitmap-frames`, `flx-info`, `flx-unpack` |
 | Maps for the web viewer | `export-web` |
+| [Saved games](#saved-games) | `save-info`, `save-repair`, `save-set`, `save-move` |
 
 Some examples:
 
