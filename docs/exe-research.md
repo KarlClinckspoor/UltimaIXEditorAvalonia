@@ -410,6 +410,12 @@ routine of its own in an added section. Once `[0x850228]` (world) and `[0x98F31C
 key. Under Wine 10 the Avatar stood on Britannia (59776, 64904, 2313) for a start at (59776, 64896), with GOG's ddraw.dll and
 with Wine's own, with `Game Rasterizer` 2 and 3. A start straight in a dungeon (map 46) worked too.
 
+**The detector zone's contact handler** (type 5608, 0x632EF0, read only) differs from the trigger zone's. The lowest two bits of
+its Trigger Area: 0 runs its scripts, for the Avatar only; 1 runs none and sets a story flag while something is inside, 751 for
+the wizard eye (type 234), 752 for the Avatar, 753 for type 5775 (a teleport marker); 2 and 3
+do nothing. Flags 0x4000 and 0x8000 switch coming in and
+going out off, as on trigger zones. **Medium**.
+
 **The screen's fade.** Trigger command 63 (in 0x54F850) works on the weather object at 0x13206D8: it covers the screen at once
 (0x5BEBC0), starts a slow change (0x5BE9B0: two rates and a direction) or ends the fade (0x5BEC10); 0x5BEA00 does one frame of
 it. A new game's house is made black this way and then fades in. An Avatar who is sent to another map in between never gets

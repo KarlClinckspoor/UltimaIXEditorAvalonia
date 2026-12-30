@@ -76,6 +76,7 @@
         <Separator />
         <MenuItem x:Name="SlideItem" Header="What the Avatar _slides on, in red" ToggleType="CheckBox" Click="OnToggleSlide" ToolTip.Tip="Ground, roofs and rocks steeper than 48 degrees: the Avatar slides down them and cannot climb them" />
         <MenuItem Header="Colour by footste_p sound" Click="OnColourSteps" ToolTip.Tip="What steps on the ground sound like, which its texture decides. Textures, at the top of this menu, goes back." />
+        <MenuItem x:Name="AboutItem" Header="_Describe the selected object" ToggleType="CheckBox" Click="OnToggleAbout" ToolTip.Tip="A card in the corner of the view says what the selected object is and does, such as what a trigger zone starts" />
       </MenuItem>
       <MenuItem Header="_Play">
         <MenuItem Header="Play from _here" InputGesture="F5" Click="OnPlayHere" ToolTip.Tip="Starts a new game at the middle of the view; F5 starts at the mouse. It runs in its own folder: the game folder and its saved games stay as they are." />
@@ -89,7 +90,7 @@
         <Separator />
         <MenuItem x:Name="PlaySafeItem" Header="_Invulnerable" ToggleType="CheckBox" Click="OnPlayCheats" />
         <MenuItem x:Name="PlayFlyItem" Header="Start _flying" ToggleType="CheckBox" Click="OnPlayCheats" />
-        <MenuItem x:Name="PlayModsItem" Header="With text _mods (Linux port)" ToggleType="CheckBox" Click="OnPlayCheats" ToolTip.Tip="The mods in the game's mods folder, or in the folder chosen below" />
+        <MenuItem x:Name="PlayModsItem" Header="With text _mods (Linux port, both programs)" ToggleType="CheckBox" Click="OnPlayCheats" ToolTip.Tip="The mods in the game's mods folder, or in the folder chosen below" />
         <Separator />
         <MenuItem Header="Where the Linux _port is…" Click="OnPlayFindPort" />
         <MenuItem Header="Where the _U9GL build is…" Click="OnPlayFindU9gl" />
@@ -384,9 +385,22 @@
             <DockPanel>
               <StackPanel DockPanel.Dock="Top" Spacing="4">
                 <TextBlock x:Name="ScenesHeader" Text="Scenes" FontWeight="SemiBold" />
-                <TextBlock Opacity="0.6" FontSize="11" TextWrapping="Wrap"
-                           Text="A scene is a chain of camera moves that one object's script starts. Click a scene to see where it starts, press Play to watch it, or click a move to look from its camera point." />
-                <ListBox x:Name="ScenesList" FontSize="12" Height="110" SelectionChanged="OnSceneSelected" />
+                <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+                  <TextBox x:Name="SceneFilterText" FontSize="12" Watermark="Name or number" TextChanged="OnSceneFilter"
+                           ToolTip.Tip="All words must match: part of a name, of who takes part or of what starts the scene; or a number: the scene's own (#12 only that), a link number or a script. Empty: all scenes." />
+                  <CheckBox x:Name="SceneNear" Grid.Column="1" Content="Within" FontSize="12" Margin="8,0,4,0" IsCheckedChanged="OnSceneFilter"
+                            ToolTip.Tip="Only scenes near the middle of the view, nearest first. The list follows the camera." />
+                  <TextBox x:Name="SceneRadius" Grid.Column="2" FontSize="12" Width="42" Text="20" TextChanged="OnSceneFilter" />
+                  <TextBlock Grid.Column="3" Text="points" FontSize="12" VerticalAlignment="Center" Margin="4,0,0,0" />
+                </Grid>
+                <ListBox x:Name="ScenesList" FontSize="12" Height="110" SelectionChanged="OnSceneSelected" DoubleTapped="OnSceneGo"
+                         ToolTip.Tip="A scene is a chain of camera moves that one object's script starts. Click one to see where it starts, double-click to go there, press Play to watch it, or click a move to look from its camera point." />
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <TextBlock Text="Its name" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0" />
+                  <TextBox x:Name="SceneName" Grid.Column="1" FontSize="12" IsEnabled="False" KeyDown="OnSceneNameKey" Watermark="pick a scene to name it"
+                           ToolTip.Tip="Your own name for the scene. Enter sets it, empty takes it away. The editor keeps it in its own settings folder, not in the game." />
+                  <Button x:Name="SceneNameSet" Grid.Column="2" Content="Set" FontSize="12" Margin="4,0,0,0" IsEnabled="False" Click="OnSceneNameSet" />
+                </Grid>
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <Button x:Name="ScenePlay" Content="Play" Click="OnScenePlay" ToolTip.Tip="Plays the scene in the view: the camera, what its scripts move, show and hide, the characters and what they say. Press it again to stop and put the view back." />
                   <Slider x:Name="SceneTime" Width="190" Minimum="0" Maximum="1" ValueChanged="OnSceneScrub" ToolTip.Tip="Drag through the scene" />
@@ -717,6 +731,12 @@
       </Border>
       <Border x:Name="GroundLegend" IsVisible="False" IsHitTestVisible="False" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10" Padding="10,8" CornerRadius="6" Background="#D0202020">
         <StackPanel x:Name="GroundLegendText" Spacing="2" />
+      </Border>
+      <Border x:Name="AboutPanel" IsVisible="False" IsHitTestVisible="False" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10" Padding="10,8" MaxWidth="420" CornerRadius="6" Background="#D0202020">
+        <StackPanel Spacing="3">
+          <TextBlock x:Name="AboutTitle" Foreground="White" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <TextBlock x:Name="AboutText" Foreground="White" FontSize="12" TextWrapping="Wrap" LineSpacing="2" />
+        </StackPanel>
       </Border>
       <Border x:Name="MeasurePanel" IsVisible="False" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10" Padding="10,8" Width="350" CornerRadius="6" Background="#D0202020">
         <StackPanel x:Name="MeasureText" Spacing="5" />

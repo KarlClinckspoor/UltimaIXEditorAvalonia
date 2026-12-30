@@ -94,6 +94,8 @@ namespace U9Editor.App
             View.StrokeEnded += OnStrokeEnded;
             View.StrokeRefused += m => StatusText.Text = m;
             View.BrushSample += OnBrushSample;
+            InitAbout();
+            View.CameraChanged += ScenesFollow;
             View.CameraChanged += () => Compass.RenderTransform = new Avalonia.Media.RotateTransform(-View.Camera.Yaw);
             View.FrameDrawn += OnFrameDrawn;
             AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
@@ -355,6 +357,7 @@ namespace U9Editor.App
             ShowContents(on ? o : null, sameObject: propOwner == o);
             NearFollows();
             ShowHighwayOf(on ? o : null);
+            ShowAbout(on ? o : null);
             if (!on)
             {
                 ObjectTitle.Text = "Click an object to select it; the Move tool (2) drags it.";
@@ -370,7 +373,7 @@ namespace U9Editor.App
                 LinksList.SelectedItem = li;
                 LinksList.ScrollIntoView(li);
             }
-            ObjectTitle.Text = $"{(o.Kind == ObjectFileKind.Fixed ? "Fixed" : "Nonfixed")} #{o.Id}: {o.Name ?? "(no name)"}, type {s.Type}";
+            ObjectTitle.Text = $"{(o.Kind == ObjectFileKind.Fixed ? "Fixed" : "Nonfixed")} #{o.Id}: {o.Name ?? TypeCatalog.HelperName(s.Type) ?? "(no name)"}, type {s.Type}";
             if (View.Selection.Count > 1)
                 ObjectTitle.Text = $"{View.Selection.Count} objects selected ({View.Selection.Count(x => x.Kind == ObjectFileKind.Fixed)} fixed). " +
                                    "The buttons, keys and tools act on all of them; the fields are those of " + ObjectTitle.Text;

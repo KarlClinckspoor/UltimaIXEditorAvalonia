@@ -20,8 +20,10 @@ namespace U9Editor.App
     {
         sealed class SceneItem
         {
-            public CameraPath Path;
-            public override string ToString() => Path.ToString();
+            public SceneEntry Entry;
+            public CameraPath Path => Entry.Path;
+            public double? Away;
+            public override string ToString() => Entry + (Away is double d ? string.Create(CultureInfo.InvariantCulture, $", {d:0} points away") : "");
         }
 
         sealed class ShotItem
@@ -55,16 +57,18 @@ namespace U9Editor.App
             scenes = editor?.Nonfixed != null && triggerScripts != null ? Cutscenes.Find(editor.Nonfixed, triggerScripts, View.Space) : new List<CameraPath>();
             sceneFiles ??= game != null ? new SceneFiles(game.Root) { Edited = npcSchedules } : null;
             ReadSceneWorld();
-            var items = scenes.Select(p => new SceneItem { Path = p }).ToList();
-            ScenesList.ItemsSource = items;
-            int points = editor?.Nonfixed?.Objects.Count(o => !o.Removed && o.Type == CameraPoint.Type) ?? 0;
-            ScenesHeader.Text = $"Scenes ({scenes.Count}; {points} camera points on this map)";
+            MakeEntries();
+            ListScenes(null);
+            cameraPoints = editor?.Nonfixed?.Objects.Count(o => !o.Removed && o.Type == CameraPoint.Type) ?? 0;
+            ScenesHeader.Text = SceneCount();
             scene = null;
             ShotsList.ItemsSource = null;
             ShotEdit.IsEnabled = false;
             ShowActions();
-            if (keep != null && items.FirstOrDefault(i => i.Path.Starter == keep.Starter && i.Path.StarterScript == keep.StarterScript) is SceneItem again)
+            if (keep != null && sceneEntries.Find(i => i.Path.Starter == keep.Starter && i.Path.StarterScript == keep.StarterScript) is SceneEntry same)
             {
+                ListScenes(same, select: false);
+                var again = ItemOf(same);
                 ScenesList.SelectedItem = again;     // fills the moves (OnSceneSelected)
                 if (keepShot >= 0 && keepShot < again.Path.Shots.Count) ShotsList.SelectedIndex = keepShot;
                 if (keepAction != null) SelectAction(a => a.Slot == keepAction.Slot && a.OpIndex == keepAction.OpIndex && a.Who == keepAction.Who);
@@ -101,7 +105,9 @@ namespace U9Editor.App
 
         void OnSceneSelected(object sender, SelectionChangedEventArgs e)
         {
-            if (ScenesList.SelectedItem is not SceneItem si) return;
+            if (listingScenes) return;
+            if (ScenesList.SelectedItem is not SceneItem si) { NameFieldOf(null); return; }
+            NameFieldOf(si.Entry);
             if (sceneTimer != null || viewBeforeScene != null) StopScene(restore: true);
             if (scenesStale) ReadSceneWorld();
             scene = si.Path;
@@ -236,8 +242,11 @@ namespace U9Editor.App
         {
             UpdateTitle();
             ShowScenes();
-            if (zone != null && ScenesList.ItemsSource is List<SceneItem> items && items.FirstOrDefault(i => i.Path.Starter == zone.Source) is SceneItem it)
-                ScenesList.SelectedItem = it;
+            if (zone != null && sceneEntries.Find(i => i.Path.Starter == zone.Source) is SceneEntry made)
+            {
+                ListScenes(made, select: false);
+                ScenesList.SelectedItem = ItemOf(made);
+            }
             StatusText.Text = what + " Ctrl+Z undoes it; Ctrl+S saves the objects and TRIGGERS.FLX.";
         }
 
@@ -295,6 +304,7 @@ namespace U9Editor.App
             sceneTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(15), DispatcherPriority.Render, (_, _) => SceneTick());
             PrepareSound();
             sceneTimer.Start();
+            ShowAbout(null);
             ScenePlay.Content = "Stop";
         }
 
@@ -312,6 +322,7 @@ namespace U9Editor.App
         void ShowSceneAt(double ms)
         {
             scene.Sample(ms).ApplyTo(View.Camera);
+            AboutPanel.IsVisible = false;           // the picture is the scene's now
             View.ShowScene(ms);
             ShowTalk(ms);
             float black = sceneRun?.Darkness.At(ms) ?? 0;
@@ -348,6 +359,7 @@ namespace U9Editor.App
             SceneTalkBox.IsVisible = SceneBlack.IsVisible = false;
             if (restore && viewBeforeScene is CameraPose v) { v.ApplyTo(View.Camera); View.Redraw(); }
             viewBeforeScene = null;
+            ShowAbout(selected);
         }
 
         int SceneMs => Math.Max(scene?.TotalMs ?? 0, sceneRun?.EndMs ?? 0);

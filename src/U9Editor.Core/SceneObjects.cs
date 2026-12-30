@@ -26,7 +26,7 @@ namespace U9Editor.Core
         public Vector3 BoundCentre { get; set; }
         public float BoundRadius { get; set; }
         public override string ToString() =>
-            $"{(Kind == ObjectFileKind.Fixed ? "fixed" : "nonfixed")} #{Id}: type {Source.Type}{(Name != null ? " \"" + Name + "\"" : "")}  " +
+            $"{(Kind == ObjectFileKind.Fixed ? "fixed" : "nonfixed")} #{Id}: type {Source.Type}{((Name ?? TypeCatalog.HelperName(Source.Type)) is string n ? " \"" + n + "\"" : "")}  " +
             $"at point ({Source.PointX:F2}, {Source.PointRow:F2}) height {Source.TerrainHeight:F1}  flags 0x{Source.Flags:X}" +
             (Kind == ObjectFileKind.Nonfixed ? $"  link {Source.Link}  model {Source.Model}" : "") + (IsLinkZone ? "  [map change]" : "");
     }

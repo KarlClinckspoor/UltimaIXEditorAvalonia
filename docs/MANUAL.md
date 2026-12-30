@@ -137,6 +137,20 @@ seen from above). Enter or Apply writes them. Its buttons put the object on the 
 | Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z | undo, redo |
 | Esc | clear the selection |
 
+### What an object is and does
+
+A card in the corner of the view says in words what the selected object is and does. It matters most for the invisible
+helpers that only the editor shows:
+
+- **Trigger zones and detector zones:** who sets them off, their size, the map they lead to, what the script does on coming in
+  and on going out, and which objects they show and hide.
+- **Timers and proximity sensors:** when they go off, and the script that runs then.
+- **Markers, camera points, monster generators and sound emitters:** what uses them, or what they make.
+
+For other objects it tells what they hold, whether the game hides them and until when, their scripts (the first lines), and
+what near them has the same link number. View > **Describe the selected object** turns the card off and on. It makes room while you
+measure and while a scene is shown.
+
 ### Several objects
 
 - Ctrl+click adds an object to the selection or removes it. Ctrl+drag adds every object drawn inside the box.
@@ -538,7 +552,19 @@ While this tab is open, dragging a piece with the Move tool snaps it too.
 ## Scenes
 
 A scene is a chain of camera moves that trigger scripts start, such as the opening in the Avatar's house (map 14).
-The Scenes tab lists the scenes of the map.
+The Scenes tab lists the scenes of the map: the number, who takes part (or what starts the scene), the link number of what
+starts it, and the length. Click one to see where it starts; double-click to go there.
+
+To find one among many (Britannia has 131), type in the field above the list. All words must match:
+
+- part of a name, of who takes part or of what starts the scene, such as `lever`;
+- a number: the scene's own, a link number, or a script. `#12` finds only scene 12.
+
+Tick **Within … points** for only the scenes near the middle of the view, nearest first. A scene counts as near if it starts
+there or its camera looks there. The list follows the camera.
+
+**Its name** gives the picked scene a name of your own; Enter sets it. Names are kept in `scene-names.json` in the editor's
+settings folder, so they are the same for every copy of the game and go into no mod.
 
 **Play** runs the scene in the view; press it again to stop and put the view back. The slider goes to any moment.
 **Voices** and **Sounds** turn the sound on and off; on Linux, sound needs `pw-play`, `paplay` or `aplay`. The text below
@@ -667,8 +693,8 @@ Save (Ctrl+S) writes the text and any new voices. This window has its own undo a
 ## Conversations
 
 Edit > Conversations (Ctrl+Shift+G) changes whole conversations: who says what, the replies, the conditions and what follows.
-It opens at the character you have selected. **Only the Linux port reads these files.** The original program and U9GL keep
-their own conversations; for them, change the wording in the [Dialogue](#dialogue) window.
+It opens at the character you have selected. **Only the Linux port reads these files**, with the original program and with the
+rebuilt one. Under Wine, with or without U9GL, the game keeps its own conversations; for that, change the wording in the [Dialogue](#dialogue) window.
 
 The first time, the editor asks for the port's program `u9linux`. The program `u9mods` beside it takes the conversations out
 of your game, into the editor's cache. The game folder stays as it is.
@@ -783,7 +809,7 @@ Wine program.
 The menu also sets how the game starts:
 
 - **Invulnerable** (on unless you turn it off) and **Start flying**.
-- **With text mods** (on unless you turn it off; Linux port only) loads the text mods in the game's `mods` folder, or in the
+- **With text mods** (on unless you turn it off; Linux port only, with the original and the rebuilt program) loads the text mods in the game's `mods` folder, or in the
   folder you choose with **Where the text mods are…**. **Text mods from the game's own folder again** goes back to the
   game's `mods` folder. The status bar reports problems in the mods.
 

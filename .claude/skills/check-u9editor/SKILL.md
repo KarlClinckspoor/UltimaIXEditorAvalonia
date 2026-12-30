@@ -62,6 +62,7 @@ See in the picture which it is; correct the position in `checks.py`, or fix the 
 | `windows` | Every tab and window opens and draws |
 | `manual` | The manual opened with F1 and the Help menu, at the section of the Scenes tab and of each window, and searched |
 | `scene` | Hairam's scene played: he speaks (seen and in the sound given to the player), a hellhound runs; after Stop the view and the files are as before |
+| `scene_list` | Scenes tab: a scene found by number, named, found by its name and near the view; the card about the selected object |
 | `effects` | A fire with its light on map 60 and the sparks around a sigil on map 56, at set moments of their scenes |
 | `gate`, `doors`, `lift` | A sliding portcullis, double doors and a lift that scenes on maps 50, 126 and 24 activate |
 | `fireball`, `healing` | The two spells cast in scenes: the Guardian's on map 46, Light Heal on map 9 |

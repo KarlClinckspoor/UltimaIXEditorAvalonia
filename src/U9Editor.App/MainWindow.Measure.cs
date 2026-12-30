@@ -59,6 +59,7 @@ namespace U9Editor.App
             measureA = measureB = null;
             MeasureButton.IsChecked = false;
             MeasurePanel.IsVisible = MeasureLines.IsVisible = false;
+            ShowAbout(selected);
         }
 
         bool OnMeasureClick(Point at)
@@ -93,6 +94,7 @@ namespace U9Editor.App
         void ShowMeasure()
         {
             MeasurePanel.IsVisible = MeasureLines.IsVisible = true;
+            ShowAbout(null);
             MeasureLines.A = measureA is { } a ? World(a) : null;
             MeasureLines.B = measureB is { } b ? World(b) : null;
             MeasureLines.Ways = Array.Empty<(IReadOnlyList<Vector3>, Color)>();

@@ -11,6 +11,8 @@ namespace U9Editor.App
         public string GameFolder { get; set; }
         public int LastMap { get; set; } = 9;
         public bool NorthIsRowZero { get; set; }
+        /// <summary>View > Describe the selected object.</summary>
+        public bool DescribeSelection { get; set; } = true;
         /// <summary>View > Theme: "Light" (the default) or "Dark".</summary>
         public string Theme { get; set; } = "Light";
         /// <summary>Play from here: what it starts, the cheats it switches on, and where the programs are (null: not said yet).</summary>

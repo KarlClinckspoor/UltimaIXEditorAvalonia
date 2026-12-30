@@ -986,18 +986,18 @@ def scene(c):
     with Display(c.work) as d:
         e = Editor(d, g, "--map", 43, "--look", "63,80", "--distance", 40, "--pitch", 65)
         e.click(1303, 219)                          # the Scenes tab
-        e.click(1200, 355)                          # Hairam's scene: he speaks at 8, 12, 20 and 28 s
+        e.click(1200, 344)                          # Hairam's scene: he speaks at 8, 12, 20 and 28 s
         e.settle()
         d.picture("1-before")
-        Window.click(e, 1054, 483)                  # Play; the editor's own click would wait for a still picture
+        Window.click(e, 1054, 491)                  # Play; the editor's own click would wait for a still picture
         time.sleep(8)
         d.picture("2-first-line")
-        Window.click(e, 1236, 483)                  # the slider, to about 28 s
+        Window.click(e, 1236, 491)                  # the slider, to about 28 s
         time.sleep(0.8)
         a = pixels(d.picture("3-hound"), view)
         time.sleep(0.4)
         need(pixels(d.picture("4-hound-later"), view) != a, "nothing moved while the scene played")
-        e.click(1054, 483)                          # Stop
+        e.click(1054, 491)                          # Stop
         e.settle()
         need(still(pixels(d.picture("5-after"), view), pixels(c.work / "1-before.png", view)), "the view is not as it was before the scene")
         e.key("ctrl+s")
@@ -1008,6 +1008,36 @@ def scene(c):
     need(330 < len(sound[0]) < 345 and max(sound[0][:75]) == 0 and max(sound[0][78:95]) > 0.1, "Hairam's first line is not heard at 8 s of 34")
     need(40 < len(sound[1]) < 75 and max(sound[1][:20]) > 0.1, "after the slider the sound does not go on from there")
     raise Look("2-first-line: Hairam in a purple robe with his line below; 3 and 4: a hellhound beside him, its legs in different places")
+
+
+@check("one scene of Britannia's 131 found by number, named, found by its name and by the place looked at; the card about the object")
+def scene_list(c):
+    g = c.game()
+    names = c.work / "config/U9Editor/scene-names.json"
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 9, "--look", "289,171", "--distance", 12)
+        e.click(1303, 219)                          # the Scenes tab
+        e.click(1120, 298)                          # the filter
+        e.type("#10")
+        e.settle(6)
+        e.click(1200, 324)                          # the only one left; the zone that starts it is selected
+        d.picture("1-found")
+        e.click(1200, 451)                          # its name
+        e.type("Sir Eris wakes")
+        Window.key(e, "Return")
+        time.sleep(1)
+        need(names.is_file(), "the name was not kept")
+        kept = json.loads(names.read_text())
+        need([(k["Map"], k["Type"], k["Link"], k["Name"]) for k in kept] == [(9, 1111, 3, "Sir Eris wakes")], f"kept: {kept}")
+        e.click(1120, 311)
+        Window.key(e, "ctrl+a")
+        e.type("eris wakes")
+        e.settle(6)
+        d.picture("2-by-name")
+        Window.key(e, "ctrl+a", "BackSpace")
+        e.click(1228, 311)                          # Within 20 points
+        d.picture("3-near")
+    raise Look("1: only #10, and the card says it is a trigger zone that starts it; 2: only the scene with its new name; 3: a few scenes with how far they are, the nearest first")
 
 
 @check("a scene's effects: a fire with its light, sparks around a sigil")
@@ -1024,9 +1054,9 @@ def effects(c):
             e.click(1303, 219)                      # the Scenes tab
             e.settle()
             d.picture(f"{number}-before")
-            e.click(1200, 341)                      # the first scene
+            e.click(1200, 324)                      # the first scene
             for s in moments:
-                Window.click(e, 1092 + 176 * s / total, 483)        # the slider
+                Window.click(e, 1092 + 176 * s / total, 491)        # the slider
                 time.sleep(2)
                 d.picture(f"{number}-at-{s}")
     before, burning = fire(c.work / "60-at-3.png"), fire(c.work / "60-at-8.png")
@@ -1041,12 +1071,12 @@ def activated(c, number, row, total, moments):
         e = Editor(d, c.game(), "--map", number)
         e.click(1303, 219)                      # the Scenes tab
         e.settle()
-        e.click(1200, 341)                      # the first scene, then down to the one wanted
+        e.click(1200, 324)                      # the first scene, then down to the one wanted
         for _ in range(row):
             Window.key(e, "Down")
         time.sleep(2)
         for s in moments:
-            Window.click(e, 1092 + 176 * s / total, 483)        # the slider
+            Window.click(e, 1092 + 176 * s / total, 491)        # the slider
             time.sleep(2)
             d.picture(f"at-{s}")
     before, after = (pixels(c.work / f"at-{s}.png", view) for s in moments)
@@ -1118,8 +1148,8 @@ def actions(c):
     with Display(c.work) as d:
         e = Editor(d, g, "--map", 43, "--look", "63,80", "--distance", 40, "--pitch", 65)
         e.click(1303, 219)                          # the Scenes tab
-        e.click(1200, 355)                          # Hairam's scene
-        e.click(1200, 566)                          # Characters
+        e.click(1200, 344)                          # Hairam's scene
+        e.click(1200, 574)                          # Characters
         need(said() == [], "the scene already has a gesture")
 
         def at_second(t):
