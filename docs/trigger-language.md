@@ -195,7 +195,7 @@ Written as `each(selection).something`:
 | `.translucency = 128` `+= 16` `-= 16` | 41, 43 | 0 to 255 |
 | `.scale = 1.5` `.scale_x += 0.1` | 42, 44 | all axes, or one or two (`scale_xy`), in steps of 0.01 up to 40.95 |
 | `.hit_points = 5` `.hint_level = 2` `.quantity = 1` `.owner = 3` | 03 | the four properties op 03 can set, 0 to 4,095 |
-| `.tint = rgb(31, 0, 0)` | 4E | the Tint (5 bits a channel; channel order unchecked) |
+| `.tint = rgb(31, 0, 0)` | 4E | the Tint (5 bits a channel, red highest) |
 | `.fade_tint(rgb(31, 0, 0))` | 4E | 10% of the way toward the colour each time the script runs |
 | `.set_flags(F)` `.clear_flags(F)` `.toggle_flags(F)` | 06, 07, 08 | object flags, by name or number |
 | `.activity(n, target)` | 40 | NPCs: their activity and its target |
@@ -318,7 +318,7 @@ holds at most 84 statements.
 
 ## The script editor
 
-Edit > Trigger scripts (Ctrl+T) in the main window, or Script editor on the Scenes tab.
+Game > Trigger scripts (Ctrl+T) in the main window, or Script editor in the section Scenes.
 
 - **The list** on the left has every script, with its op count and how many objects of the open map run it;
   ◆ marks the selected object's scripts. Filter by number, or show only this map's scripts.

@@ -287,11 +287,20 @@ class Window:
 CENTRE = (528, 466)                             # where --look points, in a window of 1400x900
 
 
+SECTIONS = ("Selected object", "Properties", "Inside", "Every object of this type", "Place", "Building kit", "Prefabs", "Terrain", "Highways",
+            "Scenes", "Find", "Map links", "Characters here")
+
+
 class Editor(Window):
-    def __init__(self, display, game, *options, port=None, settings=None):
+    """section: the one section shown below Selected object, all others closed, so that its fields are at known places."""
+    def __init__(self, display, game, *options, port=None, settings=None, section=None):
         folder = display.work / "config/U9Editor"
         folder.mkdir(parents=True, exist_ok=True)
         s = dict(LinuxPort=str(port)) if port else {}
+        if section:
+            need(section in SECTIONS, f"no section {section}")
+            shown = ("Selected object", section)
+            s["Layout"] = dict(Sections=[dict(Name=n, At="Right" if n in shown else "Closed", Folded=False) for n in SECTIONS])
         s.update(settings or {})
         (folder / "settings.json").write_text(json.dumps(s))
         self.game = Path(game)
@@ -304,6 +313,17 @@ class Editor(Window):
         self.settle()
         self.click(700, 890)                   # the first click after the start does nothing
         self.focus()
+
+    def menu(self, *letters, picture=None):
+        """Opens a menu and picks from it by the underlined letters: menu("g", "c") is Game > Characters and schedules."""
+        self.focus()
+        self.d.xdo("key", "alt+" + letters[0])
+        time.sleep(0.5)
+        for i, k in enumerate(letters[1:]):
+            if picture and i == len(letters) - 2:
+                self.d.picture(picture)
+            self.d.xdo("key", k)
+            time.sleep(0.4)
 
     def settle(self, wait=30, first=1.5):
         """Until pictures no longer change: the map and its models are there, the last step is drawn. The large maps take
@@ -334,7 +354,10 @@ class Editor(Window):
         if folder:
             Path(path).mkdir(parents=True, exist_ok=True)
         time.sleep(1)
-        w = [i for i in self.find_all(title) if i != self.id]
+        end = time.time() + 20                  # the first file dialog takes GTK some seconds
+        while not (w := [i for i in self.find_all(title) if i != self.id]) and self.p.poll() is None and time.time() < end:
+            time.sleep(0.5)
+        time.sleep(0.5)
         need(self.p.poll() is None, f"the program ended with code {self.p.poll()}")
         need(w, "no file dialog came")
         self.focus(w[-1])

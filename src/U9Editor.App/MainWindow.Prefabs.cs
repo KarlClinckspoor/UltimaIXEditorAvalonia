@@ -126,9 +126,7 @@ namespace U9Editor.App
         /// <summary>The --tab, --select, --prefab, --prefab-file, --paste and --paste-preview start options (for scripted checks).</summary>
         void PrefabsAtStart()
         {
-            if (Program.TabAtStart != null)
-                foreach (var item in SideTabs.Items.OfType<Avalonia.Controls.TabItem>())
-                    if (string.Equals(item.Header as string, Program.TabAtStart, StringComparison.OrdinalIgnoreCase)) SideTabs.SelectedItem = item;
+            if (Program.TabAtStart != null) ShowSection(Program.TabAtStart);
             if (editor == null) return;
             if (!float.IsNaN(Program.SelectX))
             {

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using Xunit;
 
 namespace U9Editor.Core.Tests
@@ -52,12 +53,26 @@ namespace U9Editor.Core.Tests
             var asked = Directory.EnumerateFiles(App, "*.cs").SelectMany(f =>
                 Regex.Matches(File.ReadAllText(f), "ManualWindow\\.(?:Attach|ShowAt)\\(\\w+, \"([^\"]+)\"\\)").Select(m => m.Groups[1].Value)).ToList();
             Assert.True(asked.Count >= 3, "the tool windows ask for no section");
-            var tabs = Regex.Matches(File.ReadAllText(Path.Combine(App, "ManualWindow.cs")), "\\{ \"([^\"]+)\", \"([^\"]+)\" \\}")
+            var titles = Regex.Matches(File.ReadAllText(Path.Combine(App, "ManualWindow.cs")), "\\{ \"([^\"]+)\", \"([^\"]+)\" \\}")
                 .ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value);
-            foreach (string s in asked.Concat(tabs.Values)) Assert.Contains(s, sections);
+            foreach (string s in asked.Concat(titles.Values)) Assert.Contains(s, sections);
 
-            var headers = Regex.Matches(File.ReadAllText(Path.Combine(App, "MainWindow.axaml")), "<TabItem [^>]*?Header=\"([^\"]+)\"").Select(m => m.Groups[1].Value);
-            Assert.Equal(headers.Order(), tabs.Keys.Order());
+            var headers = Regex.Matches(File.ReadAllText(Path.Combine(App, "MainWindow.axaml")), "<local:Section [^>]*?Title=\"([^\"]+)\"").Select(m => m.Groups[1].Value);
+            Assert.Equal(headers.Order(), titles.Keys.Order());
+        }
+
+        /// <summary>Alt and a letter picks from the main window's menus only while no two entries of one menu share it.</summary>
+        [Fact]
+        public void NoMenuUsesALetterTwice()
+        {
+            var menus = XDocument.Load(Path.Combine(App, "MainWindow.axaml")).Descendants().Where(e => e.Name.LocalName is "Menu" or "MenuItem" && e.HasElements).ToList();
+            Assert.True(menus.Count > 8);
+            foreach (var m in menus)
+            {
+                var letters = m.Elements().Select(e => (string)e.Attribute("Header")).Where(h => h != null)
+                    .Select(h => { int i = h.IndexOf('_'); Assert.True(i >= 0, $"\"{h}\" has no letter"); return char.ToLowerInvariant(h[i + 1]); }).ToList();
+                Assert.True(letters.Count == letters.Distinct().Count(), $"{(string)m.Attribute("Header") ?? "the menu bar"}: {string.Concat(letters.Order())}");
+            }
         }
 
         [Theory]

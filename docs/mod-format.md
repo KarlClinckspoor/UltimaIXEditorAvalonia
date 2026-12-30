@@ -25,7 +25,8 @@ fetches U9GL. Both use `src/U9.Mods`. The design follows the Underworld editor's
 5. **The executable is patched, not replaced, and never in place.** `u9.exe` stays as shipped, so U9GL's launcher (which
    recognises the game by the exe's SHA-256) keeps working. The manager writes the patched program as `u9-mod.exe`
    beside it, with the large-address flag set as U9GL's `u9-laa.exe` has, and starts that. U9GL's `dsound.dll` checks
-   code in memory, not the file, so it should load into the copy as into `u9.exe` (not yet tried in the game). A patch may not touch the code U9GL checks before it hooks the game (its build signature
+   code in memory, not the file, so it loads into the copy as into `u9.exe` (seen in the game: Lantern Isle, whose mod patches the
+   program, with U9GL 0.6.0 under Wine). A patch may not touch the code U9GL checks before it hooks the game (its build signature
    sites); such a mod is refused.
 6. **Mods stack.** Several mods are active at once, in an order. Two mods may change the same file:
    - FLX archives (`TRIGGERS.FLX`, `BOOKS-EN.FLX`, `sappear.flx`...) record by record. `NPC.FLX` keeps every NPC in one
@@ -141,8 +142,8 @@ edited, and the editor says so.
 
 ## The editor's pending executable changes
 
-The editor never writes `u9.exe`. Its changes to the executable's tables (Edit > Combat balance) and to the start of a
-new game (Play > Where a new game starts) are saved beside it as `u9.exe.patches.json`:
+The editor never writes `u9.exe`. Its changes to the executable's tables (Game > Combat balance) and to the start of a
+new game (Game > Where a new game starts) are saved beside it as `u9.exe.patches.json`:
 
 ```json
 { "format": 1, "exe": { "sha256": "…", "size": 4593152 },

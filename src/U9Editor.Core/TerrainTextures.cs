@@ -14,6 +14,8 @@ namespace U9Editor.Core
     {
         public const int LayerSize = 128;
         public const int Frames = 64, Textures = 1024;
+        /// <summary>Ground with this texture is never drawn by the game.</summary>
+        public const int Unseen = 29;
 
         public readonly List<byte[]> Layers = new List<byte[]>();
         /// <summary>Layer + 1 for index frame + texture * 64; 0 when the pair is missing.</summary>
@@ -22,11 +24,13 @@ namespace U9Editor.Core
         public readonly List<(int Texture, int Frame)> Missing = new List<(int, int)>();
 
         /// <param name="readRecord">Reads a bitmap16.flx record, null if the slot is empty.</param>
-        public static TerrainTextures Build(TerrainRaster raster, Func<int, byte[]> readRecord)
+        /// <param name="more">Further (texture, frame) pairs to have ready, such as those about to be painted.</param>
+        public static TerrainTextures Build(TerrainRaster raster, Func<int, byte[]> readRecord, IEnumerable<(int Texture, int Frame)> more = null)
         {
             var set = new TerrainTextures();
             var pairs = new SortedSet<int>();
             foreach (uint raw in raster.Points) pairs.Add((int)(raw >> 22) * Frames + (int)((raw >> 16) & 63));
+            if (more != null) foreach (var (t, f) in more) pairs.Add(t * Frames + f);
             var records = new Dictionary<int, byte[]>();
             foreach (int key in pairs)
             {

@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using U9.Formats.Combat;
 using U9.Mods;
 using U9Editor.Core;
@@ -40,6 +41,16 @@ static class AdventureCommands
         }
         var now = NewGameStart.Of(a[1]) ?? throw new InvalidOperationException("The folder has no u9.exe of version 1.19f.");
         Console.WriteLine(now.Place + (now.Changed ? "" : " (as the game came)"));
+        return 0;
+    }
+
+    /// <summary>What a new game begins with: none, or types, each with its amount after an x (908x50).</summary>
+    public static int Items(string[] a)
+    {
+        if (a.Length > 2)
+            NewGameItems.Set(a[1], a.Length == 3 && a[2] == "none" ? Array.Empty<StartItem>() : a.Skip(2).Select(t => t.Split('x')).Select(t => new StartItem(int.Parse(t[0]), t.Length > 1 ? int.Parse(t[1]) : 0)));
+        var now = NewGameItems.Of(a[1]) ?? throw new InvalidOperationException("The folder has no u9.exe of version 1.19f.");
+        Console.WriteLine(now.Count == 0 ? "nothing (as the game came)" : string.Join("\n", now.Select(i => i.Type + (i.Count > 0 ? "x" + i.Count : ""))));
         return 0;
     }
 

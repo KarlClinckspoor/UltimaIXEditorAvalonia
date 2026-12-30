@@ -9,7 +9,7 @@ using U9Editor.Core;
 
 namespace U9Editor.App
 {
-    /// <summary>Play > Where a new game starts: the map, place and time u9.exe begins with (<see cref="NewGameStart"/>).</summary>
+    /// <summary>Game > Where a new game starts: the map, place and time u9.exe begins with (<see cref="NewGameStart"/>).</summary>
     public partial class MainWindow
     {
         async void OnNewGameStart(object sender, RoutedEventArgs e)

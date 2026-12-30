@@ -120,10 +120,10 @@ namespace U9Editor.App
             View.KitClick += OnKitClick;
             View.ModeChanged += () => { if (kitTool != KitTool.None && View.Mode != ViewMode.Place) StopKit("Kit building stopped."); };
             View.DragSnap = KitDragSnap;
-            // the source map's kit is read when the tab is first shown (Britannia's takes a second)
-            SideTabs.SelectionChanged += (s, e) =>
+            // the source map's kit is read when the section is first open (Britannia's takes a second)
+            KitSection.Changed += s =>
             {
-                if (SideTabs.SelectedItem == KitTab && KitSource.SelectedItem == null && current != null) KitSource.SelectedItem = current;
+                if (s.IsOpen && KitSource.SelectedItem == null && current != null) KitSource.SelectedItem = current;
             };
         }
 
@@ -131,8 +131,8 @@ namespace U9Editor.App
         void KitAtStart()
         {
             if (Program.KitAtStart < 0) return;
-            SideTabs.SelectedItem = KitTab;
-            KitSource.SelectedItem = maps.FirstOrDefault(m => m.Number == Program.KitAtStart);
+            ShowSection(KitSection);
+            KitSource.SelectedItem = (KitSource.ItemsSource as IEnumerable<MapEntry>)?.FirstOrDefault(m => m.Number == Program.KitAtStart);
             if (kit == null) return;
             if (Program.KitPieceAtStart >= 0)
                 KitList.SelectedItem = (KitList.ItemsSource as IEnumerable<Control>)?.FirstOrDefault(c => (c.Tag as KitItem)?.Piece.Type == Program.KitPieceAtStart);
@@ -201,7 +201,10 @@ namespace U9Editor.App
             kitThumbs.Clear();
             kit = null;
             kitSource = null;
-            KitSource.ItemsSource = maps;
+            // the sample adventure comes without the game's own maps: their pieces are read in the game it was made from
+            string own = GroundTextures.OwnMaps(game.Root);
+            KitSource.ItemsSource = own == game.Root ? maps
+                : maps.Concat((GameFolder.TryOpen(own)?.Maps() ?? new List<MapEntry>()).Where(m => maps.All(h => h.Number != m.Number))).ToList();
             KitList.ItemsSource = null;
             KitSummary.Text = "";
         }
@@ -217,7 +220,8 @@ namespace U9Editor.App
                 if (!kitCache.TryGetValue(m.Number, out var entry))
                 {
                     // the map's own editor when it is open (unsaved edits count), else its file
-                    var fixedFile = editors.TryGetValue(m.Number, out var ed) && ed.Fixed != null ? ed.Fixed : LoadObjectFile("static", "fixed", m.Number, ObjectFileKind.Fixed);
+                    var fixedFile = editors.TryGetValue(m.Number, out var ed) && ed.Fixed != null ? ed.Fixed : maps.Contains(m) ? LoadObjectFile("static", "fixed", m.Number, ObjectFileKind.Fixed)
+                        : U9.Mods.GamePaths.Find(GroundTextures.OwnMaps(game.Root), "static/fixed." + m.Number) is string there ? ObjectMap.Load(there, ObjectFileKind.Fixed) : null;
                     if (fixedFile == null) { KitSummary.Text = $"Map {m.Number} has no fixed objects."; return; }
                     var built = KitCatalog.Build(m.Number, fixedFile.Objects, typeTable,
                                                  r => models?.Read(r), t => typeNames?[t]);
@@ -279,7 +283,7 @@ namespace U9Editor.App
         bool KitReady()
         {
             if (editor == null) { StatusText.Text = "Open a map first."; return false; }
-            if (kit == null) { StatusText.Text = "Pick the map whose pieces to build with (Kit tab, Pieces of)."; return false; }
+            if (kit == null) { StatusText.Text = "Pick the map whose pieces to build with (Building kit, Pieces of)."; return false; }
             if (editor.Fixed == null) { StatusText.Text = "This map has no fixed object file to build in."; return false; }
             return true;
         }
@@ -395,7 +399,7 @@ namespace U9Editor.App
         /// </summary>
         (int X, int Y, int Z, Quaternion Rotation)? KitDragSnap(SceneObject o, int x, int y, int z)
         {
-            if (kit == null || editor == null || SideTabs.SelectedItem != KitTab || KitSnap.IsChecked != true
+            if (kit == null || editor == null || !KitSection.IsOpen || KitSnap.IsChecked != true
                 || o.Source.Map != editor.Fixed || !kit.Pieces.TryGetValue(o.Source.Type, out var piece))
                 return null;
             float yaw = KitCatalog.UprightYaw(o.Source.Rotation) ?? 0;

@@ -16,7 +16,8 @@ step 1              # spoken to
     if flag BEACON_LIT
         go 10
     if Avatar has item OIL
-        Orla [excited]: "You have the oil! Hurry, the beacon stands on the hill to the north."
+        Orla [excited]: "You have the oil! Hurry, to the lighthouse, on the hill in the south."
+        Orla: "Go up by the stones round the tower. They come and go, so do not stand still."
         end
     if flag ORLA_ASKED
         Orla [worry]: "No oil, no light. Ask Bram at the shore, or the boy by the fire."
@@ -32,6 +33,7 @@ step 4              # from 1, 5
     journal: "The beacon of Lantern Isle is out. I promised Orla to find her oil."
     Orla [relief]: "Bless you. The oil stood by my door this morning, and now it is gone."
     Orla [point]: "Bram sits at the shore all day. He may have seen something."
+    Orla [sigh]: "And the ladder broke last winter. Only the old stones go up the tower now, when they feel like it."
     end
 
 step 5              # from 1

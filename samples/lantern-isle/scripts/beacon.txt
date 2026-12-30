@@ -1,6 +1,7 @@
-// Run by the zone round the beacon, before its first camera move. It burns only once, and only with the oil.
-if (global[500] > 0) end
-if (global[503] > 0) goto light      // PIP_GAVE_OIL in dialogue/names.txt: the same numbers
+// Run by the zone at the top of the lighthouse, before its first camera move. It burns only once, and only with the oil.
+if (global[500] > 0) end             // BEACON_LIT in dialogue/names.txt: the same numbers
+link = 0                             // with another number only a flask with that number would count
+if (avatar.quantity(class == 968) > 0) goto light
 end
 light:
 global[500] = 1

@@ -113,6 +113,11 @@
     <Setter Property="Background" Value="{DynamicResource Toolbar}" />
     <Setter Property="BorderBrush" Value="{DynamicResource Frame}" />
   </Style>
+  <Style Selector="Border.section">
+    <Setter Property="Background" Value="{DynamicResource HeaderBar}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Frame}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
   <Style Selector="Border.side">
     <Setter Property="Background" Value="{DynamicResource Bg}" />
     <Setter Property="BorderBrush" Value="{DynamicResource Frame}" />
@@ -132,7 +137,7 @@
     <Setter Property="BorderThickness" Value="0,0,1,0" />
     <Setter Property="Padding" Value="3" />
   </Style>
-  <Style Selector="Border.toolbox ToggleButton.tool">
+  <Style Selector="ToggleButton.tool">
     <Setter Property="Width" Value="30" />
     <Setter Property="Height" Value="30" />
     <Setter Property="Padding" Value="0" />
@@ -140,21 +145,21 @@
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="CornerRadius" Value="3" />
   </Style>
-  <Style Selector="Border.toolbox ToggleButton.tool Path.line">
+  <Style Selector="ToggleButton.tool Path.line">
     <Setter Property="Stroke" Value="{DynamicResource Text}" />
     <Setter Property="StrokeLineCap" Value="Round" />
   </Style>
-  <Style Selector="Border.toolbox ToggleButton.tool Path.solid">
+  <Style Selector="ToggleButton.tool Path.solid">
     <Setter Property="Fill" Value="{DynamicResource Text}" />
   </Style>
-  <Style Selector="Border.toolbox ToggleButton.tool:checked /template/ ContentPresenter#PART_ContentPresenter">
+  <Style Selector="ToggleButton.tool:checked /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource Accent}" />
     <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
   </Style>
-  <Style Selector="Border.toolbox ToggleButton.tool:checked Path.line">
+  <Style Selector="ToggleButton.tool:checked Path.line">
     <Setter Property="Stroke" Value="{DynamicResource OnAccent}" />
   </Style>
-  <Style Selector="Border.toolbox ToggleButton.tool:checked Path.solid">
+  <Style Selector="ToggleButton.tool:checked Path.solid">
     <Setter Property="Fill" Value="{DynamicResource OnAccent}" />
   </Style>
 

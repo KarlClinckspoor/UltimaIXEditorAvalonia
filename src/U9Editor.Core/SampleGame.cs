@@ -35,6 +35,9 @@ namespace U9Editor.Core
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is InvalidDataException) { return false; }
         }
 
+        /// <summary>Whether the island was made before the story had its cave and lighthouse.</summary>
+        public static bool LacksCave(string folder) => SourceOf(folder) != null && GamePaths.Find(folder, $"static/terrain.{SampleAdventure.CaveMap}") == null;
+
         /// <summary>The game a sample's folder was copied from; null when the folder is not a sample's.</summary>
         public static string SourceOf(string root)
         {
@@ -90,6 +93,7 @@ namespace U9Editor.Core
                 }
                 cancel.ThrowIfCancellationRequested();
                 SampleAdventure.Build(part, shippedNames);
+                foreach (var f in Files(part).Where(f => MapOf(f.To) is int m && SampleAdventure.Quarries.Contains(m)).ToList()) File.Delete(f.From);        // what the island needs has been taken from them
                 cancel.ThrowIfCancellationRequested();
                 if (Directory.Exists(folder)) Directory.Delete(folder, true);
                 Directory.Move(part, folder);
@@ -101,7 +105,14 @@ namespace U9Editor.Core
             }
         }
 
-        /// <summary>What is copied: each file with its place in the copy. A file the editor changed comes from its .orig, and maps that were added stay behind.</summary>
+        /// <summary>The map a file holds the ground or the objects of; null for a file of no single map. Map 0's belongs to the characters.</summary>
+        static int? MapOf(string path)
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(path.Replace('\\', '/').ToLowerInvariant(), @"^(static/(terrain|fixed)|runtime/nonfixed)\.(\d+)$");
+            return m.Success && int.Parse(m.Groups[3].Value) is int n && n != 0 ? n : null;
+        }
+
+        /// <summary>What is copied: each file with its place in the copy. A file the editor changed comes from its .orig. The game's maps stay behind, but for those the island is made from, which go when it is done.</summary>
         static IEnumerable<(string From, string To)> Files(string source)
         {
             IEnumerable<(string, string)> In(string dir)
@@ -111,6 +122,7 @@ namespace U9Editor.Core
                     string name = Path.GetFileName(f).ToLowerInvariant(), to = Path.GetRelativePath(source, f);
                     if (LeftOutEndings.Any(name.EndsWith) || dir == source && LeftOut.Contains(name)) continue;
                     if (GamePaths.IsNewMapFile(to.Replace('\\', '/').ToLowerInvariant())) continue;
+                    if (MapOf(to) is int map && !SampleAdventure.Quarries.Contains(map)) continue;
                     yield return (File.Exists(f + SafeFiles.Original) ? f + SafeFiles.Original : f, to);
                 }
                 foreach (var d in Directory.EnumerateDirectories(dir))

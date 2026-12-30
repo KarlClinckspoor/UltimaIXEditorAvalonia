@@ -1,0 +1,10 @@
+// The timer at the lighthouse runs this at the end of each round: one half of the stones comes, the other half fades and is
+// gone when the fading is over. Once the beacon burns they all stay.
+link = 230
+if (global[500] > 0) goto lit
+each(class == 679, link + 1).reveal(FADE_2S | ANYWAY)
+each(class == 679, link).conceal(FADE_4S)
+end
+lit:
+each(class == 679, link).reveal(FADE_2S | ANYWAY)
+each(class == 679, link + 1).reveal(FADE_2S | ANYWAY)

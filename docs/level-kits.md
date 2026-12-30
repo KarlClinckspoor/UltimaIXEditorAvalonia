@@ -42,7 +42,7 @@ In Shame, three types make up 371 of the 650 pieces:
 - 664, a pillar 128 square;
 - 663, a 256-square floor-and-ceiling tile: two plates, 320 apart, the height of the walls.
 
-(The Kit tab's pictures of the models show this.)
+(The Building kit's pictures of the models show this.)
 
 ## Sections on their own turned grids
 
@@ -112,10 +112,10 @@ A spatial hash keeps it fast: Britannia's 17,618 pieces take under a second.
   a block seen from outside.
 - New pieces are copies of a piece of that type on the map being edited, or on the source map. So Shame's kit can be
   used to build on any map.
-- **Pictures:** `ModelThumbnail` draws each piece's model on the CPU, textured and lit. The Kit tab shows them, and
+- **Pictures:** `ModelThumbnail` draws each piece's model on the CPU, textured and lit. The section Building kit shows them, and
   `u9 kit --thumbs DIR` writes them as PNGs.
 
-**The Kit tab** (in the editor):
+**The section Building kit** (in the editor):
 - Pick the source map, then a piece. The list is sorted by use, with sizes and joins.
 - **Place:** the piece follows the mouse as a ghost and snaps; `[` and `]` turn it.
 - **Draw wall:** click the points. Enter builds, Backspace takes back a point, Esc cancels.
@@ -124,7 +124,7 @@ A spatial hash keeps it fast: Britannia's 17,618 pieces take under a second.
   Room floor tile.
 - **Build height** gives the mouse a level plane to land on, for empty space. In dungeons the terrain is far below,
   so without it clicks would land there. Clicks on existing floors land on the floor itself.
-- With the Kit tab open, dragging a kit piece in Move mode snaps it too.
+- With that section open, dragging a kit piece in Move mode snaps it too.
 - Every placement is one undo step.
 
 **On the command line:**

@@ -1,0 +1,4 @@
+// The lever by the cave: the two boulders move apart, each to its own marker.
+link = 220
+each(class == 5303, link).glide_to(222, 4s, LEVEL | THROUGH)
+each(class == 5303, link + 1).glide_to(223, 4s, LEVEL | THROUGH)

@@ -91,7 +91,7 @@ namespace U9Editor.App
             if (type > 0) viewerWindow.ShowType(type, model);
         }
 
-        /// <summary>From the viewer: the Place tab with the type picked, ready to click the ground.</summary>
+        /// <summary>From the viewer: the section Place with the type picked, ready to click the ground.</summary>
         internal void PlaceType(int type)
         {
             PlaceCategory.SelectedIndex = 0;
@@ -99,7 +99,7 @@ namespace U9Editor.App
             OnPlaceSearch(null, null);
             if (PlaceList.ItemsSource is not List<TypeItem> list || list.FirstOrDefault(t => t.Type == type) is not { } item) return;
             PlaceList.SelectedItem = item;
-            SideTabs.SelectedItem = PlaceTab;
+            ShowSection(PlaceSection);
             Activate();
             OnPlace(null, null);
         }
@@ -109,17 +109,17 @@ namespace U9Editor.App
         {
             FindText.Text = type.ToString();
             FindWhere.SelectedIndex = AllMaps;
-            SideTabs.SelectedItem = FindTab;
+            ShowSection(FindSection);
             Activate();
             OnFind(null, null);
         }
 
-        /// <summary>From the viewer: the type's values in the Contents tab.</summary>
+        /// <summary>From the viewer: the type's values in the section Properties.</summary>
         internal void EditType(int type)
         {
             View.SelectObject(null);
             Select(null);
-            SideTabs.SelectedItem = ContentsTab;
+            ShowSection(TypeSection);
             ShowType(type);
             Activate();
         }
@@ -170,7 +170,7 @@ namespace U9Editor.App
         /// <summary>The list of what is near follows the selection, unless it was made in the list itself.</summary>
         void NearFollows()
         {
-            if (!selectingFound && FindWhere.SelectedIndex == Near && SideTabs.SelectedItem == FindTab && editor != null && View.Space != null) OnFind(null, null);
+            if (!selectingFound && FindWhere.SelectedIndex == Near && FindSection.IsOpen && editor != null && View.Space != null) OnFind(null, null);
         }
 
         void OnFindSelected(object sender, SelectionChangedEventArgs e)

@@ -3,7 +3,7 @@
 name flag BEACON_LIT = 500
 name flag ORLA_ASKED = 501
 name flag SAW_PIP = 502
-name flag PIP_GAVE_OIL = 503
+name flag PIP_TOLD = 503
 name flag ORLA_THANKED = 504
 name flag DRESSED = 505            # only the script at the start uses it
 name item OIL = 968

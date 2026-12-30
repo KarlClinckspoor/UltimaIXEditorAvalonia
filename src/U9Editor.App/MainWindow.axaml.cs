@@ -5,6 +5,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
@@ -12,6 +13,7 @@ using Avalonia.Platform;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using U9.Formats.Bitmaps;
 using U9.Formats.Flx;
 using U9.Formats.Models;
 using U9.Formats.Objects;
@@ -81,8 +83,13 @@ namespace U9Editor.App
             View.FollowTerrain = true;
             View.PlaceAt += OnPlaceAt;
             View.PasteAt += OnPasteAt;
+            InitLayout();
             InitTypeLists();
             InitHighways();
+            InitPeople();
+            InitInside();
+            InitProperties();
+            View.MenuAsked += OnMenuAsked;
             InitKit();
             InitPlay();
             RefreshPrefabList();
@@ -94,6 +101,7 @@ namespace U9Editor.App
             View.StrokeEnded += OnStrokeEnded;
             View.StrokeRefused += m => StatusText.Text = m;
             View.BrushSample += OnBrushSample;
+            View.BrushWheel += OnBrushWheel;
             InitAbout();
             View.CameraChanged += ScenesFollow;
             View.CameraChanged += () => Compass.RenderTransform = new Avalonia.Media.RotateTransform(-View.Camera.Yaw);
@@ -128,7 +136,7 @@ namespace U9Editor.App
             if (!float.IsNaN(Program.Yaw)) View.Camera.Yaw = Program.Yaw;
             if (Program.SceneAtStart >= 0 && Program.SceneAtStart < scenes.Count)
             {
-                SideTabs.SelectedItem = SideTabs.Items.OfType<TabItem>().First(t => (t.Header as string) == "Scenes");
+                ShowSection(ScenesSection);
                 ScenesList.SelectedIndex = Program.SceneAtStart;
                 SceneTime.Value = Program.SceneTimeAtStart;
                 OnSceneScrub(null, null);      // shows that moment, camera points hidden (also at 0, where the slider does not change)
@@ -142,7 +150,10 @@ namespace U9Editor.App
         {
             game = g;
             templates = new ObjectTemplates(g.Root);
+            FindGroundTextures(g.Root);
             britannia = new Lazy<TerrainTransitions>(() => TerrainTransitions.OfBritannia(g.Root));
+            characterObjects = null;
+            itemPictures.Clear();
             search = null;
             books = null;
             var booksPath = U9.Formats.Books.BookTexts.FilesIn(g.StaticFolder).FirstOrDefault();
@@ -225,6 +236,7 @@ namespace U9Editor.App
             }
             editor.Models = modelScene;
             FillPalette();
+            ShowPeople();
             Select(null);
             UpdateTitle();
             RefreshTypeList();
@@ -358,6 +370,8 @@ namespace U9Editor.App
             NearFollows();
             ShowHighwayOf(on ? o : null);
             ShowAbout(on ? o : null);
+            PanelForObjects();
+            if (!on && View.SelectedPerson is { } person) { ShowPerson(person); return; }
             if (!on)
             {
                 ObjectTitle.Text = "Click an object to select it; the Move tool (2) drags it.";
@@ -404,7 +418,7 @@ namespace U9Editor.App
 
         void OnApplyObject(object sender, RoutedEventArgs e)
         {
-            if (selected == null || editor == null) return;
+            if (selected == null && View.SelectedPerson == null || editor == null) return;
             var ci = System.Globalization.CultureInfo.InvariantCulture;
             var st = System.Globalization.NumberStyles.Float;
             if (!double.TryParse(EditX.Text, st, ci, out double x) || !double.TryParse(EditRow.Text, st, ci, out double row) ||
@@ -413,6 +427,7 @@ namespace U9Editor.App
                 StatusText.Text = "Not done: X and Row are points (such as 502.25), Z is a whole number and Turn is in degrees.";
                 return;
             }
+            if (View.SelectedPerson != null) { MovePersonTo((int)Math.Round(x * 128), (int)Math.Round(row * 128), Math.Clamp(z, 0, 0xFFFF)); return; }
             var s = selected.Source;
             float turn = yaw - MapEditor.Yaw(s.Rotation);
             System.Numerics.Quaternion? q = Math.Abs(turn) > 0.05f ? MapEditor.Turned(s.Rotation, turn) : null;
@@ -605,7 +620,8 @@ namespace U9Editor.App
         sealed class PropItem
         {
             public ObjectProperty Property;
-            public override string ToString() => $"{Property.Name}: {Property.A}, {Property.B}" + (Property.Id == PropertyNames.Contents ? "  (where the contents are)" : "");
+            public string Text;
+            public override string ToString() => $"{Property.Name}: {Text}";
         }
 
         sealed class ContentItem
@@ -617,33 +633,28 @@ namespace U9Editor.App
 
         void ShowContents(SceneObject o, bool sameObject)
         {
+            if (!sameObject) { insideOf = null; squarePicked = null; }
             if (!sameObject || propTarget == null || propTarget.Removed) propTarget = o?.Source;
             propOwner = o;
             PropOwnerButton.IsVisible = o != null && propTarget != o.Source;
-            PropEdit.IsEnabled = false;
+            PropEdit.IsVisible = false;
             PropHelpText.Text = "";
+            if (o != null && editor != null && propTarget != o.Source && !Same(propTarget, o.Source) && !StillInside(o.Source, propTarget)) propTarget = o.Source;
             ShowLinkAndZone(o);
             ShowTypeAndAddRow(o);
             if (o == null || editor == null || o.Kind != ObjectFileKind.Nonfixed)
             {
                 PropHeader.Text = o == null ? "Select a nonfixed object to see its properties and what is inside it." : "Fixed objects (scenery) have no properties.";
                 PropList.ItemsSource = null;
-                ContentsList.ItemsSource = null;
+                HideInside();
                 BookPanel.IsVisible = false;
                 return;
             }
             var props = editor.PropertiesOf(propTarget);
             string name = propTarget == o.Source ? (o.Name ?? $"type {o.Source.Type}") : (typeNames?[propTarget.Type] ?? $"type {propTarget.Type}");
             PropHeader.Text = props.Count == 0 ? $"{name}: no properties." : $"{name}{(propTarget == o.Source ? "" : $" (inside {o.Name ?? "the object"})")}: {(props.Count == 1 ? "1 property" : props.Count + " properties")}. Pick one to change it.";
-            PropList.ItemsSource = props.Select(p => new PropItem { Property = p }).ToList();
-            var inside = editor.ContentsOf(propTarget);
-            ContentsList.ItemsSource = inside.Select(i => new ContentItem
-            {
-                Item = i,
-                Text = $"{typeNames?[i.Type] ?? "type " + i.Type} ({i.Type})" +
-                       string.Concat(editor.PropertiesOf(i).Where(p => p.Id == PropertyNames.Quantity).Select(p => $", {p.A} of them")) +
-                       (editor.ContentsOf(i).Count is int n && n > 0 ? $", holds {n}" : ""),
-            }).ToList();
+            PropList.ItemsSource = props.Where(p => p.Id != PropertyNames.Contents).Select(p => new PropItem { Property = p, Text = PropertyInWords(p) }).ToList();
+            ShowInside(o);
             var book = props.FirstOrDefault(p => p.Id == PropertyNames.BookNumber);
             BookPanel.IsVisible = book != null && books != null;
             if (BookPanel.IsVisible)
@@ -667,27 +678,16 @@ namespace U9Editor.App
 
         void OnPropSelected(object sender, SelectionChangedEventArgs e)
         {
-            if (PropList.SelectedItem is not PropItem pi) { PropEdit.IsEnabled = false; return; }
-            bool editable = pi.Property.Id != PropertyNames.Contents;
-            PropEdit.IsEnabled = editable;
-            PropHelpText.Text = PropertyHelp.Of(pi.Property.Id);
-            PropA.Text = pi.Property.A.ToString();
-            PropB.Text = pi.Property.B.ToString();
-        }
-
-        void OnPropKey(object sender, KeyEventArgs e)
-        {
-            if (e.Key == Key.Enter) { OnPropSet(null, null); e.Handled = true; }
+            if (PropList.SelectedItem is not PropItem pi) { if (PropAddId.SelectedItem == null) PropEdit.IsVisible = false; return; }
+            PropAddId.SelectedItem = null;
+            ShowProperty(pi.Property.Id, pi.Property.Value(), isNew: false);
         }
 
         void OnPropSet(object sender, RoutedEventArgs e)
         {
             if (PropList.SelectedItem is not PropItem pi || propOwner == null || propTarget == null) return;
-            if (!int.TryParse(PropA.Text, out int a) || !int.TryParse(PropB.Text, out int b) || a < 0 || b < 0 || a > 0xFFFF || b > 0xFFFF)
-            {
-                StatusText.Text = "Property values are whole numbers from 0 to 65535.";
-                return;
-            }
+            if (PropFields.Read(out string why) is not uint value) { StatusText.Text = "Not done: " + why; return; }
+            int a = (int)(value & 0xFFFF), b = (int)(value >> 16);
             var owner = propOwner;
             var target = propTarget;
             Edit(() =>
@@ -707,7 +707,7 @@ namespace U9Editor.App
 
         void OnPropOwner(object sender, RoutedEventArgs e)
         {
-            propTarget = propOwner?.Source;
+            propTarget = insideOf = propOwner?.Source;
             ShowContents(propOwner, sameObject: true);
         }
 
@@ -942,10 +942,10 @@ namespace U9Editor.App
                 ViewMode.Select => "Select: click to select, Ctrl+drag to select a box. Other drags only move the camera.",
                 ViewMode.Move => "Move: drag the selection to move it.",
                 ViewMode.Rotate => "Rotate: drag sideways on the selection to turn it.",
-                ViewMode.Place => PlaceList.SelectedItem is TypeItem t ? $"Place: click the ground to place {t.Name ?? "type " + t.Type}; again for another. Esc stops." : "Place: pick a type in the Place tab, then click the ground.",
+                ViewMode.Place => PlaceList.SelectedItem is TypeItem t ? $"Place: click the ground to place {t.Name ?? "type " + t.Type}; again for another. Esc stops." : "Place: pick a type in the section Place, then click the ground.",
                 _ => StatusText.Text,
             };
-            if (m == ViewMode.Place) SideTabs.SelectedItem = PlaceTab;
+            if (m == ViewMode.Place && !KitSection.IsOpen) ShowSection(PlaceSection);
         }
 
         void ShowMode()
@@ -1136,9 +1136,9 @@ namespace U9Editor.App
 
         void OnManual(object sender, RoutedEventArgs e) => ManualWindow.ShowAt(this);
 
-        /// <summary>The manual's section about the side tab the keyboard is in; null elsewhere.</summary>
+        /// <summary>The manual's section about the section the keyboard is in; null elsewhere.</summary>
         string ManualSection(object source) =>
-            source is Visual v && SideTabs.IsVisualAncestorOf(v) && SideTabs.SelectedItem is TabItem { Header: string tab } ? ManualWindow.TabSections.GetValueOrDefault(tab) : null;
+            SectionOf(source) is { } s ? ManualWindow.Sections.GetValueOrDefault(s.Title) : null;
 
         void OnWindowKeyDown(object sender, KeyEventArgs e)
         {
@@ -1148,11 +1148,13 @@ namespace U9Editor.App
             if (e.Key == Key.F1) { ManualWindow.ShowAt(this, ManualSection(e.Source)); e.Handled = true; return; }
             // fields and lists keep their own keys (End, Delete, Page Up...); the edit and camera keys belong to the view
             if (e.Source is TextBox) return;
+            if (MainMenu.IsOpen || MapView.MenuLetter(e)) return;         // an open menu's arrows and letters
             // undo and redo work in lists too, which have no use for those keys
             bool undoKey = (e.KeyModifiers & KeyModifiers.Control) != 0 && (e.Key == Key.Z || e.Key == Key.Y);
             // so do the tool keys and the function keys (a drop-down list is searched by typing, digits included)
+            bool windowKey = (e.KeyModifiers & KeyModifiers.Control) != 0 && (e.Key is Key.T or Key.B or Key.G or Key.N);
             bool toolKey = e.KeyModifiers == KeyModifiers.None && (e.Key is >= Key.D1 and <= Key.D5 || e.Key is Key.F3 or Key.F5) && e.Source is not ComboBox;
-            if (!undoKey && !toolKey && (e.Source is ComboBox || e.Source is ListBox || e.Source is ListBoxItem)) return;
+            if (!undoKey && !toolKey && !windowKey && (e.Source is ComboBox || e.Source is ListBox || e.Source is ListBoxItem)) return;
             if (EditKey(e)) { e.Handled = true; return; }
             if (e.Key == Key.Tab) { TopDownItem.IsChecked = !TopDownItem.IsChecked; OnToggleTopDown(null, null); e.Handled = true; return; }
             View.CameraKey(e);
@@ -1187,8 +1189,10 @@ namespace U9Editor.App
                     BrushToggle.IsChecked = BrushToggle.IsChecked != true;
                     OnBrushToggle(null, null);
                     return true;
+                case Key.I: SetEyedropper(!View.Eyedropper); return true;
                 case Key.Escape:
                     if (View.Paste != null) StopPasting();
+                    else if (View.Eyedropper) { SetEyedropper(false); StatusText.Text = "Eyedropper put away."; }
                     else if (View.Brush != null) { BrushToggle.IsChecked = false; OnBrushToggle(null, null); }
                     else if (View.Placing) { View.Placing = false; StatusText.Text = "Placing stopped."; }
                     else if (View.IsDraggingObject) { View.CancelDrag(); StatusText.Text = "Put back."; }
@@ -1261,6 +1265,8 @@ namespace U9Editor.App
             View.Focus();       // so Ctrl+Z reaches the editor, not the field
         }
 
+        void OnWaterMenu(object sender, RoutedEventArgs e) { ShowSection(TerrainSection); WaterHeight.Focus(); WaterHeight.SelectAll(); }
+
         void OnWaterKey(object sender, KeyEventArgs e)
         {
             if (e.Key == Key.Enter) { OnSetWater(null, null); e.Handled = true; }
@@ -1270,19 +1276,72 @@ namespace U9Editor.App
         {
             bool on = BrushToggle.IsChecked == true;
             if (on && editor?.Terrain == null) { BrushToggle.IsChecked = false; StatusText.Text = "No map open."; return; }
-            if (on) { View.SelectObject(null); SideTabs.SelectedItem = TerrainTab; }
+            if (on) { View.SelectObject(null); ShowSection(TerrainSection); }
             View.Brush = on ? MakeBrush() : null;
+            if (on) HaveBrushTextures(); else { View.Eyedropper = false; EyedropperButton.IsChecked = false; }
             if (on) View.Mode = ViewMode.Terrain;
             else if (View.Mode == ViewMode.Terrain) View.Mode = ViewMode.Select;
             StatusText.Text = on ? $"Terrain brush on ({ToolName()}): drag on the ground. B or Esc turns it off." : "Terrain brush off.";
         }
 
-        string ToolName() => (BrushTool.SelectedItem as ComboBoxItem)?.Content as string ?? "Raise";
+        static readonly string[] BrushToolNames = { "Raise", "Lower", "Smooth", "Flatten", "Paint texture", "Cut holes", "Fill holes", "Roughen" };
+        const int FlattenTool = 3, PaintTool = 4;
+        int brushTool;
+        /// <summary>The brush's tool, by its place in <see cref="BrushToolNames"/>.</summary>
+        int BrushTool
+        {
+            get => brushTool;
+            set
+            {
+                brushTool = value;
+                BrushToolName.Text = BrushToolNames[value];
+                foreach (var b in BrushTools.Children.OfType<ToggleButton>()) if (b.Tag is string t) b.IsChecked = t == value.ToString();
+                OnBrushChanged(null, null);
+            }
+        }
+
+        // a tool's button also turns the brush on, so one click is enough to start
+        void OnBrushTool(object sender, RoutedEventArgs e)
+        {
+            BrushTool = int.Parse((string)((Control)sender).Tag);
+            TurnBrushOn();
+            View.Focus();
+        }
+
+        bool TurnBrushOn()
+        {
+            if (View.Brush != null) { StatusText.Text = $"{ToolName()}: drag on the ground."; return true; }
+            BrushToggle.IsChecked = true;
+            OnBrushToggle(null, null);
+            return View.Brush != null;
+        }
+
+        void OnEyedropper(object sender, RoutedEventArgs e) => SetEyedropper(EyedropperButton.IsChecked == true);
+
+        /// <summary>The next click on the ground takes its texture (or, with Flatten, its height).</summary>
+        void SetEyedropper(bool on)
+        {
+            if (on && BrushTool != FlattenTool) BrushTool = PaintTool;
+            on = on && TurnBrushOn();
+            View.Eyedropper = on;
+            EyedropperButton.IsChecked = on;
+            if (on) StatusText.Text = BrushTool == FlattenTool ? "Eyedropper: click the ground to take its height." : "Eyedropper: click the ground to take its texture.";
+            View.Focus();
+        }
+
+        void OnBrushWheel(bool radius, double by)
+        {
+            if (radius) BrushRadius.Value = Math.Clamp(BrushRadius.Value * Math.Pow(1.15, by), BrushRadius.Minimum, BrushRadius.Maximum);
+            else BrushStrength.Value = Math.Clamp(Math.Round(BrushStrength.Value) + by * Math.Max(1, Math.Round(BrushStrength.Value / 10)), BrushStrength.Minimum, BrushStrength.Maximum);
+            StatusText.Text = $"{ToolName()}: radius {BrushRadiusText.Text}, strength {BrushStrengthText.Text}.";
+        }
+
+        string ToolName() => BrushToolNames[brushTool];
 
         TerrainBrush MakeBrush()
         {
             var ci = System.Globalization.CultureInfo.InvariantCulture;
-            int tool = Math.Max(0, BrushTool.SelectedIndex);
+            int tool = brushTool;
             var b = new TerrainBrush
             {
                 Tool = tool switch { 0 => TerrainTool.Raise, 1 => TerrainTool.Lower, 2 => TerrainTool.Smooth, 3 => TerrainTool.Flatten, 4 => TerrainTool.Paint, 7 => TerrainTool.Roughen, _ => TerrainTool.Hole },
@@ -1302,9 +1361,8 @@ namespace U9Editor.App
         void OnBrushChanged(object sender, RoutedEventArgs e)
         {
             if (View == null || BrushRadius == null || BrushTurn == null || BrushBlend == null || BlendInfo == null) return;      // during InitializeComponent
-            if (View.Brush != null) View.Brush = MakeBrush();
+            if (View.Brush != null) { View.Brush = MakeBrush(); HaveBrushTextures(); }
             ShowBlendInfo();
-
         }
 
         void OnBrushSlider(object sender, Avalonia.Controls.Primitives.RangeBaseValueChangedEventArgs e)
@@ -1317,17 +1375,17 @@ namespace U9Editor.App
 
         void OnBrushFieldKey(object sender, KeyEventArgs e) => OnBrushChanged(null, null);
 
-        // a tool picked from the list: B, [ and ] go to the view again, not the list (after it has taken the focus back)
-        void OnBrushToolClosed(object sender, EventArgs e) => Avalonia.Threading.Dispatcher.UIThread.Post(() => View.Focus(), Avalonia.Threading.DispatcherPriority.Input);
-
         void OnBrushSample(TerrainHit h)
         {
             var p = editor.Raster[h.X, h.Row];
             int round = (int)MathF.Round(editor.Raster.HeightAt(h.World.X, View.Space.Row(h.World.Z)));
-            switch (BrushTool.SelectedIndex)
+            // from any tool that needs nothing of the ground, the eyedropper goes on to painting
+            if (BrushTool != FlattenTool) BrushTool = PaintTool;
+            if (View.Eyedropper) { View.Eyedropper = false; EyedropperButton.IsChecked = false; }
+            switch (BrushTool)
             {
-                case 3: BrushFlatten.Text = round.ToString(); StatusText.Text = $"Flattening to height {round}."; break;
-                case 4:
+                case FlattenTool: BrushFlatten.Text = round.ToString(); StatusText.Text = $"Flattening to height {round}."; break;
+                case PaintTool:
                     // with blending, take the ground's material (a transition quad gives the side under the click)
                     int tex = p.Texture, frame = p.Frame;
                     if (BrushBlend.IsChecked == true && editor.Transitions.IsTransition(tex))
@@ -1340,13 +1398,59 @@ namespace U9Editor.App
                     OnBrushChanged(null, null);
                     StatusText.Text = $"Painting texture {tex}, frame {frame}.";
                     break;
-                default: StatusText.Text = $"Ground at ({h.X}, {h.Row}): height {round}, texture {p.Texture} frame {p.Frame}."; break;
             }
         }
 
         bool fillingPalette;
 
-        /// <summary>Thumbnails of the map's plain ground textures (first frame), most used first.</summary>
+        /// <summary>The game's ground textures; null until they have been read in the background.</summary>
+        GroundTextures groundTextures;
+
+        async void FindGroundTextures(string root)
+        {
+            groundTextures = null;
+            GroundTextures all;
+            try { all = await System.Threading.Tasks.Task.Run(() => GroundTextures.OfGame(root)); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is AggregateException) { return; }
+            if (game?.Root != root) return;
+            groundTextures = all;
+            FillPalette();
+        }
+
+        // textures painted with before the map had them; they stay in the texture array
+        readonly HashSet<(int Texture, int Frame)> brushTextures = new();
+
+        /// <summary>Has the pictures ready that the brush may lay down, so what is painted shows at once.</summary>
+        void HaveBrushTextures()
+        {
+            if (View.Brush is not { Tool: TerrainTool.Paint } b || textures == null || bitmaps == null || editor?.Raster == null) return;
+            var need = b.Blend ? editor.Transitions.PaintedWith(b.Texture, b.Frame) : new[] { (b.Texture, b.Frame) };
+            bool more = false;
+            foreach (var (t, f) in need)
+                if (textures.Lookup[t * TerrainTextures.Frames + f] == 0 && !textures.Missing.Contains((t, f))) more |= brushTextures.Add((t, f));
+            if (more) BuildTextures();
+        }
+
+        void BuildTextures()
+        {
+            textures = TerrainTextures.Build(editor.Raster, i => i < bitmaps.Count ? bitmaps.Read(i) : null, brushTextures);
+            View.SetTextures(textures);
+        }
+
+        static Avalonia.Media.Imaging.WriteableBitmap GroundPicture(byte[] layer, int size, int step)
+        {
+            var bmp = new Avalonia.Media.Imaging.WriteableBitmap(new PixelSize(size / step, size / step), new Vector(96, 96), Avalonia.Platform.PixelFormat.Rgba8888, Avalonia.Platform.AlphaFormat.Unpremul);
+            using var fb = bmp.Lock();
+            var row = new byte[size / step * 4];
+            for (int y = 0; y < size / step; y++)
+            {
+                for (int x = 0; x < size / step; x++) Buffer.BlockCopy(layer, (y * step * size + x * step) * 4, row, x * 4, 4);
+                System.Runtime.InteropServices.Marshal.Copy(row, 0, fb.Address + y * fb.RowBytes, row.Length);
+            }
+            return bmp;
+        }
+
+        /// <summary>Pictures of the ground textures: those on this map, most used first, then the game's others.</summary>
         void FillPalette()
         {
             fillingPalette = true;
@@ -1358,26 +1462,35 @@ namespace U9Editor.App
                     var tr = editor.Transitions;
                     var uses = new Dictionary<int, int>();
                     foreach (uint raw in editor.Raster.Points) { int t = (int)(raw >> 22); uses[t] = uses.GetValueOrDefault(t) + 1; }
+                    void Heading(string text) => items.Add(new ListBoxItem { Content = new TextBlock { Text = text, FontSize = 11, Opacity = 0.8 }, Width = 330, IsHitTestVisible = false, Focusable = false });
+                    void Add(int t, int frame, byte[] rgba, int size, string where)
+                    {
+                        var tip = $"texture {t} ({where})";
+                        var partners = tr.Sets.Values.Where(s => s.A == t || s.B == t).Select(s => s.A == t ? s.B : s.A).Distinct().OrderBy(x => x).ToList();
+                        if (partners.Count > 0) tip += $", blends into {string.Join(", ", partners)}";
+                        var img = new Avalonia.Controls.Image { Source = GroundPicture(rgba, size, Math.Max(1, size / 64)), Width = 34, Height = 34, Tag = t };
+                        ToolTip.SetTip(img, tip);
+                        items.Add(img);
+                    }
+                    Heading("On this map");
                     foreach (var t in uses.Where(kv => !tr.IsTransition(kv.Key)).OrderByDescending(kv => kv.Value).Select(kv => kv.Key))
                     {
                         int frame = tr.PlainFrames.TryGetValue(t, out var fr) && fr.Length > 0 ? fr[0] : 0;
                         int layer = textures.Lookup[t * TerrainTextures.Frames + frame];
-                        if (layer == 0) continue;
-                        var bmp = new Avalonia.Media.Imaging.WriteableBitmap(new PixelSize(TerrainTextures.LayerSize, TerrainTextures.LayerSize), new Vector(96, 96),
-                                                                             Avalonia.Platform.PixelFormat.Rgba8888, Avalonia.Platform.AlphaFormat.Unpremul);
-                        using (var fb = bmp.Lock())
+                        if (layer > 0) Add(t, frame, textures.Layers[layer - 1], TerrainTextures.LayerSize, $"{uses[t]} squares here");
+                    }
+                    var others = groundTextures?.All.Where(g => !uses.ContainsKey(g.Texture) && !tr.IsTransition(g.Texture)).ToList();
+                    if (others == null) Heading("Reading the game's other textures…");
+                    else if (others.Count > 0 && bitmaps != null)
+                    {
+                        Heading($"The game's others ({others.Count}), most used first");
+                        foreach (var g in others)
                         {
-                            var src = textures.Layers[layer - 1];
-                            int row = TerrainTextures.LayerSize * 4;
-                            for (int y = 0; y < TerrainTextures.LayerSize; y++)
-                                System.Runtime.InteropServices.Marshal.Copy(src, y * row, fb.Address + y * fb.RowBytes, row);
+                            BitmapFrame f;
+                            try { f = g.Texture < bitmaps.Count && bitmaps.Read(g.Texture) is { } rec && g.Frame < Bitmap16.FrameCount(rec) ? Bitmap16.ReadFrame(rec, g.Frame) : null; }
+                            catch (InvalidDataException) { f = null; }
+                            if (f != null && f.Width == f.Height) Add(g.Texture, g.Frame, f.Rgba, f.Width, g.Maps == 1 ? "on one map of the game" : $"on {g.Maps} maps of the game");
                         }
-                        var tip = $"texture {t} ({uses[t]} quads)";
-                        var partners = tr.Sets.Values.Where(s => s.A == t || s.B == t).Select(s => s.A == t ? s.B : s.A).Distinct().OrderBy(x => x).ToList();
-                        if (partners.Count > 0) tip += $", blends into {string.Join(", ", partners)}";
-                        var img = new Avalonia.Controls.Image { Source = bmp, Width = 34, Height = 34, Tag = t };
-                        ToolTip.SetTip(img, tip);
-                        items.Add(img);
                     }
                 }
                 TexturePalette.ItemsSource = items;
@@ -1389,16 +1502,16 @@ namespace U9Editor.App
         {
             if (fillingPalette || TexturePalette.SelectedItem is not Avalonia.Controls.Image img || img.Tag is not int t) return;
             BrushTexture.Text = t.ToString();
-            BrushFrame.Text = (editor?.Transitions.PlainFrames.TryGetValue(t, out var fr) == true && fr.Length > 0 ? fr[0] : 0).ToString();
-            if (BrushTool.SelectedIndex != 4) BrushTool.SelectedIndex = 4;
-            OnBrushChanged(null, null);
+            BrushFrame.Text = (editor?.Transitions.PlainFrames.TryGetValue(t, out var fr) == true && fr.Length > 0 ? fr[0] : groundTextures?.All.FirstOrDefault(g => g.Texture == t).Frame ?? 0).ToString();
+            BrushTool = PaintTool;
+            TurnBrushOn();
             StatusText.Text = $"Painting texture {t}.";
             View.Focus();
         }
 
         void ShowBlendInfo()
         {
-            if (editor?.Raster == null || BrushTool.SelectedIndex != 4 || BrushBlend.IsChecked != true) { BlendInfo.Text = ""; return; }
+            if (editor?.Raster == null || BrushTool != PaintTool || BrushBlend.IsChecked != true) { BlendInfo.Text = ""; return; }
             int t = MakeBrush().Texture;
             var tr = editor.Transitions;
             if (tr.IsTransition(t)) { BlendInfo.Text = $"Texture {t} is a transition set ({tr.Sets[t]}): paint one of the plain textures it blends."; return; }
@@ -1407,31 +1520,15 @@ namespace U9Editor.App
                 $"Texture {t} blends into {string.Join(", ", partners)}. Its edges against other textures stay hard.";
         }
 
-        void OnBrushPickTexture(object sender, RoutedEventArgs e)
-        {
-            if (View.State.SelectedX < 0 || editor?.Raster == null) { StatusText.Text = "Click a ground point first, with the brush off."; return; }
-            var p = editor.Raster[View.State.SelectedX, View.State.SelectedRow];
-            BrushTexture.Text = p.Texture.ToString();
-            BrushFrame.Text = p.Frame.ToString();
-            BrushTool.SelectedIndex = 4;
-            OnBrushChanged(null, null);
-            StatusText.Text = $"Painting texture {p.Texture}, frame {p.Frame}.";
-        }
+        (int Map, int Texture) paletteFor;
 
         void OnStrokeEnded()
         {
             if (editor == null) return;
             if (followPreviewed.Count > 0) { View.RefreshEdited(followPreviewed.ToList(), false); followPreviewed.Clear(); }
             editors[editor.MapNumber] = editor;
-            // a texture the map did not use yet needs its frame in the texture array
-            var b = View.Brush;
-            if (b != null && b.Tool == TerrainTool.Paint && textures != null && bitmaps != null &&
-                textures.Lookup[b.Texture * TerrainTextures.Frames + b.Frame] == 0 && !textures.Missing.Contains((b.Texture, b.Frame)))
-            {
-                textures = TerrainTextures.Build(editor.Raster, i => i < bitmaps.Count ? bitmaps.Read(i) : null);
-                View.SetTextures(textures);
-                FillPalette();
-            }
+            // a texture the map did not use before moves up among those on this map
+            if (View.Brush is { Tool: TerrainTool.Paint } b && editor.LastStrokeChanged && paletteFor != (editor.MapNumber, b.Texture)) { paletteFor = (editor.MapNumber, b.Texture); FillPalette(); }
             StatusText.Text = editor.LastStrokeChanged ? $"Terrain: {editor.UndoDescription}. Ctrl+Z undoes it." : "Nothing changed.";
             UpdateTitle();
         }
@@ -1610,7 +1707,7 @@ namespace U9Editor.App
         void OnColourFlags(object sender, RoutedEventArgs e) => SetColour(ViewState.Colouring.Flags);
         void OnToggleTerrain(object sender, RoutedEventArgs e) { View.State.ShowTerrain = TerrainItem.IsChecked; View.Redraw(); }
         void OnToggleUnseen(object sender, RoutedEventArgs e) { View.State.HideUnseen = UnseenItem.IsChecked; View.Redraw(); }
-        void OnToggleModels(object sender, RoutedEventArgs e) { View.State.ShowModels = ModelsItem.IsChecked; View.Redraw(); }
+        void OnToggleModels(object sender, RoutedEventArgs e) { View.State.ShowModels = ModelsItem.IsChecked; View.PeopleShown = PeopleItem.IsChecked; View.Redraw(); }
         void OnToggleFixed(object sender, RoutedEventArgs e) { View.State.ShowFixed = FixedItem.IsChecked; View.Redraw(); }
         void OnToggleNonfixed(object sender, RoutedEventArgs e) { View.State.ShowNonfixed = NonfixedItem.IsChecked; View.Redraw(); }
         void OnToggleWater(object sender, RoutedEventArgs e) { View.State.ShowWater = WaterItem.IsChecked; View.Redraw(); }

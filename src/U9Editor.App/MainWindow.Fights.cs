@@ -8,7 +8,7 @@ using U9Editor.Core;
 
 namespace U9Editor.App
 {
-    /// <summary>Creature fights, from the Examples tab: what <see cref="CreatureFightWindow"/> needs of the open game.</summary>
+    /// <summary>Creature fights, from the Examples menu: what <see cref="CreatureFightWindow"/> needs of the open game.</summary>
     public partial class MainWindow
     {
         CreatureFightWindow fights;

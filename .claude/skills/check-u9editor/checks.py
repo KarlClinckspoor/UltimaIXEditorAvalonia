@@ -90,13 +90,13 @@ def slope(c):
 
 def retarget(c, g, d):
     """Map 46, second link: to map 55 link 1135, undone and done again, saved."""
-    e = Editor(d, g, "--map", 46, "--select", "58.19,6.13")
-    for x, text in ((1113, "55"), (1222, "1135"), (1349, "1134")):
-        e.click(x, 796, times=2)
+    e = Editor(d, g, "--map", 46, "--select", "58.19,6.13", section="Map links")
+    for x, text in ((1115, "55"), (1222, "1135"), (1349, "1134")):
+        e.click(x, 794, times=2)
         e.key("ctrl+a")
         e.type(text)
     d.picture("1-fields")
-    e.click(1098, 823)
+    e.click(1098, 821)
     e.key("ctrl+z", "ctrl+y")
     d.picture("2-retargeted")
     e.save()
@@ -129,8 +129,7 @@ def model(c):
     with Display(c.work) as d:
         e = Editor(d, g, "--map", 4, "--look", f"{o['x']},{o['row']}", "--distance", 14, "--pitch", 35, "--select", f"{o['x']},{o['row']}")
         d.picture("1-before")
-        e.click(22, 12)
-        e.click(150, 222)
+        e.menu("f", "r")
         e.choose("model|glb|glTF|Open", other)
         e.settle()
         d.picture("2-replaced")
@@ -173,8 +172,9 @@ def scripts(c):
 def viewer(c):
     g = c.game()
     with Display(c.work) as d:
-        e = Editor(d, g, "--map", 9, "--look", "719,424", "--distance", 12)
+        e = Editor(d, g, "--map", 9, "--look", "719,424", "--distance", 12, section="Place")
         e.key("F3")
+        Window(d, e.p, "Object viewer").focus()
         time.sleep(1.5)
         e.type("fire")
         time.sleep(1)
@@ -186,7 +186,7 @@ def viewer(c):
         e.click(1002, 216)
         time.sleep(1)
         e.key("Escape")
-        e.click(1238, 821)
+        e.click(1226, 809)
         e.click(620, 600)
         d.picture("2-placed")
         files = e.save()
@@ -200,19 +200,18 @@ def nearby(c):
     g = c.game()
     x, row = 719, 424
     with Display(c.work) as d:
-        e = Editor(d, g, "--map", 9, "--look", f"{x},{row}", "--distance", 12)
-        e.click(1263, 229)
-        e.click(1140, 292)
+        e = Editor(d, g, "--map", 9, "--look", f"{x},{row}", "--distance", 12, section="Find")
+        e.click(1140, 249)
         e.type("1134")
-        e.click(1350, 292)
+        e.click(1343, 249)
         time.sleep(0.7)
-        e.click(1340, 353)
+        e.click(1340, 316)
         time.sleep(1)
         d.picture("1-near")
-        e.click(1150, 372)
+        e.click(1150, 326)
         time.sleep(1)
         d.picture("2-selected")
-        e.click(1278, 174)
+        e.click(1275, 169)
         e.save()
         gone, new = changed(c, g, 9)
         nearest = min((o for o in objects(c.gamedata, 9, "nonfixed") if o["type"] == 1134), key=lambda o: (o["x"] - x) ** 2 + (o["row"] - row) ** 2)
@@ -268,15 +267,14 @@ def ground(c):
     with Display(c.work) as d:
         e = Editor(d, g, "--map", 9, "--look", "505,480", "--distance", 45, "--pitch", 50)
 
-        def shot(name, y=None):
-            if y:
-                e.click(106, 12)
-                e.click(200, y)
+        def shot(name, *letters):
+            if letters:
+                e.menu("v", *letters)
                 e.move(590, 560)
             time.sleep(1.5)
             return pixels(d.picture(name))
         e.move(590, 560)
-        seen = [shot("0-before"), shot("1-slides", 526), shot("2-both", 548), shot("3-steps", 526), shot("4-textures", 41)]
+        seen = [shot("0-before"), shot("1-slides", "s"), shot("2-both", "g", "p"), shot("3-steps", "s"), shot("4-textures", "g", "t")]
         need(len(set(seen[:4])) == 4, "two pictures are the same: a menu entry did nothing")
     raise Look("1 steep roofs and banks red, the large roof at the right not; 2 also grass green, streets grey; 3 no red; 4 as 0, no list of colours")
 
@@ -286,9 +284,8 @@ def highways(c):
     g = c.game()
     points, ways = highway_file(c.gamedata)
     with Display(c.work) as d:
-        e = Editor(d, g, "--map", 140, "--look", "27,107", "--distance", 14)
-        e.click(1186, 243)
-        e.click(1150, 362)
+        e = Editor(d, g, "--map", 140, "--look", "27,107", "--distance", 14, section="Highways")
+        e.click(1150, 329)
         d.picture("1-picked")
         e.click(592, 481)
         d.picture("1b-point")
@@ -297,18 +294,18 @@ def highways(c):
         d.picture("2-moved")
         e.key("1")
         e.key("Escape")                 # nothing selected: the panel is as tall as before
-        e.click(1084, 590)
+        e.click(1084, 588)
         e.click(598, 403)
         e.click(750, 500)
         e.click(750, 620)
         d.picture("3-making")
         e.key("Return")
         d.picture("4-made")
-        e.click(1150, 639)
-        e.click(1076, 773)
+        e.click(1150, 637)
+        e.click(1076, 771)
         e.click(850, 560)
-        e.click(1150, 679)
-        e.click(1161, 773)
+        e.click(1150, 677)
+        e.click(1161, 771)
         d.picture("5-changed")
         e.save()
     now, made = highway_file(g)
@@ -368,12 +365,16 @@ def adventure(c):
 
 
 def sample_story(c, game):
-    """Plays Lantern Isle by keys: the three conversations, the beacon, the thanks. The six flags after each part."""
+    """Plays Lantern Isle by keys and calls: the three talks, the lever, the cave, the oil, the tower, the thanks. The six flags after each part."""
     flags = range(500, 506)
     read = lambda t: [x for f in flags for x in (f"{t} 6159D0 ecx=*1333E64 {f}", f"{t} show $")]
     slots, me = {"orla": (261, 0x10000640), "bram": (311, 0x10000644), "pip": (275, 0x10000648)}, 0x1000063C
     calls = [x for type_, slot in slots.values() for x in look_for(3, 61, 88, 0, 30000, type_, slot)] + look_for(3, 61, 88, 0, 3000, 0, me)
     keys = []
+    isle, cave = objects(game, 91, "nonfixed"), objects(game, 92, "nonfixed")
+    one = lambda where, type_, link=None: next(o for o in where if o["type"] == type_ and link in (None, o["link"]))
+
+    quiet = lambda lines: [l for l in lines if " show " not in l]      # only the flags are to be shown from here on
 
     def talk(t, who, reply, until):
         calls.append(f"{t} 4BEE70 ecx=*{slots[who][1]:x} *{me:x}")
@@ -381,14 +382,31 @@ def sample_story(c, game):
             keys.extend([(s, f"key {48 + reply} 1"), (s + 3, f"key {48 + reply} 0"), (s + 20, "key 13 1"), (s + 23, "key 13 0")])
         calls.extend(read(until + 1))
 
-    talk(5, "orla", 1, 28)
-    talk(30, "bram", 1, 48)
-    talk(50, "pip", 2, 72)
-    calls += at(75, 91, 62, 49.5, 1410)                 # below the beacon; then north into its zone
-    keys += [(76 * 30, "key 38 1"), (79 * 30, "key 38 0")]
-    calls += read(82)
-    talk(97, "orla", 1, 114)
-    _, log = play(c.port, game, c.work / "play", calls, keys, frames=117 * 30, program="u9-mod.exe", timeout=150)
+    talk(5, "orla", 1, 30)
+    talk(33, "bram", 1, 50)
+    talk(53, "pip", 2, 82)
+    lever, boulder, before = one(isle, 1022), one(isle, 5303, 220), one(isle, 1134, 225)
+    calls += at(85, 91, lever["x"], lever["row"] + 1, lever["z"] + 20) + quiet(look_for(86, lever["x"], lever["row"], lever["z"], 200, 1022, 0x10000650))
+    calls += [f"87 4BEE70 ecx=*10000650 *{me:x}"]
+    calls += at(95, 91, before["x"], before["row"], before["z"] + 20)      # between where the boulders were, and on into the tunnel
+    keys += [(96 * 30, "key 38 1"), (99 * 30, "key 38 0")]
+    oil, out = one(cave, 968), one(cave, 1111)
+    calls += at(104, 92, oil["x"] + 0.6, oil["row"], oil["z"] + 15) + quiet(look_for(105, oil["x"], oil["row"], oil["z"], 300, 968, 0x10000658))
+    calls += ["106 4C3910 ecx=0x1000065C *10000658", "106 poke 1000065C $", "106 44CEB0 ecx=0x1000065C"]          # into the backpack, as by hand
+    keys += [(112 * 30, "key 27 1"), (112 * 30 + 3, "key 27 0")]          # Escape closes the text; time stands still until then
+    calls += at(118, 92, out["x"], out["row"], out["z"])                    # the way out
+    # up the tower: a jump every five seconds, half a round of the stones
+    tower = next(o for o in objects(game, 91, "fixed") if o["type"] == 2002)
+    stones = sorted((o for o in isle if o["type"] == 679 and o["link"] in (230, 231)), key=lambda o: o["z"])
+    aims = [(o["x"], o["row"], o["z"] + 64) for o in stones]
+    aims.append((tower["x"] + 0.4 * (aims[-1][0] - tower["x"]), tower["row"] + 0.4 * (aims[-1][1] - tower["row"]), tower["z"] + 672))
+    calls += at(123, 91, aims[0][0] - 1.6, aims[0][1], tower["z"] + 10)
+    calls += [f"{128.5 + 5 * i} 57BFE0 ecx=*131F668+0+e8 ({x * UNITS:.1f},{row * UNITS:.1f},{z:.1f})" for i, (x, row, z) in enumerate(aims)]
+    calls += read(180)
+    talk(184, "orla", 1, 205)
+    ev, log = play(c.port, game, c.work / "play", calls, keys, frames=212 * 30, program="u9-mod.exe", timeout=170)
+    maps = [e[2] for e in ev if e[1] == "map"]
+    need(maps == ["91", "92", "91"], f"the way through the boulders into the cave and back went over the maps {maps}")
     got = [v & 255 for v in shown(log)[-5 * len(flags):]]
     return [got[i:i + len(flags)] for i in range(0, len(got), len(flags))]
 
@@ -397,13 +415,14 @@ def sample_story(c, game):
 def sample(c):
     maker, player = c.game("maker"), c.game("player")
     cli("sample", maker, REPO / "samples/lantern-isle")
+    cli("start-items", maker, 5259, 5299, 946, 5268)        # not the spellbook: the replies' keys would open it once a conversation is over
     env = dict(os.environ, U9MM_HOME=str(c.work / "manager"))
     mods = lambda *a: run("dotnet", MODCLI, *a, env=env)
     mods("make", maker, c.work / "isle.u9mod", "--id", "sample.lantern-isle", "--name", "Lantern Isle", "--conversations", "lantern-isle")
     mods("import", c.work / "isle.u9mod")
     mods("apply", player, "sample.lantern-isle")
-    # beacon lit, Orla asked, Bram told, Pip gave the oil, Orla thanked, dressed
-    parts = {"Orla asks": [0, 1, 0, 0, 0, 1], "Bram tells": [0, 1, 1, 0, 0, 1], "Pip gives the oil": [0, 1, 1, 1, 0, 1],
+    # beacon lit, Orla asked, Bram told, Pip told, Orla thanked, dressed
+    parts = {"Orla asks": [0, 1, 0, 0, 0, 1], "Bram tells": [0, 1, 1, 0, 0, 1], "Pip tells": [0, 1, 1, 1, 0, 1],
              "the beacon": [1, 1, 1, 1, 0, 1], "Orla thanks": [1, 1, 1, 1, 1, 1]}
     for (part, want), got in zip(parts.items(), sample_story(c, player), strict=True):
         need(got == want, f"{part}: flags 500 to 505 are {got}, not {want}")
@@ -412,7 +431,7 @@ def sample(c):
     (player / "mods/log.txt").unlink(missing_ok=True)       # the port's own
     mods("original", player)
     need(not (player / "mods/lantern-isle").exists(), "the conversations are still there")
-    return "built, installed from one file, played from the shore to Orla's thanks, and taken out again"
+    return "built, installed from one file, played from the shore through the cave and up the tower to Orla's thanks, and taken out again"
 
 
 @check("a trigger zone made in the script window on a new map, its script written, its size and link number set, saved")
@@ -420,7 +439,7 @@ def zone(c):
     g = c.game()
     cli("new-map", g, 91, "The Isle", "--size", 128)
     with Display(c.work) as d:
-        e = Editor(d, g, "--map", 91, "--look", "64,64", "--distance", 6)
+        e = Editor(d, g, "--map", 91, "--look", "64,64", "--distance", 6, section="Properties")
         e.click(500, 450)
         e.key("ctrl+t")
         w = Window(d, e.p, "Trigger scripts")
@@ -435,15 +454,14 @@ def zone(c):
         w.d.xdo("windowclose", w.id)
         time.sleep(1)
         e.focus()
-        e.click(1195, 219)
         d.picture("2-contents")
-        for x, text in ((1100, 6), (1160, 5), (1221, 2)):
-            Window.click(e, x, 340)             # without waiting for the 3D view, which stays as it is
+        for x, text in ((1073, 6), (1140, 5), (1209, 2)):
+            Window.click(e, x, 295)             # without waiting for the 3D view, which stays as it is
             Window.key(e, "ctrl+a")
             e.type(str(text))
         Window.key(e, "Return")
         time.sleep(1)
-        Window.click(e, 1150, 310)
+        Window.click(e, 1119, 269)
         Window.key(e, "ctrl+a")
         e.type("4321")
         Window.key(e, "Return")
@@ -468,8 +486,7 @@ def export(c):
     out = c.work / "the-isle.u9mod"
     with Display(c.work) as d:
         e = Editor(d, g, "--map", 91, "--look", "64,64", "--distance", 6)
-        e.click(22, 12)
-        e.click(100, 169)
+        e.menu("f", "m")
         w = Window(d, e.p, "Export changes as mod")
         w.type("The Isle")
         time.sleep(0.5)
@@ -491,8 +508,7 @@ def adventure_windows(c):
     g = c.game()
     with Display(c.work) as d:
         e = Editor(d, g, "--map", 140, "--look", "27,107", "--distance", 14)
-        e.click(19, 12)
-        e.click(46, 63)
+        e.menu("m", "n")
         w = Window(d, e.p, "New map")
         w.type("The Isle")
         d.picture("1-new-map")
@@ -521,9 +537,7 @@ def adventure_windows(c):
         d.xdo("windowclose", w.id, check=False)
         time.sleep(1)
         e.focus()
-        e.click(152, 12)
-        d.picture("4-play-menu")
-        e.click(210, 85)
+        e.menu("g", "n", picture="4-game-menu")
         w = Window(d, e.p, "Where a new game starts")
         d.picture("5-start")
         w.key("Tab")
@@ -550,8 +564,7 @@ def not_started(c):
     script.chmod(0o755)
 
     def start(e):
-        e.click(152, 12)
-        e.click(230, 63)
+        e.menu("p", "s")
 
     def closed(d, title):
         end = time.time() + 10
@@ -598,8 +611,7 @@ def play_start(c):
         (c.work / "events.txt").unlink(missing_ok=True)
         with Display(c.work) as d:
             e = Editor(d, g, "--map", 140, "--look", "60,60", "--distance", 14, port=stand_in, settings=more)
-            e.click(152, 12)
-            e.click(230, 63)
+            e.menu("p", "s")
             end = time.time() + 40
             while time.time() < end and "end" not in state(c.work):
                 time.sleep(0.5)
@@ -628,10 +640,10 @@ def example(c):
         stand_in.chmod(0o755)
     try:
         with Display(c.work) as d:
-            e = Editor(d, g, "--map", 140, "--look", "27,107", "--distance", 14, "--tab", "Examples", port=stand_in if c.port else None, settings={"TextModsFolder": str(other)})
+            e = Editor(d, g, "--map", 140, "--look", "27,107", "--distance", 14, port=stand_in if c.port else None, settings={"TextModsFolder": str(other)})
 
             def press(answer, picture, opened):
-                Window.click(e, 1104, 366)              # the button in the Examples tab
+                e.menu("x", "g" if opened == g.name else "l")
                 w = Window(d, e.p, "Example adventure")
                 time.sleep(0.5)
                 d.picture(picture)
@@ -649,8 +661,7 @@ def example(c):
             need((made / "static/terrain.91").is_file(), "there is no map 91 in the copy")
             need(not [f for f in made.rglob("*") if f.is_symlink()], "the copy has links into the game folder")
             if c.port:
-                e.click(152, 12)
-                e.click(230, 63)
+                e.menu("p", "s")
                 end = time.time() + 40
                 while time.time() < end and "end" not in state(c.work):
                     time.sleep(0.5)
@@ -667,11 +678,11 @@ def example(c):
         need(fingerprint(g) == before, "the game folder was changed")
     finally:
         shutil.rmtree(made.parent, ignore_errors=True)  # over a gigabyte
-    raise Look("1, 4 and 5: the question, nothing cut off; 2: how far the copy is; 3 and 6: the island with its house, and the Examples tab, whose button says Back to my game")
+    raise Look("1, 4 and 5: the question, nothing cut off; 2: how far the copy is; 3 and 6: the island with its house, and nothing of the game's own maps in the map list")
 
 
 def fight_window(c, d, e):
-    e.click(1090, 496)                          # Set up a fight, in the Examples tab
+    e.menu("x", "f")
     w = Window(d, e.p, "Creature fights")
     time.sleep(1)
     return w
@@ -686,8 +697,7 @@ def fight(c):
     g = c.game()
     before = fingerprint(g)
     with Display(c.work) as d:
-        e = Editor(d, g, "--map", 140, "--tab", "Examples", port=c.port)
-        d.picture("1-tab")
+        e = Editor(d, g, "--map", 140, port=c.port)
         w = fight_window(c, d, e)
         w.click(45, 111)                        # how many of the second
         w.key("Down", "Down", "Return")
@@ -705,7 +715,7 @@ def fight(c):
         maps = [f.name for f in (runs_of(c)[0] / "static").iterdir() if not f.is_symlink()]
         need(len(maps) == 2, f"the arena's files in the run: {maps}")
     need(fingerprint(g) == before, "the game folder was changed")
-    raise Look("1 and 2: the tab and the window; 3: both in view by daylight, over the lying Avatar; 4: how it stands, with three on the right side")
+    raise Look("2: the window; 3: both in view by daylight, over the lying Avatar; 4: how it stands, with three on the right side")
 
 
 @check("Examples > Creature fights: a knockout of three, the next fight started by the window, then stopped", port=True)
@@ -713,7 +723,7 @@ def tournament(c):
     g = c.game()
     before = fingerprint(g)
     with Display(c.work) as d:
-        e = Editor(d, g, "--map", 140, "--tab", "Examples", port=c.port)
+        e = Editor(d, g, "--map", 140, port=c.port)
         w = fight_window(c, d, e)
         w.click(155, 25)                        # A tournament
         w.click(152, 110)                       # None
@@ -744,7 +754,7 @@ def tournament(c):
     raise Look("1: three chosen, 2 fights planned; 3: the first fight's outcome and who is still in; 4: stopped")
 
 
-@check("Edit > Conversations: one is changed, tried, saved in a new mod, and runs in the game", port=True)
+@check("Game > Conversations: one is changed, tried, saved in a new mod, and runs in the game", port=True)
 def conversations(c):
     g = c.game()
     cli("character", g, 91, "home", 140, 27, 107, 4)
@@ -892,10 +902,7 @@ def mods_folder(c):
     mods.mkdir()
     with Display(c.work) as d:
         e = Editor(d, g, "--map", 46, settings={"TextModsFolder": str(mods)})
-        e.click(152, 12)
-        time.sleep(1)
-        d.picture("1-play-menu")
-        e.click(325, 354)
+        e.menu("p", "g", picture="1-play-menu")
         time.sleep(1)
         d.picture("2-reset")
         now = json.loads((c.work / "config/U9Editor/settings.json").read_text())
@@ -903,24 +910,79 @@ def mods_folder(c):
     raise Look("1-play-menu has the entry for the game's own folder, 2-reset says in the status bar that it is used")
 
 
-@check("every tab and the dialogue, combat and script windows open and draw")
-def windows(c):
-    g = c.game()
+def open_sections(c, first, end):
     with Display(c.work) as d:
-        e = Editor(d, g, "--map", 46)
+        e = Editor(d, c.game(), "--map", 46, section=SECTIONS[first])
         seen = []
-        for name, x, y in (("place", 1100, 219), ("kit", 1143, 219), ("contents", 1195, 219), ("find", 1251, 219), ("scenes", 1303, 219),
-                           ("terrain", 1056, 243), ("prefabs", 1116, 243)):
-            e.click(x, y)
-            seen.append(pixels(d.picture("tab-" + name), (1040, 270, 370, 600)))
-        need(len(set(seen)) == len(seen), "two tabs look the same: a click missed its tab")
+        for i in range(first, end):
+            name = SECTIONS[i]
+            if i > first:
+                e.menu("w", *["Down"] * i, "Return")
+                e.settle(6, 0.5)
+            seen.append(pixels(d.picture("section-" + name.replace(" ", "-").lower()), (1040, 190, 370, 680)))
+            e.menu("w", *["Down"] * i, "Return")        # closed again
+        need(len(set(seen)) == len(seen), "two sections look the same: a menu entry did nothing")
+    raise Look("section-*.png: nothing cut off, empty or overlapping")
+
+
+@check("the first half of the sections open by the Window menu and draw")
+def sections(c):
+    open_sections(c, 1, 7)
+
+
+@check("the other sections open by the Window menu and draw")
+def more_sections(c):
+    open_sections(c, 7, len(SECTIONS))
+
+
+@check("the dialogue, combat and script windows open and draw")
+def windows(c):
+    with Display(c.work) as d:
+        e = Editor(d, c.game(), "--map", 46)
         for name, key in (("dialogue", "ctrl+g"), ("combat", "ctrl+b"), ("scripts", "ctrl+t")):
             before = pixels(d.picture("settling"))
             e.focus()
             e.key(key)
             e.settle()
             need(pixels(d.picture("window-" + name)) != before, f"{key} opened nothing")
-    raise Look("tab-*.png and window-*.png: nothing cut off, empty or overlapping")
+    raise Look("window-*.png: nothing cut off, empty or overlapping")
+
+
+@check("sections dragged to the left and bottom edges and out into a window of their own; the arrangement is there after a restart")
+def layout(c):
+    g = c.game()
+    file = c.work / "config/U9Editor/settings.json"
+
+    def places():
+        return {p["Name"]: p["At"] for p in json.loads(file.read_text())["Layout"]["Sections"]}
+
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 46)
+        e.drag(1100, 617, 60, 400)                      # Characters here
+        e.drag(1100, 538, 500, 850)                     # Scenes
+        e.drag(1100, 486, 600, 200)                     # Terrain
+        time.sleep(1)
+        d.picture("1-arranged")
+        e.focus()
+        e.menu("f", "x")
+        end = time.time() + 15
+        while e.p.poll() is None and time.time() < end:
+            time.sleep(0.2)
+        need(e.p.poll() is not None, "File > Exit did not end the editor")
+        want = {"Characters here": "Left", "Scenes": "Bottom", "Terrain": "Loose", "Find": "Right"}
+        now = places()
+        need({n: now[n] for n in want} == want, f"kept: {now}")
+        e = Editor(d, g, "--map", 46, settings={"Layout": json.loads(file.read_text())["Layout"]})
+        time.sleep(1)
+        d.picture("2-started-again")
+        e.menu("w", "l")
+        time.sleep(1)
+        d.picture("3-as-it-came")
+        e.focus()
+        e.menu("f", "x")
+        time.sleep(2)
+        need(set(places().values()) == {"Right"}, f"after Layout as it came: {places()}")
+    raise Look("1 and 2 alike: Characters here at the left, Scenes at the bottom, Terrain in a window over the view; 3 all at the right")
 
 
 @check("the manual opens with F1 and from the Help menu, at the section of a tab or window; searching goes from place to place")
@@ -928,7 +990,7 @@ def manual(c):
     g = c.game()
     title = "U9 Editor manual"
     with Display(c.work) as d:
-        e = Editor(d, g, "--map", 46)
+        e = Editor(d, g, "--map", 46, section="Scenes")
 
         def shot(name):
             time.sleep(1.5)
@@ -954,14 +1016,11 @@ def manual(c):
         w.type("combat-armour")
         seen.append(shot("4-start-options"))
         close()
-        e.click(1303, 219)                              # the Scenes tab
+        e.click(1200, 311)                              # a scene in the list
         e.key("F1")
         seen.append(shot("5-scenes-tab"))
         close()
-        e.click(198, 12)
-        time.sleep(1)
-        d.picture("6-help-menu")
-        e.click(218, 41)
+        e.menu("h", "m", picture="6-help-menu")
         seen.append(shot("7-from-menu"))
         close()
         for name, key, other in (("scripts", "ctrl+t", "Trigger scripts"), ("dialogue", "ctrl+g", "Dialogue"), ("combat", "ctrl+b", "Combat balance")):
@@ -984,20 +1043,19 @@ def scene(c):
     before = (g / "runtime").glob("*")
     state = {f.name: f.read_bytes() for f in before if f.is_file()}
     with Display(c.work) as d:
-        e = Editor(d, g, "--map", 43, "--look", "63,80", "--distance", 40, "--pitch", 65)
-        e.click(1303, 219)                          # the Scenes tab
-        e.click(1200, 344)                          # Hairam's scene: he speaks at 8, 12, 20 and 28 s
+        e = Editor(d, g, "--map", 43, "--look", "63,80", "--distance", 40, "--pitch", 65, section="Scenes")
+        e.click(1200, 311)                          # Hairam's scene: he speaks at 8, 12, 20 and 28 s
         e.settle()
         d.picture("1-before")
-        Window.click(e, 1054, 491)                  # Play; the editor's own click would wait for a still picture
+        Window.click(e, 1054, 458)                  # Play; the editor's own click would wait for a still picture
         time.sleep(8)
         d.picture("2-first-line")
-        Window.click(e, 1236, 491)                  # the slider, to about 28 s
+        Window.click(e, 1242, 458)                  # the slider, to about 28 s
         time.sleep(0.8)
         a = pixels(d.picture("3-hound"), view)
         time.sleep(0.4)
         need(pixels(d.picture("4-hound-later"), view) != a, "nothing moved while the scene played")
-        e.click(1054, 491)                          # Stop
+        e.click(1054, 458)                          # Stop
         e.settle()
         need(still(pixels(d.picture("5-after"), view), pixels(c.work / "1-before.png", view)), "the view is not as it was before the scene")
         e.key("ctrl+s")
@@ -1015,27 +1073,26 @@ def scene_list(c):
     g = c.game()
     names = c.work / "config/U9Editor/scene-names.json"
     with Display(c.work) as d:
-        e = Editor(d, g, "--map", 9, "--look", "289,171", "--distance", 12)
-        e.click(1303, 219)                          # the Scenes tab
-        e.click(1120, 298)                          # the filter
+        e = Editor(d, g, "--map", 9, "--look", "289,171", "--distance", 12, section="Scenes")
+        e.click(1120, 265)                          # the filter
         e.type("#10")
         e.settle(6)
-        e.click(1200, 324)                          # the only one left; the zone that starts it is selected
+        e.click(1200, 291)                          # the only one left; the zone that starts it is selected
         d.picture("1-found")
-        e.click(1200, 451)                          # its name
+        e.click(1200, 418)                          # its name
         e.type("Sir Eris wakes")
         Window.key(e, "Return")
         time.sleep(1)
         need(names.is_file(), "the name was not kept")
         kept = json.loads(names.read_text())
         need([(k["Map"], k["Type"], k["Link"], k["Name"]) for k in kept] == [(9, 1111, 3, "Sir Eris wakes")], f"kept: {kept}")
-        e.click(1120, 311)
+        e.click(1120, 278)
         Window.key(e, "ctrl+a")
         e.type("eris wakes")
         e.settle(6)
         d.picture("2-by-name")
         Window.key(e, "ctrl+a", "BackSpace")
-        e.click(1228, 311)                          # Within 20 points
+        e.click(1228, 278)                          # Within 20 points
         d.picture("3-near")
     raise Look("1: only #10, and the card says it is a trigger zone that starts it; 2: only the scene with its new name; 3: a few scenes with how far they are, the nearest first")
 
@@ -1050,13 +1107,12 @@ def effects(c):
         return sum(1 for i in range(0, len(p) - 2, 3) if p[i] > 200 and p[i + 1] > 110 and p[i + 2] < 120)
     for number, total, moments in ((60, 10, (3, 8)), (56, 41, (14,))):
         with Display(c.work) as d:
-            e = Editor(d, g, "--map", number)
-            e.click(1303, 219)                      # the Scenes tab
+            e = Editor(d, g, "--map", number, section="Scenes")
             e.settle()
             d.picture(f"{number}-before")
-            e.click(1200, 324)                      # the first scene
+            e.click(1200, 291)                      # the first scene
             for s in moments:
-                Window.click(e, 1092 + 176 * s / total, 491)        # the slider
+                Window.click(e, 1094 + 180 * s / total, 458)        # the slider
                 time.sleep(2)
                 d.picture(f"{number}-at-{s}")
     before, burning = fire(c.work / "60-at-3.png"), fire(c.work / "60-at-8.png")
@@ -1068,15 +1124,14 @@ def activated(c, number, row, total, moments):
     """The view at two moments of a scene's shot whose camera stands still, so that only what moves in it differs."""
     view = (47, 65, 980, 820)
     with Display(c.work) as d:
-        e = Editor(d, c.game(), "--map", number)
-        e.click(1303, 219)                      # the Scenes tab
+        e = Editor(d, c.game(), "--map", number, section="Scenes")
         e.settle()
-        e.click(1200, 324)                      # the first scene, then down to the one wanted
+        e.click(1200, 291)                      # the first scene, then down to the one wanted
         for _ in range(row):
             Window.key(e, "Down")
         time.sleep(2)
         for s in moments:
-            Window.click(e, 1092 + 176 * s / total, 491)        # the slider
+            Window.click(e, 1094 + 180 * s / total, 458)        # the slider
             time.sleep(2)
             d.picture(f"at-{s}")
     before, after = (pixels(c.work / f"at-{s}.png", view) for s in moments)
@@ -1146,10 +1201,9 @@ def actions(c):
         return re.findall(r"([\d.]+) s  Hairam (makes a gesture: [a-z ]+|walks to marker \d+)", text)
 
     with Display(c.work) as d:
-        e = Editor(d, g, "--map", 43, "--look", "63,80", "--distance", 40, "--pitch", 65)
-        e.click(1303, 219)                          # the Scenes tab
-        e.click(1200, 344)                          # Hairam's scene
-        e.click(1200, 574)                          # Characters
+        e = Editor(d, g, "--map", 43, "--look", "63,80", "--distance", 40, "--pitch", 65, section="Scenes")
+        e.click(1200, 311)                          # Hairam's scene
+        e.click(1171, 541)                          # Characters
         need(said() == [], "the scene already has a gesture")
 
         def at_second(t):
@@ -1262,8 +1316,7 @@ def play_here(c):
     stand_in.chmod(0o755)
     with Display(c.work) as d:
         e = Editor(d, g, "--map", 9, "--look", "467,507", "--distance", 14, port=stand_in, settings={"TextModsFolder": str(mods)})
-        e.click(22, 12)
-        e.click(150, 147)
+        e.menu("f", "t")
         e.choose("folder|mod", mods / "mine", folder=True)
         d.picture("1-exported")
         need((mods / "mine/tables").is_dir(), "File > Export changes as text mod wrote nothing")
@@ -1350,6 +1403,8 @@ def original(c, number, at_x, at_row, near):
                     lines = [l.split() for l in (c.work / "where.txt").read_text().splitlines()]
                 time.sleep(4)
                 d.picture("1-in-the-game")
+                time.sleep(8)                           # on a busy computer the game can still be fading in
+                d.picture("2-in-the-game-later")
                 lines = [l.split() for l in (c.work / "where.txt").read_text().splitlines()]
                 stop(p)
         finally:
@@ -1361,7 +1416,7 @@ def original(c, number, at_x, at_row, near):
     need(there == number and abs(x / UNITS - at_x) < near and abs(row / UNITS - at_row) < near, f"the Avatar is on map {there} at {x / UNITS:.1f},{row / UNITS:.1f}, not on {number} at {at_x},{at_row}")
     need((safe, flying) == (1, 1), f"invulnerable {safe}, flying {flying}")
     need((g / "u9.exe").read_bytes() == before, "the game folder's u9.exe was changed")
-    raise Look(f"the Avatar at {x / UNITS:.1f},{row / UNITS:.1f}, z {z}; 1-in-the-game shows that spot")
+    raise Look(f"the Avatar at {x / UNITS:.1f},{row / UNITS:.1f}, z {z}; 1 and 2 show that spot")
 
 
 @check("Play from here (F5) starts the original u9.exe under Wine at the point, flying and invulnerable; the game's own u9.exe stays as it was")

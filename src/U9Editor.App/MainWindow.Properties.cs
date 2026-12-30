@@ -19,7 +19,8 @@ namespace U9Editor.App
             public int Id;
             /// <summary>What other objects of the type have there most often; null when none has the property.</summary>
             public (int A, int B)? Usual;
-            public override string ToString() => $"{PropertyNames.NameOf(Id)} (0x{Id:X2})" + (Usual is var (a, b) ? $": here usually {a}, {b}" : "");
+            public string Words;
+            public override string ToString() => PropertyNames.NameOf(Id) + (Words != null ? ": here usually " + Words : "");
         }
 
         static readonly (int Bit, string Name, string Tip)[] typeFlags =
@@ -94,41 +95,68 @@ namespace U9Editor.App
             var target = o != null ? propTarget ?? o.Source : null;
             ShowType(target?.Type ?? -1);
             bool canAdd = o != null && editor != null && o.Kind == ObjectFileKind.Nonfixed && target != null;
-            PropAddRow.IsEnabled = canAdd;
+            PropAddId.IsEnabled = canAdd;
             if (!canAdd) { PropAddId.ItemsSource = null; return; }
             var have = editor.PropertiesOf(target).Select(p => p.Id).ToHashSet();
             // what its kind carries on this map comes first, with the commonest values
             var usual = ObjectSearch.UsualProperties(editor.Nonfixed.Objects.Where(x => x.Type == target.Type));
             PropAddId.ItemsSource = PropertyNames.All.Keys
-                .Where(id => id != PropertyNames.Contents && id != PropertyNames.NextPropertyPointer && !have.Contains(id))
+                .Where(id => !have.Contains(id) && MeaningOf(id, target.Type).Use == PropertyUse.ByHand)
                 .Select(id => (Id: id, At: usual.FindIndex(u => u.Id == id)))
                 .OrderBy(x => x.At < 0 ? int.MaxValue : x.At).ThenBy(x => PropertyNames.NameOf(x.Id), StringComparer.OrdinalIgnoreCase)
-                .Select(x => new PropChoice { Id = x.Id, Usual = x.At < 0 ? null : (usual[x.At].A, usual[x.At].B) }).ToList();
+                .Select(x => new PropChoice { Id = x.Id, Usual = x.At < 0 ? null : (usual[x.At].A, usual[x.At].B),
+                                               Words = x.At < 0 ? null : MeaningOf(x.Id, target.Type).Describe((uint)usual[x.At].A | (uint)usual[x.At].B << 16, NameInProperty) }).ToList();
+        }
+
+        PropertyMeaning MeaningOf(int id, int type) => PropertyGuide.Of(id, type, typeTable != null && type >= 0 && type < typeTable.Count ? typeTable[type].Usecode : 0);
+        string NameInProperty(PropertyField f, uint v) =>
+            f.Kind == FieldKind.Creature ? Spawns.Creatures.FirstOrDefault(c => c.Row == v).Type is int t && t > 0 ? typeNames?[t] ?? "type " + t : null
+            : f.Kind == FieldKind.Type ? typeNames?[(int)v] : null;
+        string PropertyInWords(ObjectProperty p) => MeaningOf(p.Id, propTarget?.Type ?? 0).Describe(p.Value(), NameInProperty);
+
+        void InitProperties()
+        {
+            PropFields.TypeName = t => typeNames?[t];
+            PropFields.OpenScript = n => OpenScript(n);
+            PropFields.Entered += () => { if (PropAddButton.IsVisible) OnPropAdd(null, null); else OnPropSet(null, null); };
+        }
+
+        /// <summary>The fields of a property the object has, or of one to be added.</summary>
+        void ShowProperty(int id, uint value, bool isNew)
+        {
+            var m = MeaningOf(id, propTarget?.Type ?? 0);
+            PropHelpText.Text = m.Text + (m.On != null ? $" Works on {m.On}." : "");
+            // the game makes a character with a name from their own object, not from one on the map
+            if (propTarget != null && characters != null && propTarget.Type is > 0 && propTarget.Type < characters.Count && characters.PlaceOf(propTarget.Type) != null && editor.MapNumber != 0)
+                PropHelpText.Text += " This is a character with a name: the game takes their properties from their own record, so on this object it may do nothing.";
+            PropEdit.IsVisible = true;
+            PropSetButton.IsVisible = PropRemoveButton.IsVisible = !isNew;
+            PropAddButton.IsVisible = isNew;
+            PropFields.Show(m, value);
         }
 
         void OnPropAddPicked(object sender, SelectionChangedEventArgs e)
         {
             if (PropAddId.SelectedItem is not PropChoice c) return;
-            PropHelpText.Text = PropertyHelp.Of(c.Id);
-            PropAddA.Text = c.Usual?.A.ToString() ?? "";
-            PropAddB.Text = c.Usual?.B.ToString() ?? "";
+            PropList.SelectedItem = null;
+            ShowProperty(c.Id, c.Usual is var (a, b) ? (uint)a | (uint)b << 16 : Sensible(c.Id), isNew: true);
         }
+
+        /// <summary>What a property that no other object of the kind has starts with, so that adding it does something.</summary>
+        static uint Sensible(int id) => id switch { 0x4E => 0x7FFF, 0x21 or 0x61 => 0xFFFFFF, 0x42 or 0x49 or 0x4A or 0x4B or 0x81 or 0x94 => 100, 0x11 or 0x4D or 0x4C or 0x43 or 0x53 or 0x54 or 0x58 or 0x82 => 1, 0x57 => 2, 0x22 => 400, 0x20 => 128, _ => 0 };
 
         void OnPropAdd(object sender, RoutedEventArgs e)
         {
             if (propOwner == null || propTarget == null || editor == null) return;
             if (PropAddId.SelectedItem is not PropChoice c) { StatusText.Text = "Pick the property to add first."; return; }
-            if (!ParseValue(PropAddA.Text, out int a) || !ParseValue(PropAddB.Text, out int b))
-            {
-                StatusText.Text = "Property values are whole numbers from 0 to 65535 (empty is 0).";
-                return;
-            }
+            if (PropFields.Read(out string why) is not uint value) { StatusText.Text = "Not done: " + why; return; }
+            int a = (int)(value & 0xFFFF), b = (int)(value >> 16);
             var owner = propOwner;
             var target = propTarget;
             Edit(() =>
             {
                 editor.AddProperty(owner, target, c.Id, a, b);
-                StatusText.Text = $"Added {PropertyNames.NameOf(c.Id)}: {a}, {b}. Ctrl+Z undoes it.";
+                StatusText.Text = $"Added {PropertyNames.NameOf(c.Id)}: {MeaningOf(c.Id, target.Type).Describe(value, NameInProperty)}. Ctrl+Z undoes it.";
             });
             editors[editor.MapNumber] = editor;
             ShowContents(owner, sameObject: true);
@@ -163,6 +191,7 @@ namespace U9Editor.App
         {
             var types = editor?.Types;
             TypePanel.IsVisible = types != null && type >= 0 && type < types.Count;
+            TypeNone.IsVisible = !TypePanel.IsVisible;
             typeShown = TypePanel.IsVisible ? type : -1;
             if (!TypePanel.IsVisible) return;
             if (typeFlagBoxes.Count == 0)

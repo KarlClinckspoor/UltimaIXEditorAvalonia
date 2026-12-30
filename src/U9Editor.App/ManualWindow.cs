@@ -24,19 +24,22 @@ namespace U9Editor.App
     {
         public const string OnlineUrl = "https://github.com/KarlClinckspoor/UltimaIXEditorAvalonia/blob/main/docs/MANUAL.md";
 
-        /// <summary>The section about each side tab of the main window, by the tab's header.</summary>
-        public static readonly Dictionary<string, string> TabSections = new()
+        /// <summary>The manual's section about each section of the main window, by its title.</summary>
+        public static readonly Dictionary<string, string> Sections = new()
         {
-            { "Links", "Map links" },
+            { "Selected object", "Selecting and moving objects" },
+            { "Map links", "Map links" },
             { "Place", "Placing objects" },
-            { "Kit", "Kit building" },
-            { "Contents", "What objects carry" },
+            { "Building kit", "Kit building" },
+            { "Properties", "What objects carry" },
+            { "Inside", "What objects carry" },
+            { "Every object of this type", "What objects carry" },
+            { "Characters here", "Characters and schedules" },
             { "Find", "Finding things" },
             { "Scenes", "Scenes" },
             { "Terrain", "Terrain" },
             { "Prefabs", "Prefabs" },
             { "Highways", "Highways" },
-            { "Examples", "Examples" },
         };
 
         static readonly FontFamily Mono = new("Cascadia Mono, Consolas, DejaVu Sans Mono, monospace");

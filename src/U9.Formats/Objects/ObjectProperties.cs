@@ -47,7 +47,7 @@ namespace U9.Formats.Objects
             [0x52] = "SunRemover Range", [0x53] = "Hint Level", [0x54] = "Regeneration", [0x55] = "Regeneration time",
             [0x56] = "Npc Alive Time", [0x57] = "Use Distance", [0x58] = "Non Moveable", [0x59] = "Npc Data is Hawkwind",
             [0x5A] = "Ribbon Text Override", [0x60] = "Water Area", [0x61] = "Fog Color", [0x62] = "Fog Range/Dist",
-            [0x70] = "Exclude from Backpack", [0x72] = "Spell List1", [0x73] = "Spell List2", [0x74] = "Exclude from Contents",
+            [0x70] = "Exclude from Backpack", [0x71] = "Belt Place", [0x72] = "Spell List1", [0x73] = "Spell List2", [0x74] = "Exclude from Contents",
             [0x75] = "Stun Time (in sec.)", [0x76] = "Min/Max Damage", [0x77] = "Min/Max Defense", [0x80] = "Creature Type",
             [0x81] = "Spawn Percent", [0x82] = "Max Of Type", [0x83] = "Creature Link Num", [0x90] = "Ambiance Min Range",
             [0x91] = "Ambiance Max Range", [0x92] = "Ambiance Sample ID", [0x93] = "Ambiance Sound ID", [0x94] = "Ambiance Max VolPct",
@@ -157,6 +157,11 @@ namespace U9.Formats.Objects
             if (Kind != ObjectFileKind.Nonfixed) throw new InvalidOperationException("Only nonfixed objects have properties.");
             if (id == PropertyNames.NextPropertyPointer || id == PropertyNames.Contents || id <= 0 || id > 0xFF)
                 throw new ArgumentException($"{PropertyNames.NameOf(id)} cannot be added by hand.", nameof(id));
+            AddAnyProperty(o, id, a, b);
+        }
+
+        void AddAnyProperty(MapObject o, int id, int a, int b)
+        {
             if ((uint)a > 0xFFFF || (uint)b > 0xFFFF) throw new ArgumentOutOfRangeException(nameof(a), "Property values are 0 to 65535.");
             if (PropertiesOf(o).Any(p => p.Id == id)) throw new InvalidOperationException($"It already has {PropertyNames.NameOf(id)}.");
             if (byOffset.TryGetValue(o.FileOffset, out var listed) && listed == o) Touch(o);
@@ -227,6 +232,12 @@ namespace U9.Formats.Objects
             if (Data[at + 1 + p.Place] != p.Id) throw new InvalidOperationException("The property changed since it was read.");
             if (p.Id == PropertyNames.NextPropertyPointer || p.Id == PropertyNames.Contents)
                 throw new InvalidOperationException($"{p.Name} holds a file offset and cannot be removed by hand.");
+            TakeOffProperty(o, p);
+        }
+
+        void TakeOffProperty(MapObject o, ObjectProperty p)
+        {
+            int at = DataStart + p.SegmentOffset;
             if (byOffset.TryGetValue(o.FileOffset, out var listed) && listed == o) Touch(o);
             int count = Math.Min(3, (int)Data[at]);
             var seg = Data.AsSpan(at, 16).ToArray();

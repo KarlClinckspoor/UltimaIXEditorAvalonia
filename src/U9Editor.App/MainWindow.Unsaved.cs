@@ -88,7 +88,7 @@ namespace U9Editor.App
         async void OnClosing(object sender, WindowClosingEventArgs e)
         {
             DropKitTemporaries();
-            if (closeAnyway || Unsaved().Count == 0) { settings.Save(); return; }
+            if (closeAnyway || Unsaved().Count == 0) { leaving = true; settings.Save(); return; }
             e.Cancel = true;
             if (!await MayLeave("closing")) return;
             closeAnyway = true;

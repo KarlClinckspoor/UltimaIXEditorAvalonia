@@ -9,7 +9,7 @@ using U9Editor.Core;
 
 namespace U9Editor.App
 {
-    /// <summary>Edit > Conversations: the window over the open game folder and the folder of text mods.</summary>
+    /// <summary>Game > Conversations: the window over the open game folder and the folder of text mods.</summary>
     public partial class MainWindow : IConversationHost
     {
         ConversationWindow conversationWindow;
@@ -39,7 +39,7 @@ namespace U9Editor.App
         {
             if (game == null) { StatusText.Text = "Open a game folder first."; return; }
             if (openingTalks) return;
-            int person = selected is { } o && o.Source.Type is > 0 and <= TalkFile.LastPerson ? o.Source.Type : 0;
+            int person = PersonSelected(TalkFile.LastPerson);
             if (conversationWindow != null) { conversationWindow.Activate(); if (person > 0) conversationWindow.OpenPerson(person); return; }
             openingTalks = true;
             try

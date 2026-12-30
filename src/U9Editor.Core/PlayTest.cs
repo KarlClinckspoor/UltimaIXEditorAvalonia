@@ -197,7 +197,7 @@ namespace U9Editor.Core
                 if (o.With is PlayWith.LinuxPort or PlayWith.LinuxPortRebuilt) WriteMods(folder, o, original, program);
                 WriteSettings(gameRoot, folder, o);
                 if (o.With == PlayWith.U9gl) WriteU9gl(folder, spot, o);
-                else if (o.With != PlayWith.Wine) File.WriteAllText(Path.Combine(folder, CallsName), spot is { } to ? Calls(to, o) : o.With == PlayWith.LinuxPortRebuilt && MovedStart(original, program) is { } start ? StartCalls(start) : "");
+                else if (o.With != PlayWith.Wine) File.WriteAllText(Path.Combine(folder, CallsName), spot is { } to ? Calls(to, o) : o.With == PlayWith.LinuxPortRebuilt && MovedStart(original, program) is { } start ? StartCalls(start) + ItemCalls(program) : o.With == PlayWith.LinuxPortRebuilt ? ItemCalls(program) : "");
             }
             catch { Directory.Delete(folder, true); throw; }
             return folder;
@@ -313,6 +313,11 @@ namespace U9Editor.Core
         /// </summary>
         public static string StartCalls(StartPlace s) => string.Create(CultureInfo.InvariantCulture,
             $"{TeleportAt} 4DF250 ecx={s.Map}\n{TeleportAt} 49ED20 ecx=*850228 $ 0 0 ({s.X:0.0##},{s.Y:0.0##},{s.Z + Above:0.0##}) (0.0,0.0,0.0,1.0) 0\n{EndFade}{TeleportAt + 0.6:0.0} 42F020 ecx=&{CreatureFights.WorldClock}+A8 0x10000700 {s.Minute * 9000} 0\n");
+
+        /// <summary>The rebuilt program does not run the patch that gives the Avatar things (<see cref="NewGameItems"/>), so the loader does.</summary>
+        static string ItemCalls(byte[] program) => string.Concat((NewGameItems.In(program) ?? new List<StartItem>()).Select(i =>
+            string.Create(CultureInfo.InvariantCulture, $"{TeleportAt + 1} 4F37C0 ecx=*98F31C {i.Type}\n") +
+            (i.Count == 0 ? "" : string.Create(CultureInfo.InvariantCulture, $"{TeleportAt + 1} poke 10000710 $\n{TeleportAt + 1} 4BF0D0 ecx=*10000710 17 {i.Count}\n"))));
 
         /// <summary>What tools/game_test.py sets too: U9GL's own window and renderer under Wine, then the start.</summary>
         static void WriteU9gl(string folder, PlaySpot? spot, PlayOptions o)

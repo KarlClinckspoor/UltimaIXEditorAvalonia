@@ -394,7 +394,7 @@ namespace U9Editor.App
             filter.Text = "";
             FillList();
             Load(s);
-            status.Text = $"Script {s} made. Write it and press Apply, then give it to an object as its OO Trigger or SF Trigger property (Contents tab).";
+            status.Text = $"Script {s} made. Write it and press Apply, then give it to an object as its OO Trigger or SF Trigger property (section Properties).";
             ed.TextArea.Focus();
         }
 

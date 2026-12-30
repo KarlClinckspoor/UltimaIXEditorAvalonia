@@ -41,7 +41,7 @@ namespace U9Editor.App
             HighwayLines.View = View;
             View.FrameDrawn += () => { if (HighwayLines.IsVisible) HighwayLines.InvalidateVisual(); };
             View.ClickTaken = at => OnMeasureClick(at) || OnHighwayClick(at);
-            SideTabs.SelectionChanged += (s, e) => { if (e.Source == SideTabs) ShowHighwayLines(); };
+            HighwaySection.Changed += s => ShowHighwayLines();
         }
 
         /// <summary>Reads the network of the game just opened; where its points are takes reading every map, done in the background.</summary>
@@ -145,7 +145,7 @@ namespace U9Editor.App
         /// <summary>The lines over the view: while the tab is open, or always with View > Highways.</summary>
         void ShowHighwayLines()
         {
-            bool on = HighwaysItem.IsChecked || SideTabs.SelectedItem == HighwayTab;
+            bool on = HighwaysItem.IsChecked || HighwaySection.IsOpen;
             HighwayLines.IsVisible = on && editor != null && highwayPlaces != null && View.Space != null;
             if (!HighwayLines.IsVisible) return;
             var here = editor.HighwayPointsHere();
@@ -246,7 +246,7 @@ namespace U9Editor.App
             if (highwayPick == HighwayPick.None)
             {
                 // with the tab open, a click on a point selects its marker
-                if (SideTabs.SelectedItem != HighwayTab || !HighwayLines.IsVisible || View.Placing || View.Paste != null || HighwayLines.PointAt(at) is not (> 0 and int point)) return false;
+                if (!HighwaySection.IsOpen || !HighwayLines.IsVisible || View.Placing || View.Paste != null || HighwayLines.PointAt(at) is not (> 0 and int point)) return false;
                 if (!editor.HighwayPointsHere().TryGetValue(point, out var there) || there.Marker == null) { StatusText.Text = $"Point {point} has no marker on this map."; return true; }
                 View.SelectObject(there.Marker);
                 return true;

@@ -10,7 +10,7 @@ using U9Editor.Core;
 
 namespace U9Editor.App
 {
-    // The list of the Scenes tab: names the user gives, and which scenes it shows (Britannia has 131).
+    // The list of the section Scenes: names the user gives, and which scenes it shows (Britannia has 131).
     public partial class MainWindow
     {
         List<SceneEntry> sceneEntries = new List<SceneEntry>();

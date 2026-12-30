@@ -19,7 +19,7 @@ namespace U9Editor.App
         /// <summary>An NPC's name; empty when it has none.</summary>
         string NpcName(int npc);
         string TypeName(int type);
-        /// <summary>The highway picked in the Highways tab, or null.</summary>
+        /// <summary>The highway picked in the section Highways, or null.</summary>
         Highway PickedHighway { get; }
         /// <summary>The highway point whose marker is selected, or 0.</summary>
         int SelectedPoint { get; }
@@ -95,7 +95,7 @@ namespace U9Editor.App
             Put(new TextBlock { Text = "Seconds", FontSize = 12, VerticalAlignment = VerticalAlignment.Center }, 5, 0); Put(seconds, 5, 1);
             ToolTip.SetTip(time, "The time of day in the game. When it comes, the character breaks off what they are doing and goes on here. Before it, they wait here.");
             ToolTip.SetTip(choice, "Fills in the numbers below");
-            fromView = B("From main window", "Fills in the highway picked in the Highways tab, or the highway point selected in the view", FromView);
+            fromView = B("From main window", "Fills in the highway picked in the section Highways, or the highway point selected in the view", FromView);
             change = B("Change", "Changes the entry picked in the list to this", () => EditEntries("change an entry", (l, i) => { l[i] = Form() with { Unused = l[i].Unused }; return i; }, needsPick: true));
             var right = new StackPanel
             {
@@ -297,7 +297,7 @@ namespace U9Editor.App
             }
             else
             {
-                if (host.PickedHighway is not { } h) { status.Text = "Pick a highway in the Highways tab first."; return; }
+                if (host.PickedHighway is not { } h) { status.Text = "Pick a highway in the section Highways first."; return; }
                 (a.Text, b.Text) = (h.From.ToString(), h.To.ToString());
             }
             PickChoice();

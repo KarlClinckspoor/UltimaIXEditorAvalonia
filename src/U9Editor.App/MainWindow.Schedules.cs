@@ -46,12 +46,12 @@ namespace U9Editor.App
             return no;
         }
 
-        /// <summary>Goes to where an entry leads, on this map, with its highway picked in the Highways tab.</summary>
+        /// <summary>Goes to where an entry leads, on this map, with its highway picked in the section Highways.</summary>
         void IScheduleHost.ShowPlace(ScheduleEntry e)
         {
             if (e.Tag is not (1 or 2 or 3) || highways?[e.A] is not { } p) { StatusText.Text = "Only highways and highway points are on the map."; return; }
             if (highwayPlaces?.MapOf(p.Id) is int map && map != editor?.MapNumber) { StatusText.Text = map < 0 ? $"No map has a marker for point {p.Id}." : $"Point {p.Id} is on map {map}: open that map first."; return; }
-            SideTabs.SelectedItem = HighwayTab;
+            ShowSection(HighwaySection);
             if (e.Tag != 3)
             {
                 HighwayFilter.Text = "";
@@ -74,6 +74,8 @@ namespace U9Editor.App
         {
             if (editor != null) editors[editor.MapNumber] = editor;
             ShowHighways();
+            ShowPeople();
+            if (View.SelectedPerson is { } p) ShowPerson(p);
             scheduleWindow?.Changed(npc);
             UpdateTitle();
         }
@@ -129,7 +131,7 @@ namespace U9Editor.App
                 scheduleWindow.Show(this);
             }
             else scheduleWindow.Activate();
-            if (selected is { } o && o.Source.Type is > 0 and < NpcSchedules.Npcs) scheduleWindow.Open(o.Source.Type);
+            if (PersonSelected(NpcSchedules.Npcs - 1) is > 0 and var npc) scheduleWindow.Open(npc);
         }
     }
 }

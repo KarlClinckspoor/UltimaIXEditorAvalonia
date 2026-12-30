@@ -1,3 +1,7 @@
-// Run by the first camera point: the fire goes up while the camera moves in.
+// Run by the first camera point: the fire goes up while the camera moves in, and the beam begins to turn.
 link = 200
 each(class == Torch, link).activate(2)
+each(class == 1510, link + 1).reveal(FADE_2S | ANYWAY)
+each(class == 3751, link + 1).reveal(FADE_2S | ANYWAY)
+each(class == 3740, link + 1).reveal(FADE_2S | ANYWAY)
+each(class == 3740, link + 1).turn(90, time: 7.5s)

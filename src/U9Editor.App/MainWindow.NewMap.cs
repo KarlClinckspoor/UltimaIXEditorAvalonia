@@ -10,7 +10,7 @@ using U9Editor.Core;
 
 namespace U9Editor.App
 {
-    /// <summary>File > New map: a flat, empty map with a number of its own.</summary>
+    /// <summary>Map > New map: a flat, empty map with a number of its own.</summary>
     public partial class MainWindow
     {
         async void OnNewMap(object sender, RoutedEventArgs e)
@@ -27,8 +27,8 @@ namespace U9Editor.App
             ToolTip.SetTip(number, "Those the game and this folder do not use yet. Scripts name a map by its number.");
             var size = new ComboBox { ItemsSource = NewMap.Sizes.Select(s => $"{s} × {s} points").ToList(), SelectedIndex = 2, FontSize = 12 };
             ToolTip.SetTip(size, "Britannia is 1024 × 1024. The size cannot be changed later.");
-            var ground = Box("256", "0 to 4095, on the scale of the Terrain tab");
-            var texture = Box(NewMapOptions.Grass.ToString(), "The number of a ground texture, as in the Terrain tab; 8 is grass, 24 the sea floor");
+            var ground = Box("256", "0 to 4095, on the scale of the section Terrain");
+            var texture = Box(NewMapOptions.Grass.ToString(), "The number of a ground texture, as in the section Terrain; 8 is grass, 24 the sea floor");
             var water = Box("0", "Ground lower than this is under water");
             var under = new CheckBox { Content = "Underground: no sky", FontSize = 12 };
             var problem = new TextBlock { Foreground = Brushes.IndianRed, TextWrapping = TextWrapping.Wrap, FontSize = 12 };

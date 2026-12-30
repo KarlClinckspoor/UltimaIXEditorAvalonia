@@ -2,7 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Numerics;
 using System.Threading;
+using U9.Formats.Books;
+using U9.Formats.Models;
 using U9.Formats.Objects;
 using U9.Mods;
 using U9Editor.Core;
@@ -10,7 +13,7 @@ using Xunit;
 
 namespace U9Editor.Core.Tests
 {
-    /// <summary>The work of Open Lantern Isle in the Examples tab: the sample in a copy of the game.</summary>
+    /// <summary>The work of Examples > Open Lantern Isle: the sample in a copy of the game.</summary>
     public sealed class SampleGameTests : IDisposable
     {
         static readonly GameFolder game = GameFolder.FindNear(AppContext.BaseDirectory);
@@ -60,11 +63,18 @@ namespace U9Editor.Core.Tests
             Assert.Equal(1, parts[^1], 6);
             Assert.Equal(Path.GetFullPath(Source), SampleGame.SourceOf(Folder));
             Assert.Null(SampleGame.SourceOf(Source));
+            // the game's own maps are not part of the adventure; map 0's file is the characters'
+            Assert.Equal(new[] { SampleAdventure.Map, SampleAdventure.CaveMap }, GameFolder.TryOpen(Folder).Maps().Select(m => m.Number).Where(n => n != 0));
+            Assert.NotNull(GamePaths.Find(Folder, "runtime/nonfixed.0"));
+            Assert.Null(GamePaths.Find(Folder, "runtime/nonfixed.9"));
+            Assert.Null(GamePaths.Find(Folder, "static/fixed.9"));
+            Assert.Null(GamePaths.Find(Folder, "static/terrain.89"));
+            Assert.False(SampleGame.LacksCave(Folder));
             Assert.Equal("Lantern Isle", GameFolder.TryOpen(Folder).Maps().Single(m => m.Number == SampleAdventure.Map).Name);
             Assert.Equal(original, File.ReadAllBytes(GamePaths.Find(Folder, "static/types.dat")));
             var things = ObjectMap.Load(GamePaths.Find(Folder, $"runtime/nonfixed.{SampleAdventure.Map}"), ObjectFileKind.Nonfixed).Objects;
             Assert.Contains(things, o => o.Type == 1886);                       // the crates of the house
-            Assert.DoesNotContain(things, o => o.Type != Spawns.ZoneType && (o.Flags & 0x40100) == 0x40100);        // nobody would show them
+            Assert.DoesNotContain(things, o => o.Type != Spawns.ZoneType && o.Link != 201 && (o.Flags & 0x40100) == 0x40100);        // nobody would show them, but for the beam (201), which the fire does
             Assert.False(SampleGame.LacksFurniture(Folder));
             var start = NewGameStart.Of(Folder).Value;
             Assert.Equal((SampleAdventure.Map, true), (start.Place.Map, start.Changed));
@@ -82,6 +92,48 @@ namespace U9Editor.Core.Tests
             Assert.False(Directory.Exists(Folder + ".part"));
             SampleGame.Make(Source, Folder, Names);
             Assert.False(File.Exists(mine));
+        }
+
+        /// <summary>The way the story takes: into the cave and back, and up the stones to the top of the tower.</summary>
+        [Fact]
+        public void TheCaveAndTheTopOfTheLighthouseCanBeReached()
+        {
+            SampleGame.Make(Source, Folder, Names);
+            var made = GameFolder.TryOpen(Folder);
+            var (isle, _, _) = MapFiles.Open(made, SampleAdventure.Map);
+            var (cave, _, _) = MapFiles.Open(made, SampleAdventure.CaveMap);
+            var links = new MapLinks(isle.Scripts, n => n == SampleAdventure.Map ? isle.Nonfixed : n == SampleAdventure.CaveMap ? cave.Nonfixed : null);
+            foreach (var (from, to) in new[] { (SampleAdventure.Map, SampleAdventure.CaveMap), (SampleAdventure.CaveMap, SampleAdventure.Map) })
+            {
+                var link = Assert.Single(links.From(from));
+                Assert.Equal((to, true), (link.DestinationMap, link.Resolved));
+            }
+
+            // the oil counts as one, and its text is in the books
+            var oil = cave.Nonfixed.Objects.Single(o => o.Type == 968);
+            var has = cave.PropertiesOf(oil).ToDictionary(p => p.Id, p => p.A);
+            Assert.Equal(1, has[PropertyNames.Quantity]);
+            Assert.StartsWith("You got the oil!", BookTexts.Load(GamePaths.Find(Folder, "static/books-en.flx")).Get(has[0x5A]).Value.Text);
+
+            // the models are not in the small copy
+            var types = TypeTable.Load(GamePaths.Find(game.Root, "static/types.dat"));
+            using var models = new ModelStore(GamePaths.Find(game.Root, "static/sappear.flx"));
+            var moves = AvatarMoves.Of(isle, new SceneFiles(game.Root), types, models.Read);
+            var tower = isle.Fixed.Objects.Single(o => o.Type == 2002);
+            var foot = new Vector3(tower.MapX, tower.MapY, tower.Z);
+            Vector3 Top(int i) { var (x, y, up) = SampleAdventure.StoneAt(i); return foot + new Vector3(x, y, up); }
+            var at = Top(0) + new Vector3(-200, 0, 0);
+            at.Z = isle.GroundZ(at.X, at.Y) + 2;
+            for (int i = 0; i < SampleAdventure.StoneCount; i++)
+            {
+                var j = moves.Jump(at, Top(i), false);
+                Assert.True(j.Arrives, $"stone {i + 1} from {at}: {MoveReport.Of(j)}");
+                at = Top(i);
+            }
+            var last = moves.Jump(at, foot + new Vector3(0.4f * (at.X - foot.X), 0.4f * (at.Y - foot.Y), 672), false);
+            Assert.Equal(JumpEnd.Lands, last.End);
+            Assert.InRange(Vector2.Distance(new(last.Path[^1].X, last.Path[^1].Y), new(foot.X, foot.Y)), 0, 170);         // on the railing or inside it
+            Assert.True(last.Path[^1].Z > foot.Z + 660);
         }
 
         [Fact]

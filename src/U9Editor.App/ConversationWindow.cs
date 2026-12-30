@@ -31,7 +31,7 @@ namespace U9Editor.App
     }
 
     /// <summary>
-    /// Edit > Conversations: whole conversations as text files for the Linux port (<see cref="TalkFile"/>), with the mistakes marked
+    /// Game > Conversations: whole conversations as text files for the Linux port (<see cref="TalkFile"/>), with the mistakes marked
     /// as they are typed, the steps and what leads to them, and a trial run without the game.
     /// </summary>
     public sealed class ConversationWindow : Window

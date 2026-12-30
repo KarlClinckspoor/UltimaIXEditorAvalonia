@@ -30,6 +30,8 @@ namespace U9Editor.App
         public string TalkMod { get; set; }
         /// <summary>Named places; null until first used, then filled with a few starting ones.</summary>
         public List<Bookmark> Bookmarks { get; set; }
+        /// <summary>Where the main window's sections are; null for the arrangement the editor comes with.</summary>
+        public WindowLayout Layout { get; set; }
 
         public static List<Bookmark> StartingBookmarks() => new List<Bookmark>
         {

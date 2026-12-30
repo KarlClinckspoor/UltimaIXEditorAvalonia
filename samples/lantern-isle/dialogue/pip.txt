@@ -1,4 +1,4 @@
-# Pip took the oil. He takes the place of the game's character 275.
+# Pip took the oil and hid it in his cave. He takes the place of the game's character 275.
 conversation Pip
 program 6BDCA0
 person Pip = 275
@@ -7,8 +7,11 @@ step 1              # spoken to
     if flag BEACON_LIT
         Pip [cheer]: "Did you see it go up? You can see it from everywhere!"
         end
-    if flag PIP_GAVE_OIL
-        Pip [plead]: "You will not tell her, will you?"
+    if Avatar has item OIL
+        Pip [plead]: "You found it! You will not tell her, will you?"
+        end
+    if flag PIP_TOLD
+        Pip [point]: "The cave is south of my fire, by the sea. Pull the lever and stand back."
         end
     if flag SAW_PIP
         go 4
@@ -38,9 +41,18 @@ step 7              # from 4
     end
 
 step 8              # from 4
-    set flag PIP_GAVE_OIL
+    set flag PIP_TOLD
     Pip [regret]: "I did not think of the boats. I only wanted a fire of my own."
-    give Avatar item OIL quality 0
-    Pip [give]: "There is some left. Take it, quick."
-    journal: "Pip gave me what is left of the oil. The beacon is on the hill in the north."
+    Pip [conspire]: "I hid it in my cave. It is south of here, behind two big rocks."
+    Pip [point]: "There is a lever beside them. Pull it, and they move!"
+    reply "Who builds a lever for two rocks?" -> 9
+    reply [nod] "Thank you, Pip." -> 10
+    ask
+
+step 9              # from 8
+    Pip [shrug]: "It was there before me. Is it not the best cave ever?"
+    go 10
+
+step 10             # from 8, 9
+    journal: "Pip hid the oil in a cave south of his fire. A lever moves the two rocks before it."
     end

@@ -157,7 +157,7 @@ namespace U9Editor.App
             }
             typeButtons.Children.Add(Do("Place", "Place an object of this type: click the ground in the main window", () => main.PlaceType(type)));
             typeButtons.Children.Add(Do("Find all", "List every object of this type on every map", () => main.FindType(type)));
-            typeButtons.Children.Add(Do("Change values…", "The type's values, in the main window's Contents tab", () => main.EditType(type)));
+            typeButtons.Children.Add(Do("Change values…", "The type's values, in the main window's section Every object of this type", () => main.EditType(type)));
             typeButtons.IsVisible = false;
             facts.Children.Add(typeButtons);
             facts.Children.Add(new TextBlock { Text = "Where it is used", FontWeight = FontWeight.SemiBold, FontSize = 12, Margin = new Thickness(0, 6, 0, 0) });

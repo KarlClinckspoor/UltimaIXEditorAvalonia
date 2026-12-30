@@ -116,10 +116,19 @@ namespace U9Editor.Core
             return this;
         }
 
+        /// <summary>The (texture, frame) pairs that painting with a plain texture can lay down: its own frames and its edges into others.</summary>
+        public IEnumerable<(int Texture, int Frame)> PaintedWith(int texture, int frame)
+        {
+            yield return (texture, frame);
+            if (PlainFrames.TryGetValue(texture, out var own)) foreach (int f in own) yield return (texture, f);
+            foreach (var s in Sets.Values)
+                if (s.A == texture || s.B == texture) for (int f = 0; f < 9; f++) yield return (s.Texture, f);
+        }
+
         /// <summary>What Britannia (map 9), which has the most, knows; null when the game folder has no such map.</summary>
         public static TerrainTransitions OfBritannia(string gameRoot)
         {
-            string path = U9.Mods.GamePaths.Find(gameRoot, "static/terrain.9");
+            string path = U9.Mods.GamePaths.Find(GroundTextures.OwnMaps(gameRoot), "static/terrain.9");
             return path == null ? null : Learn(new TerrainRaster(TerrainMap.Load(path)));
         }
 

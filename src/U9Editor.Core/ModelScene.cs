@@ -204,7 +204,8 @@ namespace U9Editor.Core
         void AddTriangle(List<float> v, in ModelTriangle t)
         {
             int layer = Layer(t.Texture, t.Frame);
-            float cr = (t.Colour & 0xFF) / 255f, cg = ((t.Colour >> 8) & 0xFF) / 255f, cb = ((t.Colour >> 16) & 0xFF) / 255f;
+            uint own = t.DrawnColour;
+            float cr = (own & 0xFF) / 255f, cg = ((own >> 8) & 0xFF) / 255f, cb = ((own >> 16) & 0xFF) / 255f;
             float a = (t.Flags & 0x10) != 0 ? 2 : 1;
             Add(v, t.P0, t.N0, t.T0, layer, cr, cg, cb, a);
             Add(v, t.P1, t.N1, t.T1, layer, cr, cg, cb, a);

@@ -36,5 +36,24 @@ namespace U9Editor.Core.Tests
             ed.Undo();
             Assert.False(ed.HasChanges);
         }
+
+        /// <summary>A thing with no example in the game is as solid as the same type in the other kind of file: without that the Avatar walks and falls through it.</summary>
+        [Fact]
+        public void AThingWithoutAnExampleIsSolid()
+        {
+            var open = typeof(EditorTests).GetMethod("Open", BindingFlags.NonPublic | BindingFlags.Static);
+            var b = open.Invoke(null, null);
+            using var keep = (IDisposable)b;
+            var ed = (MapEditor)b.GetType().GetField("Editor").GetValue(b);
+            ed.Templates = new ObjectTemplates(GameFolder.FindNear(AppContext.BaseDirectory).Root);
+            uint Solid(int type)
+            {
+                Assert.Null(ed.Templates.Find(ObjectFileKind.Nonfixed, type));
+                return ed.Place(ObjectFileKind.Nonfixed, type, 500 * 128, 550 * 128, 3000).Source.Flags & 2;
+            }
+            Assert.Equal(2u, Solid(2002));              // the wall of a lighthouse: always fixed, always solid
+            int air = ed.Fixed.Objects.First(o => (o.Flags & 2) == 0 && ed.Templates.Count(o.Type).Nonfixed == 0 && (ed.Templates.Find(ObjectFileKind.Fixed, o.Type)[0x14] & 2) == 0).Type;
+            Assert.Equal(0u, Solid(air));
+        }
     }
 }

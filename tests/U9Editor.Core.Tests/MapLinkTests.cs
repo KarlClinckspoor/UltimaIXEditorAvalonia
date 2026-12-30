@@ -65,8 +65,8 @@ namespace U9Editor.Core.Tests
             int total = 0, resolved = 0;
             foreach (var m in g.Maps())
                 foreach (var l in links.From(m.Number)) { total++; if (l.Resolved) resolved++; }
-            Assert.InRange(total, 640, 680);
-            Assert.True(resolved >= 600, $"{resolved} of {total} resolved");
+            Assert.InRange(total, 600, 606);       // a camera point's distance is no script number
+            Assert.True(resolved >= 560, $"{resolved} of {total} resolved");
         }
     }
 }

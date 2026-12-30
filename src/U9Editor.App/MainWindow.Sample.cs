@@ -13,7 +13,7 @@ using U9Editor.Core;
 
 namespace U9Editor.App
 {
-    /// <summary>Open Lantern Isle in the Examples tab: the island, built into a copy of the game and opened there.</summary>
+    /// <summary>Examples > Open Lantern Isle: the island, built into a copy of the game and opened there.</summary>
     public partial class MainWindow
     {
         bool openingSample;
@@ -28,14 +28,16 @@ namespace U9Editor.App
             finally { openingSample = false; }
         }
 
-        /// <summary>The Examples tab says what its button does in the open game.</summary>
-        void ShowExamples() => IsleButton.Content = SampleGame.SourceOf(game.Root) != null ? "Back to my game…" : "Open Lantern Isle…";
+        /// <summary>The menu says what it does in the open game.</summary>
+        void ShowExamples() => IsleItem.Header = SampleGame.SourceOf(game.Root) != null ? "Back to my _game…" : "Open _Lantern Isle…";
 
         async Task ExampleAdventure()
         {
-            const string About = "Lantern Isle is a small finished adventure to play and take apart: an island, three characters, a scene and a story.";
+            const string About = "Lantern Isle is a small finished adventure to play and take apart: an island with a lighthouse, a cave, three characters, a scene and a story.";
             string folder = SampleGame.DefaultFolder, source = SampleGame.SourceOf(game.Root), answer;
-            string old = SampleGame.LacksFurniture(source != null ? game.Root : folder) ? "\n\nIt was made by an earlier editor: in the game its house lacks the stairs, crates and other things. Making it again puts that right." : "";
+            string made = source != null ? game.Root : folder;
+            string old = SampleGame.LacksFurniture(made) ? "\n\nIt was made by an earlier editor: in the game its house lacks the stairs, crates and other things. Making it again puts that right, and adds the cave and the lighthouse of the longer story."
+                : SampleGame.LacksCave(made) ? "\n\nIt was made by an earlier editor. Making it again gives the longer story, with a cave and a lighthouse to climb." : "";
             if (source != null)
             {
                 bool there = GameFolder.TryOpen(source) != null;
@@ -65,7 +67,7 @@ namespace U9Editor.App
             var g = GameFolder.TryOpen(folder) ?? throw new IOException($"{folder} is not a game folder.");
             LeaveGame();
             OpenGame(g, SampleAdventure.Map);
-            StatusText.Text = "Lantern Isle, in a copy of your game. Play > Play from the start plays it; the Examples tab goes back.";
+            StatusText.Text = "Lantern Isle, in a copy of your game. Play > Play from the start plays it; the Examples menu goes back.";
         }
 
         /// <summary>Makes the copy while a window shows how far it is. False when it was cancelled.</summary>

@@ -20,8 +20,13 @@ namespace U9.Formats.Models
         public int LastFrame, FrameRate, FrameMode;
         /// <summary>Flags of the material (+4): 8 see-through by its texture, 0x800 added to what is behind it (fire, sparks).</summary>
         public int Material;
-        /// <summary>Face colour, RGBA.</summary>
+        /// <summary>Face colour, RGBA. The game uses it only when bit 0 of <see cref="Flags"/> is set: see <see cref="DrawnColour"/>.</summary>
         public uint Colour;
+        /// <summary>
+        /// The colour the game multiplies the face by: white without bit 0 of the flags. Many textured faces keep the blue
+        /// E56633 their modelling program left there, which the game never shows.
+        /// </summary>
+        public readonly uint DrawnColour => (Flags & 1) != 0 ? Colour : 0xFFFFFFFF;
         /// <summary>Face flags (+0x54).</summary>
         public uint Flags;
         /// <summary>

@@ -127,7 +127,7 @@ namespace U9Editor.Core
             }
 
             var starts = Scenes.Where(s => s.Path.Starter == o).ToList();
-            if (starts.Count > 0) lines.Add($"Starts {(starts.Count == 1 ? "scene" : "scenes")} {string.Join(", ", starts.Select(s => $"#{s.Number} ({s.Label ?? s.About})"))}, in the Scenes tab.");
+            if (starts.Count > 0) lines.Add($"Starts {(starts.Count == 1 ? "scene" : "scenes")} {string.Join(", ", starts.Select(s => $"#{s.Number} ({s.Label ?? s.About})"))}, in the section Scenes.");
 
             if ((o.Flags & StandingGround.AbsentFlags) == StandingGround.AbsentFlags)
             {

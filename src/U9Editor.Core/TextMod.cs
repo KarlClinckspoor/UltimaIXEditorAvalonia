@@ -78,6 +78,7 @@ namespace U9Editor.Core
                         image.AsSpan(at, n).CopyTo(a.AsSpan(at));
                     }
             NewGameStart.Copy(image, a);
+            NewGameItems.Copy(image, a);
             const int header = 0x400;
             return !a.AsSpan(header).SequenceEqual(image.AsSpan(header));
         }
@@ -117,6 +118,7 @@ namespace U9Editor.Core
                     files.AddRange(CombatFiles(original, image).Select(f => (Path.Combine("tables", f.Name), f.Content)));
                     if (NewGameStart.Settings(original, image) is string start) files.Add((Path.Combine("tables", "settings.txt"), start));
                     if (OtherChanges(original, image)) left.Add("damage multipliers");
+                    if (NewGameItems.In(image) is { Count: > 0 }) left.Add("what the Avatar has at the start");
                 }
             }
             var changed = ModMaker.ChangedByEditor(gameRoot);

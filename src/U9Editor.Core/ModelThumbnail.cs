@@ -87,7 +87,8 @@ namespace U9Editor.Core
                     catch (System.IO.InvalidDataException) { tex = null; }
                     textures[(t.Texture, frame ?? t.Frame)] = tex;
                 }
-                float fr = (t.Colour & 0xFF) / 255f, fg = ((t.Colour >> 8) & 0xFF) / 255f, fb = ((t.Colour >> 16) & 0xFF) / 255f;
+                uint own = t.DrawnColour;
+                float fr = (own & 0xFF) / 255f, fg = ((own >> 8) & 0xFF) / 255f, fb = ((own >> 16) & 0xFF) / 255f;
                 int x0 = Math.Max(0, (int)MathF.Floor(Math.Min(a.X, Math.Min(b.X, c.X)))), x1 = Math.Min(s2 - 1, (int)MathF.Ceiling(Math.Max(a.X, Math.Max(b.X, c.X))));
                 int y0 = Math.Max(0, (int)MathF.Floor(Math.Min(a.Y, Math.Min(b.Y, c.Y)))), y1 = Math.Min(s2 - 1, (int)MathF.Ceiling(Math.Max(a.Y, Math.Max(b.Y, c.Y))));
                 for (int y = y0; y <= y1; y++)

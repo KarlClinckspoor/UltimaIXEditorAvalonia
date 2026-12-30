@@ -37,6 +37,7 @@ namespace U9Editor.Cli
                     case "scenes" when args.Length == 3: return Scenes(args[1], int.Parse(args[2]));
                     case "script" when args.Length == 3: return ScriptPrint(args[1], int.Parse(args[2]));
                     case "new-map" when args.Length >= 4: return AdventureCommands.NewMapFiles(args);
+                    case "start-items" when args.Length >= 2: return AdventureCommands.Items(args);
                     case "start" when args.Length is 2 or 3 or 6 or 7: return AdventureCommands.Start(args);
                     case "way" when args.Length == 5: return WayCommand.Run(args);
                     case "sample" when args.Length is 2 or 3: return Sample(args);
@@ -198,6 +199,9 @@ namespace U9Editor.Cli
                                              runtime/nonfixed.N and static/TRIGGERS.FLX (the first time keeping .orig)
   new-map <game> <number> <name> [--size 256] [--ground 256] [--texture 8] [--water 0] [--underground]
                                              a flat, empty map with a number the game does not use
+  start-items <game> [none | <type>[x<amount>]...]
+                     what the Avatar has when a new game begins (kept in u9.exe.patches.json): 5259 backpack, 5300 toolbelt,
+                     5299 compass, 946 journal, 945 spellbook, 908x50 gold, or any other type
   start <game> [own | <map> <x> <row> <z> [h:mm]]
                                              where a new game starts (terrain points, z in object units), kept in
                                              u9.exe.patches.json; own: as the game came; nothing: prints it

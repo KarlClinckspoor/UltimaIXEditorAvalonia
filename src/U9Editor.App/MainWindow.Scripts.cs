@@ -71,7 +71,7 @@ namespace U9Editor.App
                 {
                     slot = Cutscenes.ScriptSlots(zone.Source).First(s => s > 0);
                     AfterLinkEdit(zone);
-                    StatusText.Text = $"New zone at ({mx / 128.0:F1}, {my / 128.0:F1}) with script {slot}. Its size is in the Contents tab. Ctrl+Z undoes it.";
+                    StatusText.Text = $"New zone at ({mx / 128.0:F1}, {my / 128.0:F1}) with script {slot}. Its size is in the section Properties. Ctrl+Z undoes it.";
                 }
             }
             message = StatusText.Text;

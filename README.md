@@ -17,7 +17,7 @@ It reads and writes the game's own files, so changes show up in the real game.
   view picks what a drag does (Select, Move, Rotate, Place, Terrain), so looking round never moves anything.
 - **Objects**: select, move (keeping height above the ground), turn, raise, copy, delete and place new ones of
   any of the game's types, with undo and redo. Saves `fixed.N` and `nonfixed.N`.
-- **Contents and search**: what an object carries (Contents tab): book texts, what containers hold, NPC and object
+- **Contents and search**: what an object carries (sections Properties and Inside): book texts, what containers hold, NPC and object
   properties by the game's own names, and the type's `TYPES.DAT` values. Find objects by name, type number, id or
   link on one map or all of them, jump to where a link leads, and keep bookmarks.
 - **Map links**: retarget a door or cave to another map and arrival point, add new links and arrivals. Saves
@@ -33,7 +33,7 @@ It reads and writes the game's own files, so changes show up in the real game.
   in the 3D view with their characters walking and gesturing, subtitles, voices, sound effects and music; change a move's duration and style, put a camera point where the view is, tell
   characters where to walk, what gesture to make and what to say at which second, edit any script as text, and make new scenes: a trigger zone and camera points from the view, move by move, or a camera circling an
   object. Saves `TRIGGERS.FLX` and `nonfixed.N`.
-- **Trigger scripts** (Edit > Trigger scripts, Ctrl+T): the scripts behind doors, levers, map links and scenes, read
+- **Trigger scripts** (Game > Trigger scripts, Ctrl+T): the scripts behind doors, levers, map links and scenes, read
   and written in a C-like language ([docs/trigger-language.md](docs/trigger-language.md)), with a live check,
   completion, find and replace, renaming, and lists of globals and symbols. What each script command does:
   [docs/trigger-scripts.md](docs/trigger-scripts.md).
@@ -41,23 +41,23 @@ It reads and writes the game's own files, so changes show up in the real game.
   turned in quarter turns, its edge blended into the ground there. Objects come whole (properties, chained
   properties, what containers hold), with new link numbers and copies of the scripts they run. Prefabs can be saved
   to a library and pasted into any map later.
-- **Kit building** (Kit tab): build like the original dungeons, which are sections of reused pieces each laid on
+- **Kit building** (section Building kit): build like the original dungeons, which are sections of reused pieces each laid on
   its own turned grid. Pick a map's pieces (its "kit", with pictures of the models) and place them so they snap where
   that map joins them (a ghost follows the mouse). Or draw walls along clicked points with square corners and corner
   pillars, fill floors, or build a whole room in three clicks (walls that close, pillars, floor and ceiling), at a
   build height for empty space. `u9 kit`, `u9 wall`, `u9 floor` and `u9 room` do the same from the command line. See
   [docs/level-kits.md](docs/level-kits.md).
-- **Combat balance** (Edit > Combat balance, Ctrl+B): how many hits the Avatar needs to kill each creature with each
+- **Combat balance** (Game > Combat balance, Ctrl+B): how many hits the Avatar needs to kill each creature with each
   weapon, and how many each creature needs to kill the Avatar in each armour set, worked out from the game's own
   tables and damage rules; and editing of weapons, shields, armour, creatures' natural attacks and damage multipliers
   (tables in `u9.exe`, kept as patches) and creatures' HP, defence and kind (`runtime/NPC.FLX`).
-- **NPC schedules** (Edit > Characters and schedules, Ctrl+N): who the characters are, where they live and what each does through the day, entry by entry, with undo, and
+- **NPC schedules** (Game > Characters and schedules, Ctrl+N): who the characters are, where they live and what each does through the day, entry by entry, with undo, and
   a list of what will not work in the game.
-- **Dialogue** (Edit > Dialogue, Ctrl+G): every conversation line (`static/text.flx`) by conversation, with its voice
+- **Dialogue** (Game > Dialogue, Ctrl+G): every conversation line (`static/text.flx`) by conversation, with its voice
   clip (`sound/Speech.flx`, EA MicroTalk, decoded to play or save as WAV); edit lines with a live check of what the
   game will show (its code page, the subtitle font's glyphs, wrapping in the 600 px box, pages, timing) and replace
   a voice from a WAV.
-- **Conversations** (Edit > Conversations, Ctrl+Shift+G), for the Linux port: whole conversations as text, with new lines,
+- **Conversations** (Game > Conversations, Ctrl+Shift+G), for the Linux port: whole conversations as text, with new lines,
   replies and conditions, mistakes marked as you type, and a trial run in the window.
 - **Mods**: File > Export changes as mod… makes a `.u9mod` of what the editor saved (differences only, never the game's
   files). The **U9 Mod Manager** (`src/U9ModManager`, and `u9mod` on the command line) applies several mods at once,
@@ -96,9 +96,9 @@ the editor changes it there.
 
 | | |
 |---|---|
-| ![Britannia from above, with link zones and arrival points marked](docs/images/topdown.jpg) | ![The Terrain tab over a river bank and bridge](docs/images/terrain.jpg) |
+| ![Britannia from above, with link zones and arrival points marked](docs/images/topdown.jpg) | ![The terrain brush over a river bank and bridge](docs/images/terrain.jpg) |
 | **Top-down map** of Britannia: Lord British's castle and Britain, with map-link zones (yellow) and arrival points (violet). | **Terrain**: brushes, texture palette and water height, over the bridge west of Britain. |
-| ![The opening scene in the Avatar's house, mid-move](docs/images/scene.jpg) | ![A wall of Shame's pieces built on the Kit tab](docs/images/kit.jpg) |
+| ![The opening scene in the Avatar's house, mid-move](docs/images/scene.jpg) | ![A wall of Shame's pieces built with the building kit](docs/images/kit.jpg) |
 | **Scenes**: the opening scene on Earth stopped 9 s in, with its camera moves listed. | **Kit building**: a wall of the Shame dungeon's own pieces, corners closed, built with clicks. |
 | ![A prefab from Moonglow about to be pasted onto another map](docs/images/prefab.jpg) | ![The trigger script editor with the symbols list](docs/images/scripts.jpg) |
 | **Prefabs**: 23 objects and their ground copied from Moonglow, its outline showing where it will land on another map, turned a quarter. | **Trigger scripts** as text, checked as you type, with the script's labels and classes beside it. |
@@ -122,7 +122,7 @@ Usable for object, link, terrain, contents and model editing on any map. Work is
    with the first one, the camera entering the Avatar's house) with their characters, animations, subtitles
    voices, sounds and particle effects, and edit their camera moves, their timing and what the characters do. The trigger
    scripts behind scenes, doors and map links read and write in a C-like language
-   ([docs/trigger-language.md](docs/trigger-language.md)), in a script editor (Edit > Trigger scripts) with a live
+   ([docs/trigger-language.md](docs/trigger-language.md)), in a script editor (Game > Trigger scripts) with a live
    check, completion, find and replace, renaming and lists of globals and symbols.
 8. **Object viewer, browser and properties** (done): any type or model in its own view, with where the game uses it;
    the objects around the selection or the camera; types with pictures, by kind; finding objects by property, model,
@@ -134,7 +134,7 @@ Usable for object, link, terrain, contents and model editing on any map. Work is
     placed markers; [docs/mechanics/npc-movement.md](docs/mechanics/npc-movement.md)), drawn over the map with who
     travels where. Add and move points (marker and file entry together) and join them into highways; each changed
     highway's cost is worked out again.
-11. **Own dialogue** (begun): Edit > Conversations changes whole conversations for the Linux port, with the mistakes marked and a
+11. **Own dialogue** (begun): Game > Conversations changes whole conversations for the Linux port, with the mistakes marked and a
     trial run in the window. Still missing: conversations for characters who have none, which the port must learn first. A DLL for the original
     program was planned before ([docs/dialogue-plan.md](docs/dialogue-plan.md)) and will not be made: it would leave out Linux.
 12. **Play from here** (done on Linux, Windows planned): start the game at a point of the map: the original `u9.exe` or U9GL
@@ -144,7 +144,7 @@ Usable for object, link, terrain, contents and model editing on any map. Work is
     with a new schedule walks its highway.
 14. **An adventure of its own** (begun): new blank maps, mods that add maps, another start for new games, characters and
     types with other names, characters with other homes. Checked in the game, from the editor to a player's clean copy.
-    [Lantern Isle](samples/lantern-isle) is a small sample to take apart: the Examples tab builds and opens it, and its
+    [Lantern Isle](samples/lantern-isle) is a small sample to take apart: the Examples menu builds and opens it, and its
     story was played to the end.
     Still missing: conversations for new characters, which the game's program holds. They are to come with the Linux port.
 15. **Saved games** (on the command line): `u9 save-info`, `save-repair`, `save-set` and `save-move` repair saved games that crash the
@@ -184,7 +184,7 @@ it with `.claude/skills/check-u9editor/` (see their `SKILL.md`).
 | `src/U9.Formats` | Readers and writers for the game's files. No UI. |
 | `src/U9Editor.Core` | Map space, camera, picking, editing, search, scenes, prefabs, kits, dialogue and combat. No UI, no GL. |
 | `src/U9Editor.Render` | OpenGL 3.3 / GLES 3.0 terrain renderer (Silk.NET), toolkit-agnostic. |
-| `src/U9Editor.App` | The Avalonia editor: the 3D view, its tabs, and the script, dialogue, combat and manual windows. |
+| `src/U9Editor.App` | The Avalonia editor: the 3D view, its sections, and the script, dialogue, combat and manual windows. |
 | `src/U9Editor.Cli` | `u9` command line: look at the game's files, edit maps, scripts and combat numbers, debug pictures. |
 | `src/U9.Mods` | Mod packages (`.u9mod`): deltas, executable patches, stacking, the installer, the catalog, U9GL downloads. |
 | `src/U9ModManager` | The mod manager (Avalonia). |
@@ -258,7 +258,7 @@ What the [manual](docs/MANUAL.md) leaves out: the rules behind the features, and
 - **Web export:** `u9 export-web <gamedata> <out> [--maps 9,10] [--texture-max 128] [--no-models]` follows the contract in
   UltimaCartographer's `u9viewer/EXPORT.md`. Every map together is 183 MB and takes about 20 s.
 - **Terrain:** a hill raised at Britannia's bridge (height 607 to 907) put the Avatar on its top at z 3626 in the game; the
-  editor reckons 3628. The terrain header stores four times the water height the Terrain tab shows.
+  editor reckons 3628. The terrain header stores four times the water height the section Terrain shows.
 
 ### Findings from the shipped files
 

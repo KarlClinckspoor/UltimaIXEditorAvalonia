@@ -22,6 +22,16 @@ namespace U9Editor.Core
             74, 297, 144, 145, 66, 302,
         };
 
+        /// <summary>The creatures a generator can make: the number it is told, and the type.</summary>
+        public static System.Collections.Generic.IEnumerable<(int Row, int Type)> Creatures
+        {
+            get
+            {
+                var seen = new System.Collections.Generic.HashSet<int>();
+                for (int i = 0; i < creatures.Length; i++) if (creatures[i] != 0 && seen.Add(creatures[i])) yield return (i, creatures[i]);
+            }
+        }
+
         static uint Prop(MapObject o, int id) => (uint)(o.Map.PropertiesOf(o).Find(p => p.Id == id)?.Offset32 ?? 0);
 
         /// <summary>

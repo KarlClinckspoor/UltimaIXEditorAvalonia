@@ -25,14 +25,13 @@ namespace U9.Formats.Objects
             for (int i = 0; i < 6; i++) Params[i] = BinaryPrimitives.ReadUInt16LittleEndian(seg.Slice(4 + 2 * i));
         }
 
-        /// <summary>The TRIGGERS.FLX slots this segment names (trigger and usecode properties).</summary>
+        /// <summary>The TRIGGERS.FLX slots this segment names (OO Trigger and SF Trigger).</summary>
         public IEnumerable<int> TriggerSlots()
         {
             for (int k = 0; k < 3; k++)
             {
                 int id = Ids[k];
                 if (id == OoTrigger || id == SfTrigger) { yield return Params[2 * k]; yield return Params[2 * k + 1]; }
-                else if (id == MiscUsecode1 || id == MiscUsecode2) yield return Params[2 * k];
             }
         }
     }

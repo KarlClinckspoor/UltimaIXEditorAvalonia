@@ -297,12 +297,9 @@ out vec4 fragColour;
     {
         c = layer < uSplit ? texture(uTexA, vec3(vUv, float(layer))) : texture(uTexB, vec3(vUv, float(layer - uSplit)));
         if (uPiece == 0 && c.a < 0.5) discard;
-        if (uPiece == 1)
-        {
-            // pictures of brightness only (grey, as see-through as dark) say how much, the face's colour says what
-            if (c.r == c.g && c.g == c.b && abs(c.r - c.a) < 0.02) c.rgb = vec3(1.0);
-            c.rgb *= vColour.rgb;
-        }
+        // pictures of brightness only (grey, as see-through as dark) say how much, the face's colour says what
+        if (uPiece == 1 && c.r == c.g && c.g == c.b && abs(c.r - c.a) < 0.02) c.rgb = vec3(1.0);
+        c.rgb *= vColour.rgb;       // white where the game does not use the face's colour
     }
     if (uPiece == 1) { fragColour = vec4(c.rgb * uTint.rgb, c.a * uTint.a); return; }
     vec3 n = normalize(vNormal);

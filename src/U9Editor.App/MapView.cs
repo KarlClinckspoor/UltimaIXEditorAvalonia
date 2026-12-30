@@ -23,7 +23,7 @@ namespace U9Editor.App
         Move,
         /// <summary>A sideways drag on the selection turns it (a group about its middle).</summary>
         Rotate,
-        /// <summary>Each click on the ground places the type picked in the Place tab.</summary>
+        /// <summary>Each click on the ground places the type picked in the section Place.</summary>
         Place,
         /// <summary>Drags paint with the terrain brush.</summary>
         Terrain,
@@ -37,7 +37,7 @@ namespace U9Editor.App
     /// (or look round, flying), middle or Shift+left drag pans, wheel zooms (flying: moves forward).
     /// Keys: W/A/S/D or arrows move, Q/E turn, R/F raise and lower, +/- zoom, Home frames the map.
     /// </summary>
-    public sealed class MapView : OpenGlControlBase, Avalonia.Rendering.ICustomHitTest
+    public sealed partial class MapView : OpenGlControlBase, Avalonia.Rendering.ICustomHitTest
     {
         readonly TerrainRenderer renderer = new TerrainRenderer();
         public readonly OrbitCamera Camera = new OrbitCamera();
@@ -165,8 +165,12 @@ namespace U9Editor.App
         /// The object under a screen point, if any is in front of the terrain: the first model the ray meets, or a
         /// marker within a few pixels (markers are drawn for every object with models off, else for map-change zones).
         /// </summary>
-        public SceneObject PickObjectAt(Point p, TerrainHit terrainHit)
+        public SceneObject PickObjectAt(Point p, TerrainHit terrainHit) => PickObjectAt(p, terrainHit, out _);
+
+        /// <param name="nearest">How far along the ray it is, or the ground when there is none.</param>
+        SceneObject PickObjectAt(Point p, TerrainHit terrainHit, out float nearest)
         {
+            nearest = float.PositiveInfinity;
             if (objects == null) return null;
             Camera.Ray((float)p.X, (float)p.Y, (float)Bounds.Width, (float)Bounds.Height, out var origin, out var dir);
             float terrainT = terrainHit.Hit && State.ShowTerrain ? Vector3.Dot(terrainHit.World - origin, dir) : float.PositiveInfinity;
@@ -177,9 +181,12 @@ namespace U9Editor.App
             var vp = Camera.View * Camera.Projection((float)(Bounds.Width / Math.Max(1, Bounds.Height)));
             var marker = objects.Pick(vp, Camera.Eye, (float)p.X, (float)p.Y, (float)Bounds.Width, (float)Bounds.Height, 7f, depth,
                 o => KindShown(o) && (!ModelsDrawn || o.IsLinkZone || o.IsArrival));
+            nearest = modelT;
             if (marker == null) return model;
-            if (model == null) return marker;
-            return Vector3.Dot(marker.World - origin, dir) <= modelT + 0.5f ? marker : model;
+            float markerT = Vector3.Dot(marker.World - origin, dir);
+            if (model != null && markerT > modelT + 0.5f) return model;
+            nearest = markerT;
+            return marker;
         }
 
         ModelScene models;
@@ -314,6 +321,15 @@ namespace U9Editor.App
         public event Action StrokeEnded;
         /// <summary>Ctrl+click with the brush on: the ground point to take a height or texture from.</summary>
         public event Action<TerrainHit> BrushSample;
+        /// <summary>The next click takes a height or texture from the ground, as Ctrl+click does, instead of editing it.</summary>
+        public bool Eyedropper
+        {
+            get => eyedropper;
+            set { eyedropper = value; Cursor = value ? new Cursor(StandardCursorType.Cross) : Cursor.Default; }
+        }
+        bool eyedropper;
+        /// <summary>The wheel with Shift (radius) or Ctrl (strength) held while the brush is on: which, and how far.</summary>
+        public event Action<bool, double> BrushWheel;
         /// <summary>A stroke could not start; the message says why.</summary>
         public event Action<string> StrokeRefused;
         bool stroking;
@@ -463,8 +479,8 @@ namespace U9Editor.App
             if (stage == null) return;
             var changed = stage.Changed.ToList();
             stage = null;
-            renderer.SetPosed(null);
             renderer.SetLights(null);
+            DrawPeople();
             HideObjects(changed, false);
         }
 
@@ -641,6 +657,7 @@ namespace U9Editor.App
         public void SelectObject(SceneObject o)
         {
             selection.Clear();
+            SelectedPerson = null;
             if (o != null) selection.Add(o);
             SelectionUpdated(o);
             ObjectPicked?.Invoke(o);
@@ -676,7 +693,8 @@ namespace U9Editor.App
 
         void SelectionUpdated(SceneObject primary)
         {
-            State.SelectedObject = primary?.Id ?? -1;
+            if (primary != null) SelectedPerson = null;
+            State.SelectedObject = primary?.Id ?? (SelectedPerson is { } who ? PersonId + who.Npc : -1);
             var ids = new List<int>(selection.Count);
             foreach (var o in selection) ids.Add(o.Id);
             State.Group = selection.Count > 1 ? ids : Array.Empty<int>();
@@ -769,7 +787,7 @@ namespace U9Editor.App
             leftDown = pt.Properties.IsLeftButtonPressed;
             panning = pt.Properties.IsMiddleButtonPressed || (leftDown && (e.KeyModifiers & KeyModifiers.Shift) != 0);
             dragObject = null;
-            if (leftDown && !panning && brush != null && (e.KeyModifiers & KeyModifiers.Control) != 0)
+            if (leftDown && !panning && brush != null && (eyedropper || (e.KeyModifiers & KeyModifiers.Control) != 0))
             {
                 var h = PickAt(pressAt);
                 if (h.Hit) BrushSample?.Invoke(h);
@@ -781,6 +799,7 @@ namespace U9Editor.App
             if (leftDown && !panning && brush != null) StartStroke(pressAt);
             else if (leftDown && !panning && !Placing && (e.KeyModifiers & KeyModifiers.Control) != 0) boxing = true;
             else if (leftDown && !panning && paste != null) { }        // a click pastes; a drag orbits
+            else if (leftDown && !panning && !Placing && mode == ViewMode.Move && StartPersonDrag(pressAt)) { }
             else if (leftDown && !panning && mode == ViewMode.Move) StartObjectDrag(pressAt);
             else if (leftDown && !panning && mode == ViewMode.Rotate) { StartObjectDrag(pressAt); rotating = dragObject != null; }
             e.Pointer.Capture(this);
@@ -804,6 +823,7 @@ namespace U9Editor.App
                     StrokeTo(p);
                     return;
                 }
+                if (dragging && dragPerson != null) { DragPersonTo(p); return; }
                 if (dragging && dragObject != null)
                 {
                     if (rotating) TurnPreview(p); else DragObjectTo(p);
@@ -841,10 +861,11 @@ namespace U9Editor.App
                 return;
             }
             if (Placing && KitMode) KitHover?.Invoke(KitPointAt(p));
-            var ob = PickObjectAt(p, hit);
-            int hid = ob?.Id ?? -1;
+            var (ob, who) = PickEither(p, hit);
+            int hid = who != null ? PersonId + who.Npc : ob?.Id ?? -1;
             if (hid != State.HoverObject) { State.HoverObject = hid; Redraw(); }
             ObjectHovered?.Invoke(ob);
+            PersonHovered?.Invoke(who);
             int hx = hit.Hit ? hit.X : -1, hr = hit.Hit ? hit.Row : -1;
             if (hx != State.HoverX || hr != State.HoverRow)
             {
@@ -865,6 +886,8 @@ namespace U9Editor.App
                 return;
             }
             bool click = anyDown && !dragging && leftDown && !panning;
+            bool menu = anyDown && !dragging && e.InitialPressMouseButton == Avalonia.Input.MouseButton.Right;
+            bool draggedPerson = dragging && dragPerson != null;
             var at = e.GetPosition(this);
             var dropped = dragging ? dragObject : null;
             var droppedGroup = dragGroup;
@@ -875,7 +898,11 @@ namespace U9Editor.App
             anyDown = dragging = panning = leftDown = boxing = false;
             dragObject = null;
             dragGroup = null;
+            if (!draggedPerson) dragPerson = null;
+            else EndPersonDrag(keep: true);
             e.Pointer.Capture(null);
+            if (draggedPerson) return;
+            if (menu) { AskMenu(at); return; }
             if (boxed)
             {
                 BoxChanged?.Invoke(null);
@@ -925,10 +952,10 @@ namespace U9Editor.App
             if (click)
             {
                 var hit = PickAt(at);
-                var ob = PickObjectAt(at, hit);
+                var (ob, who) = PickEither(at, hit);
                 State.SelectedX = hit.Hit ? hit.X : -1;
                 State.SelectedRow = hit.Hit ? hit.Row : -1;
-                SelectObject(ob);
+                if (who != null) SelectPerson(who); else SelectObject(ob);
                 Picked?.Invoke(hit);
             }
         }
@@ -937,6 +964,7 @@ namespace U9Editor.App
         {
             base.OnPointerCaptureLost(e);
             EndStroke();
+            EndPersonDrag(keep: false);
             if (dragObject != null && dragging) CancelDrag();
             dragObject = null;
             dragGroup = null;
@@ -962,6 +990,13 @@ namespace U9Editor.App
         {
             base.OnPointerWheelChanged(e);
             e.Handled = true;
+            bool radius = (e.KeyModifiers & KeyModifiers.Shift) != 0, strength = (e.KeyModifiers & KeyModifiers.Control) != 0;
+            if (brush != null && (radius || strength))
+            {
+                // some systems turn a wheel with Shift sideways; a stroke keeps the brush it began with
+                if (!stroking) BrushWheel?.Invoke(!strength, e.Delta.Y != 0 ? e.Delta.Y : e.Delta.X);
+                return;
+            }
             if (Camera.Fly) Camera.FlyMove((float)e.Delta.Y * FlySpeed() * 0.25f, 0, 0);
             else Camera.Zoom((float)Math.Pow(0.88, e.Delta.Y));
             CameraMoved();
@@ -1006,7 +1041,10 @@ namespace U9Editor.App
             if (held.Remove(e.Key)) e.Handled = true;
         }
 
-        protected override void OnKeyDown(KeyEventArgs e) { base.OnKeyDown(e); if (!e.Handled) CameraKey(e); }
+        protected override void OnKeyDown(KeyEventArgs e) { base.OnKeyDown(e); if (!e.Handled && !MenuLetter(e)) CameraKey(e); }
+
+        /// <summary>Alt and a letter opens a menu; it is not a key of the camera or the tools.</summary>
+        public static bool MenuLetter(KeyEventArgs e) => (e.KeyModifiers & KeyModifiers.Alt) != 0 && e.Key is >= Key.A and <= Key.Z;
         protected override void OnKeyUp(KeyEventArgs e) { base.OnKeyUp(e); CameraKeyUp(e); }
 
         void StartMotion()

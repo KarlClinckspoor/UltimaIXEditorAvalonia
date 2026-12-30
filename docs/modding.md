@@ -11,14 +11,14 @@ are in [exe-research.md](exe-research.md); the mod package and manager in [mod-f
 | Maps, objects, their properties and links | `static/fixed.N`, `runtime/nonfixed.N` | the editor |
 | Terrain | `static/terrain.N` | the editor |
 | Trigger scripts | `static/TRIGGERS.FLX` | the script editor (trigger language) |
-| New maps | `static/terrain.N`, `static/fixed.N`, `runtime/nonfixed.N` with a free number up to 255 | File > New map |
+| New maps | `static/terrain.N`, `static/fixed.N`, `runtime/nonfixed.N` with a free number up to 255 | Map > New map |
 | Item types (weight, hit points, model…) | `static/TYPES.DAT` | Selected object panel |
 | Characters and creatures (HP, defence, kind) | `runtime/NPC.FLX` | Combat balance window |
 | Whole conversations (Linux port only) | `mods/<mod>/dialogue/*.txt`, also inside a `.u9mod` | Conversations window |
 | Characters' names and homes | `runtime/NPC.FLX` | Characters and schedules window |
 | What characters do through the day | `static/activity.flx` | Characters and schedules window |
 | Which spells an NPC casts | properties 0x72 / 0x73 on the placed NPC | Properties panel |
-| Dialogue text, books, item names, interface text | `static/text.flx`, `BOOKS-*.FLX`, `TYPENAME.FLX`, `misctext.flx` | Dialogue window, books on the Contents tab, type names in Contents |
+| Dialogue text, books, item names, interface text | `static/text.flx`, `BOOKS-*.FLX`, `TYPENAME.FLX`, `misctext.flx` | Dialogue window, books in the section Properties, type names in Contents |
 | Voices | `sound/Speech.flx` | Dialogue window (WAV import) |
 | Models, textures, fonts | `static/sappear.flx`, `bitmap*.flx` | glTF round trip for models |
 

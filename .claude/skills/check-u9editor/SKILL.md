@@ -34,35 +34,39 @@ into this repo.
 A FAIL is not yet a fault of the editor: click positions are pixels in a 1400x900 window, so a moved button fails too.
 See in the picture which it is; correct the position in `checks.py`, or fix the editor and run the check again.
 
+`Editor(..., section="Scenes")` starts with only Selected object and that section, so its fields stay at known places;
+`e.menu("g", "c")` picks from a menu by its letters (Game > Characters and schedules). Use these rather than clicks where you can.
+
 | Check | What it does |
 |---|---|
 | `resized`, `slope` | An object at 400% size, and one on sloping ground, dragged in the 3D view, saved, taken back |
 | `links_game` | A map link given another target, undone, done again, saved, then taken in the game |
 | `model` | A model replaced through the menu and file dialog |
 | `viewer` | The object viewer: a type found, turned, and one placed from there |
-| `nearby` | The Find tab's Nearby list: the nearest marker clicked and deleted |
+| `nearby` | The section Find's Nearby list: the nearest marker clicked and deleted |
 | `adventure` | From nothing to a player: new map, start and character made into a mod, installed on a clean copy, taken out again; with `--port` also played |
-| `adventure_windows` | The windows for the same: File > New map, Edit > Characters and schedules, Play > Where a new game starts |
+| `adventure_windows` | The windows for the same: Map > New map, Game > Characters and schedules, Game > Where a new game starts |
 | `sample` | Lantern Isle built, made into a mod, installed on a clean copy and played to its end; the flags are read after each part |
 | `example` | Examples > Open Lantern Isle: the island made in a copy of the game (over 1 GB in DIR for the time of the check), opened, with the port also started; back to the game, opened again |
 | `fight` | Examples > Creature fights: one against three, watched in the game; needs `--port` |
 | `tournament` | The same with a knockout: the window starts the next fight by itself, Stop ends it; needs `--port` |
 | `export` | File > Export changes as mod with the conversations of a text mod picked; the package looked into |
-| `zone` | A zone made in the script window, given a size and a link number in the Contents tab, saved |
-| `conversations` | Edit > Conversations: changed, tried, saved in a new mod, and run in the game; needs `--port`. `talk_compare.py` compares the reader with the port's on thousands of files with one mistake each |
+| `zone` | A zone made in the script window, given a size and a link number in the section Properties, saved |
+| `conversations` | Game > Conversations: changed, tried, saved in a new mod, and run in the game; needs `--port`. `talk_compare.py` compares the reader with the port's on thousands of files with one mistake each |
 | `not_started` | Play with a start script that has its own game folder, a program that ends at once, and a folder without U9GL: a window says why each time |
 | `play_start` | Play > Play from the start with a moved start; needs `--port` |
 | `schedules` | The NPC schedules window: entries added, undone, redone, saved; with `--port`, the character walks the way in the game |
 | `measure` | The Measure tool: two places clicked, both jumps and the run, Backspace, another tool, Esc |
-| `ground` | View > What the Avatar slides on, and Colour by footstep sound, each alone, both, and off again |
-| `highways` | The Highways tab: a point dragged, a highway made with its way back, a point put in and one taken out |
+| `ground` | View > What the Avatar slides on, and Ground colours > Colour by footstep sound, each alone, both, and off again |
+| `highways` | The section Highways: a point dragged, a highway made with its way back, a point put in and one taken out |
 | `scripts` | Completion and a new line in the script window, applied, undone, done again, saved |
 | `names` | A class named with F2 in the script window, and its name taken away again |
 | `mods_folder` | The Play menu goes back from a chosen folder of text mods to the game's own |
-| `windows` | Every tab and window opens and draws |
-| `manual` | The manual opened with F1 and the Help menu, at the section of the Scenes tab and of each window, and searched |
+| `sections`, `more_sections`, `windows` | Every section, opened and closed by the Window menu's keys, and every window opens and draws |
+| `layout` | Sections dragged to the left and bottom edges and into a window of their own, there again after a restart, then Layout as it came |
+| `manual` | The manual opened with F1 and the Help menu, at the chapter of the section Scenes and of each window, and searched |
 | `scene` | Hairam's scene played: he speaks (seen and in the sound given to the player), a hellhound runs; after Stop the view and the files are as before |
-| `scene_list` | Scenes tab: a scene found by number, named, found by its name and near the view; the card about the selected object |
+| `scene_list` | The section Scenes: a scene found by number, named, found by its name and near the view; the card about the selected object |
 | `effects` | A fire with its light on map 60 and the sparks around a sigil on map 56, at set moments of their scenes |
 | `gate`, `doors`, `lift` | A sliding portcullis, double doors and a lift that scenes on maps 50, 126 and 24 activate |
 | `fireball`, `healing` | The two spells cast in scenes: the Guardian's on map 46, Light Heal on map 9 |

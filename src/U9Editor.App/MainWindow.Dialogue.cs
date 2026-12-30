@@ -6,7 +6,7 @@ using U9Editor.Core;
 
 namespace U9Editor.App
 {
-    /// <summary>Edit > Dialogue: the dialogue editor over the open game folder (one at a time).</summary>
+    /// <summary>Game > Dialogue: the dialogue editor over the open game folder (one at a time).</summary>
     public partial class MainWindow
     {
         DialogueWindow dialogueWindow;

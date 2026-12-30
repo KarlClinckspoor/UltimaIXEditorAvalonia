@@ -201,7 +201,7 @@ Property names are the editor's (`ObjectProperties.cs`).
 | 49 | cast a spell † | the object casts spell B & 0x3F (`SpellManager_Cast` 0x5ED950) at the class 1134 marker with link (B >> 7) & 0x1FF within 0x500 units (else at itself); B & 0x40: stop that spell of the object instead. Live: 49(0xA88) heals Meranthon (spell 8, marker 21). What is seen: [exe-research.md](exe-research.md), section 13 |
 | 59 | cast a spell at it † | the reverse of 49: the trigger casts spell B & 0x3F at each object; B & 0x40: stop the trigger's spell B & 0x3F |
 | 4A | in every cell it reaches † | property 0x4C (Chunk Crossing) = 1, and the object is entered in each 1,024-unit cell its size reaches into, so a large one is handled from all of them. B unused |
-| 4E | Tint = | 5-5-5 colour (channel order unchecked); B & 0x8000: 10% of the way toward it |
+| 4E | Tint = | 5-5-5 colour, red highest; B & 0x8000: 10% of the way toward it |
 | 4F | if Tint differs | |
 | 50 | damage † | amount B & 0xFF, kind B >> 12 (one bit each, as in `exe-research.md`: 0 slash, 1 blunt, 2 thrust, 3 arrow, 6 fire, 7 cold, 8 magic, 10 lightning), from the trigger; 0x100: nobody counts as the attacker; 0x400: the victim's armour and damage multipliers count; 0x800: an NPC gets the amount as hit points instead. Other objects: usecode event 6 with the amount. Live: 50(0xA064) on a Demon Triumvirate took the Avatar's HP to 0. That demon was probably not a live NPC there, so its record lookup gave record 0, the Avatar |
 | 55 | NPC attacks † | B 0: the Avatar; else the nearest NPC with link B, or with B & 0x8000 of type B & 0x7FFF, within 0x580 units |

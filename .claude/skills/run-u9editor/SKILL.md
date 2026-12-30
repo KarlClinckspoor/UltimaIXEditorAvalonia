@@ -90,9 +90,9 @@ powershell -ExecutionPolicy Bypass -File $s stop
 That opens Moonglow (map 4) over the Lycaeum gate, selects the tree to the right of it (fixed #1110, type 2359),
 drags it onto the road, undoes the drag and reads the status bar. Read every PNG you take.
 
-Terrain brush: `key "b"` turns it on (Terrain tab, Raise), then `drag 420 650 600 560` raises a ridge across the
+Terrain brush: `key "b"` turns it on (section Terrain, Raise), then `drag 420 650 600 560` raises a ridge across the
 road in the view above (the title gains ` *`, the status bar says `Terrain: raise`), `key "^z"` takes it back. The
-tool list is the combo box at 1135,351; with it open, Paint texture is at 1135,493; the Texture field is at
+tools are a row of picture buttons; the Texture field is at
 1245,495 (`click 1245 495` then `key "^a11{TAB}"`). On Britannia `--look 440,540 --distance 40 --top-down` shows
 open grass at the upper left to paint into (`drag 120 380 250 420`); the panel names what the texture blends into. `key "{]}"` widens the brush by a quarter, `click 500 700 ctrl` takes
 the ground's texture (Paint) or height (Flatten) under that pixel. Below the check boxes: Water height (field at 1148,604:
@@ -116,13 +116,14 @@ Map 9 is Britannia (Lord British's throne at `--look 502,554`; the real city of 
 named "Moonglow", is a development leftover the game does not use: handy for UI tests because it is small and
 quick to load, but check anything game-facing on Britannia.
 
-Layout at `--size 1400x900` (window 1416 x 939 at 100% scaling) since the tool bar and the compact theme
-(2026-11-24), read from a `--window-shot` (client pixels; window pixels are about 8 more in x and 31 more in y, so
-check with a full `shot` before clicking): the tool bar is x 0-37 (Select, Move, Rotate, Place, Terrain at y 72,
-104, 137, 170, 202; Orbit and Fly at 244, 276); the 3D view x 37-1020, y 55-878; the Selected object panel x
-1022-1400 from y 60 (X field at 1110,110); the side tabs at y 219 with nothing selected (Links 1050, Place 1099,
-Contents 1161, Find 1220, Scenes 1273, Terrain 1334); the status bar y 880-900. The figures elsewhere in this file
-(tabs at y 306, the Scenes rows) are from the older, roomier layout: measure again before relying on them.
+Layout at `--size 1400x900`, in client pixels (a picture of a hidden display has 10 more): the tool bar is x 0-37 (Select,
+Move, Rotate, Place, Terrain, then Orbit and Fly, then Measure); the 3D view x 37-1020, y 55-878; the sections x 1022-1400
+from y 60; the status bar y 880-900. The sections (Selected object, Properties, Inside, Every object of this type, Place,
+Building kit, Prefabs, Terrain, Highways, Scenes, Find, Map links, Characters here) fold, move and close, and settings.json keeps
+their arrangement, so no field has a fixed place: `--tab "Scenes"` opens one at the start, and the check skill's
+`Editor(..., section="Scenes")` shows only that one below Selected object. Its `checks.py` has places that work. **The tab and
+field positions elsewhere in this file are from the old side tabs: take a picture first.** The menus open with Alt and their
+underlined letter.
 A drag on an object only moves it in Move mode (key 2); in the default Select mode it orbits.
 
 ## Screenshot without the mouse
@@ -238,7 +239,7 @@ into them with an explicit z rather than walking. Read the position with `pos` b
 
 ## Trigger script editor
 
-Edit > Trigger scripts (Ctrl+T) opens it; the language is in `docs/trigger-language.md`. Without the desktop (a
+Game > Trigger scripts (Ctrl+T) opens it; the language is in `docs/trigger-language.md`. Without the desktop (a
 locked screen too), start options open it, put text in it, show a side list and save the window:
 
 ```powershell
@@ -254,7 +255,7 @@ Apply, New and Delete are undo steps of the open map, saved by Ctrl+S into `stat
 
 ## Scenes
 
-The Scenes tab (at y 306 / 319 like the others, x 1269 with an object selected) lists the map's scenes; on Earth
+The section Scenes lists the map's scenes; on Earth
 (`--map 14`) the opening is the fifth (`click 1200 418` on the first row, then `key "{DOWN}{DOWN}{DOWN}{DOWN}"`).
 Clicking a move (rows 36 px apart from y 620) looks from its camera point; then the Seconds box is at 1122,768
 (`key "^a8{ENTER}"` sets the move), Play at 1057,553. A mouse-free picture of a scene moment:
@@ -293,7 +294,7 @@ the archery yard beside them (without -Height the Avatar can land under a house 
 ## Prefabs
 
 Ctrl+C copies the selection with its ground; Ctrl+V shows the outline under the mouse, `[` / `]` turn it, a click pastes,
-Esc stops (the Prefabs tab holds the options and the library). Mouse-free pictures, copying the objects round Moonglow
+Esc stops (the section Prefabs holds the options and the library). Mouse-free pictures, copying the objects round Moonglow
 on Britannia and pasting them onto map 4 turned a quarter:
 
 ```powershell
@@ -317,7 +318,7 @@ out.png` (saves the window and quits). `tests/U9.Mods.Tests` builds such folders
 
 ## Combat balance
 
-Edit > Combat balance (Ctrl+B) opens `CombatWindow`. A mouse-free picture of a tab:
+Game > Combat balance (Ctrl+B) opens `CombatWindow`. A mouse-free picture of a tab:
 
 ```powershell
 Start-Process -Wait -FilePath src\U9Editor.App\bin\Debug\net10.0\U9Editor.exe -ArgumentList "--gamedata gamedata --map 4 --size 1400x900 --combat balance --combat-armour 3 --combat-shot $env:TEMP\u9_combat.png"
@@ -335,22 +336,22 @@ the start-up code (VA 0x44A040) of the written exe with unicorn (`uv run --with 
 
 ## Dialogue
 
-Edit > Dialogue (Ctrl+G) opens `DialogueWindow`. Mouse-free pictures: `--dialogue-line 4257 --dialogue-shot out.png`
+Game > Dialogue (Ctrl+G) opens `DialogueWindow`. Mouse-free pictures: `--dialogue-line 4257 --dialogue-shot out.png`
 (a line with a U+0092 apostrophe: shows the warning, Fix characters and the wrap preview) or `--dialogue-find glyph
 --dialogue-shot out.png`. Saving writes `static/text.flx` and, after Replace voice from WAV, `sound/Speech.flx`
 (140 MB) with `.orig` copies: test in a temp folder, never `gamedata/`. `u9 speech-wav gamedata 6 out.wav` decodes
 a clip (the decoder matches TITAN's bit for bit: `uv run --with titan-ultima --with numpy` can check). Playback
 (PlaySound) is Windows only; nobody can hear it in a scripted run, so ask the user to listen.
 
-## Kit building (Kit tab) without the mouse
+## Kit building without the mouse
 
-Start options drive the Kit tab, so a window shot shows the result without touching the desktop:
+Start options drive the section Building kit, so a window shot shows the result without touching the desktop:
 
 ```powershell
 Start-Process -Wait -FilePath src\U9Editor.App\bin\Debug\net10.0\U9Editor.exe -ArgumentList "--gamedata gamedata --map 10 --size 1400x900 --look 160,158 --distance 22 --pitch 60 --yaw 20 --kit 10 --kit-piece 666 --kit-height 1073 --kit-corner 664 --kit-wall 20000,20000;21024,20000;21024,20768;20000,20768 --window-shot $env:TEMP\kit.png"
 ```
 
-- `--kit N` opens the tab with map N's pieces; `--kit-piece T` picks one; `--kit-height Z` sets the build height;
+- `--kit N` opens the section with map N's pieces; `--kit-piece T` picks one; `--kit-height Z` sets the build height;
   `--kit-corner T` sets the wall's corner piece.
 - `--kit-wall X,Y;...` builds a wall through those points (object units) as clicks would, then Enter.
 - `--kit-place X,Y;...` places the picked piece as clicks there would, snapped. The last point is only hovered, so

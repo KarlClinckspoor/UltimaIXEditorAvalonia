@@ -6,7 +6,7 @@ using U9Editor.Core;
 
 namespace U9Editor.App
 {
-    /// <summary>Edit > Combat balance: the combat window over the open game folder (one at a time).</summary>
+    /// <summary>Game > Combat balance: the combat window over the open game folder (one at a time).</summary>
     public partial class MainWindow
     {
         CombatWindow combatWindow;

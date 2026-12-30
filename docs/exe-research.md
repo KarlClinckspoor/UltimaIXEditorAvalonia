@@ -557,7 +557,7 @@ put right when a map is opened, and written with the next save.
 read from its memory soon after arrival). With the file written by the new code, the game had added about 150 records and
 the chunk's lists, pages and bags were all in order. With the same kind of edit written by the old code, the game had
 overwritten a page header, and the chunk's chain of pages led out of the file; after the repair, the old file held up too.
-Not tried: taking an item out of a copied bag by hand, saving from the game's journal, a pasted generator making its creatures.
+Tried since: coins taken out of a copied bag lie beside it, and a pasted generator makes its creature. Not tried: saving from the game's journal with such a map.
 
 ## 9. How characters move, gesture and speak in scenes (read in the decompile and checked, 2026-12-26)
 
@@ -667,7 +667,10 @@ the behaviour described here. Compared with the decompile by a second reader; no
   0x80 only about the upright (0x5A6680, 0x5A64B0).
 - **Materials** (+4 of a mesh's material): 4 colour key, 8 blended by the texture, 0x10 animated, 0x800 added to what is
   behind (only together with 8 or 0x400, or an opacity below 255). An animated one has its first and last frame at +0xE and +0xF, frames a second at +0x11 and the way at +0x12
-  (1 once, 2 round and round) (0x576830). The face's colour multiplies the texture.
+  (1 once, 2 round and round) (0x576830).
+- **A face's colour** (+0x70, RGBA) multiplies its texture only when bit 0 of the face's flags (+0x54) is set; otherwise the
+  face is lit white (0x4DA7B0, 0x4D9EE0). In the shipped `sappear.flx` every untextured face has the bit, 13,925 of 422,593
+  textured ones do, and the blue 0xE56633 left over on 113,882 textured faces (dogs, beds, the bag) never comes with it.
 
 ## 12. Activated objects (read in the decompile and measured in the game, 2026-12-26)
 
@@ -987,3 +990,66 @@ that are used (0x65D320) write 152 bytes between the common part of a process an
 **A trigger zone under the Avatar** in a saved game does nothing until they take a step, and nothing when they fall through it. A map
 change with 0x8000 in its B needs a marker (type 1134) on the old map with a link number one less than the arrival's, and
 crashes without it (0x4BE730, called by 0x49ED20). **High**, from tries.
+
+## 24. What the properties mean (read in the decompile, audited, and partly tried in the Linux port, 2026-12-30)
+
+The editor's `PropertyGuide` has the meaning of both numbers, A and B, of every property. It comes from the code that reads
+them; a second reader compared it with the machine code. Here is what differs from the names, and what was tried.
+
+**Tried in the game**, each beside the same object without the change:
+
+| Property | Seen |
+|---|---|
+| 0x21 Light Color | a red light reddens the Avatar at midnight; by day nothing of it shows |
+| 0x42 Scale, 0x49 Scale X | 50 is half the size; 200 is twice the width |
+| 0x43, in fights | 1 sets the mark for "takes no part in fights" in the creature's record (+0xC4, 0x80) |
+| 0x10 Hit Points on creatures | only lowers: 1 gave a wolf 1 of 30, 5000 left it at 30 |
+| 0x4E Tint | bits 10 to 14 red, 5 to 9 green, 0 to 4 blue: it multiplies the texture, so it can only darken |
+| 0x56 Npc Alive Time | minutes of the day, from A to B, over midnight when A is larger. Skeletons with (1080, 360) were there at 22:00 and not at 12:00; pirates with (300, 1000) the other way round |
+| 0x82 Max Of Type | without it, or with 0, a generator makes nothing; the same generator with it made a skeleton |
+| 0x54 Regeneration | the object is hidden and a copy without properties and link number stands in its place (0x4C9F60). A new copy should come at every loading of the block when the last is gone. With the copy carried off it did not, after jumps to another map or to the far end of this one and back. **Medium**: a walk away and back was not tried |
+
+**Read only:**
+
+- 0x22: with B = 32 the light takes brightness away (0x659CF0); 562 shipped lights are such.
+- 0x10 on things that break is never what breaks them; the eight types that break have code of their own.
+- 0x11 Quantity: below 2 the type's own amount counts. That is 1 for coins 1279 and arrows 1298, and 5 to 100 for the heaps.
+- 0x49 to 0x4B on creatures are overwritten with their size at loading (0x4E9BA0).
+- 0x57 Use Distance: only 2 does something. The thing is then used without the hand's movement (0x525740). The shipped value is 1,
+  47 times. **Medium**: the code that compares a distance (0x525F30) was not found to be called.
+- 0x3B and 0x3E: no script of a thing (type 0x200 and up) runs while its link number is 0.
+- 0x13, 0x15, 0x50, 0x51 and 0x55 are read by nothing.
+- A generator whose object flag 0x4000 is set does nothing.
+
+**A container's window** has a picture from `bitmap16.flx` and a grid of squares, both by its type. The X and Y of a thing inside are
+its column and row, from 1. **High**: cheese, wine and a chalice lay in a bag's window in the game where the editor had put them.
+0xA0 is where the player left the window: A is Y, B is X.
+
+## 25. A new game's things (read in the decompile, and tried in the Linux port and the original program under Wine, 2026-12-30)
+
+- A new game gives the Avatar nothing. Backpack (type 0x148B), compass (0x14B3), journal (0x3B2), spellbook (0x3B1) and toolbelt each
+  turn on their part of the screen panel when the Avatar gets them (0x5AE490 turns a part on). The parts have numbers: 0 health,
+  1 mana, 2 breath, 3 armour, 4 weapon, 5 compass, 6 backpack, 7 spellbook, 8 journal, 9 belt, 10 map. With the journal comes the
+  health bar, with the spellbook the mana bar.
+- `Show GUI` in `Options.ini` hides the panel: 0 all, 1 the least, 2 nothing (0x49C880 switches it in the game).
+- 0x4F37C0 makes a thing and gives it to a character, as conversations do. The belt takes fitting things before the backpack
+  does, so the editor's patch gives it last. A single coin joins the gold.
+- 0x554160 reads a character from the text file named by `Start=`, a leftover for tests. The patch puts its own code there
+  and is called where both ways into a new game delete the old saved objects (0x5540EE at the program's start, 0x51E618 for
+  New Game in the menu).
+- **High**: in the port and in the original program all five parts were on after a new game, and nothing was given twice.
+- Script command 3D with B = 13 turns on five parts at once (0x548900); it cannot choose among them.
+
+## 26. Found while building Lantern Isle's cave and lighthouse (seen in the Linux port, 2026-12-30)
+
+- **Solid** is bit 0x2 of an object's flags, in both kinds of file. 107,101 of the 156,074 fixed objects have it. A thing without
+  it is walked and fallen through, whatever its model. **High**: a floating stone without it did not hold the Avatar.
+- **Property 0x5A** opens the text whose book number is its A when the Avatar takes the thing. The world stands still until
+  Escape closes it; Enter does not. **High**.
+- **A timer** (type 1094) with property 0x3F runs its two scripts in turn. With A = 0x51 and B = 1000, stones that fade out and in
+  were there for about nine seconds and away for one. **High**: measured on two stones.
+- **At the top of a lighthouse** the opening between the railing (type 745) and the eaves of the roof (2168) is too low for
+  the Avatar's body by a little. The isle's roof stands 20 units higher.
+- **`TYPES.DAT` +0xC**: no reader was found in the machine code among the 236 places that take the table's address (54 of them pass
+  it on or use it further away and were not followed). 5,106 of the 5,596 types that have it hold the last byte of their
+  own number, so it looks like a leftover of the authors' tool. **Medium**.
