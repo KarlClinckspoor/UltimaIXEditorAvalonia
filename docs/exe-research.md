@@ -410,6 +410,14 @@ routine of its own in an added section. Once `[0x850228]` (world) and `[0x98F31C
 key. Under Wine 10 the Avatar stood on Britannia (59776, 64904, 2313) for a start at (59776, 64896), with GOG's ddraw.dll and
 with Wine's own, with `Game Rasterizer` 2 and 3. A start straight in a dungeon (map 46) worked too.
 
+**The screen's fade.** Trigger command 63 (in 0x54F850) works on the weather object at 0x13206D8: it covers the screen at once
+(0x5BEBC0), starts a slow change (0x5BE9B0: two rates and a direction) or ends the fade (0x5BEC10); 0x5BEA00 does one frame of
+it. A new game's house is made black this way and then fades in. An Avatar who is sent to another map in between never gets
+the fade-in and the screen stays black; this happened in about half the runs with the move at 2 s on a busy computer. 0x5BEC10
+after the move puts it right. **High**: the object's direction was 0 at full black in the bad runs and -1 in the good ones,
+and a screen made black on purpose stayed so without the call and cleared with it, in the original and the rebuilt program
+(Linux port, 2026-12-29).
+
 ### Combat facts seen live
 
 - **Npc_SubtractHP 0x4F1CC0** is a clamped u16 subtract on any record field. The damage paths use it on +0x34 (HP),
@@ -830,7 +838,8 @@ body, the step up and the drop. Numbers below are for full size; the Avatar's ow
 - It is the highest surface at or below the feet, raised to the top of whatever leaves less room than the body is high.
 - Objects count with flag 0x2, unless both bits of 0x40100 are set (not there until a script shows
   them). A building's detector zone (type 5608) shows the objects with its link when the Avatar walks in, and hides them
-  again, so that furniture does stop the Avatar. Faces with flag 0x10 do not. Movable objects of one part without type
+  again (its two scripts reveal and conceal everything with that link), so that furniture does stop the Avatar. A copy
+  of such a house without the zone stays empty in the game: seen with Lantern Isle, 2026-12-29. Faces with flag 0x10 do not. Movable objects of one part without type
   flag 0x100 count as a box (0x5650D0).
 
 **Measured against the editor.** `AvatarMoves.cs` gives the same ends as the port on ramps, a platform, a pit and a ridge

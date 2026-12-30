@@ -88,6 +88,7 @@ namespace U9Editor.Core.Tests
             ExePatches.Apply(image, mod.ExePatches.Where(NewGameStart.IsStart).ToList());
             Assert.Equal(want, NewGameStart.In(image));
             Assert.False(TextMod.OtherChanges(exe, image));
+            Assert.Equal("2 4DF250 ecx=91\n2 49ED20 ecx=*850228 $ 0 0 (8192.0,8000.5,1038.0) (0.0,0.0,0.0,1.0) 0\n2.5 5BEC10 ecx=0x13206D8\n2.6 42F020 ecx=&83D3B0+A8 0x10000700 10845000 0\n", PlayTest.StartCalls(NewGameStart.In(image).Value));
             Assert.Contains("start_map | 91\nstart_x | 8192\nstart_y | 8000.5\nstart_z | 1030\nstart_time | 1205\n", NewGameStart.Settings(exe, image));
 
             NewGameStart.Set(root, null);

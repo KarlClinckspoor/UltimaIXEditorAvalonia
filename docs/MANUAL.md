@@ -280,7 +280,8 @@ came** undoes it. Saved games go on as before. **Play from the start** in the sa
   armour.
 - The opening film still plays first.
 - The start reaches players through a mod, for the original program (version 1.19f). The Linux port's rebuilt program
-  cannot use it yet. A text mod already names it, so it will work once the port knows these settings.
+  cannot use it yet; only **Play from the start** gets there in it too, after a moment in the Avatar's house. A text mod
+  already names the start, so it will work once the port knows these settings.
 
 ## Terrain
 
@@ -322,6 +323,9 @@ A prefab is a group of objects with the ground under it, copied to paste elsewhe
 
 Objects are copied whole: with their properties, what containers hold, and what monster generators need. Each paste is one
 undo step.
+
+The game shows what is inside many buildings only while the Avatar is there: a detector zone (type 5608) shows and hides
+the objects with its link number. Copy the zone too and the copy does the same. Without it the copied things always show.
 
 The settings in the Prefabs tab:
 
@@ -760,15 +764,18 @@ move and one level of detail.
 This works only on Linux. **▶ Play from here** starts a new game with the Avatar at the middle of the view; **F5** starts at
 the mouse. The Avatar starts lying down and gets up when you press a key.
 
-The Play menu picks the program. The Linux port and U9GL do not come with the editor, which asks once where they are:
+The Play menu picks the program. The Linux port and U9GL do not come with the editor, which asks once where they are
+(change it with **Where the Linux port is…** and **Where the U9GL build is…**):
 
-- **In the Linux port:** the game's own `u9.exe` in the loader `u9linux`.
-- **In the Linux port, rebuilt program:** `u9_clang.exe` in the same loader. Changed damage multipliers do not work there;
-  other combat changes do.
+- **In the Linux port:** the game's own `u9.exe` in the loader `u9linux`. Choose `u9linux` itself, not a script that starts
+  it in a game folder of its own: that would play the game there.
+- **In the Linux port, rebuilt program:** `u9_clang.exe` in the same loader; the editor asks for it if it is not beside it.
+  Changed damage multipliers do not work there; other combat changes do.
 - **Under Wine, the original game:** the game's own `u9.exe` as on Windows, drawn as its `Options.ini` says but in a
   window of 1280 x 960. It needs only Wine and version 1.19f of the game, and leaves U9GL out even if it is installed. The
   start point goes into the run's own copy of `u9.exe`.
-- **Under Wine with U9GL:** needs a U9GL build whose `u9gl.ini` has `start_at`.
+- **Under Wine with U9GL:** needs a U9GL build whose `u9gl.ini` has `start_at`. Its folder is the one with `u9log.dll`, not
+  the game's.
 
 For both Wine choices, `U9_WINEPREFIX` names the Wine prefix (otherwise `~/.local/share/wineprefixes/u9`) and `U9_WINE` the
 Wine program.
@@ -779,6 +786,8 @@ The menu also sets how the game starts:
 - **With text mods** (on unless you turn it off; Linux port only) loads the text mods in the game's `mods` folder, or in the
   folder you choose with **Where the text mods are…**. **Text mods from the game's own folder again** goes back to the
   game's `mods` folder. The status bar reports problems in the mods.
+
+If the game does not start, or stops at once, a window says why.
 
 In the game, Ctrl+H passes an hour and Ctrl+Y switches flying on and off.
 

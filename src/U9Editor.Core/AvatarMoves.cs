@@ -20,7 +20,9 @@ namespace U9Editor.Core
     {
         public const float None = float.NegativeInfinity;
         const int Cell = 128;
-        const uint SolidFlag = 2, AbsentFlags = 0x40100;      // both of the second: things that are not there until a script shows them
+        const uint SolidFlag = 2;
+        /// <summary>Both set: a thing that is not there until a script shows it.</summary>
+        internal const uint AbsentFlags = 0x40100;
         const int MeshCollision = 0x100, Immovable = 255, FaceNotTouched = 0x10, NpcTypes = 512;
 
         /// <summary>The links of the objects that come with the Avatar: a detector zone around a building shows its furniture when they walk in, and hides it when they leave.</summary>

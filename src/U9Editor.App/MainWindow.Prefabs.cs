@@ -41,7 +41,8 @@ namespace U9Editor.App
                 return;
             }
             ShowPrefabInfo();
-            StatusText.Text = $"Copied {prefabClip.Describe()}. Ctrl+V pastes it, here or on another map.";
+            StatusText.Text = $"Copied {prefabClip.Describe()}. Ctrl+V pastes it, here or on another map." +
+                              (prefabClip.MadeVisible > 0 ? $" {prefabClip.MadeVisible} of them show only while the Avatar is in the building; their copies always show, as its detector zone (type 5608) is not copied." : "");
         }
 
         void ShowPrefabInfo()

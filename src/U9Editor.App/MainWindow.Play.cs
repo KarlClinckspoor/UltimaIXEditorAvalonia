@@ -96,19 +96,73 @@ namespace U9Editor.App
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidDataException || ex is InvalidOperationException) { StatusText.Text = "No text mod made: " + ex.Message; }
         }
 
-        /// <summary>Asks where u9linux, or the U9GL build, is, and remembers it. False when cancelled.</summary>
+        /// <summary>Asks where u9linux, or the U9GL build, is, and remembers it once it is the right one. False when cancelled.</summary>
         async Task<bool> FindLoader(PlayWith with)
         {
-            string path;
-            if (with == PlayWith.U9gl)
-                path = (await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "The U9GL build with start_at (the folder with dsound.dll, u9log.dll and u9gl.ini)" })).FirstOrDefault()?.TryGetLocalPath();
-            else
-                path = (await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "The Linux port's program, u9linux" })).FirstOrDefault()?.TryGetLocalPath();
+            while (true)
+            {
+                string path;
+                if (with == PlayWith.U9gl)
+                    path = (await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "The U9GL build with start_at (the folder with dsound.dll, u9log.dll and u9gl.ini)" })).FirstOrDefault()?.TryGetLocalPath();
+                else
+                    path = (await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "The Linux port's program, u9linux" })).FirstOrDefault()?.TryGetLocalPath();
+                if (path == null) return false;
+                if ((with == PlayWith.U9gl ? PlayTest.U9glProblem(path) : PlayTest.LoaderProblem(path)) is string wrong)
+                {
+                    string near = with == PlayWith.U9gl ? null : PlayTest.LoaderNear(path);
+                    string answer = await AskFor("This cannot be used", wrong, near, "Choose another…");
+                    if (answer == null) return false;
+                    if (answer != "near") continue;
+                    path = near;
+                }
+                if (with == PlayWith.U9gl) settings.U9glFolder = path; else settings.LinuxPort = path;
+                settings.Save();
+                StatusText.Text = $"Play from here uses {path}.";
+                return true;
+            }
+        }
+
+        /// <summary>A problem with a program's place: "near" for the one found close by, "choose", or null.</summary>
+        Task<string> AskFor(string title, string wrong, string near, string choose) =>
+            near == null ? Ask(title, wrong, (choose, "choose"), ("Cancel", null))
+                         : Ask(title, $"{wrong}\n\nThere is one at {near}.", ("Use that one", "near"), (choose, "choose"), ("Cancel", null));
+
+        async Task<bool> FindRebuilt()
+        {
+            string path = (await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "The rebuilt program, u9_clang.exe" })).FirstOrDefault()?.TryGetLocalPath();
             if (path == null) return false;
-            if (with == PlayWith.U9gl) settings.U9glFolder = path; else settings.LinuxPort = path;
+            settings.RebuiltProgram = path;
             settings.Save();
-            StatusText.Text = $"Play from here uses {path}.";
             return true;
+        }
+
+        /// <summary>Says in a window why the game does not start, and lets the user put it right. True once nothing is in the way.</summary>
+        async Task<bool> ReadyToPlay(PlayOptions o)
+        {
+            while (PlayTest.Problem(o) is string problem)
+            {
+                StatusText.Text = "Not started: " + problem;
+                bool linux = OperatingSystem.IsLinux(), port = o.With is PlayWith.LinuxPort or PlayWith.LinuxPortRebuilt;
+                bool rebuilt = port && o.Loader != null && PlayTest.LoaderProblem(o.Loader) == null;        // then it is the program for it that is missing
+                bool place = linux && (port || o.With == PlayWith.U9gl && o.U9glFolder != null && PlayTest.U9glProblem(o.U9glFolder) == problem);
+                if (!place) { await NotStarted(problem); return false; }
+                string near = port && !rebuilt && o.Loader != null ? PlayTest.LoaderNear(o.Loader) : null;
+                string answer = await AskFor("The game was not started", problem, near, "Show where it is…");
+                if (answer == null) return false;
+                if (answer == "near") { settings.LinuxPort = near; settings.Save(); }
+                else if (!await (rebuilt ? FindRebuilt() : FindLoader(o.With))) return false;
+                o.Loader = settings.LinuxPort;
+                o.U9glFolder = settings.U9glFolder;
+                o.Rebuilt = settings.RebuiltProgram;
+            }
+            return true;
+        }
+
+        /// <summary>In the status line, and in a window: a game that does not come up must not go unnoticed.</summary>
+        async Task NotStarted(string why, string title = "The game was not started")
+        {
+            StatusText.Text = title + ": " + why;
+            await Ask(title, why, ("OK", null));
         }
 
         async void OnPlayHere(object sender, RoutedEventArgs e) => await PlayFrom(new Point(View.Bounds.Width / 2, View.Bounds.Height / 2), "in the middle of the view");
@@ -143,13 +197,13 @@ namespace U9Editor.App
                 var o = new PlayOptions
                 {
                     With = settings.PlayWith, Invulnerable = settings.PlayInvulnerable, Fly = settings.PlayFlying,
-                    Loader = settings.LinuxPort ?? GamePaths.Find(game.Root, "u9linux"), U9glFolder = settings.U9glFolder,
+                    Loader = settings.LinuxPort ?? GamePaths.Find(game.Root, "u9linux"), U9glFolder = settings.U9glFolder, Rebuilt = settings.RebuiltProgram,
                     Mods = settings.PlayWith is PlayWith.U9gl or PlayWith.Wine ? null : TextMods(),
                 };
                 if (spot == null && NewGameStart.Of(game.Root) is { } start)
                 {
                     begins = $"on {start.Place}";
-                    if (start.Changed && maps.All(m => m.Number != start.Place.Map)) { StatusText.Text = $"Not started: There is no map {start.Place.Map}, where a new game is to start."; return; }
+                    if (start.Changed && maps.All(m => m.Number != start.Place.Map)) { await NotStarted($"There is no map {start.Place.Map}, where a new game is to start."); return; }
                 }
                 if (OperatingSystem.IsLinux() && o.With != PlayWith.Wine && (o.With == PlayWith.U9gl ? o.U9glFolder == null || !Directory.Exists(o.U9glFolder) : o.Loader == null || !File.Exists(o.Loader)))
                 {
@@ -157,22 +211,24 @@ namespace U9Editor.App
                     o.Loader = settings.LinuxPort;
                     o.U9glFolder = settings.U9glFolder;
                 }
-                if (PlayTest.Problem(o) is string problem) { StatusText.Text = "Not started: " + problem; return; }
+                if (!await ReadyToPlay(o)) return;
                 StatusText.Text = "Starting the game…";
                 string root = game.Root;
                 string folder = await Task.Run(() => PlayTest.Prepare(root, PlayTest.DefaultPlayRoot, spot, o));
                 var p = new Process { StartInfo = PlayTest.StartInfo(folder, o), EnableRaisingEvents = true };
-                p.Exited += (s, a) => Dispatcher.UIThread.Post(() => PlayEnded(p, folder, o.With));
+                var since = Stopwatch.StartNew();
+                p.Exited += (s, a) => { var ran = since.Elapsed; Dispatcher.UIThread.Post(() => PlayEnded(p, folder, o.With, ran)); };
                 p.Start();
                 playing = p;
                 bool multipliers = o.With == PlayWith.LinuxPortRebuilt && TextMod.OtherChanges(File.ReadAllBytes(GamePaths.FindExe(root)), File.ReadAllBytes(Path.Combine(folder, "u9.exe")));
                 StatusText.Text = $"A new game starts {begins}. Any key gets the Avatar up; {PlayTest.CheatKeysHelp}. Games saved in it are not kept." +
                                   (multipliers ? " The rebuilt program does not use changed damage multipliers." : "");
                 if (Directory.Exists(Path.Combine(folder, "mods"))) ShowModReport(p, folder);
+                if (o.With is PlayWith.LinuxPort or PlayWith.LinuxPortRebuilt) WatchPlace(p, folder);
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidDataException || ex is InvalidOperationException || ex is System.ComponentModel.Win32Exception)
             {
-                StatusText.Text = "Not started: " + ex.Message;
+                await NotStarted(ex.Message);
             }
             finally { startingPlay = false; }
         }
@@ -191,13 +247,31 @@ namespace U9Editor.App
             }
         }
 
-        void PlayEnded(Process p, string folder, PlayWith with)
+        /// <summary>A start program may still go somewhere else than the folder made for it; then what is played is another game.</summary>
+        async void WatchPlace(Process p, string folder)
+        {
+            for (int i = 0; i < 6 && playing == p; i++)
+            {
+                await Task.Delay(500);
+                if (playing != p || p.HasExited) return;
+                if (PlayTest.PlaysElsewhere(p.Id, folder) is not string there) continue;
+                await NotStarted($"The game that came up is not the one from the editor: its start program went to {there} and plays there, with the saved games in that folder. Close it, then set Play > Where the Linux port is… to u9linux itself.", "Another game was started");
+                return;
+            }
+        }
+
+        /// <summary>Under Wine a game that fails ends as quietly as one that was closed, only sooner.</summary>
+        static readonly TimeSpan TooSoon = TimeSpan.FromSeconds(8);
+
+        async void PlayEnded(Process p, string folder, PlayWith with, TimeSpan ran)
         {
             int code = p.ExitCode;
             if (playing == p) playing = null;
             p.Dispose();
-            if (code == 0 || with is PlayWith.U9gl or PlayWith.Wine) { StatusText.Text = "The game was closed."; return; }
-            StatusText.Text = $"The game stopped (code {code}){(PlayTest.Complaint(folder) is string c ? ": " + c : "")}   Log: {PlayTest.LogIn(folder)}";
+            bool wine = with is PlayWith.U9gl or PlayWith.Wine;
+            if (wine ? ran > TooSoon : code == 0) { StatusText.Text = "The game was closed."; return; }
+            string said = PlayTest.Complaint(folder) is string c ? ": " + c : wine ? ", without a message." : "";
+            await NotStarted($"It ended after {ran.TotalSeconds:0} seconds (code {code}){said}\n\nLog: {PlayTest.LogIn(folder)}", "The game stopped");
         }
 
         /// <summary>The game reads the saved files, so unsaved work is saved first, or left out if so wished. False: do not start.</summary>

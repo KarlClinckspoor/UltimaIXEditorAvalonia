@@ -35,15 +35,16 @@ namespace U9Editor.App
         {
             const string About = "Lantern Isle is a small finished adventure to play and take apart: an island, three characters, a scene and a story.";
             string folder = SampleGame.DefaultFolder, source = SampleGame.SourceOf(game.Root), answer;
+            string old = SampleGame.LacksFurniture(source != null ? game.Root : folder) ? "\n\nIt was made by an earlier editor: in the game its house lacks the stairs, crates and other things. Making it again puts that right." : "";
             if (source != null)
             {
                 bool there = GameFolder.TryOpen(source) != null;
                 if (!there) { StatusText.Text = $"This is the example adventure. The game it was made from is no longer at {source}."; return; }
-                answer = await Ask("Example adventure", $"This is the example adventure, in {game.Root}.\n\nMaking it again throws away what you changed in it.",
+                answer = await Ask("Example adventure", $"This is the example adventure, in {game.Root}.\n\nMaking it again throws away what you changed in it.{old}",
                                    ("Back to my game", "back"), ("Make it again", "make"), ("Cancel", null));
             }
             else if (SampleGame.SourceOf(folder) != null)
-                answer = await Ask("Example adventure", $"{About}\n\nIt is in {folder}, with what you changed in it. Making it again throws those changes away.",
+                answer = await Ask("Example adventure", $"{About}\n\nIt is in {folder}, with what you changed in it. Making it again throws those changes away.{old}",
                                    ("Open it", "open"), ("Make it again", "make"), ("Cancel", null));
             else
             {

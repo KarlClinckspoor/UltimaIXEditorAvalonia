@@ -32,6 +32,8 @@ namespace U9Editor.Core
         public bool Invulnerable, Fly;
         /// <summary>The u9linux program (Linux port), or the folder of the U9GL build (dsound.dll, u9log.dll, u9gl.ini).</summary>
         public string Loader, U9glFolder;
+        /// <summary>The rebuilt program, when it is not beside the loader (<see cref="PlayTest.RebuiltProgram"/>).</summary>
+        public string Rebuilt;
         /// <summary>A folder of text mods for the Linux port (as the game's own mods/); null: none.</summary>
         public string Mods;
         /// <summary>The Wine prefix for U9GL and the original program.</summary>
@@ -57,6 +59,11 @@ namespace U9Editor.Core
         public const string CombatMod = "zz_editor_combat";
         /// <summary>Seconds after the game's first message loop (the world is up well before) to the teleport.</summary>
         const int TeleportAt = 2;
+        /// <summary>
+        /// Ends the screen's fade (0x5BEC10; the weather object is at 0x13206D8). A zone in the Avatar's house makes the screen
+        /// black and then fades it in; an Avatar who is taken away in between would leave it black for good.
+        /// </summary>
+        static readonly string EndFade = string.Create(CultureInfo.InvariantCulture, $"{TeleportAt + 0.5:0.0} 5BEC10 ecx=0x13206D8\n");
         /// <summary>Added to the surface's height, so the feet do not start inside it.</summary>
         const int Above = 8;
 
@@ -78,6 +85,51 @@ namespace U9Editor.Core
             return new[] { RebuiltName, OldRebuiltName }.SelectMany(n => new[] { Path.Combine(dir, n), Path.GetFullPath(Path.Combine(dir, "..", "..", n)) }).FirstOrDefault(File.Exists);
         }
 
+        static string RebuiltOf(PlayOptions o) => RebuiltProgram(o.Loader) ?? (File.Exists(o.Rebuilt) ? Path.GetFullPath(o.Rebuilt) : null);
+
+        /// <summary>
+        /// Why a file cannot serve as the Linux port, or null. A start script that goes to a folder of its own plays the game
+        /// there, whatever the editor prepared: another map, other files and the player's own saved games.
+        /// </summary>
+        public static string LoaderProblem(string path)
+        {
+            if (!File.Exists(path)) return $"{path} is not there.";
+            var head = new byte[4];
+            using (var f = File.OpenRead(path)) f.ReadAtLeast(head, 4, false);
+            if (head.AsSpan().SequenceEqual("\u007FELF"u8)) return null;
+            if (head[0] != '#' || head[1] != '!') return $"{path} is not a program for Linux.";
+            return Regex.IsMatch(File.ReadAllText(path, Encoding.Latin1), @"(?m)^[^#\n]*(?<![\w./-])cd\s+[^\s;&|]")
+                ? $"{path} is a script that goes to a game folder of its own and plays the game there, not what is open in the editor. The program itself is needed: u9linux." : null;
+        }
+
+        /// <summary>The u9linux that belongs to a start script: beside it, or where the port's build puts it.</summary>
+        public static string LoaderNear(string path)
+        {
+            string dir = Path.GetDirectoryName(Path.GetFullPath(path));
+            return new[] { "", "bin/linux", "out/bin/linux", "port/out/bin/linux" }.Select(d => Path.Combine(dir, d, "u9linux")).FirstOrDefault(f => File.Exists(f) && LoaderProblem(f) == null);
+        }
+
+        /// <summary>Why a folder cannot serve as the U9GL build, or null.</summary>
+        public static string U9glProblem(string folder)
+        {
+            var missing = new[] { "dsound.dll", "u9log.dll", "u9gl.ini" }.Where(f => !File.Exists(Path.Combine(folder, f))).ToList();
+            if (missing.Count > 0) return $"{folder} is not a U9GL build: it has no {string.Join(", no ", missing)}.";
+            return Regex.IsMatch(File.ReadAllText(Path.Combine(folder, "u9gl.ini"), Encoding.Latin1), @"(?m)^start_at\s*=") ? null
+                : "This U9GL build cannot start at a point: its u9gl.ini has no start_at.";
+        }
+
+        /// <summary>The folder the started program went to, when that is not the one prepared for it; else null.</summary>
+        public static string PlaysElsewhere(int pid, string folder)
+        {
+            try
+            {
+                string there = new FileInfo($"/proc/{pid}/cwd").LinkTarget;
+                string here = Directory.ResolveLinkTarget(folder, true)?.FullName ?? Path.GetFullPath(folder);
+                return there == null || !Directory.Exists(there) || there == here || Path.GetFileName(there) == Path.GetFileName(here) && File.Exists(Path.Combine(there, Marker)) ? null : there;
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { return null; }
+        }
+
         /// <summary>Why this cannot be started, or null.</summary>
         public static string Problem(PlayOptions o)
         {
@@ -86,15 +138,12 @@ namespace U9Editor.Core
             if (o.With == PlayWith.U9gl)
             {
                 if (string.IsNullOrEmpty(o.U9glFolder)) return "The U9GL build's folder is not set.";
-                foreach (var f in new[] { "dsound.dll", "u9log.dll", "u9gl.ini" })
-                    if (!File.Exists(Path.Combine(o.U9glFolder, f))) return $"{o.U9glFolder} has no {f}.";
-                if (!Regex.IsMatch(File.ReadAllText(Path.Combine(o.U9glFolder, "u9gl.ini"), Encoding.Latin1), @"(?m)^start_at\s*="))
-                    return "This U9GL build cannot start at a point: its u9gl.ini has no start_at.";
-                return null;
+                if (FindProgram(WineProgram) == null) return $"There is no {WineProgram}: install Wine, or name its program in U9_WINE.";
+                return U9glProblem(o.U9glFolder);
             }
             if (string.IsNullOrEmpty(o.Loader)) return "The u9linux program is not set.";
-            if (!File.Exists(o.Loader)) return $"{o.Loader} is not there.";
-            if (o.With == PlayWith.LinuxPortRebuilt && RebuiltProgram(o.Loader) == null) return $"There is no {RebuiltName} beside {o.Loader} or in its build folder.";
+            if (LoaderProblem(o.Loader) is string wrong) return wrong;
+            if (o.With == PlayWith.LinuxPortRebuilt && RebuiltOf(o) == null) return $"There is no {RebuiltName} beside {o.Loader} or in its build folder.";
             return null;
         }
 
@@ -145,10 +194,10 @@ namespace U9Editor.Core
                 Directory.CreateDirectory(Path.Combine(folder, "savegame"));
                 var program = Program(gameRoot, out var original);
                 File.WriteAllBytes(Path.Combine(folder, "u9.exe"), o.With == PlayWith.Wine && spot is { } at ? PlayStart.Add(program, at with { Z = at.Z + Above }, o.Invulnerable, o.Fly) : program);
-                if (o.With is PlayWith.LinuxPort or PlayWith.LinuxPortRebuilt) WriteMods(folder, o, original, program, spot == null);
+                if (o.With is PlayWith.LinuxPort or PlayWith.LinuxPortRebuilt) WriteMods(folder, o, original, program);
                 WriteSettings(gameRoot, folder, o);
                 if (o.With == PlayWith.U9gl) WriteU9gl(folder, spot, o);
-                else if (o.With != PlayWith.Wine) File.WriteAllText(Path.Combine(folder, CallsName), spot is { } to ? Calls(to, o) : "");
+                else if (o.With != PlayWith.Wine) File.WriteAllText(Path.Combine(folder, CallsName), spot is { } to ? Calls(to, o) : o.With == PlayWith.LinuxPortRebuilt && MovedStart(original, program) is { } start ? StartCalls(start) : "");
             }
             catch { Directory.Delete(folder, true); throw; }
             return folder;
@@ -168,11 +217,10 @@ namespace U9Editor.Core
         /// The text mods, in a mods/ of the run's own (the loader writes its log there): links to the mods, a copy of
         /// load.txt, and for the rebuilt program the changes to u9.exe's tables, which it would not have otherwise.
         /// </summary>
-        static void WriteMods(string folder, PlayOptions o, byte[] original, byte[] program, bool fromStart)
+        static void WriteMods(string folder, PlayOptions o, byte[] original, byte[] program)
         {
             string mods = Path.Combine(folder, "mods");
             var combat = o.With == PlayWith.LinuxPortRebuilt && original.Length == program.Length && CombatTablesFit(original) ? TextMod.CombatFiles(original, program) : null;
-            if (fromStart && combat != null && NewGameStart.Settings(original, program) is string start) combat.Add(("settings.txt", start));
             if (o.Mods == null && !(combat?.Count > 0)) return;
             Directory.CreateDirectory(mods);
             string load = null;
@@ -250,10 +298,21 @@ namespace U9Editor.Core
             var c = new StringBuilder();
             c.Append(CultureInfo.InvariantCulture, $"{TeleportAt} 4DF250 ecx={s.Map}\n");
             c.Append(CultureInfo.InvariantCulture, $"{TeleportAt} 49ED20 ecx=*850228 $ 0 0 ({s.X}.0,{s.Y}.0,{s.Z + Above}.0) (0.0,0.0,0.0,1.0) 0\n");
+            c.Append(EndFade);
             if (o.Invulnerable) c.Append(CultureInfo.InvariantCulture, $"{TeleportAt + 2} 49B7C0 0 0 0 0 0 0x20 0 0\n");
             if (o.Fly) c.Append(CultureInfo.InvariantCulture, $"{TeleportAt + 2} 49B7F0 0 0 0 0 0 0x20 0 0\n");
             return c.ToString();
         }
+
+        static StartPlace? MovedStart(byte[] original, byte[] program) =>
+            NewGameStart.In(original) is { } own && NewGameStart.In(program) is { } start && start != own ? start : null;
+
+        /// <summary>
+        /// The rebuilt program always begins in its own place, so the loader sends the Avatar to the start that is set. Then
+        /// the clock (0x42F020): the opening puts it to 6:20 within its first second.
+        /// </summary>
+        public static string StartCalls(StartPlace s) => string.Create(CultureInfo.InvariantCulture,
+            $"{TeleportAt} 4DF250 ecx={s.Map}\n{TeleportAt} 49ED20 ecx=*850228 $ 0 0 ({s.X:0.0##},{s.Y:0.0##},{s.Z + Above:0.0##}) (0.0,0.0,0.0,1.0) 0\n{EndFade}{TeleportAt + 0.6:0.0} 42F020 ecx=&{CreatureFights.WorldClock}+A8 0x10000700 {s.Minute * 9000} 0\n");
 
         /// <summary>What tools/game_test.py sets too: U9GL's own window and renderer under Wine, then the start.</summary>
         static void WriteU9gl(string folder, PlaySpot? spot, PlayOptions o)
@@ -291,7 +350,7 @@ namespace U9Editor.Core
             var command = o.With switch
             {
                 PlayWith.U9gl or PlayWith.Wine => new[] { WineProgram, "explorer", "/desktop=u9play,1280x960", Path.Combine(folder, "u9.exe") },
-                PlayWith.LinuxPortRebuilt => new[] { Path.GetFullPath(o.Loader), RebuiltProgram(o.Loader) },
+                PlayWith.LinuxPortRebuilt => new[] { Path.GetFullPath(o.Loader), RebuiltOf(o) },
                 _ => new[] { Path.GetFullPath(o.Loader), "u9.exe" },
             };
             // through sh, so the messages go straight into the file, also after the editor is closed

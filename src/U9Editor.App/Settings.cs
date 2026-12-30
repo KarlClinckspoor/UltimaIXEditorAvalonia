@@ -19,6 +19,8 @@ namespace U9Editor.App
         public bool PlayFlying { get; set; }
         public string LinuxPort { get; set; }
         public string U9glFolder { get; set; }
+        /// <summary>The rebuilt program, when it is not beside the port.</summary>
+        public string RebuiltProgram { get; set; }
         /// <summary>Whether the Linux port gets text mods, and from which folder (null: the game's own mods/).</summary>
         public bool PlayTextMods { get; set; } = true;
         public string TextModsFolder { get; set; }

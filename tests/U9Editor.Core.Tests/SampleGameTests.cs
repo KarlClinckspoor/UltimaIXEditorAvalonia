@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
+using U9.Formats.Objects;
 using U9.Mods;
 using U9Editor.Core;
 using Xunit;
@@ -61,6 +62,10 @@ namespace U9Editor.Core.Tests
             Assert.Null(SampleGame.SourceOf(Source));
             Assert.Equal("Lantern Isle", GameFolder.TryOpen(Folder).Maps().Single(m => m.Number == SampleAdventure.Map).Name);
             Assert.Equal(original, File.ReadAllBytes(GamePaths.Find(Folder, "static/types.dat")));
+            var things = ObjectMap.Load(GamePaths.Find(Folder, $"runtime/nonfixed.{SampleAdventure.Map}"), ObjectFileKind.Nonfixed).Objects;
+            Assert.Contains(things, o => o.Type == 1886);                       // the crates of the house
+            Assert.DoesNotContain(things, o => o.Type != Spawns.ZoneType && (o.Flags & 0x40100) == 0x40100);        // nobody would show them
+            Assert.False(SampleGame.LacksFurniture(Folder));
             var start = NewGameStart.Of(Folder).Value;
             Assert.Equal((SampleAdventure.Map, true), (start.Place.Map, start.Changed));
             Assert.Equal(new[] { "bram.txt", "names.txt", "orla.txt", "pip.txt" }, Directory.GetFiles(Path.Combine(Folder, "mods", "lantern-isle", "dialogue")).Select(Path.GetFileName).Order());

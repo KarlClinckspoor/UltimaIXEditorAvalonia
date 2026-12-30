@@ -535,6 +535,53 @@ def adventure_windows(c):
     raise Look(f"{said.strip()}; start: {cli('start', g).strip()}; 1 to 6: the windows, nothing cut off")
 
 
+@check("a game that cannot be started says why in a window: a start script with its own game folder, a folder without U9GL, a program that ends at once")
+def not_started(c):
+    g = c.game()
+    cli("start", g, 140, 27, 107, 200, "12:00")
+    script, program, ran = c.work / "record.sh", c.work / "out/bin/linux/u9linux", c.work / "ran.txt"
+    script.write_text(f"#!/bin/bash\ncd '{g}' && echo script >> '{ran}'\n")
+    program.parent.mkdir(parents=True)
+    # stands in for the port: a compiled program, so that it is not taken for a script
+    (c.work / "p.c").write_text(f'#include <stdio.h>\nint main(){{FILE*f=fopen("{ran}","a");fprintf(f,"program\\n");fclose(f);fprintf(stderr,"u9linux: no picture\\n");return 3;}}\n')
+    if not shutil.which("cc"):
+        raise Skipped("needs a C compiler (cc)")
+    run("cc", "-o", program, c.work / "p.c")
+    script.chmod(0o755)
+
+    def start(e):
+        e.click(152, 12)
+        e.click(230, 63)
+
+    def closed(d, title):
+        end = time.time() + 10
+        while time.time() < end and d.windows(title):
+            time.sleep(0.2)
+        need(not d.windows(title), f"the window \"{title}\" did not close")
+
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 140, "--look", "60,60", "--distance", 14, port=script)
+        start(e)
+        w = Window(d, e.p, "^The game was not started$")
+        d.picture("1-a-script")
+        w.key("Return")                                 # Use that one: the program found near the script
+        w = Window(d, e.p, "^The game stopped$")
+        d.picture("2-ended-at-once")
+        need(ran.read_text().split() == ["program"], f"what ran: {ran.read_text().split()}")
+        need(json.loads((c.work / "config/U9Editor/settings.json").read_text())["LinuxPort"] == str(program), "the program near the script was not remembered")
+        w.key("Return")
+        closed(d, "^The game stopped$")
+        stop(e.p)
+        e = Editor(d, g, "--map", 140, "--look", "60,60", "--distance", 14, settings={"PlayWith": 2, "U9glFolder": str(g)})
+        start(e)
+        w = Window(d, e.p, "^The game was not started$")
+        d.picture("3-no-u9gl")
+        w.key("Escape")
+        closed(d, "^The game was not started$")
+    need(ran.read_text().split() == ["program"], "something else ran")
+    raise Look("1: why the script cannot be used, and the program near it; 2: ended after 0 seconds, with what it said; 3: the game folder is not a U9GL build")
+
+
 @check("Play from the start, with the start moved: the game begins there")
 def play_start(c):
     if not c.port:
@@ -545,20 +592,26 @@ def play_start(c):
     (c.work / "keys.txt").write_text("150 end\n")
     stand_in.write_text(f"#!/bin/sh\nexport U9_SIM='{c.work}/keys.txt' U9_SIM_EVENTS='{c.work}/events.txt'\nexec '{c.port}' \"$@\"\n")
     stand_in.chmod(0o755)
-    with Display(c.work) as d:
-        e = Editor(d, g, "--map", 140, "--look", "60,60", "--distance", 14, port=stand_in)
-        e.click(152, 12)
-        e.click(230, 63)
-        end = time.time() + 40
-        while time.time() < end and "end" not in state(c.work):
-            time.sleep(0.5)
-        d.picture("1-played")
-    ev = [l.split() for l in (c.work / "events.txt").read_text().splitlines()] if (c.work / "events.txt").exists() else []
-    me = [e for e in ev if e[1] == "at" and e[2] == "0"]
-    need(me, "the game did not start")
-    x, row = int(me[0][3]) / UNITS, int(me[0][4]) / UNITS
-    need(math.dist((x, row), (27, 107)) < 1.5, f"the Avatar began at {x:.1f},{row:.1f}, not 27,107")
-    return f"the game began at {x:.1f},{row:.1f}"
+    said = []
+    programs = [("original", {})] + ([("rebuilt", {"PlayWith": 1, "RebuiltProgram": str(rebuilt(c.port))})] if rebuilt(c.port) else [])
+    for name, more in programs:
+        (c.work / "events.txt").unlink(missing_ok=True)
+        with Display(c.work) as d:
+            e = Editor(d, g, "--map", 140, "--look", "60,60", "--distance", 14, port=stand_in, settings=more)
+            e.click(152, 12)
+            e.click(230, 63)
+            end = time.time() + 40
+            while time.time() < end and "end" not in state(c.work):
+                time.sleep(0.5)
+            d.picture(f"1-played-{name}")
+        ev = [l.split() for l in (c.work / "events.txt").read_text().splitlines()] if (c.work / "events.txt").exists() else []
+        me = [e for e in ev if e[1] == "at" and e[2] == "0"]
+        need(me, f"the {name} game did not start")
+        # the rebuilt program begins in its own place and is sent on after two seconds
+        x, row = (int(v) / UNITS for v in me[0 if name == "original" else -1][3:5])
+        need(math.dist((x, row), (27, 107)) < 1.5, f"the Avatar began at {x:.1f},{row:.1f} in the {name} program, not 27,107")
+        said.append(f"{name}: {x:.1f},{row:.1f}")
+    return "the game began at " + "; ".join(said)
 
 
 @check("Examples > Open Lantern Isle: the sample made in a copy of the game, opened, played from its start; back to the game, and opened again")

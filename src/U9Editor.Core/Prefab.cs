@@ -45,6 +45,12 @@ namespace U9Editor.Core
         /// <summary>The scripts the objects' trigger properties named when copied, by slot.</summary>
         public Dictionary<int, TriggerOp[]> Scripts = new Dictionary<int, TriggerOp[]>();
 
+        /// <summary>
+        /// Objects a building's detector zone hides until the Avatar comes, copied without that zone: nothing would ever show
+        /// them again, so their copies are visible. Counted when copied, not kept in files.
+        /// </summary>
+        public int MadeVisible;
+
         public bool HasGround => Heights != null;
         public int QuadWidth => Width - 1;
 
@@ -84,6 +90,8 @@ namespace U9Editor.Core
                         if (i < p.Width - 1 && j < p.Height - 1) p.Quads[i + j * (p.Width - 1)] = raw & ~0xFFFu;
                     }
             }
+            var zones = StandingGround.Furnished(ed.Objects.All.Select(o => o.Source));
+            zones.ExceptWith(StandingGround.Furnished(list.Select(o => o.Source)));
             foreach (var o in list)
             {
                 var s = o.Source;
@@ -92,6 +100,11 @@ namespace U9Editor.Core
                     Kind = s.Map.Kind, Tree = s.Map.TreeOf(s), X = s.MapX - x0 * 128, Y = s.MapY - y0 * 128,
                     Z = s.Z, GroundZ = ed.GroundZ(s.MapX, s.MapY),
                 };
+                if (po.Kind == ObjectFileKind.Nonfixed && zones.Contains(s.Link) && (s.Flags & StandingGround.AbsentFlags) == StandingGround.AbsentFlags)
+                {
+                    BinaryPrimitives.WriteUInt32LittleEndian(po.Tree.Record.AsSpan(0x14), s.Flags & ~StandingGround.AbsentFlags);     // as the game shows them (0x54EC00)
+                    p.MadeVisible++;
+                }
                 p.Objects.Add(po);
                 if (ed.Scripts != null)
                     foreach (var sl in SlotsOf(po.Tree))
@@ -116,7 +129,7 @@ namespace U9Editor.Core
         Prefab TurnedOnce()
         {
             int W = Width, H = Height;
-            var p = new Prefab { Name = Name, SourceMap = SourceMap, Width = H, Height = W, Margin = Margin, Scripts = Scripts };
+            var p = new Prefab { Name = Name, SourceMap = SourceMap, Width = H, Height = W, Margin = Margin, Scripts = Scripts, MadeVisible = MadeVisible };
             if (HasGround)
             {
                 p.Heights = new int[W * H];

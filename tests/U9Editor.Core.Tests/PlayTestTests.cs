@@ -77,6 +77,7 @@ namespace U9Editor.Core.Tests
         {
             string plain = PlayTest.Calls(Spot, new PlayOptions()), both = PlayTest.Calls(Spot, new PlayOptions { Invulnerable = true, Fly = true });
             Assert.Contains("4DF250 ecx=9\n", plain);
+            Assert.Contains("5BEC10 ecx=0x13206D8\n", plain);
             Assert.Contains("(59776.0,64640.0,3008.0)", plain);
             Assert.DoesNotContain("49B7", plain);
             Assert.Contains("49B7C0", both);
@@ -133,7 +134,7 @@ namespace U9Editor.Core.Tests
             b[0x80] = (byte)'P'; b[0x81] = (byte)'E'; b[0x86] = 1; b[0x94] = 0xE0;
             I(0x98 + 28, 0x400000); I(0x98 + 32, 0x1000); I(0x98 + 36, 0x200); I(0x98 + 56, 0x1000 + size); I(0x98 + 60, raw);
             I(0x178 + 8, size); I(0x178 + 12, 0x1000); I(0x178 + 16, size); I(0x178 + 20, raw);
-            foreach (var (va, hex) in new[] { (0x5D6FBA, "FF1574037400"), (0x4DF250, "6AFF68ABD07200"), (0x49ED20, "558BEC6AFF682CB17200"), (0x49B7C0, "8B442418A820"), (0x49B7F0, "64A1000000006AFF") })
+            foreach (var (va, hex) in new[] { (0x5D6FBA, "FF1574037400"), (0x4DF250, "6AFF68ABD07200"), (0x5BEC10, "33C0BAFFFF00"), (0x49ED20, "558BEC6AFF682CB17200"), (0x49B7C0, "8B442418A820"), (0x49B7F0, "64A1000000006AFF") })
                 Convert.FromHexString(hex).CopyTo(b, va - 0x401000 + raw);
             return b;
         }
@@ -181,8 +182,48 @@ namespace U9Editor.Core.Tests
             Assert.Equal($"u9linux: u9.exe in {Path.GetFileName(f)}, window 1", PlayTest.Complaint(f));
             o.With = PlayWith.LinuxPortRebuilt;
             Assert.NotNull(PlayTest.Problem(o));
-            File.WriteAllText(Path.Combine(top, "u9_hybrid.exe"), "MZ");
+            o.Rebuilt = Path.Combine(top, "elsewhere.exe");
+            Assert.NotNull(PlayTest.Problem(o));
+            File.WriteAllText(o.Rebuilt, "MZ");
             Assert.Null(PlayTest.Problem(o));
+            Assert.Contains(o.Rebuilt, PlayTest.StartInfo(f, o).ArgumentList);
+            string beside = Path.Combine(top, "u9_hybrid.exe");
+            File.WriteAllText(beside, "MZ");
+            Assert.Null(PlayTest.Problem(o));
+            Assert.Contains(beside, PlayTest.StartInfo(f, o).ArgumentList);
+        }
+
+        [Fact]
+        public void A_start_script_with_a_game_folder_of_its_own_is_refused_and_the_program_near_it_found()
+        {
+            string script = Path.Combine(top, "record.sh"), program = Path.Combine(top, "port", "out", "bin", "linux", "u9linux");
+            File.WriteAllText(script, "#!/bin/bash\n# cd is only talked about here\nL=x\nexport A=1; cd /some/game && exec \"$L\" \"$@\"\n");
+            Assert.Contains("folder of its own", PlayTest.LoaderProblem(script));
+            Assert.Contains("folder of its own", PlayTest.Problem(new PlayOptions { Loader = script }));
+            Assert.Null(PlayTest.LoaderNear(script));
+            Directory.CreateDirectory(Path.GetDirectoryName(program));
+            File.WriteAllBytes(program, new byte[] { 0x7F, (byte)'E', (byte)'L', (byte)'F', 1 });
+            Assert.Equal(program, PlayTest.LoaderNear(script));
+            File.WriteAllText(script, "#!/bin/bash\n# cd /some/game\nexec /opt/abcd /x \"$@\"\n");
+            Assert.Null(PlayTest.LoaderProblem(script));
+            Assert.Contains("not a program", PlayTest.LoaderProblem(Path.Combine(Game, "u9.exe")));
+            Assert.Contains("not there", PlayTest.LoaderProblem(Path.Combine(top, "none")));
+            Assert.Contains("no u9log.dll", PlayTest.U9glProblem(Game));
+        }
+
+        [Fact]
+        public void A_program_that_goes_to_another_folder_is_noticed()
+        {
+            if (!OperatingSystem.IsLinux()) return;
+            Process Run(string folder) => Process.Start(new ProcessStartInfo("/bin/sleep", "20") { WorkingDirectory = folder });
+            using var here = Run(Play is var play && Directory.CreateDirectory(play) != null ? play : null);
+            using var there = Run(Game);
+            try
+            {
+                Assert.Null(PlayTest.PlaysElsewhere(here.Id, Play));
+                Assert.Equal(Path.GetFullPath(Game), PlayTest.PlaysElsewhere(there.Id, Play));
+            }
+            finally { here.Kill(); there.Kill(); }
         }
     }
 }

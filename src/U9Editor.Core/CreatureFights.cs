@@ -42,7 +42,8 @@ namespace U9Editor.Core
         /// <summary>Seconds from the first message loop: the first and last look at who is there.</summary>
         const double FirstLook = 3, LastNames = 9;
         const double SetNoon = 2.6;
-        const string NpcTablePointer = "98F31C", WorldClock = "83D3B0";
+        const string NpcTablePointer = "98F31C";
+        internal const string WorldClock = "83D3B0";
 
         public static readonly IReadOnlyList<Fighter> All = new Fighter[]
         {

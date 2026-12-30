@@ -50,6 +50,7 @@ See in the picture which it is; correct the position in `checks.py`, or fix the 
 | `export` | File > Export changes as mod with the conversations of a text mod picked; the package looked into |
 | `zone` | A zone made in the script window, given a size and a link number in the Contents tab, saved |
 | `conversations` | Edit > Conversations: changed, tried, saved in a new mod, and run in the game; needs `--port`. `talk_compare.py` compares the reader with the port's on thousands of files with one mistake each |
+| `not_started` | Play with a start script that has its own game folder, a program that ends at once, and a folder without U9GL: a window says why each time |
 | `play_start` | Play > Play from the start with a moved start; needs `--port` |
 | `schedules` | The NPC schedules window: entries added, undone, redone, saved; with `--port`, the character walks the way in the game |
 | `measure` | The Measure tool: two places clicked, both jumps and the run, Backspace, another tool, Esc |

@@ -42,6 +42,29 @@ namespace U9Editor.Core.Tests
         }
 
         [Fact]
+        public void WhatAHousesDetectorZoneHidesIsVisibleInACopyWithoutTheZone()
+        {
+            const uint absent = 0x40100;
+            static uint Flags(PrefabObject o) => BitConverter.ToUInt32(o.Tree.Record, 0x14);
+            var ed = Britannia(out var keep);
+            using (keep)
+            {
+                var house = ed.Objects.All.Where(o => !o.Source.Removed && o.Kind == ObjectFileKind.Nonfixed && o.Source.PointX is >= 505 and <= 514 && o.Source.PointRow is >= 458.2 and <= 465).ToList();
+                var zone = house.Single(o => o.Source.Type == Spawns.DetectorType);
+                int hidden = house.Count(o => o.Source.Link == zone.Source.Link && (o.Source.Flags & absent) == absent);
+                Assert.True(hidden > 40);
+                var with = Prefab.Copy(ed, house, 2, false);
+                Assert.Equal(0, with.MadeVisible);
+                Assert.Equal(hidden, with.Objects.Count(o => o.Tree.Link == zone.Source.Link && (Flags(o) & absent) == absent));
+                var without = Prefab.Copy(ed, house.Where(o => o != zone), 2, false);
+                Assert.Equal(hidden, without.MadeVisible);
+                Assert.Equal(hidden, without.Turned(1).MadeVisible);
+                Assert.DoesNotContain(without.Objects, o => o.Tree.Link == zone.Source.Link && (Flags(o) & absent) == absent);
+                Assert.Equal(hidden, house.Count(o => o.Source.Link == zone.Source.Link && (o.Source.Flags & absent) == absent));      // the house itself stays as it is
+            }
+        }
+
+        [Fact]
         public void APastedGroupKeepsItsShapeAndGroundAndUndoPutsEverythingBack()
         {
             var ed = Britannia(out var keep);

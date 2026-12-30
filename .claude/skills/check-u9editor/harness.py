@@ -388,7 +388,8 @@ def rebuilt(port):
 
 def at(t, map_number, x, row, z):
     """Script lines that put the Avatar on a map at second t. x and row are terrain points, z object units."""
-    return [f"{t} 4DF250 ecx={map_number}", f"{t} 49ED20 ecx=*850228 $ 0 0 ({x * UNITS:.1f},{row * UNITS:.1f},{z:.1f}) (0.0,0.0,0.0,1.0) 0"]
+    return [f"{t} 4DF250 ecx={map_number}", f"{t} 49ED20 ecx=*850228 $ 0 0 ({x * UNITS:.1f},{row * UNITS:.1f},{z:.1f}) (0.0,0.0,0.0,1.0) 0",
+            f"{t} 5BEC10 ecx=0x13206D8"]        # ends the fade of the house, which would leave the screen black
 
 
 def play(port, game, work, calls, keys=(), frames=600, program="u9.exe", timeout=55):

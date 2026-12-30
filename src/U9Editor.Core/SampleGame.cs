@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
+using U9.Formats.Objects;
 using U9.Mods;
 
 namespace U9Editor.Core
@@ -22,6 +23,17 @@ namespace U9Editor.Core
 
         public static string DefaultFolder =>
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create), "U9Editor", "lantern-isle");
+
+        /// <summary>Whether the island was made before 2026-12-30 (editor of 29 December or older): then most of what is in its house never shows in the game (see <see cref="Prefab.MadeVisible"/>).</summary>
+        public static bool LacksFurniture(string folder)
+        {
+            try
+            {
+                return GamePaths.Find(folder, $"runtime/nonfixed.{SampleAdventure.Map}") is string f
+                    && ObjectMap.Load(f, ObjectFileKind.Nonfixed).Objects.Count(o => !o.Removed && o.Type == 1886 && (o.Flags & StandingGround.AbsentFlags) == StandingGround.AbsentFlags) > 0;
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is InvalidDataException) { return false; }
+        }
 
         /// <summary>The game a sample's folder was copied from; null when the folder is not a sample's.</summary>
         public static string SourceOf(string root)
