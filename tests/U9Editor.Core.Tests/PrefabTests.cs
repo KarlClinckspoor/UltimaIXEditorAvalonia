@@ -163,7 +163,14 @@ namespace U9Editor.Core.Tests
                     for (int i = 0; i < W; i++) Assert.Equal(p.Heights[i + j * W], t.Heights[(H - 1 - j) + i * H]);
                 // a quad's texture turns with it (one clockwise quarter less), its texture and frame stay
                 uint q = p.Quads[1 + 2 * (W - 1)], tq = t.Quads[(H - 2 - 2) + 1 * (H - 1)];
-                Assert.Equal(q & ~(3u << 13), tq & ~(3u << 13));
+                Assert.Equal((q & ~(3u << 13)) ^ (1u << 15), tq & ~(3u << 13));
+                // its diagonal turns too, so the ground keeps its shape inside every quad
+                static float In(Prefab f, int x, int y, float fx, float fy) => TerrainRaster.Between((f.Quads[x + y * (f.Width - 1)] & 0x8000) != 0,
+                    f.Heights[x + y * f.Width], f.Heights[x + 1 + y * f.Width], f.Heights[x + (y + 1) * f.Width], f.Heights[x + 1 + (y + 1) * f.Width], fx, fy);
+                for (int j = 0; j < H - 1; j++)
+                    for (int i = 0; i < W - 1; i++)
+                        foreach (var (fx, fy) in new[] { (0.5f, 0.5f), (0.25f, 0.5f), (0.5f, 0.75f) })
+                            Assert.Equal(In(p, i, j, fx, fy), In(t, H - 2 - j, i, 1 - fy, fx), 2);
                 Assert.Equal(((q >> 13) + 3) & 3, (tq >> 13) & 3);
                 // an object east of the middle ends up north of it, facing a quarter further round
                 var o = p.Objects[0]; var to = t.Objects[0];

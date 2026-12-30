@@ -141,7 +141,7 @@ namespace U9Editor.Core
                     {
                         uint q = Quads[i + j * (W - 1)];
                         uint r = ((q >> 13) + 3) & 3;
-                        p.Quads[(H - 2 - j) + i * (H - 1)] = (q & ~(3u << 13)) | (r << 13);
+                        p.Quads[(H - 2 - j) + i * (H - 1)] = ((q & ~(3u << 13)) | (r << 13)) ^ (1u << 15);      // and its diagonal is the other one
                     }
             }
             foreach (var o in Objects)
