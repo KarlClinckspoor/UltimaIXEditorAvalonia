@@ -14,11 +14,16 @@ namespace U9.Formats.Models
     /// +0x48 the LOD thresholds the shipped models use, +0x58 the centre once more; the limb table at +0x90, the limb
     /// header at 0x98 and the LOD block at 0xC8, as in every one-limb, one-LOD model. The LOD block: +0x04 flags,
     /// +0x0C centre, +0x18 radius, +0x1C box, counts, offsets; then the faces, vertices (shared corners merged),
-    /// materials (runs of faces with one texture and frame) and the four face lists. A face stores its plane at +0x5C
-    /// (normal) and +0x68 (distance, n·p + d = 0). The lists are draw orders, a 0xFFFF and every face, padded to 4
-    /// bytes; the shipped ones run roughly along +x, +y, -x and -y, so these are sorted that way by face centre.</para>
-    /// <para>Not understood, and taken from <paramref name="template"/> when given (the model being replaced): the
-    /// header's value at +0x64 and the LOD flags. Per-face +0x74 / +0x78 and the materials' +0x02..+0x07 are left 0.</para>
+    /// materials (runs of faces with one texture and frame) and the four face lists.</para>
+    /// <para>What the game's collision test reads, and nothing repairs when it is wrong (the model then looks right but
+    /// does not block): each corner's +4, the signed distance in bytes from the corner to its vertex; the face's plane
+    /// at +0x5C (normal, always (c2 - c0) x (c1 - c0)) and +0x68 (distance, n·p + d = 0); the bytes +0x74 to +0x79, the
+    /// corners with the lowest x, lowest y, highest x, highest y, lowest z and highest z; the u16 +0x7A, the root of the
+    /// area; the flags 0x1000 to 0x8000, the size class of the area; and the four lists, the faces by lowest x rising,
+    /// lowest y rising, highest x falling and highest y falling, with 0xFFFF before and after each, padded to 4 bytes.
+    /// Every one of the 530,695 faces of the shipped models has its +4, plane, area and size class this way.</para>
+    /// <para>Taken from <paramref name="template"/> when given (the model being replaced): the header's value at +0x64
+    /// and the LOD flags. The materials' +0x02..+0x07 are left 0.</para>
     /// </summary>
     public static class SappearWriter
     {
@@ -32,7 +37,7 @@ namespace U9.Formats.Models
             bool haveTemplate = SappearModel.IsModel(template);
 
             // faces sorted into material runs; corners merged into shared vertices by position
-            var faces = tris.Select((t, i) => (t, i)).OrderBy(x => x.t.Texture).ThenBy(x => x.t.Frame).ThenBy(x => x.i).Select(x => x.t).ToList();
+            var faces = InGameOrder(tris).Select((t, i) => (t, i)).OrderBy(x => x.t.Texture).ThenBy(x => x.t.Frame).ThenBy(x => x.i).Select(x => x.t).ToList();
             var verts = new List<Vector3>();
             var vertexOf = new Dictionary<Vector3, int>();
             int Vertex(Vector3 p)
@@ -57,7 +62,7 @@ namespace U9.Formats.Models
             float radius = verts.Max(v => Vector3.Distance(centre, v)), height = max.Z - min.Z;
 
             int faceBytes = faces.Count * FaceSize, vertBytes = verts.Count * 12, matBytes = runs.Count * MaterialSize;
-            int listBytes = ((faces.Count + 1) * 2 + 3) & ~3;
+            int listBytes = ((faces.Count + 2) * 2 + 3) & ~3;
             const int lodAt = 0xC8, lodHeader = 0x80;
             int lodSize = lodHeader + faceBytes + vertBytes + matBytes + 4 * listBytes;
             var r8 = new byte[lodAt + lodSize + 4];
@@ -106,17 +111,27 @@ namespace U9.Formats.Models
                 {
                     int cn = f + 0x1C * k;
                     U(cn, (uint)idx[k]);
+                    U(cn + 4, (uint)(vo + 12 * idx[k] - (fo + FaceSize * i + 0x1C * k)));
                     V(cn + 8, ns[k]);
                     F(cn + 0x14, uvs[k].X); F(cn + 0x18, uvs[k].Y);
                 }
-                U(f + 0x54, t.Flags);
-                var n = Vector3.Cross(t.P1 - t.P0, t.P2 - t.P0);
+                var n = Vector3.Cross(t.P2 - t.P0, t.P1 - t.P0);
+                float area = n.Length() / 2;
+                U(f + 0x54, (t.Flags & ~0xF000u) | (area < 11 ? 0x1000u : area < 110 ? 0x2000u : area < 1100 ? 0x4000u : 0x8000u));
                 n = n.LengthSquared() > 1e-12f ? Vector3.Normalize(n) : Vector3.UnitZ;
-                // the plane faces the way the corner normals do
-                if (Vector3.Dot(n, t.N0 + t.N1 + t.N2) < 0) n = -n;
                 V(f + 0x5C, n);
                 F(f + 0x68, -Vector3.Dot(n, t.P0));
                 U(f + 0x70, t.Colour);
+                Vector3[] ps = { t.P0, t.P1, t.P2 };
+                for (int e = 0; e < 6; e++)
+                {
+                    var (axis, highest) = Extremes[e];
+                    int best = 0;
+                    for (int k = 1; k < 3; k++)
+                        if (highest ? ps[k][axis] > ps[best][axis] : ps[k][axis] < ps[best][axis]) best = k;
+                    r8[f + 0x74 + e] = (byte)best;
+                }
+                BinaryPrimitives.WriteUInt16LittleEndian(r8.AsSpan(f + 0x7A), (ushort)Math.Clamp(MathF.Sqrt(area), 1, 65535));
             }
             for (int i = 0; i < verts.Count; i++) V(B + vo + 12 * i, verts[i]);
             for (int i = 0; i < runs.Count; i++)
@@ -129,16 +144,55 @@ namespace U9.Formats.Models
                 BinaryPrimitives.WriteUInt16LittleEndian(r8.AsSpan(m + 0xC), 0xFFFF);
                 r8[m + 0xE] = (byte)frame; r8[m + 0xF] = (byte)frame;
             }
-            var centres = faces.Select(t => (t.P0 + t.P1 + t.P2) / 3).ToArray();
-            Vector3[] dirs = { Vector3.UnitX, Vector3.UnitY, -Vector3.UnitX, -Vector3.UnitY };
+            var lowest = faces.Select(t => Vector3.Min(t.P0, Vector3.Min(t.P1, t.P2))).ToArray();
+            var highest4 = faces.Select(t => Vector3.Max(t.P0, Vector3.Max(t.P1, t.P2))).ToArray();
+            Func<int, float>[] keys = { i => lowest[i].X, i => lowest[i].Y, i => -highest4[i].X, i => -highest4[i].Y };
+            r8.AsSpan(B + lo, 4 * listBytes).Fill(0xFF);        // 0xFFFF ends the walk through a list, in both directions
             for (int k = 0; k < 4; k++)
             {
                 int at = B + lo + listBytes * k;
-                BinaryPrimitives.WriteUInt16LittleEndian(r8.AsSpan(at), 0xFFFF);
-                var order = Enumerable.Range(0, faces.Count).OrderBy(i => Vector3.Dot(centres[i], dirs[k])).ThenBy(i => i).ToArray();
+                var order = Enumerable.Range(0, faces.Count).OrderBy(keys[k]).ThenBy(i => i).ToArray();
                 for (int i = 0; i < order.Length; i++) BinaryPrimitives.WriteUInt16LittleEndian(r8.AsSpan(at + 2 + 2 * i), (ushort)order[i]);
             }
             return r8;
+        }
+
+        /// <summary>What the bytes +0x74 to +0x79 of a face name: the axis, and whether its highest or lowest corner.</summary>
+        static readonly (int Axis, bool Highest)[] Extremes = { (0, false), (1, false), (0, true), (1, true), (2, false), (2, true) };
+
+        /// <summary>
+        /// The faces with their corners in the game's order, where (c2 - c0) x (c1 - c0) points out of the solid side: a
+        /// mesh made new in Blender runs the other way round, and would let everything through. Decided for each piece
+        /// of joined faces, by the way most of its area looks against its corner normals, not face by face: 1,481 faces
+        /// of the shipped models have normals that lean against their own winding, and are right as they are.
+        /// </summary>
+        static List<ModelTriangle> InGameOrder(IReadOnlyList<ModelTriangle> tris)
+        {
+            var piece = Enumerable.Range(0, tris.Count).ToArray();
+            int Of(int i) { while (piece[i] != i) i = piece[i] = piece[piece[i]]; return i; }
+            var at = new Dictionary<Vector3, int>();
+            for (int i = 0; i < tris.Count; i++)
+                foreach (var p in new[] { tris[i].P0, tris[i].P1, tris[i].P2 })
+                    if (at.TryGetValue(p, out int other)) piece[Of(i)] = Of(other); else at[p] = i;
+            var against = new float[tris.Count];
+            var all = new float[tris.Count];
+            for (int i = 0; i < tris.Count; i++)
+            {
+                var t = tris[i];
+                var n = Vector3.Cross(t.P2 - t.P0, t.P1 - t.P0);
+                float side = Vector3.Dot(n, t.N0 + t.N1 + t.N2);
+                if (side == 0) continue;
+                all[Of(i)] += n.Length();
+                if (side < 0) against[Of(i)] += n.Length();
+            }
+            return tris.Select((t, i) =>
+            {
+                if (against[Of(i)] <= all[Of(i)] * 0.501f) return t;
+                (t.P1, t.P2) = (t.P2, t.P1);
+                (t.N1, t.N2) = (t.N2, t.N1);
+                (t.T1, t.T2) = (t.T2, t.T1);
+                return t;
+            }).ToList();
         }
     }
 }

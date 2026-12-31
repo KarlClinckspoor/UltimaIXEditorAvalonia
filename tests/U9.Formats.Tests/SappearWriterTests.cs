@@ -67,14 +67,93 @@ namespace U9.Formats.Tests
                 Assert.Equal(1f, n.Length(), 3);
                 Assert.Equal(-160f, F(built, f + 0x68), 2);      // every face of the cube is 160 from its middle
             }
+            Assert.Equal(U32(built, 0) == 1 ? U32(built, L) + L + 4 : 0, built.Length);
+        }
+
+        static int U16(byte[] r, int o) => BinaryPrimitives.ReadUInt16LittleEndian(r.AsSpan(o));
+
+        /// <summary>What is wrong with the data of the collision test in a model's first part and level, by the game's rules.</summary>
+        static System.Collections.Generic.List<string> CollisionFaults(byte[] r)
+        {
+            var bad = new System.Collections.Generic.List<string>();
+            int L = U32(r, 0x94), B = L + 4, n = U32(r, L + 0x3C), fo = U32(r, L + 0x54), vo = U32(r, L + 0x5C);
+            var ps = new System.Numerics.Vector3[n][];
+            for (int i = 0; i < n; i++)
+            {
+                int f = B + fo + 0x7C * i;
+                ps[i] = new System.Numerics.Vector3[3];
+                for (int k = 0; k < 3; k++)
+                {
+                    int c = f + 0x1C * k, v = c + U32(r, c + 4);
+                    if (v != B + vo + 12 * U32(r, c)) { bad.Add($"face {i} corner {k}: +4 leads to {v}"); return bad; }
+                    ps[i][k] = new System.Numerics.Vector3(F(r, v), F(r, v + 4), F(r, v + 8));
+                }
+                var p = ps[i];
+                var cross = System.Numerics.Vector3.Cross(p[2] - p[0], p[1] - p[0]);
+                var plane = new System.Numerics.Vector3(F(r, f + 0x5C), F(r, f + 0x60), F(r, f + 0x64));
+                float area = cross.Length() / 2;
+                if (area > 0.01f && System.Numerics.Vector3.Dot(plane, cross) <= 0) bad.Add($"face {i}: the plane is on the wrong side");
+                for (int e = 0; e < 6; e++)
+                {
+                    int axis = e < 4 ? e % 2 : 2;
+                    bool highest = e is 2 or 3 or 5;
+                    float want = highest ? p.Max(q => q[axis]) : p.Min(q => q[axis]);
+                    if (r[f + 0x74 + e] > 2 || Math.Abs(p[r[f + 0x74 + e]][axis] - want) > 0.001f) bad.Add($"face {i}: +0x{0x74 + e:X}");
+                }
+                if (Math.Abs(U16(r, f + 0x7A) - Math.Clamp(Math.Floor(Math.Sqrt(area)), 1, 65535)) > 1) bad.Add($"face {i}: +0x7A");
+                int size = area < 11 ? 0x1000 : area < 110 ? 0x2000 : area < 1100 ? 0x4000 : 0x8000;
+                bool onTheEdge = new[] { 11f, 110f, 1100f }.Any(x => Math.Abs(area - x) < x * 0.001f);
+                if (!onTheEdge && (U32(r, f + 0x54) & 0xF000) != size) bad.Add($"face {i}: size class");
+            }
+            Func<int, float>[] keys = { i => ps[i].Min(p => p.X), i => ps[i].Min(p => p.Y), i => -ps[i].Max(p => p.X), i => -ps[i].Max(p => p.Y) };
             for (int k = 0; k < 4; k++)
             {
-                int at = B + U32(built, L + 0x54 + 4 * (5 + k));
-                Assert.Equal(0xFFFF, BinaryPrimitives.ReadUInt16LittleEndian(built.AsSpan(at)));
-                var order = Enumerable.Range(1, faces).Select(j => (int)BinaryPrimitives.ReadUInt16LittleEndian(built.AsSpan(at + 2 * j))).ToList();
-                Assert.Equal(Enumerable.Range(0, faces), order.OrderBy(x => x));
+                int at = B + U32(r, L + 0x68 + 4 * k);
+                if (U16(r, at) != 0xFFFF || U16(r, at + 2 * (n + 1)) != 0xFFFF) { bad.Add($"list {k}: no end mark"); continue; }
+                var order = Enumerable.Range(1, n).Select(j => U16(r, at + 2 * j)).ToList();
+                if (!order.OrderBy(x => x).SequenceEqual(Enumerable.Range(0, n))) { bad.Add($"list {k}: not every face once"); continue; }
+                for (int j = 1; j < n; j++) if (keys[k](order[j]) < keys[k](order[j - 1]) - 0.001f) { bad.Add($"list {k}: out of order at {j}"); break; }
             }
-            Assert.Equal(U32(built, 0) == 1 ? U32(built, L) + L + 4 : 0, built.Length);
+            return bad;
+        }
+
+        [Fact]
+        public void TheCollisionDataIsAsTheGameWantsIt()
+        {
+            using var sap = FlxArchive.Open(GameData.PathOf(Path.Combine("static", "sappear.flx")));
+            int shipped = 0, right = 0;
+            foreach (int i in sap.UsedIndices().Where(i => i % 5 == 0))
+            {
+                var r = sap.Read(i);
+                if (!SappearModel.IsModel(r) || U32(r, 0) != 1) continue;
+                var tris = SappearModel.Triangles(r);
+                if (tris.Count == 0) continue;
+                shipped++;
+                if (CollisionFaults(r).Count == 0) right++;      // the rules themselves, held against the game's own files
+                var faults = CollisionFaults(SappearWriter.Build(tris, r));
+                Assert.True(faults.Count == 0, $"model {i}: " + string.Join("; ", faults.Take(5)));
+            }
+            Assert.True(shipped > 400, $"{shipped} models");
+            Assert.True(right > shipped * 0.98, $"only {right} of {shipped} shipped models follow the rules");
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ANewMeshBlocksWhicheverWayItIsWound(bool turned)
+        {
+            var up = System.Numerics.Vector3.UnitZ;
+            var tris = new[] { 0, 1, 2 }.Select(i =>        // an odd number of faces: the lists need their padding
+            {
+                var t = new ModelTriangle { P0 = new(i * 50, 0, 7), P1 = new(i * 50 + 40, 0, 7), P2 = new(i * 50, 40, 7), N0 = up, N1 = up, N2 = up, T1 = new(1, 0), T2 = new(0, 1), Texture = -1 };
+                if (turned) (t.P1, t.P2, t.T1, t.T2) = (t.P2, t.P1, t.T2, t.T1);
+                return t;
+            }).ToList();
+            var r = SappearWriter.Build(tris);
+            Assert.Empty(CollisionFaults(r));
+            var back = SappearModel.Triangles(r);
+            Assert.All(back, t => Assert.True(System.Numerics.Vector3.Dot(System.Numerics.Vector3.Cross(t.P2 - t.P0, t.P1 - t.P0), up) > 0));
+            Assert.All(back, t => Assert.Equal(t.P1.X > t.P0.X ? new(1, 0) : new System.Numerics.Vector2(0, 1), t.T1));
         }
     }
 }

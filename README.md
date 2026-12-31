@@ -319,8 +319,12 @@ What the [manual](docs/MANUAL.md) leaves out: the rules behind the features, and
   box. The box's maximum starts at FLT_MIN rather than -FLT_MAX in the original tool, so no maximum is below ~0
   (that reproduces 3,008 of 3,112 one-limb headers; the rest keep vertices no face uses). +0x58 repeats the centre;
   +0x64 is not understood. LOD blocks repeat centre, radius and box at +0x0C / +0x18 / +0x1C. A face's plane is at
-  +0x5C (normal) and +0x68 (distance, n·p + d = 0). The four lists after the materials are draw orders, 0xFFFF and
-  every face, padded to 4 bytes, running roughly along +x, +y, -x and -y. Materials: +0 texture, +8 first face,
+  +0x5C (normal) and +0x68 (distance, n·p + d = 0). The four lists after the materials are for the collision
+  test: the faces by lowest x rising, lowest y rising, highest x falling and highest y falling, with 0xFFFF before and
+  after, padded to 4 bytes. It also reads each corner's +4 (signed distance in bytes from the corner to its vertex), a
+  face's +0x74 to +0x79 (the corners with the lowest x, lowest y, highest x, highest y, lowest z, highest z), +0x7A (the
+  root of the area) and flags 0x1000 to 0x8000 (area below 11, 110, 1100, or more). Models brought in with version 0.0.6
+  or older lack these and do not block: bring them in again. Materials: +0 texture, +8 first face,
   +0xA count, +0xC 0xFFFF, +0xE / +0xF first and last frame.
 - Books: `BOOKS-EN.FLX` record n - 1 is book number n (titles start "n: "): a u32 length and the NUL-terminated
   title, a u32 length and the text, CR LF lines and `` `f1 `` / `` `f2 `` font codes. Record 160 holds an embedded

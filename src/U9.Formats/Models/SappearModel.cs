@@ -47,7 +47,7 @@ namespace U9.Formats.Models
     /// <para>LOD block at L: +0 u32 size (0 = empty, the block is only these 4 bytes), +0x3C six u32 counts (faces,
     /// mount faces, vertices, mount vertices, max face, materials), +0x54 offsets (faces, mount faces, vertices, mount
     /// vertices, materials, 4 sorted face lists), all relative to L + 4.</para>
-    /// <para>Face (0x7C): three corners of 0x1C bytes (+0 u32 vertex index, +4 u32 ignored, +8 vec3 normal, +0x14
+    /// <para>Face (0x7C): three corners of 0x1C bytes (+0 u32 vertex index, +4 i32 distance in bytes from the corner to its vertex, which the collision test goes by, +8 vec3 normal, +0x14
     /// vec2 UV with v = 0 at the texture's top row; UVs wrap), +0x54 u32 flags (bit 3: not drawn), +0x60 vec3 face normal, +0x70 RGBA
     /// colour. Vertex: vec3 f32. Material (0x18): +0 u16 texture (bitmap16.flx record, 0xFFFF = use the face colour),
     /// +8 u16 first face, +0xA u16 face count, +0xE u8 first animation frame, +0xF u8 last.</para>
