@@ -46,7 +46,7 @@ namespace U9Editor.App
                     Children =
                     {
                         new TextBlock { Text = g.Folder, TextWrapping = TextWrapping.Wrap, FontWeight = FontWeight.SemiBold, FontSize = 12 },
-                        Line($"{(g.IsCopy ? "A copy made by the editor" : "Found " + g.Where)}, with {g.ProgramName}"),
+                        Line(g.About),
                     },
                 }).ToList(),
                 SelectedIndex = Math.Max(0, all.FindIndex(g => g.IsCopy)),

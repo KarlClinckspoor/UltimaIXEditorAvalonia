@@ -13,7 +13,7 @@ namespace U9.Mods.Tests
         readonly string top = Directory.CreateTempSubdirectory("u9find-").FullName;
         public void Dispose() => Directory.Delete(top, true);
 
-        sealed record Said(string Path) : IInstallRegistry { public string GogFolder(string product) => product == "1207659093" ? Path : null; }
+        sealed record Said(params string[] Paths) : IInstallRegistry { public IEnumerable<string> GogFolders() => Paths.Where(p => p != null); }
 
         string Put(string folder, string info = "goggame-1207659093.info", bool upper = false, params string[] without)
         {
@@ -54,7 +54,47 @@ namespace U9.Mods.Tests
             Assert.Equal(new[] { near }, Find(near));                   // once, though both ways lead there
             Assert.Equal(new[] { near }, Find(near + Path.DirectorySeparatorChar).Select(Path.TrimEndingDirectorySeparator));
             foreach (var bad in new[] { Path.Combine(top, "gone"), "", "\0", Path.Combine(top, "GOG Games") }) Assert.Equal(new[] { near }, Find(bad));
-            Assert.Null(OperatingSystem.IsWindows() ? null : new WindowsRegistry().GogFolder("1207659093"));
+            if (!OperatingSystem.IsWindows()) Assert.Empty(new WindowsRegistry().GogFolders());
+        }
+
+        [Fact]
+        public void A_folder_the_registry_names_needs_no_paper_of_GOGs()
+        {
+            string bare = Put("elsewhere/bare", without: new[] { "goggame-1207659093.info", "Options.ini" });
+            var g = Assert.Single(new GameFinder(new Said(Path.Combine(top, "gone"), bare), GameFinder.LinuxPlaces(top)).Find());
+            Assert.Equal((bare, false), (g.Folder, g.FromGog));
+            Assert.Contains("unknown origin", g.About);
+            Assert.DoesNotContain("unknown origin", GameFinder.Recognise(Put("elsewhere/whole"), "").About);
+            Assert.Null(GameFinder.Recognise(bare, ""));
+            foreach (var part in new[] { "static", "runtime", "u9.exe" })
+                Assert.Empty(Find(Put("elsewhere/no " + part, without: part)));
+        }
+
+        [Fact]
+        public void The_entries_of_GOGs_installer_are_read_from_a_Wine_prefix()
+        {
+            if (!OperatingSystem.IsLinux()) return;
+            const string wow = @"Wow6432Node\\", key = @"GOG.com\\Games\\1207659093";
+            string c = ".wine/drive_c/", prefix = Path.Combine(top, ".wine");
+            string deep = Put(c + "a/b/c/d/e/My Ültima \"9\"".Replace("\"", "'")), disk = Put("disk/U9"), pack = Put(c + "p/q/r/s/t/Ultima 9");
+            Directory.CreateDirectory(Path.Combine(prefix, "dosdevices"));
+            Directory.CreateSymbolicLink(Path.Combine(prefix, "dosdevices", "c:"), "../drive_c");
+            Directory.CreateSymbolicLink(Path.Combine(prefix, "dosdevices", "d:"), Path.Combine(top, "disk"));
+            List<string> Say(string text)
+            {
+                File.WriteAllText(Path.Combine(prefix, "system.reg"), "WINE REGISTRY Version 2\n\n#arch=win64\n\n" + text);
+                return GameFinder.ForHome(top).Find().Select(g => g.Folder).ToList();
+            }
+            string Section(string name, string line) => $"[Software\\\\{name}] 1798728513\n#time=1dd993602731fc6\n\"ver\"=\"1.19F GOG v3\"\n{line}\n\n";
+            string path = @"""PATH""=""C:\\A\\b\\C\\d\\e\\my \xdcltima '9'\\""";
+            Assert.Equal(new[] { deep }, Say(Section(wow + key, path)));
+            Assert.Equal(new[] { deep }, Say(Section(key, path)));                                          // a 32-bit prefix
+            Assert.Equal(new[] { disk }, Say(Section(wow + key, @"""path""=""D:\\U9""")));
+            Assert.Equal(new[] { pack }, Say(Section(wow + "GOG.com", @"""DefaultPackPath""=""C:\\p\\q\\r\\s\\t""") + Section(wow + key, "")));
+            foreach (var bad in new[] { "", "C:", "X:\\\\U9", "C:\\\\gone", "C:\\\\..\\\\..\\\\disk\\\\U9", "U9", "\\\\\\\\server\\\\U9" })
+                Assert.Empty(Say(Section(wow + key, $"\"path\"=\"{bad}\"")));
+            Assert.Empty(Say(Section(wow + @"GOG.com\\Games\\1207658000", path)));
+            Assert.Empty(Say(Section(wow + key, "\"path\"=dword:00000001\n[broken")));
         }
 
         [Fact]

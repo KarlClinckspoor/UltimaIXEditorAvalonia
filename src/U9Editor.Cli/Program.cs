@@ -105,7 +105,7 @@ namespace U9Editor.Cli
         static int FindGames()
         {
             var all = U9.Mods.GameFinder.Here().Find();
-            foreach (var g in all) Console.WriteLine($"{g.Folder}\n    {(g.IsCopy ? "a copy the editor made" : "found " + g.Where)}; {g.ProgramName}");
+            foreach (var g in all) Console.WriteLine($"{g.Folder}\n    {g.About}");
             if (all.Count == 0) Console.WriteLine("No installed game was found in the usual places. That is no fault: name the folder yourself.");
             return 0;
         }

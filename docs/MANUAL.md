@@ -30,12 +30,12 @@ The editor needs OpenGL 3.3 (or OpenGL ES 3.0). It runs on Windows and Linux.
 - **Open the install itself…** works on the game you play, after a warning.
 - **Another folder…** lets you choose by hand, as File > Open game folder… does.
 
-It knows the game by GOG's file `goggame-1207659093.info` beside `u9.exe`. Without that file, for example with an installation from the CD, choose the
+It knows the game by GOG's file `goggame-1207659093.info` beside `u9.exe`. A folder the registry names is shown without that file too, as "of unknown origin". In other cases, for example with an installation from the CD, choose the
 folder by hand. It looks:
 
-- on Windows, where GOG's installer writes down the folder, and in the usual folders (`GOG Games`, `GOG Galaxy\Games`). **This was tried in Wine only,
-  not yet on real Windows.** If it finds nothing, choose the folder by hand.
-- on Linux, in `~/GOG Games` and `~/Games`, and on the `C:` drives of the Wine prefixes in your home folder (`~/.wine`,
+- on Windows, in the registry, where GOG's installer writes down the folder, and in the usual folders (`GOG Games`, `GOG Galaxy\Games`). **This was tried with GOG's
+  installer in Wine only, not yet on real Windows, nor with a game installed by GOG Galaxy.** If it finds nothing, choose the folder by hand.
+- on Linux, in `~/GOG Games` and `~/Games`, and in the registry and on the `C:` drives of the Wine prefixes in your home folder (`~/.wine`,
   `~/.local/share/wineprefixes`, `~/Games`, Heroic, Bottles).
 
 It goes only a few folders deep and never searches the whole disk. A folder named `gamedata` beside the program, or in a folder above it, is opened without
