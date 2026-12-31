@@ -988,7 +988,9 @@ said not to load; that was not seen here.
 | within 5 seconds of a purple potion | bit 0 of +0x48 in the Avatar's record: no damage, for good | clear it in both tables |
 | after invisibility went through a map change, or a load while it worked | bit 0x200 there: the spell made anew by loading (0x63E850) does not know that it has to clear it (0x63E910) | the same, and take out the process of type 0x84 |
 
-Read in the decompile (2026-12-31), and held against 20 saved games the original wrote:
+Read in the decompile (2026-12-31), and held against 20 saved games the original wrote. Eight of them, repaired (Time Stop,
+Armageddon, invisibility, poison, two blows, the way to a chair, and one with nothing to repair but a cheat), were then loaded in the original by the
+decompile project: no crash, no error, the step height 50 again, the Avatar visible, and a new Time Stop worked.
 
 - The process of the poison (type 0xA3) is only the green edge. The poison is in the Avatar's records and goes on without it.
   Loading writes the last 14 bytes of its record where it should read them (0x507DA0). That fails when one of the 4096-byte

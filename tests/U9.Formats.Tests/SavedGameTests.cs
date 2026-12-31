@@ -236,6 +236,8 @@ namespace U9.Formats.Tests
         [InlineData("poisoned-fails-4096", SaveFault.PoisonEdge)]
         [InlineData("poisoned", SaveFault.Seat, SaveFault.PoisonEdge)]
         [InlineData("chair-walking", SaveFault.Seat)]
+        [InlineData("chair-sitting", SaveFault.Seat)]
+        [InlineData("bed-lying", SaveFault.Seat)]
         [InlineData("cast-light-4-frames")]
         [InlineData("cast-light-12-frames")]
         [InlineData("conversation")]
