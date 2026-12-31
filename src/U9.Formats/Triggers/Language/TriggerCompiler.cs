@@ -165,6 +165,8 @@ namespace U9.Formats.Triggers.Language
                         0x1E when (s.B & 0x300) == 0x300 => "SPIN and SPIN_FAST together give no spin",
                         0x3D when s.B is >= 9 and <= 11 or >= 24 => $"special function {s.B} does nothing",
                         0x42 or 0x44 when (s.B & 0xFFF) == 0 => "a scale of 0 changes nothing",
+                        0x04 when !s.Interp && names.Types > 0 && s.B >= names.Types => $"the game has no type {s.B} and may crash here",
+                        0x1F when s.Interp && (s.B & 0xFF) != 0 && names.HasMap?.Invoke(s.B & 0xFF) == false => $"there is no map {s.B & 0xFF}, and the game crashes on the way to it",
                         0x17 when s.LabelRef != null && s.B == 0 => "a jump to label 0 ends the script, even when there is such a label",
                         _ => null,
                     };

@@ -656,7 +656,7 @@ Limits:
 - A character can only say the talks the game has for scripts.
 - The scene must last long enough. If it does not, make its last camera move longer first.
 - After a gesture, a turn or a walk over several markers a character goes back to the daily schedule and may walk away. After
-  a walk to one marker or a prayer they stay until something else is asked. While they stand at that marker, its script SF
+  a walk to one marker or a prayer they stay until something else is asked: **Go back to the schedule** ends it. While they stand at that marker, its script SF
   Trigger A runs again and again.
 - For an entry of the original game, Set and Remove change its script for every object that runs it. Entries you add have
   scripts of their own.

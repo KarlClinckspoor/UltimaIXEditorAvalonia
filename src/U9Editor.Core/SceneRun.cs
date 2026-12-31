@@ -504,7 +504,7 @@ namespace U9Editor.Core
                 case 0x10: foreach (var e in Effects) if (e.Actor == a && e.StopMs == null) e.StopMs = now; break;
                 case 0x38:
                     var chance = new Random(Effects.Count * 31 + a.Link);
-                    a.Floating.Set(now, new SceneFloat(now, (b & 0x7F) * 0.2f, ((b >> 8) & 0x7F) * 0.2f, (b & 0x80) != 0, chance.NextSingle(), chance.NextSingle() * MathF.Tau));
+                    a.Floating.Set(now, new SceneFloat(now, (b & 0x7F) * 0.2f, ((b >> 8) & 0x7F) * 0.2f, (b & 0x80) != 0, chance.NextSingle(), chance.NextSingle()));
                     Touch(a);
                     break;
                 case 0x18: a.Variable = b; break;

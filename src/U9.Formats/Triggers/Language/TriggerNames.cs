@@ -87,11 +87,17 @@ namespace U9.Formats.Triggers.Language
         }
 
         /// <summary>Names from the game's tables and the names files (missing files are skipped).</summary>
+        /// <summary>How many types the game knows, for the compiler's warnings; 0: not known.</summary>
+        public int Types { get; private set; }
+        /// <summary>Whether the game has a map with this number; null: not known.</summary>
+        public Func<int, bool> HasMap { get; set; }
+
         public static TriggerNames Build(TypeNames typeNames, TypeTable types, params string[] namesFiles)
         {
             var n = new TriggerNames();
             if (types != null)
             {
+                n.Types = types.Loaded;
                 n.usecode = new int[types.Count];
                 for (int t = 0; t < types.Count; t++) n.usecode[t] = types[t].Usecode;
             }

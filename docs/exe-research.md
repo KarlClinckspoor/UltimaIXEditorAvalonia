@@ -196,6 +196,8 @@ Research of 2026-11-25, audited the same day (confirmed, with the corrections fo
 
 - The conversation logic is compiled C++: 246 `…ConversationProcess` classes (247 conversations with the questions), each a state machine that queues
   lines (FUN_0061DE40) and replies with their next states. Which replies exist and where they lead is code.
+  A line for a template record (0x800 in +0x48) of whom nobody takes part crashes the game: 0x61DE40 finds no text and 0x618D90 uses it
+  untested (tried on 2026-12-31: signal at 0x618DB9).
 - A line object (FUN_00615A10) holds the literal, the text.flx string, its index, the speaker and a duration of 10.
   **What is shown is the text.flx string**, converted with `WideCharToMultiByte(CP_ACP)`: subtitles (SayProcess
   FUN_006175C0), reply choices (TopicsProcessor FUN_00619520) and journal lines. A key missing from text.dat shows
@@ -1013,7 +1015,7 @@ somebody stands who had none. **High**, from tries.
 | while silver serpent venom works | its process (type 0xD2) starts anew while it is loaded, before the drinker and the health bar are there; crash at 0x5AF034 | take it out, clear the mark and flag 0x1E3 |
 | within 2 seconds of a white potion | the fading in of the armor (type 0x99) looks for the model of a spell that has none; 0x4D5FFD | take it out |
 | while Armageddon is cast | its process (type 0x97) writes its type and nothing else; 0x5F3273 | take the type out |
-| less than a picture before a blow lands | loading takes away the list of marks where blows were tried (0x98F328); it is made again by 0x4F72F0, after the animations have run once; 0x5E0E98, called by 0x4F5780 | set the animation's time behind the blow |
+| less than a picture before a blow lands | loading takes away the list of marks where blows were tried (0x98F328); it is made again by 0x4F72F0, after the animations have run once; 0x5E0E98, called by 0x4F5780 | set the animation's time behind the blow. Tried on 2026-12-31 with a save at each of the 36 pictures of a swing of the Avatar's: one crashed, the last before the blow, and loaded after the repair |
 
 The fourth was found here, in a file the game wrote in a fight when its save routine (0x51D250) was called from outside. The
 decompile project then made such files through the journal with real keys: opened at 9 single pictures of a fight, 2 of the files

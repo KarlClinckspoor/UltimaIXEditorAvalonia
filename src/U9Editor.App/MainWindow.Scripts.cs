@@ -22,6 +22,7 @@ namespace U9Editor.App
         {
             baseTriggerNames = TriggerNames.Build(typeNames, typeTable, ShippedNamesFile);
             triggerNames = TriggerNames.Build(typeNames, typeTable, ShippedNamesFile, UserNamesFile);
+            triggerNames.HasMap = n => maps.Count == 0 || maps.Any(m => m.Number == n);
             if (triggerNames.Problems.Count > 0) StatusText.Text = "Names file: " + string.Join("; ", triggerNames.Problems.Take(3));
         }
 

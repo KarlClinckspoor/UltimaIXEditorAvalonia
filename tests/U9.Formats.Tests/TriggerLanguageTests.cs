@@ -188,6 +188,17 @@ namespace U9.Formats.Tests
             Assert.Contains(r.Diagnostics, d => !d.Warning && d.Message.Contains("1 to 7"));
         }
 
+        [Fact]
+        public void AMapTheGameLacksIsWarnedAbout()
+        {
+            var names = new TriggerNames { HasMap = n => n == 9 };
+            Assert.DoesNotContain(TriggerCompiler.Compile("change_map(9)", names).Diagnostics, d => d.Message.Contains("there is no map"));
+            Assert.DoesNotContain(TriggerCompiler.Compile("change_map(0)", names).Diagnostics, d => d.Message.Contains("there is no map"));
+            var bad = TriggerCompiler.Compile("change_map(77)", names);
+            Assert.True(bad.Ok);
+            Assert.Contains(bad.Diagnostics, d => d.Warning && d.Message.Contains("there is no map 77"));
+        }
+
         [Theory]
         [InlineData("cast(0)", "can crash it", false)]
         [InlineData("cast(48)", "can crash it", false)]

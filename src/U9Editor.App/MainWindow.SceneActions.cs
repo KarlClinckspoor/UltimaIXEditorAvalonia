@@ -110,12 +110,12 @@ namespace U9Editor.App
 
         static int KindOf(SceneAction a) =>
             a.Command == SceneAction.Talk && a.Op.B != 0 && a.Who != SceneTalk.Hawkwind ? DoSay
-            : a.Command == SceneAction.Activity && a.Doing is SceneAction.Walk or SceneAction.Gesture or SceneAction.Turn or SceneAction.Pray ? a.Doing : DoAsItIs;
+            : a.Command == SceneAction.Activity && a.Doing is SceneAction.Walk or SceneAction.Gesture or SceneAction.Turn or SceneAction.Pray or SceneAction.ToSchedule ? a.Doing : DoAsItIs;
 
         void FillDoes(SceneAction a, int kind)
         {
             fillingAction = true;
-            var does = new List<Choice> { new("Gesture", SceneAction.Gesture), new("Walk to", SceneAction.Walk), new("Turn to", SceneAction.Turn), new("Say", DoSay), new("Pray", SceneAction.Pray) };
+            var does = new List<Choice> { new("Gesture", SceneAction.Gesture), new("Walk to", SceneAction.Walk), new("Turn to", SceneAction.Turn), new("Say", DoSay), new("Pray", SceneAction.Pray), new("Go back to the schedule", SceneAction.ToSchedule) };
             if (a != null && KindOf(a) == DoAsItIs) does.Insert(0, new("As it is", DoAsItIs));
             ActionDo.ItemsSource = does;
             ActionDo.SelectedItem = does.Find(d => d.Value == kind) ?? does[0];
@@ -182,7 +182,7 @@ namespace U9Editor.App
                 return true;
             }
             if (who == SceneTalk.Hawkwind) { StatusText.Text = "Hawkwind is only a voice here: pick another character."; return false; }
-            if (kind == SceneAction.Pray) { ask = SceneAsk.Do(who, kind); return true; }
+            if (kind is SceneAction.Pray or SceneAction.ToSchedule) { ask = SceneAsk.Do(who, kind); return true; }
             if (with == null) { StatusText.Text = kind == DoSay ? $"{WhoName(who)} has no talk that a script can start." : "Pick something in the list on the right first."; return false; }
             if (kind == DoSay) { ask = SceneAsk.Say(who, with.Value); return true; }
             ask = SceneAsk.Do(who, kind, with.Here ? 0 : with.Value);

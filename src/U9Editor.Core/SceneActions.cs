@@ -16,7 +16,7 @@ namespace U9Editor.Core
     public sealed record SceneAction(int Ms, int Who, SceneActor Actor, MapObject Owner, int Slot, int OpIndex, TriggerOp Op, SceneTimerStart StartedBy)
     {
         public const int Activity = 0x40, Talk = 0x30, Schedule = 0x31;
-        public const int Walk = 4, Pray = 20, Listen = 23, Gesture = 24, Turn = 28;
+        public const int ToSchedule = 0, Walk = 4, Pray = 20, Listen = 23, Gesture = 24, Turn = 28;
         public int Command => Op.Command;
         /// <summary>The activity's number (command 40).</summary>
         public int Doing => Op.B & 0x7F;
@@ -34,8 +34,10 @@ namespace U9Editor.Core
             }
             return (b & 0x7F) switch
             {
-                0 => "goes back to what the schedule says",
-                3 => "wanders",
+                ToSchedule => "goes back to what the schedule says",
+                1 => "stands", 2 => "loiters", 3 => "wanders", 5 => $"paces, heading {target} degrees",
+                13 or 38 => "passes the time", 16 => "works as a blacksmith", 17 => "begs", 18 => "keeps a shop", 29 => "rests",
+                33 => "makes gestures by chance", 37 => "dies",
                 Walk or 35 or 36 => $"walks to marker {target}",
                 Pray => "prays",
                 Listen => $"listens to character {target}",

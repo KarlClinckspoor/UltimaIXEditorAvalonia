@@ -329,6 +329,8 @@ namespace U9Editor.Cli
                 Path.Combine(AppContext.BaseDirectory, "names", "trigger-names.txt"),
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "U9Editor", "trigger-names.txt"));
             foreach (var p in names.Problems) Console.Error.WriteLine("names: " + p);
+            var maps = game.Maps().Select(m => m.Number).ToHashSet();
+            names.HasMap = maps.Contains;
             return (U9.Formats.Triggers.TriggerScripts.Load(F("triggers.flx")), names);
         }
 
