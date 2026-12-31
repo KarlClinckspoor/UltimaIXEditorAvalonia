@@ -32,7 +32,7 @@ namespace U9.Formats.Objects
     public static class PropertyNames
     {
         public const int Handle = 0x04, Contents = 0x05, Quantity = 0x11, BookNumber = 0x4D, NextPropertyPointer = 0xFF,
-                         HighwayLinks = 0x15, PathFollowLink = 0x48, CreatureLink = 0x83;
+                         HighwayLinks = 0x15, PathFollowLink = 0x48, CreatureLink = 0x83, Home = 0x46, Home2 = 0x47, ClosedAngle = 0x3D;
 
         static readonly Dictionary<int, string> names = new Dictionary<int, string>
         {
@@ -233,6 +233,13 @@ namespace U9.Formats.Objects
             if (p.Id == PropertyNames.NextPropertyPointer || p.Id == PropertyNames.Contents)
                 throw new InvalidOperationException($"{p.Name} holds a file offset and cannot be removed by hand.");
             TakeOffProperty(o, p);
+        }
+
+        /// <summary>Clears flags of an object (undoable inside an edit).</summary>
+        public void ClearFlags(MapObject o, uint flags)
+        {
+            if (byOffset.TryGetValue(o.FileOffset, out var listed) && listed == o) Touch(o);
+            PutU32(o.FileOffset + 0x14, U32(o.FileOffset + 0x14) & ~flags);
         }
 
         void TakeOffProperty(MapObject o, ObjectProperty p)

@@ -52,8 +52,8 @@ A = 0x1FFF with link field 0 (any class, any link) reaches nothing (0x5504EE).
 (0x54F8AB). On Britannia 12 of 1,768 objects with a trigger script have link 0.
 
 **Entry labels.** The interpreter can start at the op 0x16 whose B matches a number it is given (0: the first
-op). No caller in the game passes anything but 0 (all 97 call sites checked), so in practice every script
-starts at its first op.
+op). One caller passes a number: a globe pedestal (type 4817) starts its OO2 at the label (globe type - 4818), 0 to 7
+for types 4818 to 4825 (0x637130); without that label nothing runs. All the others pass 0.
 
 ## Control flow
 
@@ -91,10 +91,12 @@ and the script goes on: a camera move, a movie (0x37), a sound, the processes of
 script's state (the pool at 0xAE7C70) and the outer script goes on afterwards. Two paths do **not** save it:
 0x1C when the move is blocked (0x5514C8) and the immediate forms of 0x22/0x24/0x25 (0x550E50). They overwrite
 the outer script's ops, link, trigger and pick list, even when the inner script number is 0, and the outer
-script then carries on in the other script's bytes. A compiler should warn about ops after those.
+script then carries on in the other script's bytes. 0x37 with a missing movie file is a third (it runs SF2 at once). The
+compiler warns when a later op needs the link.
 
 0x1F (change map), when it finds the arrival, starts the transfer and **ends the script at once**, skipping
-the rest and the `once` (0x13) handling.
+the rest and the `once` (0x13) handling. When the map has no class 1134 object with the link, nothing happens and the
+script goes on. After the change OO1 of the arrival marker runs, if its link is not 0.
 
 Changes to properties are immediate. The one gradual form is 0x4E with B & 0x8000, which moves the Tint 10%
 of the way each run and snaps within 0.05.
@@ -140,7 +142,7 @@ of the way each run and snaps within 0.05.
 | 3A | if clock | minutes since midnight vs B & 0xFFF; jump B >> 13 |
 | 3E | wear a set of armour † | the Avatar wears the whole set B (0x5B7220), without the interface sound. Live: B = 0, 1, 6 and 10 returned 1 |
 | 3F | set / add clock | (B & 0x7FFF) × 9000; the top bit adds; clamps at 23:59 |
-| 4B | if the Avatar carries | the Avatar's inventory, containers included (see "What A means"); the item's Quantity (0 when absent) vs B & 0xFFF; no range |
+| 4B | if the Avatar carries | the Avatar's inventory, containers included (see "What A means"); the first match's Quantity (1 when it has none, 0 when nothing matches) vs B & 0xFFF; no range |
 | 52 | set Avatar mana | B & 0x3000 = 0: B & 0xFFF, capped by max mana (+0x3C); 0x1000: raises max mana (and mana) by B & 0xFFF; 0x2000 or 0x3000: lowers it. Live †: B 0x1001 took mana, max mana and +0x3E from 10 to 11 |
 | 5F | add to it | B & 0xFF; B & 0x8000 adds, clear subtracts; no floor (below 0 ends at the cap) |
 | 53 | if it | vs B & 0xFFF; jump B >> 13 |
@@ -180,17 +182,17 @@ Property names are the editor's (`ObjectProperties.cs`).
 | 1E | push to a marker † | a physical push toward the marker with link B & 0xFF (0: no push, but the object can fall); (B >> 8) & 3: 1 a little random spin, 2 ten times as much; 0x400 level |
 | 1D | trigger faces the nearest | the trigger turns to the nearest of the objects, plus B & 0x1FF degrees, in (B >> 11) × 0.5 s |
 | 20 26 32 | sound | the object's sound, B a *category*, looked up through property 6 and `sfxassoc.flx`, not a sound number (exe-research.md, section 10; 20 plays, 26 the same with a last argument 1 (looped), 32 stops the object's sound: 0x538170) †. Heard in the game: 20(51) on the Rune of Compassion, a shimmering "magic" sound (at the same moment as a 0A fade-in, so the sound could also belong to the fade) |
-| 22 24 25 | turn | round the upright axis (22), the object's x (24) or y axis (25): B & 0x1FF degrees, 0x200 the other way, in (B >> 11) × 0.5 s; 0 is at once, and then 0x400 makes it the new rotation instead of a turn (what a timed turn does with 0x400 is not settled). SF1 at the end, SF2 when blocked. Live †: 22 on Britannia's windvane (script 1427) kept changing its rotation for the next 6 s |
+| 22 24 25 | turn | round the upright axis (22), the object's x (24) or y axis (25): B & 0x1FF degrees, 0x200 the other way, in (B >> 11) × 0.5 s; 0 is at once, and then 0x400 makes it the new rotation instead of a turn (a timed turn with 0x400 ends in its constructor: no turn, no SF1 or SF2). SF1 at the end, SF2 when blocked. Live †: 22 on Britannia's windvane (script 1427) kept changing its rotation for the next 6 s |
 | 28 | run script | the object's OO1, OO2, SF1 or SF2 (B & 3) |
 | 29 | if has any flags | flag set when the object has any of B's mapped flags (B & 0x1FFF) |
 | 3B | if has all flags | flag set when it has all of them |
 | 2B | stop its processes † | 0x576E50(object, −1): every running process whose vf4C claims the object is ended (vf14), chained ones included. The engine calls it too when it teleports or moves an object and when an AI goes away. Watched in the game: at Yew's archery range the lever's OO A (script 2792, `1B` to the target) set the target sliding toward its marker (a mover's handle in record +0x1C). Its OO B (script 2793, `2B`) 1.5 s later stopped it about 74 units short and cleared +0x1C. Pulled again, it moved on |
-| 2E 54 | move along the axes † | an `AbsItemMover` (0x54B1D0): B & 3 x (1 +, 2 −), B & 0xC y (4, 8), B & 0x30 z (0x10, 0x20); (B >> 9) × 16 units; 4 units every 100 ms, 0x100 twice as fast; 54 is 2E four times as fast. 0x40 goes through everything, 0x80 waits at an obstacle, else SF2 and end; SF1 at the end. Live: 2E (script 4997, B 0x1F60) lowered three objects 232 units within 2 s |
+| 2E 54 | move along the axes † | an `AbsItemMover` (0x54B1D0): B & 3 x (1 +, 2 −), B & 0xC y (4, 8), B & 0x30 z (0x10, 0x20); (B >> 9) × 16 units less one step (the mover ends when its counter reaches 1; at least one step); 4 units every 100 ms, 0x100 twice as fast; 54 is 2E four times as fast. 0x40 goes through everything, 0x80 waits at an obstacle, else SF2 and end; SF1 at the end. Live: 2E (script 4997, B 0x1F60) lowered three objects 232 units within 2 s |
 | 38 | float † | the drawn model bobs (once in 3 s) and circles (0.0005 radians a ms) for good, from a random phase; the object itself stays where it is: radius (B & 0x7F) × 0.2 units, 0x80 the other way round, height ((B >> 8) & 0x7F) × 0.2 units |
 | 39 | follow a path † | along the class 1134 objects with links B & 0x7FF, + 1, + 2 ..., then round again; B >> 11: ms for each unit of the way. SF1 of marker and object at each, SF2 when blocked |
 | 30 | use / talk | objects with flag 0x10 (A ≠ 0xD7): B 0 silences what they are saying (0x4BDC60); B ≠ 0 starts their conversation in state B (used with B in 0x837BA4; exe-research.md, section 9). Live †: 30(100) on Barny (script 6771) started a conversation: global 680 set, the Avatar's record +0x4A gained 0x1000 for about 15 s |
-| 3C | storm to the object † | the centre of the storm moves to the object in B & 0x7FF seconds of the game clock (at least 1), strength (B >> 12) / 15; B & 0x800 halves a second weather value (which one shows is open); not on map 61 |
-| 3D | special function | hard-coded function B of 0x548900 (shipped 0-23); 21 ends the calling script |
+| 3C | storm to the object † | the centre of the storm moves to the object in B & 0x7FF seconds of the game clock (at least 1), changed by (B >> 12) / 15 less the strength felt at the camera (0 far away or underground), so 0 ends only a storm overhead; B & 0x800 halves the fog value; not on map 61 |
+| 3D | special function | hard-coded function B of 0x548900 (shipped 0-23); 21 ends the script and all that called it, but only while NPC 0 or 9 is in a conversation |
 | 40 | NPC activity | NPCs (types < 0x200): activity B & 0x7F, target (B >> 7) & 0x1FF; the numbers are in exe-research.md, section 9 |
 | 41 | Translucency = | B & 0xFF (property 0x20) |
 | 43 | Translucency += | B & 0xFF; B & 0x8000 subtracts; 0 to 255 |

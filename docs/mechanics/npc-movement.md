@@ -25,7 +25,8 @@ asks the physics code how high the ground is, and takes the body back. A cell is
 - the step up or down from the cell before is small enough, or a little larger on a gentle slope;
 - and the slope isn't too steep.
 
-These limits are the creature's own. Creatures with a "flies" style flag treat every cell as open. Terrain and placed
+These limits are the creature's own. The cell where the target object itself stands counts as open.
+Flying and swimming creatures don't search: they go straight. Terrain and placed
 pieces block alike, so **new levels need no navigation data**: NPCs walk round walls built with the Kit tab as they do
 round the originals. The search's state is kept in savegames.
 
@@ -62,8 +63,8 @@ where Britannia's marker with link 53501 stands.
   Only an NPC far from the player uses it; one near the player walks or runs at the normal pace.
 - An NPC near the player walks with the search above, one point after another. One far away is moved along the line, up
   to 512 units at a time. A point counts as reached within 64 units.
-- A schedule can also put an NPC at a point at once, on another map too. It then takes the marker's height and turn, and
-  the marker's SF Trigger A script runs.
+- A schedule can also put an NPC at a point at once, on another map too. It takes the marker's height and turn, and the
+  marker's SF Trigger A script runs, only when the point is on the Avatar's map (and, for the script, loaded).
 
 The limits:
 - "HighwayManager : Out of moving npc slots!": it moves 64 NPCs at a time.

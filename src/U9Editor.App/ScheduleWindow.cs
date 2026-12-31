@@ -93,7 +93,7 @@ namespace U9Editor.App
             Put(labelB, 3, 0); Put(b, 3, 1);
             Put(new TextBlock { Text = "Starts at", FontSize = 12, VerticalAlignment = VerticalAlignment.Center }, 4, 0); Put(time, 4, 1);
             Put(new TextBlock { Text = "Seconds", FontSize = 12, VerticalAlignment = VerticalAlignment.Center }, 5, 0); Put(seconds, 5, 1);
-            ToolTip.SetTip(time, "The time of day in the game. When it comes, the character breaks off what they are doing and goes on here. Before it, they wait here.");
+            ToolTip.SetTip(time, "The time of day in the game. When it comes, the character breaks off what they are doing and goes on here. Before it, they wait here. A schedule starts at its first entry and waits there until its time.");
             ToolTip.SetTip(choice, "Fills in the numbers below");
             fromView = B("From main window", "Fills in the highway picked in the section Highways, or the highway point selected in the view", FromView);
             change = B("Change", "Changes the entry picked in the list to this", () => EditEntries("change an entry", (l, i) => { l[i] = Form() with { Unused = l[i].Unused }; return i; }, needsPick: true));
@@ -218,7 +218,10 @@ namespace U9Editor.App
             schedules.ItemsSource = List.Select((s, i) => $"{s.Number}  {s.Name}   {s.Entries.Count} {(s.Entries.Count == 1 ? "entry" : "entries")}" + (i == 0 && s.Number == 1 ? "   the one they start with" : "")).ToList();
             schedules.SelectedIndex = Math.Min(Math.Max(0, schedule), List.Count - 1);
             filling = false;
-            problems.Text = string.Join("\n", ScheduleGuide.Problems(List, host.Editor?.Highways, host.Editor?.HighwayPlaces));
+            var wrong = ScheduleGuide.Problems(List, host.Editor?.Highways, host.Editor?.HighwayPlaces);
+            if (List.Count > 0 && npc > 0 && npc < c?.Count && c[npc].IsTemplate)
+                wrong.Insert(0, "This is a creature template: its copies do not follow schedules. Use the Default Activity field of the placed object.");
+            problems.Text = string.Join("\n", wrong);
             ShowEntries(entry);
         }
 

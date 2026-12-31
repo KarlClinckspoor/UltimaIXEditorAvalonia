@@ -33,6 +33,7 @@ namespace U9Editor.Core
         {
             if (owner == null || target == null || p == null) throw new ArgumentNullException(nameof(p));
             if ((uint)a > 0xFFFF || (uint)b > 0xFFFF) throw new ArgumentOutOfRangeException(nameof(a), "Property values are 0 to 65535.");
+            CheckValue(p.Id, a, b);
             var map = owner.Source.Map;
             Apply(map, $"set {p.Name}", () =>
             {
@@ -45,8 +46,17 @@ namespace U9Editor.Core
         public void AddProperty(SceneObject owner, MapObject target, int id, int a, int b)
         {
             if (owner == null || target == null) throw new ArgumentNullException(nameof(target));
+            CheckValue(id, a, b);
             var map = owner.Source.Map;
             Apply(map, $"add {PropertyNames.NameOf(id)}", () => { map.AddProperty(target, id, a, b); return 0; });
+        }
+
+        /// <summary>Refuses values that make the game crash.</summary>
+        static void CheckValue(int id, int a, int b)
+        {
+            uint value = (uint)(a & 0xFFFF | (b & 0xFFFF) << 16);
+            foreach (var f in PropertyGuide.Of(id)?.Fields ?? Array.Empty<PropertyField>())
+                if (f.Never is { } never && (f.Get(value) & never.Bits) != 0) throw new InvalidOperationException(never.Why);
         }
 
         /// <summary>Takes a property off <paramref name="target"/>; one undo step.</summary>

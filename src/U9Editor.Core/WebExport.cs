@@ -438,7 +438,7 @@ namespace U9Editor.Core
             }
         }
 
-        static int Key(uint raw) => (int)(raw >> 22) * 64 + (int)((raw >> 16) & 63);
+        static int Key(uint raw) => (int)(raw >> 22) * 64 + (int)((raw >> 16) & 15);
 
         static BitmapFrame Frame(int tex, int frame, Func<int, byte[]> read, Dictionary<int, byte[]> cache, bool clampFrame = false)
         {
@@ -589,8 +589,9 @@ namespace U9Editor.Core
                     foreach (float f in new[] { min.X, min.Y, min.Z, max.X, max.Y, max.Z }) w.WriteNumberValue(Math.Round(f, 4));
                     w.WriteEndArray();
                     w.WriteStartArray("lodDistances");
-                    foreach (uint t in th)
-                        if (t == 0 || t >= 0x80000000u) w.WriteNullValue();
+                    for (int k = 0; k < th.Length; k++)
+                        if (th[k] is var t && k < lodJson.Count - 1 && t >= 0x80000000u) w.WriteNumberValue(0);     // never used
+                        else if (t == 0 || t >= 0x80000000u) w.WriteNullValue();
                         else w.WriteNumberValue(Math.Round(Math.Sqrt(t) / MapSpace.ObjectUnitsPerPoint, 3));
                     w.WriteEndArray();
                     w.WriteStartArray("lods");
@@ -630,7 +631,7 @@ namespace U9Editor.Core
                     "follow the vertices (byte offset indexOffset), relative to each LOD's baseVertex. Positions are in world " +
                     "axes and units; swapping y and z mirrors the model, so triangle winding is reversed: draw both sides. " +
                     "lodDistances: the header's thresholds are squared distances in object units, written as sqrt(t) / 128 " +
-                    "world units; null = no limit.");
+                    "world units; null = no limit (the last level never has one); 0 = the level is never used.");
                 w.WriteStartObject("models");
                 foreach (var a in json) a(w);
                 w.WriteEndObject();

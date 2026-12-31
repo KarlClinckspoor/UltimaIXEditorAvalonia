@@ -554,15 +554,19 @@ takes over when an entry or a trigger script (`npc[12].schedule = 3`) says so.
 **An example.** A shopkeeper's day: *walk* from home to the shop, starting at 7:00; *keep shop*, no seconds; *walk* back,
 starting at 20:00; *sleep in a bed*, no seconds.
 
+- **A schedule always starts at its first entry**, also when a script starts it or it begins again. If the time of that entry
+  does not hold, the character waits and does their Default Activity, even when a later entry fits. So put first what holds
+  at 6:00, when a new game starts, or at the hour in which a script starts the schedule.
 - When an entry's time comes, the character breaks off what they are doing and goes on there. If they reach it outside its
   time, they wait and do their Default Activity (a field of the object).
 - An activity without seconds lasts until the next entry with a time. If no such entry follows, nothing after it happens.
-- Activities need their things nearby: a bed to sleep in, a chair to sit on, a marker to patrol from. Send the character
-  there first.
+- Activities need their things nearby: a bed, chair or book within 2.5 points, the next patrol marker within 10. Send the
+  character there first.
 - A walk starts at the highway's first point. The character should be there already.
 - Red lines under the entries say what will not work, such as a highway that does not exist. Some of the game's own schedules
   have such faults.
-- Only NPC numbers below 352 have schedules. A schedule holds 31 entries.
+- Only characters with a home and a number below 352 have schedules. Creature templates have none: their copies do the
+  Default Activity of the placed object. A schedule holds 31 entries.
 - Changes are undo steps of the open map, and Ctrl+S saves them. Try them in a new game.
 
 [What NPCs do through the day](mechanics/npc-schedules.md) lists the activities and explains how the game runs a schedule.
@@ -680,6 +684,7 @@ New scenes use new scripts and objects, so the game's own stay as they are.
   Everyone else stands where a new game puts them.
 - **Particle effects** (fire, smoke, lightning, sparks, glows and others) are close to the game's, with light from the four
   strongest at a time.
+- **Talks** that depend on the story are shown in their longest form; in a new game some are shorter or silent.
 - **Not heard:** footsteps, doors, and the sounds of the place itself, such as water, wind and birds.
 - Where a script depends on the game so far, the editor follows the branch that leads to the camera moves.
 
@@ -719,6 +724,9 @@ Type in the search field (Ctrl+F) and press Enter to find lines by text, clip na
 **Editing a line.** Type the new text and press **Set** (Enter). **Original** brings back the shipped line; Esc undoes what
 you typed. This changes subtitles, reply choices and journal entries. Which lines exist, and where replies lead, is part of
 the game's program; the Linux port can change that too, see [Conversations](#conversations).
+
+A line that the player has to type as an answer (the mantra at a shrine, a password) is compared with what they type. If you
+change it, change the hints in other lines and in books too.
 
 While you type, the editor shows how the game will display the line:
 
@@ -794,6 +802,9 @@ leaves out kinds of people, such as guards, and characters who are on no map: a 
 **Steps** lists the steps with what leads to them. **Try it** plays the conversation without the game: press **Start**, then
 click the replies, which are in the order of the game. Below it is what the game knows, such as flags and items: tick or type what should be true. Set flags stay
 set until **Forget**, so you can see what the character says the second time.
+
+To give something new use give … item. Give … amount only adds to a heap that is there, except gold for the Avatar, and
+take … item takes the whole heap.
 
 - Characters who have no conversation in the original game cannot get one yet. The port needs an addition for that.
 - To pass them on, export a `.u9mod` ([Making a mod](#making-a-mod)): it takes the game's own longer lines from the player's game, so
@@ -901,7 +912,7 @@ takes it out:
 | `Blow` | in a fight, just before a blow lands | that blow misses |
 | `WardrobeDoors` | while the doors of a wardrobe swung | the doors stand as they were |
 | `TimeStop` | during Time Stop | time runs; the next Time Stop does not crash the game |
-| `Seat` | on the way to a chair or bed, or on it | the Avatar moves and steps up as before; the chair or bed stays marked as in use, so use another one |
+| `Seat` | on the way to a chair or bed, or on it | the Avatar moves and steps up as before. The chair or bed is freed too when it is the only one in use nearby; otherwise use another one |
 | `Invulnerable` | just after a purple potion, or with a cheat on | the Avatar takes damage again |
 | `Invisible` | with an invisibility that would never end | the Avatar is seen again |
 | `CameraFlight` | while the camera flew by itself | control is back; what the scene would have started at its end does not happen |

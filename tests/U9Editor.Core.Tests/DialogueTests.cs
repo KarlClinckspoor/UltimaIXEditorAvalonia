@@ -132,12 +132,15 @@ namespace U9Editor.Core.Tests
             Assert.Contains(odd.Warnings, w => w.Contains("€"));                         // in cp1252, but a blank glyph
             Assert.Equal("Buccaneer’s Den", DialogueCheck.FixC1("Buccaneer\u0092s Den"));
             Assert.Contains(DialogueCheck.Check("a\u0005b", font, null).Errors, e => e.Contains("0x05"));
+            Assert.Contains(DialogueCheck.Check("a\bb", font, null).Errors, e => e.Contains("0x08"));
+            Assert.Empty(DialogueCheck.Check("a\tb\ac", font, null).Errors);
             Assert.NotEmpty(DialogueCheck.Check("", font, null).Errors);
 
             string longLine = string.Join(" ", Enumerable.Repeat("The quick brown fox jumps over the lazy dog.", 60));
             var voiced = DialogueCheck.Check(longLine, font, 30);
             Assert.True(voiced.Wrapped.Count > 13);
-            Assert.Contains(voiced.Errors, e => e.Contains("never shown"));
+            Assert.Empty(voiced.Errors);
+            Assert.Contains(voiced.Warnings, e => e.Contains("more than a page"));
             var unvoiced = DialogueCheck.Check(longLine, font, null);
             Assert.Empty(unvoiced.Errors);
             Assert.True(unvoiced.Pages > 1);

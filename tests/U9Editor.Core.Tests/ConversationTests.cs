@@ -110,6 +110,45 @@ step 5
             var c = Read(Mira.Replace("\"Not my business.\"", "\"I will look.\"").Replace("Low.", "Low \u4E00."));
             Assert.True(c.Usable);
             Assert.Equal(2, c.Problems.Count);
+            // the later one decides, for the earlier too
+            var run = new ConversationRun(c);
+            run.Start(1);
+            Assert.Equal(run.Choices[0].Text, run.Choices[1].Text);
+            run.Choose(1);
+            Assert.False(run.Facts.ContainsKey("flag 701"));        // step 2 sets it
+            Assert.Contains(run.Log, l => l.Text is "As you like." or "Then go.");
+        }
+
+        [Fact]
+        public void ThingsAreGivenAndTakenAsTheGameDoes()
+        {
+            ConversationRun Of(string s) { var r = new ConversationRun(Read("conversation A\nprogram 6ABCD0\nperson Mira = 217\nstep 1\n" + s + "    end\n")); r.Start(1); return r; }
+            var run = Of("    give Avatar amount 50 of item 908\n    give Avatar amount 5 of item 20\n");
+            Assert.Equal(50, run.Facts["Avatar amount of item 908"]);
+            Assert.Equal(0, run.Facts.TryGetValue("Avatar amount of item 20", out int some) ? some : 0);
+            Assert.Contains(run.Log, l => l.Text.StartsWith("nothing happens"));
+            run = Of("    give Avatar amount 50 of item 908\n    take from Avatar item 908\n");
+            Assert.Equal(0, run.Facts["Avatar amount of item 908"]);
+        }
+
+        [Fact]
+        public void MoreRepliesThanAMenuHoldsAreAMistake()
+        {
+            string Replies(int from, int count, string indent = "    ") => string.Concat(Enumerable.Range(from, count).Select(i => $"{indent}reply \"R{i}\" -> 1\n"));
+            TalkFile Of(string s) => Read("conversation A\nprogram 6ABCD0\nstep 1\n" + s);
+            Assert.Empty(Of(Replies(0, 32) + "    ask\n").Problems);
+            var c = Of(Replies(0, 33) + "    ask\n");
+            Assert.False(c.Usable);
+            Assert.Equal(36, Assert.Single(c.Problems).Line);
+            // those of a step before stay, unless they were shown
+            Assert.Contains("32", Assert.Single(Of(Replies(0, 20) + "    go 2\nstep 2\n" + Replies(20, 20) + "    ask\n").Problems).Message);
+            Assert.Empty(Of(Replies(0, 20) + "    ask\nstep 2\n" + Replies(20, 20) + "    ask\n").Problems);
+            // either these or those
+            string either = "    if flag 1\n" + Replies(0, 20, "        ") + "    else\n" + Replies(20, 20, "        ");
+            Assert.Empty(Of(either + "    ask\n").Problems);
+            Assert.False(Of(either + Replies(40, 20) + "    ask\n").Usable);
+            // two conditions that may exclude each other: only a warning
+            Assert.True(Of("    if flag 1\n" + Replies(0, 20, "        ") + "    if not flag 1\n" + Replies(20, 20, "        ") + "    ask\n") is { Usable: true, Problems.Count: 1 });
         }
 
         [Fact]

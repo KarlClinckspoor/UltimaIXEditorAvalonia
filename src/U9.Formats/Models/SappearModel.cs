@@ -41,7 +41,7 @@ namespace U9.Formats.Models
     /// <summary>
     /// A record of static/sappear.flx: a model made of submeshes ("limbs") in a parent chain, each with LODs.
     /// <para>Header: +0x00 u32 submesh count, +0x04 u32 LOD count, +0x30 / +0x3C bounding box (vec3 f32), +0x48
-    /// four u32 LOD thresholds (probably squared distances). +0x90: submesh count x (LOD count + 1) u32 offsets from
+    /// four LOD thresholds (squared distances, see <see cref="LodThresholds"/>). +0x90: submesh count x (LOD count + 1) u32 offsets from
     /// the record start: per submesh its header, then one block per LOD.</para>
     /// <para>Submesh header (0x30): +0 u32 limb id, +4 u32 parent limb (itself, or 0, for the root), +8 vec3 scale,
     /// +0x14 vec3 position, +0x20 quaternion as (w, x, y, z) floats. A vertex goes to model space by scale, rotate,
@@ -116,7 +116,9 @@ namespace U9.Formats.Models
 
         /// <summary>
         /// The four LOD thresholds (+0x48), squared distances in object units (250000 = 500 units, 3.9 points);
-        /// 0xFFFFFFFF, and the odd garbage value above 2^31, mean "no limit".
+        /// A level is used up to its threshold and the last level without one. The game compares them as signed numbers
+        /// (0x5A83D0), so 2^31 and more on another level means that the level is never used. Since 1.18 the distance is first
+        /// scaled by the width of the view.
         /// </summary>
         public static uint[] LodThresholds(byte[] r)
         {

@@ -140,7 +140,7 @@ public.
    - Add break opportunities between CJK characters, with the usual line-start and line-end rules. The native
      layout breaks only at spaces.
    - Keep the 600 px box and the 13-line pages, or adjust them for taller glyphs.
-   - A voiced line closes when its sound ends, so a line that wraps past one page loses its tail.
+   - A voiced line closes when its sound ends, so a line that wraps past one page loses its tail unless the player turns the page.
 4. **Glyphs.**
    - Choose a font with a licence that allows redistribution (Noto Sans CJK or Source Han Sans, OFL).
    - Rasterise with DirectWrite, FreeType or stb_truetype into an OpenGL atlas at the output scale: 16 logical

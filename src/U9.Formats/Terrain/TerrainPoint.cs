@@ -9,7 +9,7 @@ namespace U9.Formats.Terrain
     /// <item>bit 12: hole. The quad is dropped at full detail and does not block movement.</item>
     /// <item>bits 13-14: rotation of the quad's texture in quarter turns (see <see cref="Rotation"/>).</item>
     /// <item>bit 15: which way the quad is split into two triangles (see <see cref="Bit15"/>).</item>
-    /// <item>bits 16-21: frame within the texture.</item>
+    /// <item>bits 16-19: frame within the texture. Bits 20-21 are not used by the game (0x573800) and 0 in every shipped map; they are kept.</item>
     /// <item>bits 22-31: texture number.</item>
     /// </list>
     /// <para>The rotation was found from the 9-frame transition textures (frames 0-2 an outer corner, 3-5 an inner
@@ -20,7 +20,7 @@ namespace U9.Formats.Terrain
     /// </summary>
     public readonly struct TerrainPoint : IEquatable<TerrainPoint>
     {
-        public const int MaxHeight = 0xFFF;
+        public const int MaxHeight = 0xFFF, MaxFrame = 0xF;
         public const float HeightUnit = 0.25f;
 
         public readonly uint Raw;
@@ -41,7 +41,7 @@ namespace U9.Formats.Terrain
         /// clear, the south-west to north-east ones (u9.exe's terrain mesh builder, 0x573800).
         /// </summary>
         public bool Bit15 => (Raw & (1u << 15)) != 0;
-        public int Frame => (int)((Raw >> 16) & 0x3F);
+        public int Frame => (int)((Raw >> 16) & MaxFrame);
         public int Texture => (int)(Raw >> 22);
 
         /// <summary>Height in world units.</summary>
@@ -56,8 +56,8 @@ namespace U9.Formats.Terrain
         public TerrainPoint WithRotation(int quarterTurns) => new TerrainPoint((Raw & ~(3u << 13)) | ((uint)(quarterTurns & 3) << 13));
         public TerrainPoint WithFrame(int frame)
         {
-            if ((uint)frame > 0x3F) throw new ArgumentOutOfRangeException(nameof(frame));
-            return new TerrainPoint((Raw & ~(0x3Fu << 16)) | ((uint)frame << 16));
+            if ((uint)frame > MaxFrame) throw new ArgumentOutOfRangeException(nameof(frame));
+            return new TerrainPoint((Raw & ~((uint)MaxFrame << 16)) | ((uint)frame << 16));
         }
         public TerrainPoint WithTexture(int texture)
         {

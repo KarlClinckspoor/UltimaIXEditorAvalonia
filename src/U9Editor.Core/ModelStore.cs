@@ -27,10 +27,10 @@ namespace U9Editor.Core
             replaced[model] = record;
         }
 
-        /// <summary>Writes the replaced models into the file, keeping sappear.flx.orig the first time.</summary>
-        public void Save()
+        /// <summary>Writes the replaced models into the file, and their sizes into dimension.dat, keeping both as .orig the first time; the paths written.</summary>
+        public IReadOnlyList<string> Save()
         {
-            if (replaced.Count == 0) return;
+            if (replaced.Count == 0) return Array.Empty<string>();
             SafeFiles.KeepCopy(Path);
             archive.Save(Path + ".new");
             archive.Dispose();          // Windows does not replace a file that is open
@@ -41,8 +41,11 @@ namespace U9Editor.Core
                 foreach (var kv in replaced) archive.Write(kv.Key, kv.Value);
                 throw;
             }
-            replaced.Clear();
             archive = FlxArchive.Open(Path);
+            // the models stay listed until their sizes are written too, so that saving again tries both
+            string sizes = ModelBounds.Update(Path, replaced);
+            replaced.Clear();
+            return sizes == null ? new[] { Path } : new[] { Path, sizes };
         }
 
         public void Dispose() => archive.Dispose();

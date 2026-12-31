@@ -69,7 +69,7 @@ namespace U9Editor.App
             var o = propOwner;
             Edit(() =>
             {
-                if (editor.SetObjectLink(o, link)) StatusText.Text = $"The link number is now {link}. Ctrl+Z undoes it.";
+                if (editor.SetObjectLink(o, link)) StatusText.Text = $"The link number is now {link}. {(MapEditor.LinkWarning(link) is string w && !(o.Source.Type == 3030 && link is >= 32768 and <= 65000) ? w + " " : "")}Ctrl+Z undoes it.";
             });
             ShowContents(o, sameObject: true);
         }

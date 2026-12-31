@@ -393,7 +393,7 @@ public static class SampleAdventure
         Put(ObjectFileKind.Fixed, 5297, 112.6, 82, Floor - 20, 40);         // the way on
         Put(ObjectFileKind.Nonfixed, 1681, 106.9, 84.9, Floor);             // Pip's other fire
         var oil = Put(ObjectFileKind.Nonfixed, Oil, 108.6, 84.2, Floor + 2);
-        ed.AddProperty(oil, oil.Source, PropertyNames.Quantity, 1, 0);      // for the script at the beacon, which counts it
+        ed.AddProperty(oil, oil.Source, PropertyNames.Quantity, 1, 0);      // the script at the beacon counts it (without this it would count 1 too)
         int note = ed.Books.FreeNumber();
         ed.SetBook(note, note + ": The oil", "You got the oil!\r\n\r\nEnough for one long night. Now to the lighthouse, on the hill in the south.");
         ed.AddProperty(oil, oil.Source, 0x5A, note, 0);                     // told when it is taken

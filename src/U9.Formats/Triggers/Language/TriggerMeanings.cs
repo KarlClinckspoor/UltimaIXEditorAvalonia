@@ -69,15 +69,15 @@ namespace U9.Formats.Triggers.Language
             ["square_range"] = "the same as range",
             ["options"] = "which objects are reached: the trigger itself, those not live, those normally skipped",
             ["pick"] = "takes up to so many matches, at random; the next statement works on them",
-            ["change_map"] = "goes to a map, at the marker with this link; the script ends",
+            ["change_map"] = "goes to a map, at the marker with this link; the script ends there if the marker exists",
             ["movie"] = "plays a movie; SF1 runs when it ends, SF2 if it was cut short",
             ["global"] = "global[NAME] = n: one of the game's globals, 0 to 127",
             ["clock"] = "the time of day: = 6:00 or += 1:30",
             ["npc"] = "npc[n].schedule: what an NPC does through the day",
-            ["avatar"] = "the Avatar: mana, attributes, armour, breathing, controls",
+            ["avatar"] = "the Avatar: mana (taking more than there is fills it), attributes, armour, breathing, controls",
             ["once"] = "never again after this run: the trigger's link becomes 0",
             ["nop"] = "nothing",
-            ["use_trigger"] = "uses the trigger itself, with a number its usecode reads",
+            ["use_trigger"] = "Hawkwind's voice speaks from the trigger: his conversation in state n (0 ends it)",
             ["raw"] = "six bytes as they are",
         };
     }

@@ -51,7 +51,7 @@ namespace U9Editor.Core
 
         public static string GestureName(int n, Func<int, ModelAnimation> animation)
         {
-            string name = NpcMotion.Gesture(n) is int a and > 0 ? animation?.Invoke(a)?.Name : null;
+            string name = NpcMotion.Gesture(n & 0xFFF) is int a and > 0 ? animation?.Invoke(a)?.Name : null;
             if (string.IsNullOrEmpty(name)) return "number " + n;
             name = name[(name.LastIndexOfAny(new[] { '\\', '/' }) + 1)..];
             int dot = name.LastIndexOf('.');

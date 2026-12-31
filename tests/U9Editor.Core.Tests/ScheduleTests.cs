@@ -95,14 +95,18 @@ namespace U9Editor.Core.Tests
                 new ScheduleEntry(10, 5, 0, 0, 0), new ScheduleEntry(12, 3, 0, 0, 0),
             });
             var said = ScheduleGuide.Problems(new[] { bad }, ed.Highways, ed.HighwayPlaces);
-            foreach (var part in new[] { "not the first", "no highway from", "no highway point 7", "earlier", "no activity 99", "no schedule 5" }) Assert.Contains(said, x => x.Contains(part));
+            foreach (var part in new[] { "not the first", "no highway from", "no highway point 7", "earlier", "no activity 99", "no schedule 5", "does nothing more until" }) Assert.Contains(said, x => x.Contains(part));
             var good = new NpcSchedule(1, "Good", new[] { new ScheduleEntry(1, 53508, 53501, 0, 0), new ScheduleEntry(4, 13, 0, 0, 30) });
             Assert.Empty(ScheduleGuide.Problems(new[] { good }, ed.Highways, ed.HighwayPlaces));
             var stuck = good with { Entries = new[] { new ScheduleEntry(4, 1, 0, 0, 0), new ScheduleEntry(1, 53508, 53501, 0, 0) } };
             Assert.Contains("never runs", Assert.Single(ScheduleGuide.Problems(new[] { stuck }, ed.Highways, ed.HighwayPlaces)));
+            var once = good with { Entries = new[] { new ScheduleEntry(4, 1, 0, 0, 5), new ScheduleEntry(4, 32, 0, 1200, 0) } };
+            Assert.Contains("the only time", Assert.Single(ScheduleGuide.Problems(new[] { once })));
             // the shipped ones have leftovers: activities and points the game does not have
             var all = ed.Schedules.All.SelectMany(a => ScheduleGuide.Problems(a.Value, ed.Highways, ed.HighwayPlaces).Select(p => $"{a.Key}: {p}")).ToList();
-            Assert.True(all.Count == 41, string.Join("\n", all));
+            var shippedOnce = all.Where(p => p.Contains("the only time")).ToList();
+            Assert.True(all.Count - shippedOnce.Count == 41, string.Join("\n", all));
+            Assert.NotEmpty(shippedOnce);
         }
 
         [Fact]

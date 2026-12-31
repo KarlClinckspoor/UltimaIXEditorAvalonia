@@ -115,7 +115,7 @@ void main()
     vec3 base = vec3(0.5);
     if (uColourMode == 3 && uHaveTextures == 1)
     {
-        uint layer = texelFetch(uLookup, ivec2(int((raw >> 16) & 63u), int(raw >> 22)), 0).r;
+        uint layer = texelFetch(uLookup, ivec2(int((raw >> 16) & 15u), int(raw >> 22)), 0).r;
         if (layer == 0u) base = vec3(1.0, 0.0, 1.0) * 0.6;
         else
         {

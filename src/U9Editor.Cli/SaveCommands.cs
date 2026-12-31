@@ -54,6 +54,11 @@ namespace U9Editor.Cli
                 Console.WriteLine("(Blows about to land are not looked for: add --game <gamedata>, the game's folder.)");
                 return g;
             }
+            if (GamePaths.Find(root, "static/types.dat") is string typeFile)
+            {
+                var types = TypeTable.Load(typeFile);
+                g.ClassOf = t => t >= 0 && t < types.Count ? types[t].Usecode : 0;
+            }
             var read = new Dictionary<int, ModelAnimation>();
             g.Animations = n =>
             {
@@ -97,6 +102,8 @@ namespace U9Editor.Cli
             }
             if (faults.Count == 0) { Console.WriteLine("No fault known to this program is in the saved game; nothing was written."); return 0; }
             foreach (var f in faults) { string what = Describe(g, f); g.Repair(f); Console.WriteLine("repaired: " + what); }
+            if (faults.Contains(SaveFault.Seat))
+                Console.WriteLine(g.SeatFreed ? "The chair or bed is free again." : "The chair or bed may stay marked as in use, which nobody can sit or lie on; use another one.");
             if (faults.Contains(SaveFault.CameraFlight)) Console.WriteLine("The scene the camera was flying for is over; what it would have started at its end does not happen.");
             return Write(g, output);
         }

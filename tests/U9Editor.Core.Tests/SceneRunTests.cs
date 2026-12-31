@@ -115,7 +115,7 @@ namespace U9Editor.Core.Tests
                 const int slot = 6323;      // runs once; its SF1, 6324, runs again when a slide or turn ends
                 s.Set(slot, s[slot].Where(x => x.Command != TriggerOp.End).Concat(new[]
                 {
-                    Op(0x2E, 10 << 9 | 0x10),               // slide 160 units up: 4 s
+                    Op(0x2E, 10 << 9 | 0x10),               // slide 160 units up, less one step of 4: 3.9 s
                     Op(0x22, 2 << 11 | 90),                 // a quarter turn in 1 s
                     Op(0x42, 200),                          // twice its size
                     new TriggerOp(0x10FF, 0, 0),
@@ -124,7 +124,7 @@ namespace U9Editor.Core.Tests
             var a = run.Actors.Single(x => x.Source?.Type == self && x.Source.Link == 1504);
             var p0 = a.At(-1);
             Assert.Equal(p0.Position.Z + 80, a.At(2000).Position.Z, 1f);
-            Assert.Equal(p0.Position.Z + 160, a.At(9000).Position.Z, 1f);
+            Assert.Equal(p0.Position.Z + 156, a.At(9000).Position.Z, 0.5f);
             var x = Vector3.Transform(Vector3.UnitX, a.At(2000).Rotation);
             Assert.Equal(1, Vector3.Dot(x, Vector3.Transform(Vector3.UnitY, p0.Rotation)), 0.001f);
             Assert.Equal(new Vector3(2), a.At(10).Scale);

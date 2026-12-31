@@ -68,7 +68,7 @@ namespace U9Editor.Core
               "Guard", "Court", "Shrine", "Winged", "Small", "Giant", "Phase", "Ice", "Bloated", "Stone", "Arctic", "Predatory" };
         /// <summary>Names of the world that no NPC.FLX record carries.</summary>
         static readonly string[] Extra = { "Avatar", "Britannia", "Guardian", "Pagan", "Lycaeum", "Hythloth", "Covetous" };
-        /// <summary>The eight mantras: spoken at the shrines; left alone in case anything compares them.</summary>
+        /// <summary>The eight mantras, spoken at the shrines: the game compares what the player types with the line's text (0x61A1D0).</summary>
         public static readonly string[] Mantras = { "Ahm", "Mu", "Ra", "Beh", "Cah", "Summ", "Om", "Lum" };
 
         static readonly Regex WordRx = new(@"[A-Za-z][A-Za-z']*[A-Za-z]|[A-Za-z]", RegexOptions.CultureInvariant);

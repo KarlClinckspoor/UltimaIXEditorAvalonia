@@ -40,7 +40,7 @@ What the decompile already shows for each, in one line.
 
 1. **combat.md** (hit rolls and the animation-event model): damage comes from tables and a few functions that are already
    audited (`exe-research.md`); still open is the hit-sphere test and blocking (`Combat_WeaponHit_004F9BE0`,
-   `FUN_004F9FD0`, the humanoid controller `Class_007483E8::vf1BC_004B9520`), arrow flight, and the Avatar's attack
+   `FUN_004F9FD0`), arrow flight (shot by `Class_007483E8::vf1BC_004B9520`), and the Avatar's attack
    modes in `Class_00741CA8`.
 2. **The `MasterActivity...` coordinators** (about 24 classes: who takes part in a common activity). What each NPC does
    through the day is in [npc-schedules.md](npc-schedules.md), how they find their way in [npc-movement.md](npc-movement.md).

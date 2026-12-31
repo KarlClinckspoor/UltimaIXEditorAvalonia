@@ -39,7 +39,8 @@ namespace U9Editor.Core
 
     /// <summary>An animation (record of anim.flx) from a moment on.</summary>
     /// <param name="Repeat">Starts again at its end even when the file has no loop in it.</param>
-    public readonly record struct ScenePlayed(int Animation, double FromMs, bool Repeat);
+    /// <param name="Speed">1 as it is, less for slower.</param>
+    public readonly record struct ScenePlayed(int Animation, double FromMs, bool Repeat, double Speed = 1);
 
     /// <summary>How an actor is drawn at one moment. Position in object units across the map.</summary>
     public readonly record struct ActorPose(bool Shown, Vector3 Position, Quaternion Rotation, Vector3 Scale, int Model, int Animation, double AnimationMs, bool Repeat, float Opacity = 1);
@@ -75,7 +76,7 @@ namespace U9Editor.Core
         public ActorPose At(double ms)
         {
             var a = Animation.At(ms);
-            return new ActorPose(Shown.At(ms), Position.At(ms) + Floating.At(ms).Offset(ms) + (OnWaves ? new Vector3(0, 0, SceneWaves.Up(ms)) : Vector3.Zero), OnWaves ? Rotation.At(ms) * SceneWaves.Roll(ms) : Rotation.At(ms), Scale.At(ms), Model.At(ms), a.Animation, ms - a.FromMs, a.Repeat, Opacity.At(ms));
+            return new ActorPose(Shown.At(ms), Position.At(ms) + Floating.At(ms).Offset(ms) + (OnWaves ? new Vector3(0, 0, SceneWaves.Up(ms)) : Vector3.Zero), OnWaves ? Rotation.At(ms) * SceneWaves.Roll(ms) : Rotation.At(ms), Scale.At(ms), Model.At(ms), a.Animation, (ms - a.FromMs) * a.Speed, a.Repeat, Opacity.At(ms));
         }
 
         /// <summary>Every model it has in the scene.</summary>

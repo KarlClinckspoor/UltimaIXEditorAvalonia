@@ -12,7 +12,7 @@ namespace U9.Formats.Bitmaps
         public byte[] Rgba { get; init; }
         /// <summary>Pixel format: 3 = 8-bit intensity (blended), 4 = RGB565, 5 = ARGB1555.</summary>
         public int Format { get; init; }
-        /// <summary>Some pixels are transparent (alpha 0: the ARGB1555 alpha bit or the magenta colour key).</summary>
+        /// <summary>Some pixels are transparent (alpha 0: the ARGB1555 alpha bit or the colour key).</summary>
         public bool HasTransparency { get; init; }
     }
 
@@ -32,7 +32,10 @@ namespace U9.Formats.Bitmaps
     /// green, 0-4 blue, bit 15 set = opaque (alpha-tested textures, interface pictures such as the world map, record
     /// 534); 3 = 8-bit intensity, no palette (glow, smoke, lightning: returned as grey with alpha = value). Checked by
     /// eye on terrain textures 1, 2, 8, 10, 11, 24, 36, 46 and on record 534.</para>
-    /// <para>Pure magenta (RGB565 0xF81F, ARGB1555 0x7C1F with or without the opaque bit) is a colour key: those
+    /// <para>The colour key, a colour that is not drawn, is in the frame's first u32: bits 12-27 the colour, bit 30 set
+    /// for none (0x41E3A0); a material can switch it off as well. In ARGB1555 frames the key has no opaque bit, so those
+    /// pixels are clear anyway; 19 RGB565 frames use one (records 1630, 2033, 3334, 4331 and 6213).</para>
+    /// <para>Pure magenta (RGB565 0xF81F, ARGB1555 0x7C1F with or without the opaque bit) is taken as a key too: those
     /// pixels are not drawn. 28 RGB565 and 26 ARGB1555 records use it, some for the whole frame (records 1765 and
     /// 2501: invisible walls, such as Moonglow's); they come back fully transparent.</para>
     /// <para>Terrain: a point's texture number is the record number and its frame number the frame.</para>
@@ -61,6 +64,8 @@ namespace U9.Formats.Bitmaps
             if (w <= 0 || h <= 0 || w > 4096 || h > 4096 || 0x14 + 4 * h > fl) throw new InvalidDataException($"Frame {frame} has a bad size {w}x{h}");
             int format = (f[1] & 0x0F);
             if (format != 3 && format != 4 && format != 5) format = 5;
+            uint head = BinaryPrimitives.ReadUInt32LittleEndian(f);
+            int key = (head & 0x40000000) == 0 ? (int)(head >> 12) & 0xFFFF : -1;
             var rgba = new byte[w * h * 4];
             for (int y = 0; y < h; y++)
             {
@@ -79,6 +84,7 @@ namespace U9.Formats.Bitmaps
                         continue;
                     }
                     ushort v = BinaryPrimitives.ReadUInt16LittleEndian(f.Slice((int)ro + x * 2));
+                    if (v == key) continue;
                     // pure magenta is the colour key for "not drawn" in both formats, even with the opaque bit set
                     if (format == 4 ? v == 0xF81F : (v & 0x7FFF) == 0x7C1F) continue;     // left transparent black
                     if (format == 4)

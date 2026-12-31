@@ -24,6 +24,10 @@ namespace U9Editor.Core
         public MapObject Zone { get; init; }
         public int TriggerSlot { get; init; }
         public string Ops { get; init; }
+        /// <summary>Which op of the script changes the map.</summary>
+        public int OpIndex { get; init; }
+        /// <summary>The script's link when it gets there.</summary>
+        public int LinkBefore { get; init; }
         public int DestinationMap { get; init; }
         public int DestinationLink { get; init; }
         /// <summary>The op's A, a marker type in most shipped scripts. The game does not read it.</summary>
@@ -95,8 +99,9 @@ namespace U9Editor.Core
                 {
                     var ops = scripts[slot];
                     int current = zone.Link;
-                    foreach (var op in ops)
+                    for (int i = 0; i < ops.Length; i++)
                     {
+                        var op = ops[i];
                         current = After(op, current);
                         if (op.Command != TriggerOp.ChangeMap) continue;
                         int dest = op.B & 0xFF;
@@ -110,7 +115,7 @@ namespace U9Editor.Core
                                     arrivals.Add(new LinkArrival { PointX = t.PointX, PointRow = t.PointRow, TerrainHeight = t.TerrainHeight, Type = t.Type, Object = t });
                         list.Add(new MapLink
                         {
-                            SourceMap = map, Zone = zone, TriggerSlot = slot, Ops = string.Join(" ", ops.Select(o => o.ToString())),
+                            SourceMap = map, Zone = zone, TriggerSlot = slot, OpIndex = i, LinkBefore = current & 0xFFFF, Ops = string.Join(" ", ops.Select(o => o.ToString())),
                             DestinationMap = dest, DestinationLink = link, MarkerType = op.A, Flags = op.B >> 8, Arrivals = arrivals,
                         });
                     }

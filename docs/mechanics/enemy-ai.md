@@ -36,7 +36,7 @@ Contents
   object (+0x18), to the movement and animation controllers (+0x10 and +0x14), and the record number (+0x20). **[H]**
 * **Updates and events.** The brain runs in virtual slot 0x150 (a per-frame update in most classes). Animation events
   (an attack animation reaching its hit frame) arrive in slot 0xB0, with the animation id and an event argument. Slot
-  0x04 is the generic process tick (in `AI_Base` it only advances a counter list). Save and load are slots 0xDC and
+  0x04 starts an attack (in `AI_Base` it only forgets who the last one hit). Save and load are slots 0xDC and
   0xE0 (`AI_Base::vf0DC_0043C440`, `vf0E0_0043C760`; save record version 5, about 40 fields, with the record
   pointer, object reference and controller pointers rebuilt after load). **[H]**
 * Time: `DAT_0083D3A0` is the elapsed milliseconds of the frame; AI timers count it down, or compare
@@ -155,10 +155,10 @@ fish share `AI_FishBase_ctor_0053FE80`; the spiders share `AI_Spider_ctor_004A85
 
 | slot | function | what it does |
 |---|---|---|
-| 0x04 | `vf004_0043DC80` | process tick; advances a timer list at +0x128 |
-| 0x20 | `vf020_0043F0F0` | stop or reset (called when an AI is dropped; the mage versions cancel a running cast first) |
+| 0x04 | `vf004_0043DC80` | **StartAttack**: the base only forgets who the last attack hit |
+| 0x20 | `vf020_0043F0F0` | **OnDeath**: sets the dead flag (the mage versions cancel a running cast first) |
 | 0x64 | `vf064_0043EC70` | **one wander step** (section 4) |
-| 0x74 | `vf074_0043DDB0` | turn towards a target (takes a target and an angle) |
+| 0x74 | `vf074_0043DDB0` | **IsFacingNpc**: a test (takes a target and an angle) |
 | 0x84 | `vf084_0043DFE0` | **distance** to another NPC (centre to centre, optionally minus both radii; 99999 when the NPC does not exist) |
 | 0x88 | `vf088_0043E0C0` | **can see**: true when the target is not invisible (target record +0x48 bit 0x200 clear) and, if the looker's object has flag 0x02, a ray test between the two eye points hits the target |
 | 0x8C | `vf08C_0043E200` | **is friendly**: see "Hostility" below |
@@ -167,21 +167,21 @@ fish share `AI_FishBase_ctor_0053FE80`; the spiders share `AI_Spider_ctor_004A85
 | 0xE4 | `AI_Base_InitCommon_0043CB00` | common initialiser, called from each class's init |
 | 0x100 | `vf100_0043D0B0` | helper of the target list |
 | 0x11C | `vf11C_0043CC50` | "is active" test (returns whether the AI may think this frame) |
-| 0x124 | `vf124_00416B20` | "has something to do" (default 0) |
+| 0x124 | `vf124_00416B20` | **CanAttack** (always 1 in the base) |
 | 0x128 | `vf128_0043CF30` | **engage**: choose a target (below) |
 | 0x12C | `vf12C_0043CEF0` | return the candidate with the smallest score (99999 as the start value) |
 | 0x134 | `vf134_0043CC30` | clear the current target state |
 | 0x13C | `vf13C_0043CD30` | **build the candidate list** (below) |
 | 0x140 | `vf140_0043CE60` | scale the stored scores of the enemy lists and the current target |
 | 0x148 | `vf148_0043EAB0` | **notice test** (below) |
-| 0x150 | `vf150_0043CCA0` | per-frame brain: if active, run `vf128`, clear flags, run slot 0x04 (the humanoid and creature classes override it) |
-| 0x15C | `vf15C_0043D5D0` | movement helper |
+| 0x150 | `vf150_0043CCA0` | per-frame brain: if active, run `vf128`, clear flags, run slot 0x04 when `vf124` allows it (the humanoid and creature classes override it) |
+| 0x15C | `vf15C_0043D5D0` | **IsTouchingNpc** |
 
 The humanoid base `Class_007483E8` adds: slot 0x00 destructor, 0x04 (`vf004_004B89D0`: sets the animation to the
 current state and refreshes the target), 0x20, 0xB0 (`AI_HumanoidWeaponDispatch_004BAD10`, **the weapon dispatcher**),
 0x184 (`AI_Humanoid_ArmNothing_004B7F60`, an empty "arm" method that the classes override), 0x188
-(`AI_FindCarriedWeaponOfClass_004B7F70`), 0x1B8 (can attack), 0x1BC (`vf1BC_004B9520`, the 2.9 KB attack-and-move
-controller; it also calls `Combat_EnvironmentDamage_004F89E0`) and many movement helpers 0x170-0x1CC. **[H]** for the
+(`AI_FindCarriedWeaponOfClass_004B7F70`), 0x1B8 (can attack), 0x1BC (`vf1BC_004B9520`, **ShootArrow**; what a humanoid
+does in a fight is in the FightStep of its class, for example the archer's 0x51C930 and the mage's 0x4DD2F0; it also calls `Combat_EnvironmentDamage_004F89E0`) and many movement helpers 0x170-0x1CC. **[H]** for the
 slots and names, **[M]** for the one-line meanings (only some bodies were read).
 
 ---
@@ -210,8 +210,9 @@ slots and names, **[M]** for the one-line meanings (only some bodies were read).
 
 ### Notice and perception
 
-All numbers are in world units (the same as the positions in the maps). They come straight from the NPC record, so
-they are data. **[H]**
+All numbers are in world units (the same as the positions in the maps). They come from the NPC record, unless the
+placed object has property 0x45 (not 0): its low word then replaces the range and the next byte the field of view when it
+is loaded (0x4F29D0). Either way they are data. **[H]**
 
 * **Shape:** distances come from `AI_Base::vf084_0043DFE0`, the Euclidean length (`FUN_005B3BA0`) of the vector between
   the two positions; the candidate list calls it with its third argument set, which zeroes the height first, and
@@ -223,15 +224,16 @@ they are data. **[H]**
 * **Field of view** F = record **+0x56** (u8, degrees; 0 means all-round) and **close zone** C = record **+0x57** (u8,
   percent of R). Typical: F 0 for nearly everything, C 20 (0x14), 25, 30, 33, 50 or 100.
 * **Candidate list** (`vf13C_0043CD30`): walks the NPC manager's list and keeps every other NPC that: is not this one;
-  does not have record flag +0x48 bit 0x20 (immune to environment damage; such NPCs are never targets); is not a friend
+  does not have record flag +0x48 bit 0x20 (dead); is not a friend
   (`vf08C`, inverted when the first argument is 0); and is within R (distance by `vf084`; R defaults to the record's
   +0x54 when the argument is -1) or is already on this AI's remembered list. The Avatar is skipped when the view
   controller's special state (`+0x1C` of the camera object) says "not controllable". Kept NPCs are chained through
   their +0xF8 (score = distance) and +0xFC (next) fields; the head is in this AI's +0x100. **[H]**
-* **Notice test** (`vf148_0043EAB0`), run each frame for an AI that has not yet engaged (record +0x48 bit 0x4000000
-  clear). It rebuilds the candidate list (the list is in chain order, not sorted by distance; `vf12C` is what picks the
+* **Notice test** (`vf148_0043EAB0`), run each frame for an AI that is not in a fight and has record +0x48 bit
+  0x4000000 (looks for enemies: always set for monsters, bit 0x8000000; others get it when they are hit or drawn into a
+  fight). An AI with a remembered attacker starts the fight at once, with or without the bit. It rebuilds the candidate list (the list is in chain order, not sorted by distance; `vf12C` is what picks the
   nearest) and walks it. A candidate is skipped when it is invulnerable-ish (record +0xC4 bit 7, or +0x48 bit
-  0x10000000; the Avatar is also skipped while a story flag (`FUN_00498630`) says so). For the first candidate that is
+  0x10000000, in conversation; the Avatar is also skipped while a story flag (`FUN_00498630`) says so). For the first candidate that is
   not skipped:
   1. **Line of sight first.** If the AI's "check sight" flag (+0x171, set to 1 by `AI_Base_InitCommon_0043CB00`; the skeleton
      class `Class_0074C610` clears and sets it) is on, the test is rate-limited by a counter (+0x174, reloaded from +0x178 =
@@ -290,8 +292,8 @@ call; the only caller of `FUN_004F99E0` that I found is the Charm spell class. *
 Data alternatives: record +0x48 bit 0x1000 on an NPC.FLX template with no leader makes that creature friend of
 everyone (rule 2), that is, **peaceful**; record +0xC4 bit 0x2000 makes it friendly to the Avatar only.
 
-**Property 0x43 "Combat AI"**: no code reads it (a scan of every `Object_GetProperty`-style read found no 0x43); the faction
-logic above uses only the link number, the type's usecode id and the record flags. *(unsure: absence of evidence)*
+**Property 0x43 "Combat AI"**: 1 or 65535 sets +0xC4 bit 0x80 when the object is loaded (0x4F29D0). Such an NPC takes no
+part in fights and other characters do not attack it; the Avatar can still hit and kill it. Other values do nothing. **[H]**
 
 **Making Crusty (kind 4, usecode 0x8E), Liche (kind 46, 0x12C) and Hellhound (kind 27, 0x2F) fight each other.** All three
 have different usecode ids, so rule 5 does not make them friends; they are friends today only because of rule 6's last step
@@ -309,27 +311,31 @@ have different usecode ids, so rule 5 does not make them friends; they are frien
 
 ### Choosing the target and holding it (`vf128_0043CF30`, `vf140_0043CE60`)
 
-* On engage the AI sets record flag +0x48 bit **0x4000000** ("fighting"), rebuilds the candidate list and gives each
+* On engage the AI sets record flag +0x48 bit **0x4000000** (looks for enemies) if someone has attacked it, rebuilds the candidate list and gives each
   candidate a score = its distance. `vf140` then **multiplies the scores** of three groups: the AI's first remembered
   list (+0x108, creatures that have attacked it) by 0.5, the second list (+0x118) by 0.075, and the current target
   (+0x104) by 0.5. `vf12C` picks the lowest score, so recent attackers and the current target are strongly preferred
   (hysteresis), the second list overwhelmingly. A candidate also has to pass `vf160` (a per-class acceptance test) and
   not be a friend. The chosen target's own list gets the AI's id added (`FUN_005DDE60`), so the two sides know each
   other. **[M]** (the multipliers and the list roles are read; which list is which is inferred.)
-* **Giving up:** if the candidate list is empty (nobody within range), the AI sets its target to -1, clears the fighting
-  flag (0xFBFFFFFF mask) and calls `FUN_004041E0` (return to the activity system). There is no separate give-up timer in
+* **Giving up:** if the candidate list is empty (nobody within range), the AI sets its target to -1, clears that
+  flag unless it is a monster (0x43EA40) and calls `FUN_004041E0` (return to the activity system). There is no separate give-up timer in
   `AI_Base`. **[M]** *(unsure for the classes that override `vf150`, for example the dragon, which has timers of
   3000-10000 ms between state changes)*.
-* **Group behaviour:** the flag +0x48 bit **0x8000000** and the lists +0x108 and +0x118 implement alerting: `FUN_004F97B0`
-  alerts the whole group of the noticing creature, and a creature with the flag set takes the first list into account.
-  I did not read `FUN_004F97B0`. *(unsure)*
+* **Calling for help** (0x4FACF0): only an attacked creature calls, not one that notices somebody (`FUN_004F97B0` gives the
+  combat activity to that one NPC). Friends within 4 times its notice range (4000 when that is 0) that have the same link
+  number, or have no link and are of the same type or kind, join the fight. Monsters always call. Others only with record
+  +0xC4 bit 0x800; harmless types never, four types half of the time; and for a victim that is no monster, guards (kinds
+  42, 62, 35 and 57) always join. **[H]**
 
 ### Fleeing and morale
 
-* I found **no flee or morale logic** in the AI classes (the strings "flee", "morale", "retreat" occur only in
-  conversation scripts). Humanoids and animals keep attacking until they or the target die or lose range. *(unsure:
-  absence of evidence, the humanoid controller `vf1BC` is large and was only partly read)*.
-* The only retreat the code contains is the **mage's movement spell** (section 6): the category-3 weight
+* There is no common morale value; each class has its own rule, and most keep attacking until they or the target die or lose
+  range. **[H]** Goats and pigs flee after a hit (0x5C0940). Small rats and small fish flee when someone is near
+  (0x52E060, 0x52D790). Chickens run from the Avatar within 64 units (0x437A00). Peasants (kind 34) run from an enemy
+  within 500 and never strike (0x4EFFC0). Archers back off when the enemy is nearer than 500 (0x51C930). The goblin
+  captain retreats below 15 percent of his base health and holds back below 50 (0x4ACEE0, 0x4ACF20).
+* Mages retreat by their **movement spell** (section 6): the category-3 weight
   (Levitate, Teleport) is 1.0 when the mage stands on top of its target and falls to 0 at half its range, so a
   threatened mage tends to teleport away.
 
@@ -405,24 +411,23 @@ read only in the natural, melee and bow paths).
 ### Dragons (`Class_007449C0`, 0x314 bytes, parent `Class_00745360`)
 
 * **Breath:** event 0x34D sets the "breathing" flags, creates effect 0x3EC (scale 3.0, length 25.0) and starts two timers
-  (200 ms and 1200 ms: the damage window) and a 6000 ms lock (+0x2C4 = tick + 6000). When effect 0x3EC reports its hit the
+  (200 ms and 1200 ms, which nothing reads) and a 6000 ms lock (+0x2C4 = tick + 6000). When effect 0x3EC reports its hit the
   breath deals **35-55 damage in a radius of 70** at the effect's position (`vf0CC_00451580`), once, and the effect
   reference is cleared. **[H]**
-* **States.** The class keeps a state number in +0x214 and picks the next one in `vf194_00450530` (the states have no
-  names in the decompile; the transitions are **[H]**, the meanings **[L]**). From state 0 it goes to state 1 with
-  probability 1/5 per check, to 6 when the "target near" flag (+0x228 bit 11) is set, else it stays. State 1 (the usual
-  hovering or roaming state) goes to 7 when the near flag is set, to 10 when the "in breath range" flag (+0x2FD) and
+* **States** (0 fly, 1 rest, 2 attack, 4 dead, 6 maneuver, 7 take off, 10 threaten). The class keeps a state number in +0x214 and picks the next one in `vf194_00450530` (the
+  transitions are **[H]**). From state 0 it goes to state 1 with
+  probability 1/5 per check, to 6 when the "target near" flag (+0x228 bit 11) is set, else it stays. State 1 goes to 7 when the near flag is set, to 10 when the "in breath range" flag (+0x2FD) and
   another flag (bit 0x200) are set, and otherwise stays and re-rolls a wait of `random(3000, 10000)` ms. States 2 and 3
   stay while the near flag is set and fall to 6 otherwise. State 6 goes to 2 when the target is near, to 1 when a
   flag (0x1000) is set and the target is not near, and to 1 when its timer (+0x2D8) runs out. State 7 goes to 0 with
-  probability 1/4 and to 6 with probability 3/4 while the target object has object flag 0x8000 (a creature that is
-  alive and fightable, *(inference)*). State 10 goes to 7 when the target is near, otherwise stays at 10 while the
+  probability 1/4 and to 6 with probability 3/4 while the near flag is set and
+  the dragon's own object has object flag 0x8000. State 10 goes to 7 when the target is near, otherwise stays at 10 while the
   in-range flag is set. The update (`vf150_004507B0`) fetches the Avatar's position each frame, sets the "near"
-  flag when the distance is below **0.8 x R** (R = record +0x54; the constructor also writes a default of 1200.0
-  into +0x2F8 and then overwrites it from the record, I did not resolve the condition) and the "in range" flag when
+  flag when the distance is below **0.8 x R** (R = record +0x54, or 1200 when that is
+  0) and the "in range" flag when
   it is below R, and runs the state chosen. **[M]**
 * **Constants** the constructor writes: flight-phase timers 16000 ms and 40000 ms (+0x280, +0x284), 1500 ms and 3000 ms
-  (+0x28C, +0x290), 30 and 120 degrees (+0x294, +0x298), a default height of 512.0 (+0x250, 0x44FA0000), animation ids
+  (+0x28C, +0x290), 30 and 120 degrees (+0x294, +0x298), a default height of 2000.0 (+0x250, 0x44FA0000), animation ids
   0x345, 0x351, 0x355, 0x34C and a pitch factor 1.2 (+0x3C). The dragon flies: `vf180_00450FA0` keeps it at a height
   relative to the target (values from the controller at +0x66C and +0x668) and adds random pitch steps of
   `random(10, 30)` degrees. **[M]**
@@ -466,15 +471,15 @@ read only in the natural, melee and bow paths).
 | What | Where | Changeable without patching the exe |
 |---|---|---|
 | Which AI class a creature gets | NPC record **+0x44 (kind)** in `runtime/NPC.FLX`, switch in `Npc_CreateAI_004F5DC0` | **Yes, with care**: change the kind of a record to give it another class, but only one that a creature with the same movement controller (+0xB0) and body has. The class calls on its own controller, animations and bones, and a missing one can crash the game at the first blow (the class set is fixed; kind -1 makes it inert, 16/18/35/37 give an idle base AI). New games only (saved games hold their own NPC records) |
-| Notice range, field of view, close zone | NPC record +0x54 (u16), +0x56 (u8), +0x57 (u8) | **Yes** |
+| Notice range, field of view, close zone | property 0x45 on the placed object (range, field of view), else NPC record +0x54 (u16), +0x56 (u8); the close zone only in the record, +0x57 (u8) | **Yes** |
 | Mana and Int of a caster | record +0x3A/+0x3C, +0x30 | **Yes** |
-| Immunity from being targeted | record flags +0x48 bit 0x20; +0xC4 bit 7; +0x48 bit 0x10000000 | **Yes** |
+| Kept out of fights | record +0xC4 bit 0x80, or property 0x43 = 1 on the placed object. Not +0x48 bit 0x20 (dead) or 0x10000000 (in conversation) | **Yes** |
 | Natural attack damage per creature | property **0x76** on the placed object (replaces the row) | **Yes** (map data). Not for the dragon, winged gargoyle, Zhah or spell users |
 | Defence per creature | property 0x77 or record +0x26 | **Yes** |
 | Which spells a mage casts | properties **0x72 and 0x73** on the placed object (kinds 39 and 56 only) | **Yes** |
 | Stun time of kind-62 guards | property 0x75 on the placed object | **Yes** |
 | Default activity (schedule) | property 0x44 on the placed object; the activity classes are code | the choice **yes**, the activities **no** |
-| "Combat AI" (property 0x43) | the editor labels it; **no reader found** in the AI classes, so it probably has no effect *(unsure)* | - |
+| "Combat AI" (property 0x43) | on the placed object: 1 or 65535 = never fights | **Yes** |
 | Which weapon a humanoid carries | the first item of the right class in its map contents (placed items) | **Yes**; the default weapons are code |
 | Spell damage, costs, dragon breath 35-55, gargoyle 10-20 | immediates in the code | No (exe patch) |
 | Class behaviour: states, timers, cooldowns, animation ids | code in each AI class | No |

@@ -210,13 +210,37 @@ namespace U9Editor.Core
                 throw new InvalidOperationException("NPC.FLX points at this object's record, so it can only move inside its 32-point chunk.");
             Apply(o.Source.Map, rotation != null ? "move and turn" : "move", () =>
             {
-                if (mapX != o.Source.MapX || mapY != o.Source.MapY || z != o.Source.Z) o.Source.MoveTo(mapX, mapY, z);
-                if (rotation is { } q) o.Source.SetRotation(q);
+                if (mapX != o.Source.MapX || mapY != o.Source.MapY || z != o.Source.Z)
+                {
+                    o.Source.MoveTo(mapX, mapY, z);
+                    // the game fills in the new place when it is not stored
+                    Forget(o.Source, p => p.Id is PropertyNames.Home or PropertyNames.Home2);
+                }
+                if (rotation is { } q) Turn(o.Source, q);
                 return 0;
             });
         }
 
-        public void Rotate(SceneObject o, Quaternion q) => Apply(o.Source.Map, "turn", () => { o.Source.SetRotation(q); return 0; });
+        public void Rotate(SceneObject o, Quaternion q) => Apply(o.Source.Map, "turn", () => { Turn(o.Source, q); return 0; });
+
+        /// <summary>
+        /// Turns an object. A few doors keep the angle they are shut at (a float, radians + 10) and would swing back to it; the
+        /// game takes the new one when a shut door has none.
+        /// </summary>
+        void Turn(MapObject o, Quaternion q)
+        {
+            const uint open = 0x20000;
+            o.SetRotation(q);
+            if ((o.Flags & open) == 0 && Types?[o.Type].Usecode is 1096 or 1097)
+                Forget(o, p => p.Id == PropertyNames.ClosedAngle && BitConverter.Int32BitsToSingle(p.A & 0xFFFF | p.B << 16) is > 3 and < 17);
+        }
+
+        static void Forget(MapObject o, Func<ObjectProperty, bool> which)
+        {
+            if (o.Map.Kind != ObjectFileKind.Nonfixed) return;
+            // one at a time: taking one off moves those behind it
+            while (o.Map.PropertiesOf(o).FirstOrDefault(which) is { } p) o.Map.RemoveProperty(o, p);
+        }
 
         public SceneObject Duplicate(SceneObject o, int mapX, int mapY, int z)
         {
@@ -416,9 +440,9 @@ namespace U9Editor.Core
         }
 
         /// <summary>
-        /// A link number no object in this map's nonfixed file uses: one above the highest ordinary link. Values from
-        /// 0xF000 up are passed over, since some objects carry 65535 (a "no link" mark, it seems) and a script's link
-        /// offset could reach the neighbours of a number.
+        /// A link number no object in this map's nonfixed file uses: one above the highest below
+        /// <see cref="FirstWipedLink"/>, or the lowest free one when that is reached. The higher ones have meanings of their
+        /// own: the game sets some to 0, ponds count from 32768, and 59999 and those above 65000 are marks.
         /// </summary>
         public int FreeLink() => FreeLinkIn(Nonfixed);
 
@@ -426,10 +450,26 @@ namespace U9Editor.Core
         public static int FreeLinkIn(ObjectMap nonfixed)
         {
             var used = new HashSet<int>(nonfixed?.Objects.Select(o => o.Link) ?? Enumerable.Empty<int>());
-            int link = used.Where(l => l < 0xF000).DefaultIfEmpty(0).Max() + 1;
-            while (used.Contains(link)) link++;
-            return link;
+            return FreeLinkAbove(used, used.Where(l => l < FirstWipedLink).DefaultIfEmpty(0).Max());
         }
+
+        /// <summary>The game sets the link number of a thing to 0 when it is picked up or dragged and has one of these.</summary>
+        public const int FirstWipedLink = 30000, LastWipedLink = 39999;
+
+        internal static int FreeLinkAbove(HashSet<int> used, int last)
+        {
+            for (int n = last + 1; n < FirstWipedLink; n++) if (!used.Contains(n)) return n;
+            for (int n = 1; n < FirstWipedLink; n++) if (!used.Contains(n)) return n;
+            throw new InvalidOperationException("This map has no free link number left.");
+        }
+
+        /// <summary>What is wrong with a link number for an ordinary thing, or null.</summary>
+        public static string LinkWarning(int link) => link switch
+        {
+            >= FirstWipedLink and <= LastWipedLink => "The game sets this number to 0 when the thing is picked up or dragged.",
+            59999 or > 65000 => "The game uses this number as a mark of its own.",
+            _ => null,
+        };
 
         /// <summary>
         /// A script the game can run: it has room for 85 ops, the end included, and runs on into other memory when it
@@ -466,7 +506,7 @@ namespace U9Editor.Core
 
         /// <summary>
         /// Points a map change somewhere else. The zone gets a new script slot (68 of the shipped change-map scripts
-        /// serve several zones, which must not move with it): set link, change map, end.
+        /// serve several zones, which must not move with it): its old script with only this map change led elsewhere.
         /// </summary>
         public void RetargetLink(MapLink link, int destinationMap, int destinationLink, int markerType = MapLink.ArrivalType)
         {
@@ -474,16 +514,31 @@ namespace U9Editor.Core
             var zone = link.Zone;
             int param = TriggerParam(zone, link.TriggerSlot);
             if (param < 0) throw new InvalidOperationException("The zone's properties no longer name that script.");
-            // not "keep the offset" (0x80): for that the game reads a second marker, whose link is one below the arrival's, on
-            // the map it leaves, and crashes when there is none
-            int flags = Scripts[link.TriggerSlot].Where(o => o.Command == TriggerOp.ChangeMap).Select(o => o.B >> 8).FirstOrDefault() & ~MapLink.KeepOffset;
+            var ops = Retargeted(Scripts[link.TriggerSlot], link, destinationMap, destinationLink);
             Apply(zone.Map, "retarget link", () =>
             {
                 int slot = Scripts.FreeSlot();
-                SetScript(slot, TriggerScripts.ChangeMapScript(destinationLink, markerType, destinationMap, flags));
+                SetScript(slot, ops);
                 zone.Map.SetPropertyParam(zone, param, slot);
                 return 0;
             });
+        }
+
+        static TriggerOp[] Retargeted(TriggerOp[] old, MapLink link, int destinationMap, int destinationLink)
+        {
+            int at = link.OpIndex;
+            if (at < 0 || at >= old.Length || old[at].Command != TriggerOp.ChangeMap) throw new InvalidOperationException("The zone's script changed since the list was made.");
+            var ops = old.ToList();
+            // not "keep the offset" (0x80): for that the game reads a second marker, whose link is one below the arrival's, on
+            // the map it leaves, and crashes when there is none
+            ops[at] = new TriggerOp((ushort)(old[at].Op & 0xE0FF | 0x1000), old[at].A, (ushort)(destinationMap & 0xFF | (old[at].B >> 8 & ~MapLink.KeepOffset) << 8));
+            var arrival = new TriggerOp(0x1000 | TriggerOp.SetLink, MapLink.ArrivalType, (ushort)destinationLink);
+            // what comes after runs when the arrival is missing, or when a jump passes the map change by: it keeps its link
+            var after = old.Skip(at + 1).TakeWhile(o => o.Command != TriggerOp.End).ToList();
+            if (at > 0 && old[at - 1].Command == TriggerOp.SetLink && after.Count == 0) { ops[at - 1] = arrival; return ops.ToArray(); }
+            if (after.Count > 0) ops.Insert(at + 1, new TriggerOp(0x1000 | TriggerOp.SetLink, 0, (ushort)link.LinkBefore));
+            ops.Insert(at, arrival);
+            return ops.ToArray();
         }
 
         /// <summary>
@@ -581,8 +636,7 @@ namespace U9Editor.Core
             }
             if (ModelsChanged && ModelFile != null)
             {
-                ModelFile.Save();
-                written.Add(ModelFile.Path);
+                written.AddRange(ModelFile.Save());
                 modelsSavedAt = ModelsTop;
             }
             if ((FixedChanged || fixedRepair != null) && Fixed != null && fixedPath != null)

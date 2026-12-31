@@ -226,7 +226,7 @@ namespace U9.Formats.Triggers.Language
                         p++; s = Interp(0x21, first); Expect("(");
                         var nt = Peek(); s.B = Int(0, 0xFFFF);
                         if (s.B < 1 || s.B > 1023) Warn(nt, "the game picks only 1 to 1023 objects; with this number the op does nothing");
-                        Expect(","); Selection(s, true); s.ASet = s.LfSet = true; Expect(")");
+                        Expect(","); Selection(s, false); s.ASet = s.LfSet = true; Expect(")");
                         break;
                     case "change_map": s = ChangeMap(); break;
                     case "movie": p++; s = Interp(0x37, first); Expect("("); s.B = Const("movie", 0xFFFF); Expect(")"); break;
@@ -574,6 +574,9 @@ namespace U9.Formats.Triggers.Language
                 var missing = left.FirstOrDefault(x => x.Key == null && x.Kind != TriggerField.Kinds.Flags);
                 if (missing != null) throw new ParseError(open, $"{form.Name} needs {form.Fields.Count(x => x.Key == null && x.Kind != TriggerField.Kinds.Flags)} number(s) first");
                 if (form.Selects && !selected) throw new ParseError(open, $"{form.Name} needs class == ... at the end");
+                if (form.Command == 0x2A && s.A == 0x1FFF && (s.B >> 9 & 3) == 1) throw new ParseError(open, "aim: NEAREST needs a class: the game finds nothing for any");
+                // C66: such a mover ends before it starts, and runs neither SF1 nor SF2
+                if (form.Command is 0x22 or 0x24 or 0x25 && (s.B & 0x400) != 0 && s.B >> 11 != 0) throw new ParseError(open, "ABSOLUTE works only without a time: with one the game does nothing at all");
                 // fields that are always written and were left out have their lowest value: all bits clear
             }
 
@@ -739,7 +742,10 @@ namespace U9.Formats.Triggers.Language
                         if (m.Text == "quantity")
                         {
                             s = Interp(0x4B, at); s.Jump = Jump.L13;
-                            Expect("("); Selection(s, true); s.ASet = s.LfSet = true; Expect(")");
+                            Expect("(");
+                            var of = Peek();
+                            Selection(s, true); s.ASet = s.LfSet = true; Expect(")");
+                            if (s.A == 0x1FFF) throw new ParseError(of, "a class is needed here: the game finds nothing for any");
                             s.B = Limit(0xFFF);
                             return s;
                         }
@@ -984,13 +990,39 @@ namespace U9.Formats.Triggers.Language
 
             void CheckFlow()
             {
-                for (int i = 0; i + 1 < stmts.Count; i++)
+                Token At(Stmt s) => t.FirstOrDefault(x => x.Line == s.Line && x.Kind != TokenKind.Newline) ?? t[0];
+                bool once = false, manaTested = false;
+                for (int i = 0; i < stmts.Count; i++)
                 {
                     var s = stmts[i];
-                    bool stops = (s.Cmd == 0x1F && s.Interp) || (s.Cmd == 0x3D && s.B == 21 && !s.Interp);
-                    if (stops && stmts[i + 1].Cmd != 0x16)
-                        Warn(t.FirstOrDefault(x => x.Line == stmts[i + 1].Line && x.Kind != TokenKind.Newline) ?? t[0],
-                             s.Cmd == 0x1F ? "change_map ends the script when it finds the arrival: this never runs then" : "special(21) ends the calling script: this does not run");
+                    var next = i + 1 < stmts.Count ? stmts[i + 1] : null;
+                    if (s.Interp)
+                    {
+                        once |= s.Cmd == 0x13;
+                        manaTested |= s.Cmd == 0x53;
+                        if (s.Cmd == 0x1F && next != null && next.Cmd != 0x16) Warn(At(next), "change_map ends the script when it finds the arrival: this never runs then");
+                        if (s.Cmd == 0x1F && once) Warn(At(s), "once has no effect when the map changes: the script ends before that");
+                        if (s.Cmd == 0x1F && (s.B & 0x8000) != 0) Warn(At(s), "KEEP_OFFSET crashes the game when this map has no marker (class 1134) with the arrival's link - 1");
+                        if (s.Cmd == 0x5F && (s.B & 0x8000) == 0 && !manaTested) Warn(At(s), "with less mana than this it is filled up instead: test if (avatar.mana < n) first");
+                        if (s.Cmd == 0x21 && next?.Cmd == 0x16) Warn(At(next), "the label uses up the picked objects: put it before pick");
+                    }
+                    else if (LosesPlace(s) && UsesLink(i + 1))
+                        Warn(At(s), "after this the script's link is the object's: write link = n before the next selection by link, or put this last" + (s.Cmd == 0x1C ? "" : ", or give it a time"));
+                }
+
+                // an instant turn, or put_at that is blocked, runs the object's SF script in place of this one: the script goes
+                // on with that object's link. With "link" alone that is the same number.
+                static bool LosesPlace(Stmt s) => (s.Lf & 0x1F) != 0x10 && (s.Cmd is 0x22 or 0x24 or 0x25 && s.B >> 11 == 0 || s.Cmd == 0x1C && (s.B & 3) is 1 or 3);
+                bool UsesLink(int from)
+                {
+                    for (int k = from; k < stmts.Count; k++)
+                    {
+                        var s = stmts[k];
+                        if (s.Interp && s.Cmd == 0x11) return false;
+                        if (s.Interp && s.Cmd == 0x17) return false;
+                        if ((s.Lf & 0x1F) != 0 && (!s.Interp || s.Cmd is 0x21 or 0x1F or 0x2F or 0x4B)) return true;
+                    }
+                    return false;
                 }
             }
         }

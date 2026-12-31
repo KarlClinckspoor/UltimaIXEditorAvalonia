@@ -262,7 +262,9 @@ namespace U9Editor.Core
                 if (jump == null)
                 {
                     var targets = picked ?? Targets(owner, op, link, range, options).ToList();
+                    bool wasPicked = picked != null;
                     picked = null;
+                    SceneActor turned = null;
                     bool any = false;
                     switch (op.Command)
                     {
@@ -307,7 +309,10 @@ namespace U9Editor.Core
                                 Do(op.Command, b, t, owner);
                                 if (t == owner && op.Command is 0x02 or 0x57) link = owner.Link;     // the script goes on with the new number
                                 count++;
+                                // a turn at once runs the object's SF script in the place of this one, which goes on as that object's
+                                if (op.Command is 0x22 or 0x24 or 0x25 && b >> 11 == 0 && t.Source != null) { turned = t; if (wasPicked) break; }
                             }
+                            if (turned != null) { owner = turned; link = turned.Link; }
                             continue;
                     }
                 }
@@ -811,10 +816,11 @@ namespace U9Editor.Core
         void Slide(SceneActor a, int b, int times)
         {
             static int Sign(int two) => two switch { 1 => 1, 2 => -1, _ => 0 };
-            float way = ((b >> 9) & 0x7F) * 16;
-            double perSecond = 40.0 * times * ((b & 0x100) != 0 ? 2 : 1);
+            // the game's mover stops when one step is left, but always does one
+            int k = times * ((b & 0x100) != 0 ? 2 : 1), steps = Math.Max(1, ((b >> 9) & 0x7F) * 4 / k - 1);
+            float way = steps * 4 * k;
             var to = a.Position.At(now) + way * new Vector3(Sign(b & 3), Sign((b >> 2) & 3), Sign((b >> 4) & 3));
-            MoveTo(a, to, way / perSecond * 1000, () => RunScript(a, 2));
+            MoveTo(a, to, steps * 100, () => RunScript(a, 2));
         }
 
         void PutAt(SceneActor a, int b)
@@ -924,7 +930,7 @@ namespace U9Editor.Core
             switch (activity)
             {
                 case 4: case 35: case 36: Patrol(a, target, NearMarker); break;
-                case 24: Play(a, NpcMotion.Gesture(target)); break;
+                case 24: Play(a, NpcMotion.Gesture(target & 0xFFF), speed: 1 - 0.1 * (target >> 12 & 7), repeat: (target & 0x8000) != 0); break;
                 case 25: case 26: case 27: ReachFor(a, activity, target); break;
                 case 28: Face(a, target); break;
                 case 20: Play(a, 582); break;
@@ -935,16 +941,17 @@ namespace U9Editor.Core
         }
 
         /// <summary>Plays an animation once, with what follows it by itself, then stands again.</summary>
-        void Play(SceneActor a, int animation, Action then = null)
+        /// <param name="repeat">Again and again, until something else is asked for.</param>
+        void Play(SceneActor a, int animation, Action then = null, double speed = 1, bool repeat = false)
         {
             var clip = animation > 0 ? world.Animation(animation) : null;
             if (clip == null) { then?.Invoke(); return; }
             int run = ++a.PlayRun;
             // without an end event it starts again until something else is asked for
-            bool ends = clip.Events.Any(e => e.Kind == 2 && e.Value == 999);
-            a.Animation.Set(now, new ScenePlayed(animation, now, !ends));
-            if (!ends && NpcMotion.After(animation) == 0) return;
-            At(now + Math.Max(1, clip.EndMs), () =>
+            bool ends = !repeat && clip.Events.Any(e => e.Kind == 2 && e.Value == 999);
+            a.Animation.Set(now, new ScenePlayed(animation, now, !ends, speed));
+            if (repeat || !ends && NpcMotion.After(animation) == 0) return;
+            At(now + Math.Max(1, clip.EndMs / speed), () =>
             {
                 if (run != a.PlayRun || a.Gone) return;
                 if (NpcMotion.After(animation) is int next && next > 0) { Play(a, next, then); return; }

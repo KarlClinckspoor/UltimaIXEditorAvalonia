@@ -43,7 +43,7 @@ namespace U9Editor.Core
         {
             var r = offered[index];
             Log.Add(new Said(r.Line, "Avatar", r.Text));
-            Go(r.Step);
+            Go(offered.First(o => o.Text == r.Text).Step);       // the game looks for the text, the last one given comes first
         }
 
         void Go(int at)
@@ -145,6 +145,8 @@ namespace U9Editor.Core
             }
         }
 
+        const int Gold = 908;
+
         void Do(TalkDo d)
         {
             Log.Add(new Said(d.Line, null, d.Text));
@@ -162,9 +164,13 @@ namespace U9Editor.Core
                 case "clear flag F": Facts["flag " + N(0)] = 0; break;
                 case "set value of flag F to N": Facts["flag " + N(0)] = N(1) & 255; break;
                 case "give P item I quality K": case "give P item I quality K quietly": Amount(P(0), N(1), 1); Facts[$"{P(0)} has item {N(1)} quality {N(2)}"] = 1; break;
-                case "take from P item I": Amount(P(0), N(1), -1); break;
+                // the whole heap goes; quality 0 is any
+                case "take from P item I": case "take from P item I quality K" when N(2) == 0: Amount(P(0), N(1), int.MinValue / 2); break;
                 case "take from P item I quality K": Amount(P(0), N(1), -1); Facts[$"{P(0)} has item {N(1)} quality {N(2)}"] = 0; break;
-                case "give P amount N of item I": Amount(P(0), N(2), N(1)); break;
+                case "give P amount N of item I":
+                    // only gold for the Avatar is made; anything else only adds to a heap that is there
+                    if (!(P(0) == "Avatar" && N(2) == Gold) && Fact($"{P(0)} amount of item {N(2)}") == 0) { Log.Add(new Said(d.Line, null, $"nothing happens: {P(0)} has none to add to")); break; }
+                    Amount(P(0), N(2), N(1)); break;
                 case "take from P amount N of item I": Amount(P(0), N(2), -N(1)); break;
             }
         }

@@ -92,11 +92,13 @@ namespace U9Editor.Core
             if (line.Length == 0) r.Errors.Add("An empty line shows nothing: its voice still plays, or without one the game waits 10 seconds. As a reply it is a blank row. Original brings the text back.");
 
             var controls = line.Where(c => c < 0x20).Distinct().ToList();
-            if (controls.Contains('\u0005')) r.Errors.Add("Control code 0x05 ends the line without being consumed by the layout: never use it.");
-            var others = controls.Where(c => c != '\u0005').ToList();
+            foreach (char c in controls.Where(c => c is not ('\t' or '\n' or '\v' or '\f' or '\r' or '\a')))
+                r.Errors.Add($"Control code 0x{(int)c:X2} stops the game when the line is shown.");
+            if (controls.Contains('\a')) r.Warnings.Add("Control code 0x07 has no effect; it and the next character vanish.");
+            var others = controls.Where(c => c is '\t' or '\n' or '\v' or '\f' or '\r').ToList();
             if (others.Count > 0)
                 r.Warnings.Add("Control codes " + string.Join(", ", others.Select(c => $"0x{(int)c:X2}")) +
-                               " change the layout (0x0A, 0x0B, 0x0D break; 0x07 colour; 0x0C font; 0x09 tab); no shipped line uses any.");
+                               " change the layout (0x0A new line; 0x0B, 0x0D new page; 0x0C and a number: font; 0x09 four spaces); no shipped line uses any.");
 
             var c1 = line.Where(c => c >= 0x80 && c <= 0x9F).Distinct().ToList();
             if (c1.Count > 0) r.Warnings.Add("Characters U+0080-U+009F (" + string.Join(" ", c1.Select(c => $"U+{(int)c:X4}")) + ") show as \"?\": use Fix characters (U+0092 → ’).");
@@ -118,7 +120,7 @@ namespace U9Editor.Core
             if (voiceSeconds is double s)
             {
                 r.Notes.Add($"{lines} line{(lines == 1 ? "" : "s")} on screen; shown while its {s:0.0} s voice plays.");
-                if (lines > LinesPerPage) r.Errors.Add($"Wraps to {lines} lines, more than a page ({LinesPerPage}): a voiced line closes when its sound ends, so the lines after {LinesPerPage} are never shown.");
+                if (lines > LinesPerPage) r.Warnings.Add($"Wraps to {lines} lines, more than a page ({LinesPerPage}): the game shows the first page while the voice plays. The rest comes only if the player clicks or presses Enter in time.");
             }
             else
             {
@@ -130,7 +132,7 @@ namespace U9Editor.Core
                 string mine = Encoding.Latin1.GetString(r.Bytes);
                 var twins = sameConversation.Where(o => o.Text != null && Encoding.Latin1.GetString(Convert(o.Text)) == mine).Select(o => o.Line).ToList();
                 if (twins.Count > 0 && line.Length > 0)
-                    r.Warnings.Add($"Reads the same as line{(twins.Count == 1 ? "" : "s")} {string.Join(", ", twins)} of this conversation: if they are replies in one menu, the game takes the first.");
+                    r.Warnings.Add($"Reads the same as line{(twins.Count == 1 ? "" : "s")} {string.Join(", ", twins)} of this conversation: if they are replies in one menu, both lead where the upper one on the screen does.");
             }
             return r;
         }

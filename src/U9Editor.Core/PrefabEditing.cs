@@ -245,7 +245,7 @@ namespace U9Editor.Core
                     {
                         uint q = p.Quads[i + j * (W - 1)];
                         after = q | (uint)hgt;
-                        res.Textures.Add(((int)(q >> 22), (int)((q >> 16) & 0x3F)));
+                        res.Textures.Add(((int)(q >> 22), (int)((q >> 16) & 0xF)));
                     }
                     if (after == before) continue;
                     change.Points[at] = (before, after);

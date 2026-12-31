@@ -165,7 +165,7 @@ namespace U9Editor.Cli
                 }
                 int Label(int b) => b != 0 && labels.TryGetValue(b, out int at) ? at : -1;
                 int c = o.Command;
-                if (c == TriggerOp.End || c == TriggerOp.ChangeMap || (c == 0x3D && o.B == 21)) continue;
+                if (c == TriggerOp.End || c == TriggerOp.ChangeMap) continue;
                 if (c == 0x17) { Go(Label(o.B), null); continue; }
                 int jump = Tests13.Contains(c) ? o.B >> 13 : c == 0x1A ? (o.B >> 1) & 7 : (c == 0x15 || c == 0x2D || c == 0x2F) ? (o.B >> 5) & 7 : -1;
                 if (jump >= 0)

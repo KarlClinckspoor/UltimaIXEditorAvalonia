@@ -580,20 +580,82 @@ namespace U9Editor.Core
                     at = c.Step(same.Step);
                 }
             }
+            MenuSizes();
             c.Problems.Sort((a, b) => a.Line != b.Line ? a.Line.CompareTo(b.Line) : a.Column.CompareTo(b.Column));
             return c;
         }
         int last;
 
-        /// <summary>The game finds the chosen reply by its text: two alike in one menu lead to the same step.</summary>
+        /// <summary>
+        /// The replies of a menu go into two tables of 32 without a check; one more overwrites what the next step deletes, which
+        /// crashes. They wait until a menu is shown, so those given before a "go" count in the next step too. Certain: a mistake.
+        /// Only on some way through the conditions, which may exclude each other: a warning.
+        /// </summary>
+        void MenuSizes()
+        {
+            const int over = TalkFile.MostReplies + 1;
+            var waiting = c.Steps.ToDictionary(s => s, s => 0);
+            var told = new Dictionary<int, bool>();
+            // the fewest and the most replies that wait after these lines; null: no way comes out at their end
+            (int Low, int High)? Through(List<TalkLine> body, int low, int high, Action<int, int> goes, bool tell)
+            {
+                foreach (var x in body)
+                {
+                    switch (x)
+                    {
+                        case TalkReply:
+                            low++;
+                            high = Math.Min(high + 1, over);
+                            if (tell && high == over) { bool sure = low >= over; if (!told.TryGetValue(x.Line, out bool was) || sure && !was) told[x.Line] = sure; }
+                            break;
+                        case TalkAsk a: if (a.Waits) return null; low = high = 0; break;
+                        case TalkGo g: goes(g.Step, high); return null;
+                        case TalkSame s: goes(s.Step, high); return null;
+                        case TalkWait or TalkQuit: return null;
+                        case TalkIf or TalkRandom or TalkSelect:
+                            var ways = TalkFile.Blocks(x).Select(b => Through(b, low, high, goes, tell)).ToList();
+                            if (x is TalkIf { Else: null } || x is TalkSelect sel && sel.Cases.All(k => k.Numbers != null)) ways.Add((low, high));
+                            var open = ways.Where(w => w != null).Select(w => w.Value).ToList();
+                            if (open.Count == 0) return null;
+                            low = open.Min(w => w.Low);
+                            high = open.Max(w => w.High);
+                            break;
+                    }
+                }
+                return (low, high);
+            }
+            var todo = new Queue<TalkPart>(c.Steps);
+            while (todo.Count > 0)
+            {
+                var step = todo.Dequeue();
+                Through(step.Body, 0, waiting[step], (n, high) =>
+                {
+                    if (n == 0 || c.Step(n) is not TalkPart to || waiting[to] >= high) return;
+                    waiting[to] = high;
+                    todo.Enqueue(to);
+                }, false);
+            }
+            foreach (var step in c.Steps) Through(step.Body, 0, waiting[step], (_, _) => { }, true);
+            if (told.Count == 0) return;
+            var first = told.Where(t => t.Value).DefaultIfEmpty(told.OrderBy(t => t.Key).First()).OrderBy(t => t.Key).First();
+            c.Problems.Add(new TalkProblem(first.Key, 0, first.Value
+                ? $"A menu can hold {TalkFile.MostReplies} replies; the game crashes with more."
+                : $"This can become a menu of more than {TalkFile.MostReplies} replies, with which the game crashes, unless the conditions exclude each other.", !first.Value));
+        }
+
+        /// <summary>The game finds the chosen reply by its text, the last one given first: two alike in one menu lead where the later one does.</summary>
         void SameReplies(List<TalkLine> body)
         {
             var seen = new Dictionary<string, TalkReply>();
             foreach (var x in body)
             {
                 if (x is TalkAsk) seen.Clear();
-                if (x is TalkReply r && !seen.TryAdd(r.Shown ?? r.Key, r) && seen[r.Shown ?? r.Key].Step != r.Step)
-                    c.Problems.Add(new TalkProblem(r.Line, 0, "This reply has the same text as one before it, so it leads where that one does.", true));
+                if (x is TalkReply r)
+                {
+                    if (seen.TryGetValue(r.Shown ?? r.Key, out var earlier) && earlier.Step != r.Step)
+                        c.Problems.Add(new TalkProblem(earlier.Line, 0, $"The reply in line {r.Line} has the same text, so this one leads where that one does.", true));
+                    seen[r.Shown ?? r.Key] = r;
+                }
                 foreach (var b in TalkFile.Blocks(x)) SameReplies(b);
             }
         }

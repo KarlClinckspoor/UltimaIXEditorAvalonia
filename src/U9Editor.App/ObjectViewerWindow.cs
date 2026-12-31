@@ -241,8 +241,8 @@ namespace U9Editor.App
             lod.ItemsSource = Enumerable.Range(0, levels).Select(i =>
             {
                 int count = Triangles(i).Count;
-                bool limited = i < limits.Length && limits[i] < 0x80000000;
-                return $"{i + 1}: {(count == 0 ? "not drawn" : count + " triangles")}{(limited ? $", to {Math.Sqrt(limits[i]) / MapSpace.ObjectUnitsPerPoint:0.#} points" : "")}";
+                bool limited = i < limits.Length && i < levels - 1 && limits[i] < 0x80000000, never = i < limits.Length && i < levels - 1 && !limited;
+                return $"{i + 1}: {(count == 0 ? "not drawn" : count + " triangles")}{(limited ? $", to {Math.Sqrt(limits[i]) / MapSpace.ObjectUnitsPerPoint:0.#} points" : never ? ", never used" : "")}";
             }).ToList();
             lod.SelectedIndex = levels > 0 ? 0 : -1;
             int most = 1;

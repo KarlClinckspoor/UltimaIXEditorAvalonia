@@ -25,7 +25,8 @@ namespace U9.Formats.Objects
         public IEnumerable<ObjectTree> Inside => Contents.SelectMany(c => c.Items).SelectMany(t => new[] { t }.Concat(t.Inside));
 
         /// <summary>
-        /// The tree as a second object can have it: without Handle (a number the running game gives one object), and with
+        /// The tree as a second object can have it: without Handle (a number the running game gives one object), without the
+        /// place it calls home (0x46 and 0x47, which would lead the copy back to the original's), and with
         /// no offsets left that lead to what was not read along (a unique NPC's contents are in map 0's file).
         /// </summary>
         internal ObjectTree ForCopy()
@@ -37,7 +38,7 @@ namespace U9.Formats.Objects
                 for (int k = 0; k < seg[0] && seg[0] <= 3; k++)
                 {
                     var c = t.Contents.FirstOrDefault(x => x.Segment == s && x.Place == k);
-                    if (seg[1 + k] != PropertyNames.Handle && (seg[1 + k] != PropertyNames.Contents || c != null)) continue;
+                    if (seg[1 + k] is not (PropertyNames.Handle or PropertyNames.Home or PropertyNames.Home2) && (seg[1 + k] != PropertyNames.Contents || c != null)) continue;
                     for (int j = k; j < 2; j++) { seg[1 + j] = seg[2 + j]; Array.Copy(seg, 8 + 4 * j, seg, 4 + 4 * j, 4); }
                     seg[3] = 0;
                     Array.Clear(seg, 12, 4);

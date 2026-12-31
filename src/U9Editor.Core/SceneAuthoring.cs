@@ -26,13 +26,13 @@ namespace U9Editor.Core
             new TriggerOp(0x1000 | TriggerOp.End, 0, 0),
         };
 
-        /// <summary>Link numbers no object of this map's nonfixed file uses, above the highest in use.</summary>
+        /// <summary>Link numbers no object of this map's nonfixed file uses, as <see cref="FreeLink"/> chooses them.</summary>
         public List<int> FreeLinks(int count)
         {
             var used = new HashSet<int>(Nonfixed?.Objects.Where(o => !o.Removed).Select(o => o.Link) ?? Enumerable.Empty<int>());
             var list = new List<int>();
-            int link = FreeLinkIn(Nonfixed);
-            while (list.Count < count) { if (!used.Contains(link)) list.Add(link); link++; }
+            int last = used.Where(l => l < FirstWipedLink).DefaultIfEmpty(0).Max();
+            while (list.Count < count) { last = FreeLinkAbove(used, last); used.Add(last); list.Add(last); }
             return list;
         }
 

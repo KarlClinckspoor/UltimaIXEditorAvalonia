@@ -247,6 +247,7 @@ namespace U9Editor.Cli
                 sap.Save(path + ".new");
             }
             File.Move(path + ".new", path, true);
+            ModelBounds.Update(path, new Dictionary<int, byte[]> { [record] = built });
             Console.WriteLine($"sappear record {record}: {tris.Count} triangles, {built.Length} bytes (original kept as sappear.flx.orig)");
             return 0;
         }

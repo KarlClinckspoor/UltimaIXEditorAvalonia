@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using U9.Formats.Objects;
 
 namespace U9.Formats.Saves
 {
@@ -208,6 +209,33 @@ namespace U9.Formats.Saves
             int own = OwnMovement();
             Put(own + 290, RightStep);
             Put(own + 4, I32(own + 4) & ~SeatMarks | Standing);
+            FreeSeat();
+        }
+
+        const int ChairClass = 0x227, BedClass = 0x222, SeatTaken = 0x58;
+        const uint InUse = 0x4000;
+        /// <summary>The usecode class of a type (TYPES.DAT), or null: without it the chair or bed the Avatar was on stays marked as in use.</summary>
+        public Func<int, int> ClassOf { get; set; }
+        /// <summary>Whether the last seat repair found the chair or bed and made it free.</summary>
+        public bool SeatFreed { get; private set; }
+
+        /// <summary>
+        /// A chair or bed in use cannot be used by anybody. Which one the Avatar was going to is not saved, so it is made free
+        /// only when it is the one marked piece around, and near: another may have somebody on it.
+        /// </summary>
+        void FreeSeat()
+        {
+            SeatFreed = false;
+            if (ClassOf == null || !maps.TryGetValue(Map, out var bytes)) return;
+            var here = ObjectMap.Read((byte[])bytes.Clone(), ObjectFileKind.Nonfixed);
+            var (x, y, _) = Place;
+            double Away(MapObject o) => Math.Sqrt(Math.Pow(o.MapX - x, 2) + Math.Pow(o.MapY - y, 2)) / 128;
+            var marked = here.Objects.Where(o => (o.Flags & InUse) != 0 && Away(o) < 15 && ClassOf(o.Type) is ChairClass or BedClass).ToList();
+            if (marked.Count != 1 || Away(marked[0]) > 3) return;
+            here.ClearFlags(marked[0], InUse);
+            foreach (var p in here.PropertiesOf(marked[0]).Where(p => p.Id == SeatTaken).ToList()) here.RemoveProperty(marked[0], p);
+            maps[Map] = here.ToBytes();
+            SeatFreed = true;
         }
 
         int AvatarState => System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(Raw2(0).Slice(State));

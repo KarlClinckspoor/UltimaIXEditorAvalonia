@@ -37,13 +37,22 @@ The names are only for the makers ("Sequence 1", "Loiter"). The lowest two bits 
   game goes back to 1.
 - The entries run in order. A trip and an activity take time; everything else happens at once, and the next entry follows.
   After the last, the first comes again.
+- **A schedule always starts at its first entry** (0x4042C0: every start sets the last minute to 0): in a new game at 6:00,
+  from a script, a switch or a return, and after the last entry. If the first entry's time does not hold, the NPC does its
+  Default Activity until it does, even when a later entry fits the present time.
 - **A jump back to a label must have something that takes time in between:** a trip, an activity or another schedule. The
   game works through the other entries in one go (0x4043D0), so a round of only these never ends and the game freezes.
 - **An entry with a start time** runs from that minute of the day until the time of the next entry that has another one
   (after the last timed entry: the first one's). Reached outside that span, the NPC waits there and does its Default
   Activity (property 0x44). When a timed entry's span begins, the NPC breaks off what it does and goes on from that
-  entry. Minute 0 means no time, and the clock counts midnight as minute 1.
-- Activities only run on the map the Avatar is on. Elsewhere they are passed over at once; trips and jumps go on.
+  entry. Minute 0 means no time, and the clock counts midnight as minute 1. With only one time in the schedule the entry
+  starts in that exact minute alone.
+- Activities, uses and scripts (4, 5, 6 and 9) only run while the NPC is loaded near the Avatar (object flag 0x10).
+  Elsewhere, on the same map too, they are passed over at once; trips and jumps go on.
+- A trip on a highway that does not exist, or when 64 NPCs travel, stops the NPC: the travel flag is set before the
+  highway is looked up (0x4043D0), and only the start of a timed entry or a script that changes the schedule clears it.
+- "Be at a point" (3) also makes the point the NPC's home (properties 0x46 and 0x47).
+- NPCs whose record has the template flag (0x800 in +0x48) or map 0 have no schedule, nor have the copies (352 and up).
 - Going back to a schedule (kind 8) starts it from its first entry. The stack is 8 deep.
 - A conversation or a fight interrupts the schedule. It goes on afterwards.
 - Trigger scripts change schedules with command 0x31: that is how a character's days change in the story. Whether the code
@@ -56,10 +65,10 @@ The numbers the game knows (0x404D70). Any other number does nothing; 21 shipped
 | Number | Activity | Target |
 |---|---|---|
 | 1 | stands | |
-| 2 | strolls within 320 units of where it was | |
+| 2 | strolls within 320 units of its home: where a new game put it, or its last "be at a point". Farther from home than that it strolls without bounds. 13, 16 and 18 use the same stroll | |
 | 3 | wanders | |
 | 4, 36 | walks from marker to marker; 4 looks for a way round when blocked | link of the first marker |
-| 35 | the same with pauses, back and forth | link of the first marker |
+| 35 | the same, resting 4 to 10 s at markers with object flag 0x4000. After the last marker the first again, if it is within 10 points. When blocked it turns round, and then ends at the first marker | link of the first marker |
 | 5 | paces straight on and turns round when blocked | direction in degrees |
 | 13, 38 | passes the time: strolls, gestures, leans on walls, sits, lies down; 38 ends when out of view | |
 | 16 | hammers at an anvil, between strolls | |
@@ -67,18 +76,20 @@ The numbers the game knows (0x404D70). Any other number does nothing; 21 shipped
 | 18 | reads a book, between strolls (shopkeepers) | |
 | 20 | prays | link of an object to face |
 | 23 | listens, with gestures | usecode class of an object to face |
-| 24 | makes one gesture | the gesture |
+| 24 | makes one gesture | bits 0-11 the gesture, 12-14 a tenth slower each, 0x8000 repeats it until the time ends |
 | 25, 26, 27 | touches, takes, puts down | link of the object, or of the marker for 27 |
 | 28 | turns to face something | its link; 0 is the Avatar |
 | 29 | does what its kind of creature does when idle | |
 | 30 | sails a ship from marker to marker | link of the first marker |
-| 31 | sits in a free chair | |
-| 32 | sleeps in a bed | an odd number changes which beds count |
+| 31 | sits in a free chair | 0 or even: a random one, odd: the nearest of a kind |
+| 32 | sleeps in a free bed | 0 or even: a random one, odd: the nearest of a kind |
 | 33 | makes random gestures | |
 | 34 | drinks, between gestures | |
 | 37 | dies | |
 
-Markers and objects are looked for near the NPC (at most 0x580 units away), so an NPC has to be there first.
+Things are looked for near the NPC, so it has to be there first: chairs, beds, books and places to lean within 320 units
+(and 100 of height), each next patrol marker (4, 35, 36) within 1280, ship markers (30) within 2560, and what is prayed or
+listened to, turned to, touched, taken, put down or hammered at within 1408.
 
 ## For editing
 

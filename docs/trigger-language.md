@@ -87,6 +87,10 @@ it keeps the label in three bits of the op. The printer writes `L<n>:`, or the n
 when the names file names it; applying a script in the editor stores its label names. The compiler keeps
 every number it is given and gives unnumbered labels free numbers, 1 to 7 first for those a test jumps to.
 
+The scripts of a globe's pedestal (type 4817) begin at a label: when a globe lands on it, its OO2 script starts at the label
+with the globe's type - 4818 (0 to 7; 0 is the first statement, and without the label nothing runs). Number those labels
+yourself (`earth #3:`).
+
 A jump to a name the script lacks is an error. A jump to `L<n>` that the script lacks is allowed with a
 warning, because some shipped scripts have one: in the game it ends the script.
 
@@ -160,13 +164,13 @@ There is no `else` and no block: the game's ops cannot express them. Every `if` 
 | `once` | 13 | after this run the trigger's link becomes 0, which silences it (types 0x200 and above, which covers zones) |
 | `options(SELF \| UNLOADED \| SKIPPED)` | 14 | which objects later ops reach: the trigger itself, objects that are not live, objects the game normally skips (flags 0x40100). A script without `options` reaches the trigger; `options(0)` leaves it out |
 | `pick(3, class == 640, link)` | 21 | gather up to 3 of the matches (1 to 1,023; random once there are more). The next statement that goes to objects works on them, whatever selection it names; the printer marks it with a comment |
-| `change_map(9)` `change_map(9, link + 2, flags: TELEPORT)` | 1F | go to map 9 (0: this map), arriving at the marker (class 1134) with the script's link, or the link written. The script ends here. `TELEPORT`: with the teleport effect; `KEEP_OFFSET`: as far from the marker as from the marker (class 1134) with link − 1 here, without which the game crashes; `KEEP_RUNNING`: on the same map, what runs goes on |
+| `change_map(9)` `change_map(9, link + 2, flags: TELEPORT)` | 1F | go to map 9 (0: this map), arriving at the marker (class 1134) with the script's link, or the link written. The script ends here if that marker is there. If it is not there, nothing happens and the script goes on. `once` before it has no effect when the map changes. The marker's OO1 script runs after the Avatar has arrived. `TELEPORT`: with the teleport effect; `KEEP_OFFSET`: as far from the marker as from the marker (class 1134) with link − 1 here, without which the game crashes; `KEEP_RUNNING`: on the same map, what runs goes on |
 | `movie(MOVIE_AMBUSH)` | 37 | play a movie; the trigger's SF1 script runs when it ends (SF2 if it failed or was cut short) |
 | `global[MET_LORD_BRITISH] = 2` | 0D | a game global (0 to 511) set to 0 to 127 |
 | `clock = 6:00` `clock += 1:30` | 3F | the time of day |
 | `npc[12].schedule = 3` `npc[12].push_schedule(3)` | 31 | an NPC's schedule (by NPC number) |
-| `use_trigger(5)` | 30 (A 0xD7) | uses the trigger itself (needs it live) |
-| `avatar.mana = 20` `avatar.mana += 5` | 52, 5F | the Avatar's mana |
+| `use_trigger(5)` | 30 (A 0xD7) | Hawkwind's voice speaks from the trigger: his conversation in state n (0 ends it). Needs the trigger to be live; its own use does not run |
+| `avatar.mana = 20` `avatar.mana += 5` | 52, 5F | the Avatar's mana. `-= n` with less than n left **fills** it: test `if (avatar.mana < n)` first |
 | `avatar.max_mana += 1` `-= 1` | 52 | the most mana the Avatar can have, and the mana with it |
 | `avatar.wear_armor(6)` | 3E | the Avatar wears the whole set 6 (0 to 11) |
 | `avatar.water_breathing(ON)` `(OFF)` | 60 | the Avatar needs no air under water |
@@ -182,6 +186,10 @@ There is no `else` and no block: the game's ops cannot express them. Every `if` 
 ### Actions on objects
 
 Written as `each(selection).something`:
+
+A marker (`glide_to`, `put_at`, `push_to`, `follow_path`, `cast`, `effect`) is looked for within 10 points of the object, each way
+in x and in row; `range` does not change that. Without one, `glide_to`, `put_at` and `push_to` do nothing, `follow_path` ends,
+and `cast` goes to the object itself. `fight_...` and `face_...` look 11 points far, `fire_missile` 16.
 
 | Statement | Op | Meaning |
 |---|---|---|
@@ -203,26 +211,26 @@ Written as `each(selection).something`:
 | `.conceal(FADE_2S, sound: 7)` `.reveal(FADE_2S \| ANYWAY)` | 09, 0A | hides the objects, brings them back. `FADE_4S`, `FADE_2S`; `SIZE_4S`, `SIZE_2S` shrink or grow; sounds 1 to 8. For `reveal` and `create_copy`: `ANYWAY` even where something stands, `WAIT` until the place is free |
 | `.destroy(...)` `.create_copy(...)` | 0B, 0C | deletes the objects; makes a visible copy of concealed ones |
 | `.glide_to(7, 2.5s, LEVEL)` | 1B | slides to the marker with link 7. `LEVEL` keeps the height, `THROUGH` goes through everything, `WAIT` waits at an obstacle. SF1 at the end (the marker's too), SF2 when blocked |
-| `.put_at(1168, IF_FREE)` | 1C | is at once at the marker with that link: `IF_FREE` (else SF2), `FREE_NEARBY`, `TURN` as the marker, `LEVEL` |
+| `.put_at(1168, IF_FREE)` | 1C | is at once at the marker with that link: `IF_FREE` (else SF2), `FREE_NEARBY`, `TURN` as the marker, `LEVEL`. With `IF_FREE` see "What takes the script's place" below |
 | `.push_to(14, SPIN)` | 1E | a push toward the marker with link 14: `SPIN`, `SPIN_FAST`, `LEVEL`; `push_to(0)` only lets it fall |
-| `.slide(160u, Z_PLUS)` `.slide_fast(160u, Z_PLUS \| X_MINUS)` | 2E, 54 | along the axes, in steps of 16 units, at 40 or 160 units a second (`DOUBLE`: twice that); `THROUGH`, `WAIT` |
-| `.turn(90, time: 2s)` `.tilt_x(-30)` `.tilt_y(30, ABSOLUTE)` | 22, 24, 25 | round the upright axis, the object's x or y; without a time at once, and then `ABSOLUTE` sets the rotation. SF1 at the end, SF2 when blocked |
+| `.slide(160u, Z_PLUS)` `.slide_fast(160u, Z_PLUS \| X_MINUS)` | 2E, 54 | along the axes, in steps of 16 units, at 40 or 160 units a second (`DOUBLE`: twice that); `THROUGH`, `WAIT`. It goes one step less than written: 4 units, 8 with `DOUBLE`; `slide_fast` 16, and 32 with `DOUBLE` (an odd number of 16s loses 16 more) |
+| `.turn(90, time: 2s)` `.tilt_x(-30)` `.tilt_y(30, ABSOLUTE)` | 22, 24, 25 | round the upright axis, the object's x or y; without a time at once, and then `ABSOLUTE` sets the rotation (with a time it would do nothing, so that is an error). SF1 at the end, SF2 when blocked. Without a time see "What takes the script's place" below |
 | `.trigger_faces(180, time: 1s)` | 1D | the **trigger** turns to the nearest of the objects, plus 180 degrees |
 | `.float(circle: 1.6u, height: 2u)` | 38 | bobs and circles for good (`REVERSE`) |
 | `.follow_path(107, slowness: 13)` | 39 | along the markers 107, 108 ... and round again; ms for each unit |
 | `.stop()` | 2B | ends all of these |
 | `.effect(21, style: 4, first: SIZE_20, second: SIZE_40)` `.stop_effects()` | 0F, 10 | an effect at the object, or from it to the marker with its link + 1; two sizes the effect uses in its own way; `OWN_MODEL` |
-| `.sound(51)` `.loop_sound(51)` `.stop_sound()` | 20, 26, 32 | a sound from the object |
+| `.sound(51)` `.loop_sound(51)` `.stop_sound()` | 20, 26, 32 | the object's own sound of a category (0 to 255, `sfxcat.flx`: Open, Idle, Use ...); silent when the object's kind has none of that category |
 | `.use(100)` `.close_windows()` | 30 | uses the object or talks to it, with a number its usecode reads; closes its windows |
 | `.cast(8, marker: 21)` `.stop_casting(8)` | 49 | the object casts spell 8 at the marker with link 21, or at itself. Spells are 1 to 47; 0 and 48 up crash the game, 37 to 44 and 46 do nothing, 23 is for the Avatar only, 11 needs a person or creature as caster |
 | `.trigger_casts(26)` `.trigger_stops_casting(26)` | 59 | the **trigger** casts at the object |
 | `.damage(20, FIRE, NO_ATTACKER)` `.heal(20)` | 50 | kinds `SLASH BLUNT THRUST ARROW FIRE COLD MAGIC LIGHTNING` or a number; `ARMOR_HELPS`: armour and multipliers count. `heal`: NPCs |
-| `.fight_avatar()` `.fight_link(13)` `.fight_type(27)` | 55 | NPCs attack the Avatar, or the nearest one with that link or type |
+| `.fight_avatar()` `.fight_link(13)` `.fight_type(27)` | 55 | NPCs attack the Avatar, or the nearest one with that link or type. Not a link or type the NPC has too: it would find itself |
 | `.face_avatar()` `.face_link(153)` | 56 | NPCs turn to it |
 | `.npc_state(PEACEFUL \| INVULNERABLE)` | 5D | `PEACEFUL`: neither fights nor is attacked; `INVULNERABLE`: cannot be hurt. What is not named is taken back; `npc_state(0)` both |
-| `.storm(15, 8s)` | 3C | the storm moves to the object: strength 0 to 15, seconds of the game clock (`HALF` halves a second value) |
+| `.storm(15, 8s)` | 3C | the storm moves to the object in so many seconds of the game clock, and gets stronger or weaker by the difference between the strength (0 to 15) and what is felt at the camera. So `storm(0, 10s)` ends a storm only when the Avatar stands in it. Not on map 61. `HALF_FOG` halves a second value |
 | `.belongs_to_all_cells()` | 4A | a large object counts in every part of the map it reaches into |
-| `.special(n)` | 3D | one of the game's built-in special functions (0 to 23 in the shipped scripts; 21 ends the calling script) |
+| `.special(n)` | 3D | one of the game's built-in special functions (0 to 23 in the shipped scripts; 21 ends the script and every script that called it, but only while the Avatar or Raven is talking) |
 
 ### Tests
 
@@ -241,7 +249,7 @@ A test goes inside `if ( )`. Each is one op, and each allows only the comparison
 | `count_flagged(sel) == 0` | 2D | the same; counts only objects with flag 0x4000 |
 | `link == 7` `link + 2 == 7` | 2F | the same; `link` alone and `link + 0` both mean the script's link but are different bytes |
 | `global[MET_LORD_BRITISH] > 2` | 0E, 5B | `<` `>`, 0 to 15 |
-| `avatar.quantity(class == GoldKey) > 0` | 4B | `<` `>`, 0 to 4,095: how many the Avatar carries, containers included. It counts the Quantity property: a single thing without one counts 0. With a script's link other than 0 the thing needs that link number too, unless it is inside another; `link = 0` before the test drops that |
+| `avatar.quantity(class == GoldKey) > 0` | 4B | `<` `>`, 0 to 4,095: how many the Avatar carries, containers included. It is the Quantity of the first match: 1 for a single thing without that property, 0 when there is none, and two separate keys still give 1. With a script's link other than 0 the thing needs that link number too, unless it is inside another; `link = 0` before the test drops that |
 | `avatar.mana < 10` | 53 | `<` `>`, 0 to 4,095 |
 | `avatar.attribute[2] > 2` | 61 | `<` `>`, 0 to 15; an attribute is never above 3 |
 | `avatar.has_panel(BACKPACK \| SPELLBOOK)` | 58 | none: the Avatar has all of these: `HEALTH_BAR MANA_BAR BREATH_BAR COMPASS BACKPACK SPELLBOOK JOURNAL TOOLBELT` |
@@ -306,7 +314,15 @@ script for each leg.
 - **SF1 and SF2 are callbacks.** When a movie the script started ends, the trigger's SF1 runs (SF2 if the
   movie failed or was cut short). Moving an object to a marker and the other running actions run the
   object's SF1 when they finish and SF2 when they are blocked.
-- `change_map` ends the script, and so does `special(21)`; the compiler warns about statements after them.
+- `change_map` ends the script when the arrival is there; the compiler warns about statements after it. `special(21)` ends it
+  only while the Avatar or Raven is talking.
+
+**What takes the script's place.** A turn or tilt without a time runs the object's SF1 or SF2 script inside the running
+one, and so does `put_at` with `IF_FREE` when the place is taken, and `movie` when the file is missing. The game does not
+keep its place then. Afterwards the script's link and trigger are the object's, picked objects are forgotten (after `pick`
+only the first one turns), and if the object has such a script, its statements stand where the rest of this one was. Put
+these last, give the turn a time, or write `link = n` again after them. The compiler warns when a later statement needs the
+link.
 
 ## The end of a script
 

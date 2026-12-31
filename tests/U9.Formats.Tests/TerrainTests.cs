@@ -178,11 +178,12 @@ namespace U9.Formats.Tests
         [Fact]
         public void PointBitsRoundTrip()
         {
-            var p = new TerrainPoint(0).WithHeight(4095).WithTexture(1023).WithFrame(63).WithHole(true).WithRotation(3);
-            Assert.Equal(0xFFFF7FFFu, p.Raw);
+            var p = new TerrainPoint(0).WithHeight(4095).WithTexture(1023).WithFrame(15).WithHole(true).WithRotation(3);
+            Assert.Equal(0xFFCF7FFFu, p.Raw);
             Assert.Equal(4095, p.Height);
             Assert.Equal(1023, p.Texture);
-            Assert.Equal(63, p.Frame);
+            Assert.Equal(15, p.Frame);
+            Assert.Throws<ArgumentOutOfRangeException>(() => p.WithFrame(16));
             Assert.True(p.Hole && p.Rotation == 3 && !p.Bit15);
             Assert.Equal(0u, p.WithHeight(0).WithTexture(0).WithFrame(0).WithHole(false).WithRotation(0).Raw);
         }

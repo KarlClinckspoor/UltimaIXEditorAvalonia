@@ -252,8 +252,12 @@ namespace U9.Formats.Tests
             g.Animations = n => n < flx.Count && flx.Read(n) is { Length: > 40 } r ? ModelAnimation.Read(r) : null;
             Assert.Equal(faults, g.Faults().Where(f => f != SaveFault.Invulnerable));
             Assert.Equal(name == "poisoned-fails-4096", g.PoisonStopsLoading);
+            var types = TypeTable.Load(GameData.PathOf(Path.Combine("static", "TYPES.DAT")));
+            g.ClassOf = t => t < types.Count ? types[t].Usecode : 0;
             foreach (var f in g.Faults()) g.Repair(f);
             Assert.Empty(g.Faults());
+            Assert.Equal(name is "chair-sitting" or "chair-walking" or "bed-lying", g.SeatFreed);
+            Assert.Empty(SavedGame.Read(g.ToBytes()).Faults());
         }
 
         /// <summary>It depends on where in the file the record lies: 14 places in 4096.</summary>

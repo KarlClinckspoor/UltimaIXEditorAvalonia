@@ -1049,7 +1049,7 @@ namespace U9Editor.App
             Edit(() =>
             {
                 editor.RetargetLink(li.Link, map, link);
-                StatusText.Text = $"The link now goes to map {map}, link {link}, by a script of its own." + (offset ? " It leads to the arrival itself, no longer beside it." : "") + " Ctrl+Z undoes it.";
+                StatusText.Text = $"The link now goes to map {map}, link {link}, by a script of its own, which does the rest as before." + (offset ? " It leads to the arrival itself, no longer beside it." : "") + " Ctrl+Z undoes it.";
             });
             AfterLinkEdit(zone);
         }
@@ -1360,7 +1360,7 @@ namespace U9Editor.App
             b.Strength = b.Tool is TerrainTool.Smooth or TerrainTool.Flatten ? (float)BrushStrength.Value / 100f : (float)Math.Round(BrushStrength.Value);
             if (int.TryParse(BrushFlatten.Text, System.Globalization.NumberStyles.Integer, ci, out int f)) b.FlattenTo = Math.Clamp(f, 0, U9.Formats.Terrain.TerrainPoint.MaxHeight);
             if (int.TryParse(BrushTexture.Text, System.Globalization.NumberStyles.Integer, ci, out int t)) b.Texture = Math.Clamp(t, 0, 1023);
-            if (int.TryParse(BrushFrame.Text, System.Globalization.NumberStyles.Integer, ci, out int fr)) b.Frame = Math.Clamp(fr, 0, 63);
+            if (int.TryParse(BrushFrame.Text, System.Globalization.NumberStyles.Integer, ci, out int fr)) b.Frame = Math.Clamp(fr, 0, U9.Formats.Terrain.TerrainPoint.MaxFrame);
             return b;
         }
 

@@ -20,26 +20,26 @@ namespace U9Editor.Core
             new(4, "Do an activity", "Activity", "Target", true, "Lasts the seconds given. With none it lasts until the next entry with a time, or until a script changes the schedule."),
             new(1, "Walk a highway", "From point", "To point", true, "Walks from point to point. Near the Avatar they go at their normal pace; the seconds only set the speed while they are far away. The character should be at the first point."),
             new(2, "Run a highway", "From point", "To point", true, "Runs from point to point. Near the Avatar they go at their normal pace; the seconds only set the speed while they are far away. The character should be at the first point."),
-            new(3, "Be at a point", "Point", "Map", false, "Puts the character at a highway point at once, turned like its marker. Map 0 stays on the same map."),
+            new(3, "Be at a point", "Point", "Map", false, "Puts the character at a highway point at once and makes it their home. They take the height and turn of its marker, whose script SF Trigger A runs, only when the point is on the map where the Avatar is. Map 0 stays on the same map."),
             new(10, "Switch schedule", "Schedule", null, false, "Goes on with another schedule of this character, from its first entry."),
             new(7, "Do another schedule, then return", "Schedule", null, false, "Starts another schedule, whose Return comes back to this one and starts it again. At most seven deep."),
             new(8, "Return", null, null, false, "Goes back to the schedule that started this one, from its first entry."),
             new(11, "Label", "Number", null, false, "A place for Go to label. Does nothing itself."),
             new(12, "Go to label", "Number", null, false, "Goes on after the label with this number in the same schedule. Between a label and a jump back to it something must take time, or the game freezes."),
             new(6, "Use nearest object", "Class", null, false, "Uses the nearest object of a usecode class within 10 points, when the character is near the Avatar. The class is the usecode class in the type's values, not the type; for people and creatures the two are the same."),
-            new(9, "Run own script", "Script", null, false, "Runs one of the character's own trigger scripts: 0 and 1 are OO Trigger A and B, 2 and 3 SF Trigger A and B."),
-            new(5, "Use the character", "Code", null, false, "Uses the character itself with this trigger code, as code in the game may expect."),
+            new(9, "Run own script", "Script", null, false, "Runs one of the character's own trigger scripts, when they are near the Avatar: 0 and 1 are OO Trigger A and B, 2 and 3 SF Trigger A and B."),
+            new(5, "Use the character", "Code", null, false, "Uses the character itself with this trigger code, as code in the game may expect, when they are near the Avatar."),
             new(0, "Nothing", null, null, false, "Goes straight on."),
         };
 
         /// <summary>The activities the game can start (u9.exe 0x404D70). Any other number does nothing.</summary>
         public static readonly IReadOnlyList<NpcActivity> Activities = new NpcActivity[]
         {
-            new(0, "none", null), new(1, "stand", null), new(2, "stroll nearby", null), new(3, "wander", null), new(13, "pass the time", null),
-            new(38, "pass the time while in view", null), new(33, "make gestures", null), new(24, "make one gesture", "gesture"),
+            new(0, "none", null), new(1, "stand", null), new(2, "stroll near home", null), new(3, "wander", null), new(13, "pass the time", null),
+            new(38, "pass the time while in view", null), new(33, "make gestures", null), new(24, "make one gesture", "gesture; + 4096 for each tenth slower, + 32768 to repeat it"),
             new(23, "listen", "class to face"), new(28, "turn to face", "link to face, 0 the Avatar"),
             new(5, "pace", "degrees"), new(4, "patrol markers", "first marker's link"), new(36, "patrol without detours", "first marker's link"),
-            new(35, "patrol with pauses", "first marker's link"), new(31, "sit in a chair", null), new(32, "sleep in a bed", "1: any bed"),
+            new(35, "patrol with pauses", "first marker's link"), new(31, "sit in a chair", "0: a random free one, 1: the nearest"), new(32, "sleep in a bed", "0: a random free one, 1: the nearest"),
             new(34, "drink", null), new(20, "pray", "link to face"), new(17, "beg", null), new(18, "keep shop", null), new(16, "work as a smith", null),
             new(25, "touch", "object's link"), new(26, "take", "object's link"), new(27, "put down", "marker's link"),
             new(30, "sail a ship", "first marker's link"), new(29, "idle as a creature", null), new(37, "die", null),
@@ -114,10 +114,12 @@ namespace U9Editor.Core
                 foreach (var (_, jump, perhaps) in EndlessRounds(s))
                     Say(jump, $"nothing between the label and this takes time: the game {(perhaps ? "may freeze" : "freezes")} here. Put an activity, a trip or another schedule between them.");
                 int last = 0;
+                bool onlyTime = s.Entries.Where(x => x.Minute > 0).Select(x => x.Minute).Distinct().Count() == 1;
                 for (int i = 0; i < s.Entries.Count; i++)
                 {
                     var e = s.Entries[i];
-                    if (e.Tag is 1 or 2 && highways != null && highways.Find(e.A, e.B) == null) Say(i, $"there is no highway from {e.A} to {e.B}. The character stays where they are.");
+                    if (onlyTime && e.Minute > 0) Say(i, "it is the only time in this schedule. A character who gets to it later than that minute waits until the next day. Give a second entry a time.");
+                    if (e.Tag is 1 or 2 && highways != null && highways.Find(e.A, e.B) == null) Say(i, $"there is no highway from {e.A} to {e.B}. The character stops here and does nothing more until an entry with a time comes" + (s.Entries.Any(x => x.Minute > 0) ? "." : ", and this schedule has none."));
                     if (e.Tag == 3 && highways != null)
                     {
                         if (!highways.Has(e.A)) Say(i, $"there is no highway point {e.A}. The entry does nothing.");

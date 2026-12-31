@@ -126,6 +126,8 @@ namespace U9Editor.Core.Tests
                 few.Save(path);
             }
             var shipped = File.ReadAllBytes(path);
+            string sizes = Path.Combine(temp, "dimension.dat");
+            File.WriteAllBytes(sizes, new byte[ModelBounds.FileSize]);
             using var store = new ModelStore(path);
             MapEditor a = Map(g, 4), b = Map(g, 11);
             a.ModelFile = b.ModelFile = store;
@@ -143,7 +145,13 @@ namespace U9Editor.Core.Tests
             a.Redo();
             Assert.Equal(new[] { 1, 1, 1 }, seen);
 
-            Assert.Equal(new[] { path }, a.Save(null, null));
+            Assert.Equal(new[] { path, sizes }, a.Save(null, null));
+            var written = File.ReadAllBytes(sizes);
+            Assert.Equal(other.AsSpan(0x28, 4).ToArray(), written.AsSpan(4, 4).ToArray());
+            Assert.Equal(other.AsSpan(0x1C, 12).ToArray(), written.AsSpan(32012, 12).ToArray());
+            Assert.Equal(other.AsSpan(0x30, 12).ToArray(), written.AsSpan(128012, 12).ToArray());
+            Assert.Equal(other.AsSpan(0x3C, 12).ToArray(), written.AsSpan(160012, 12).ToArray());
+            Assert.True(File.Exists(sizes + ".orig"));
             Assert.False(a.HasChanges);
             Assert.Equal(shipped, File.ReadAllBytes(path + ".orig"));
             using (var f = FlxArchive.Open(path)) { Assert.Equal(other, f.Read(1)); Assert.Equal(store.Read(3), f.Read(3)); }

@@ -47,7 +47,7 @@ namespace U9.Formats.Tests
         [InlineData("follow_path(107, slowness: 13)", 0x39, 0x686B)]
         [InlineData("close_windows()", 0x30, 0)]
         [InlineData("use(100)", 0x30, 100)]
-        [InlineData("storm(15, 8s, HALF)", 0x3C, 0xF808)]
+        [InlineData("storm(15, 8s, HALF_FOG)", 0x3C, 0xF808)]
         [InlineData("cast(8, marker: 21)", 0x49, 0xA88)]
         [InlineData("stop_casting(8)", 0x49, 0x48)]
         [InlineData("trigger_casts(26)", 0x59, 26)]
@@ -156,11 +156,38 @@ namespace U9.Formats.Tests
         [InlineData("sound(3,)", "nothing more")]
         [InlineData("damage(5, WATER)", "unknown constant")]
         [InlineData("wear_armor(5)", "unknown action")]
+        [InlineData("sound(300)", "0 to 255")]
+        [InlineData("use(0)", "1 to")]
+        [InlineData("fight_link(0)", "1 to")]
+        [InlineData("face_link(0)", "1 to")]
+        [InlineData("turn(90, time: 2s, ABSOLUTE)", "without a time")]
         public void MistakesAreNamed(string text, string says)
         {
             var r = C(Each + text);
             Assert.False(r.Ok);
             Assert.Contains(says, r.Diagnostics.First(d => !d.Warning).Message);
+        }
+
+        [Theory]
+        [InlineData("pick(3, class == any)", false, "reaches nothing")]
+        [InlineData("fire_missile(ARROW, aim: NEAREST, class == any)", false, "needs a class")]
+        [InlineData("if (avatar.quantity(class == any) > 0) end", false, "a class is needed")]
+        [InlineData("pick(3, class == 640)\nhere:\neach(class == 640).stop()", true, "uses up")]
+        [InlineData("avatar.mana -= 5", true, "filled up")]
+        [InlineData("if (avatar.mana < 5) end\navatar.mana -= 5", true, null)]
+        [InlineData("once\nchange_map(9)", true, "no effect")]
+        [InlineData("change_map(9, flags: KEEP_OFFSET)", true, "crashes")]
+        [InlineData("each(class == 640, link + 1).turn(90)\neach(class == 640, link + 2).stop()", true, "script's link")]
+        [InlineData("each(class == 640, link + 1).turn(90, time: 1s)\neach(class == 640, link + 2).stop()", true, null)]
+        [InlineData("each(class == 640, link + 1).turn(90)\nlink = 5\neach(class == 640, link + 2).stop()", true, null)]
+        [InlineData("each(class == 640, link).turn(90)\neach(class == 640, link).turn(90)", true, null)]
+        [InlineData("each(class == 640).special(21)\neach(class == 640).stop()", true, null)]
+        public void WhatTheGameDoesOtherwiseIsTold(string text, bool ok, string says)
+        {
+            var r = C(text);
+            Assert.Equal(ok, r.Ok);
+            if (says == null) Assert.Empty(r.Diagnostics);
+            else Assert.Contains(r.Diagnostics, d => d.Warning == ok && d.Message.Contains(says));
         }
 
         /// <summary>The new words are not reserved: a script that has a label of such a name still compiles.</summary>

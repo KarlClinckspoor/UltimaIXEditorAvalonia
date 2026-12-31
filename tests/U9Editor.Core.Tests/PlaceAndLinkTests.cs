@@ -109,6 +109,42 @@ namespace U9Editor.Core.Tests
         }
 
         [Fact]
+        public void ARetargetedScriptDoesTheRestAsBefore()
+        {
+            var ed = Britannia(out var keep);
+            using (keep)
+            {
+                var zone = ed.Nonfixed.Objects.Single(o => o.Type == 1111 && Math.Abs(o.PointX - 573.0) < 0.3 && Math.Abs(o.PointRow - 262.4) < 0.3);
+                int slot = Resolve(ed, zone).TriggerSlot;
+                TriggerOp first = new(0x1013, 0x1FFF, 7), last = new(0x1101, 1096, 1), end = new(0x10FF, 0, 0);
+                ed.SetScriptOps(slot, new[] { first, new TriggerOp(0x111F, 0, 0x0159), last, end });
+                var old = Resolve(ed, zone);
+                Assert.Equal(1, old.OpIndex);
+                ed.RetargetLink(old, 9, 77);
+                var now = Resolve(ed, zone);
+                Assert.Equal((9, 77, 1), (now.DestinationMap, now.DestinationLink, now.Flags));
+                var ops = ed.Scripts[now.TriggerSlot];
+                Assert.Equal(new[] { first.ToString(), "1011:46e,4d", "101f:0,109", $"1011:0,{zone.Link:x}", last.ToString(), end.ToString() }, ops.Select(o => o.ToString()));
+            }
+        }
+
+        [Fact]
+        public void FreeNumbersAreOnesTheGameLeavesAlone()
+        {
+            var ed = Britannia(out var keep);
+            using (keep)
+            {
+                var used = ed.Nonfixed.Objects.Select(o => o.Link).ToHashSet();
+                var free = ed.FreeLinks(200);
+                Assert.Equal(200, free.Distinct().Count());
+                Assert.All(free, n => Assert.True(n is > 0 and < MapEditor.FirstWipedLink && !used.Contains(n)));
+                Assert.Equal(free[0], ed.FreeLink());
+                Assert.NotNull(MapEditor.LinkWarning(30000));
+                Assert.Null(MapEditor.LinkWarning(29999));
+            }
+        }
+
+        [Fact]
         public void TheAvatarAndTypesTheGameLacksAreNotPlaced()
         {
             var ed = Britannia(out var keep);

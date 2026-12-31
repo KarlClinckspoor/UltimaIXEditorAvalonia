@@ -33,6 +33,8 @@ namespace U9.Formats.Objects
         public (int Value, string Text)[] Choices { get; init; }
         /// <summary>The number shown is the stored one less this (a stored 0 stays 0: none).</summary>
         public int Plus { get; init; }
+        /// <summary>Bits that must stay clear, and why.</summary>
+        public (uint Bits, string Why)? Never { get; init; }
         /// <summary>The largest sensible value; the field may hold more.</summary>
         public long? Most { get; init; }
         public long Max => (1L << Bits) - 1;
@@ -169,7 +171,7 @@ namespace U9.Formats.Objects
             [0x61] = Hand("The colour of the fog.", new PropertyField("Colour", 0, 24, FieldKind.Colour)) with { On = "fog areas (5269)" },
             [0x62] = Hand("How far the fog reaches, in half points, and how much it tints. It is strongest in the middle.", A("Radius in half points", bits: 15), new PropertyField("Percent", 16, 8) { Most = 100 }) with { On = "fog areas (5269)" },
             [0x70] = Own("It hangs on the belt."), [0x71] = Own("Its place on the belt."), [0x74] = Own("It is worn, or in the purse or quiver."),
-            [0x72] = Hand("The spells it knows, by number. It casts only attacks (1, 10, 13, 15, 25, 27, 32), control spells (9, 20, 21) and movement spells (22, 30); the others are never chosen. Leave out healing (8, 12, 24): when wounded, it then often casts nothing at all. Stone (1) costs nothing and is used before every other attack. Death (25) also hurts the one who casts it. Not 23, which only the Avatar can cast.", new PropertyField("Spells", 0, 32, FieldKind.Spells)) with { On = "mages and slasher demons" },
+            [0x72] = Hand("The spells it knows, by number. It casts only attacks (1, 10, 13, 15, 25, 27, 32), control spells (9, 20, 21) and movement spells (22, 30); the others are never chosen. Leave out healing (8, 12, 24): when wounded, it then often casts nothing at all. Stone (1) costs nothing and is used before every other attack. Death (25) also hurts the one who casts it. Not 23, which only the Avatar can cast.", new PropertyField("Spells", 0, 32, FieldKind.Spells) { Never = (1, "There is no spell 0 (the lowest bit): the game would read outside its table of spells and may crash.") }) with { On = "mages and slasher demons" },
             [0x73] = Hand("More spells it knows, 33 to 46. 33 to 36 are attacks; the others do nothing.", new PropertyField("Spells", 0, 14, FieldKind.Spells) { Plus = 32 }) with { On = "mages and slasher demons" },
             [0x75] = Hand("How long it stays shut down. 0 is 10 seconds.", A("Seconds")) with { On = "wyrmguards" },
             [0x76] = Hand("The damage of its blows, instead of its weapon's. 0 and 0 is as usual.", A("From"), B("To")) with { On = "people and creatures" },

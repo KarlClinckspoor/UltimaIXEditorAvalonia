@@ -51,6 +51,14 @@ namespace U9Editor.App
             {
                 if ((found.SelectedItem ?? (found.ItemsSource as List<TypeItem>)?.FirstOrDefault()) is not TypeItem t) { problem.Text = "Nothing the Avatar can carry has that name."; return; }
                 if (!ParseValue(string.IsNullOrWhiteSpace(count.Text) ? "1" : count.Text, out int n) || n is < 1 or > 65535) { problem.Text = "How many is a whole number from 1 to 65535."; return; }
+                int kind = typeTable[t.Type].Usecode, at = things.ToList().FindIndex(i => typeTable[i.Type].Usecode == kind);
+                if (NewGameItems.HeapLimit(kind) is int most)
+                {
+                    // the game puts a second heap onto the first, so one line holds them all
+                    if (at >= 0) n += Math.Max(1, things[at].Count);
+                    if (n > most) { problem.Text = kind == NewGameItems.GoldClass ? $"The Avatar can carry {most} gold." : $"The quiver holds {most} arrows."; return; }
+                    if (at >= 0) things.RemoveAt(at);
+                }
                 problem.Text = "";
                 things.Add(new StartItem(t.Type, n > 1 ? n : 0));
                 count.Text = "";

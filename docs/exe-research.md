@@ -83,7 +83,7 @@ connected.
 **`runtime/NPC.FLX`**: record 0 is 352 records × 316 bytes (room for 512 at run time). A creature's type number is its
 record number; templates have 0x800 in +0x48 and spawned copies use 352-511. Fields: +0x04 name, +0x26 u8 default
 defence, +0x28/+0x2C/+0x30 strength, dexterity, intelligence, +0x34/+0x36/+0x38 u16 HP, maximum, base maximum,
-+0x3A/+0x3C/+0x3E mana, +0x44 i32 kind, +0x48 flags (bit 0 invulnerable, 0x20 immune to environment damage, 0x800
++0x3A/+0x3C/+0x3E mana, +0x44 i32 kind, +0x48 flags (bit 0 invulnerable, 0x20 dead, 0x800
 template), +0xC4 flags (bit 2 invulnerable, 0x200 undead/demon, 0x400 outgoing damage × 1.1, which no record has).
 **Saved games carry all 512 NPC records and the TYPES.DAT entries 0 to 511 (people and creatures), so NPC.FLX changes reach
 new games only.** Changed values of things (types from 512) act in old saves too. A save holds `nonfixed.N` only for maps
@@ -169,8 +169,8 @@ Research of 2026-11-25, audited the same day (confirmed, with the corrections fo
   FUN_004394A0 takes 0 raw PCM (no prefix: exactly the data length after the header), 1 EA-XA ADPCM, 2 EA MicroTalk
   (the game's own decoder at 0x439B20-0x43AF50). Any other value makes it return NULL, which FUN_00532970 then calls
   through without a check (0x5329C5): **probably a crash, never write one**. Codec-2 data starts with a u32 sample
-  count. The DirectSound buffer takes rate, bits and channels from the header (0x5329E1); NPC voices play as 3D
-  sound, so clips must be mono. Every shipped clip is MicroTalk, 22,050 Hz, 16-bit mono: codec 0 is untried in
+  count. The DirectSound buffer takes rate, bits and channels from the header (0x5329E1); remarks
+  play as 3D sound, so clips must be mono. Every shipped clip is MicroTalk, 22,050 Hz, 16-bit mono: codec 0 is untried in
   the game.
 - **`static/misctext.flx`**: interface strings, read by index (FUN_00616120; 155 call sites with constants).
 - Languages: `[Game] Language=` picks `text-fr.flx`, `speech-fr.flx` … for fr and de, and the joke translations
@@ -184,10 +184,15 @@ Research of 2026-11-25, audited the same day (confirmed, with the corrections fo
   **What is shown is the text.flx string**, converted with `WideCharToMultiByte(CP_ACP)`: subtitles (SayProcess
   FUN_006175C0), reply choices (TopicsProcessor FUN_00619520) and journal lines. A key missing from text.dat shows
   the exe's English literal for 10 s with no voice.
-- The chosen reply is matched back by comparing its displayed text with the queued replies; the first match wins,
-  so replies in one menu must differ after conversion to the code page, not only as literals.
+- The chosen reply is matched back by comparing its displayed text with the queued replies, from the front of the list,
+  where each new one is put (0x6161F0): of two alike the one given last wins, the upper one on the screen. So replies in
+  one menu must differ after conversion to the code page, not only as literals. A typed answer (mantra, password) is
+  compared with the shown text of its line too, without regard to case (0x61A1D0); a changed line changes the word the
+  player must type. Only the moongates' words are the program's own.
 - **Replies: at most 32 per menu, unchecked.** The copy loop (0x619A6E-0x619AB2) writes every queued reply into
-  conv+0x10C / +0x18C; a 33rd overwrites the line objects and later ones the conversation state (conv+0x218).
+  conv+0x10C / +0x18C; a 33rd overwrites the first line object and the pending typed question (conv+0x20C), which the
+  next step deletes: a crash. A 36th overwrites the step number (conv+0x218). The list is emptied only when a menu
+  closes, not at the end of a step, so replies given before a jump to another step count there too.
 - The speaker's name (NPC.FLX record name) is part of the key but is not drawn. It is formatted into a 36-byte
   buffer, so names must stay at 31 characters or fewer.
 - A key whose literal differs from the text.flx wording still uses the literal (index 182: "Gargoyles proudest" in
@@ -200,10 +205,12 @@ Research of 2026-11-25, audited the same day (confirmed, with the corrections fo
   font laid out as Windows-1252. CJK cannot be shown without changing the code; Latin-1 and the cp1252 quotes and
   dashes can (font 0x263 lacks only 7F, 80 €, 81, 8D, 8E Ž, 8F, 90, 9D, 9E ž, A0, A9 ©, AE ®, B5 µ, B6 ¶). What
   reaches the font depends on the player's ANSI code page; U+0092 (in lines 4257 and 5745) becomes "?".
-- Control bytes in the layout (FUN_005C7870): 00 and 0A end a line; 0B and 0D end it and start a new page; 05 ends
-  the scanned line but is not consumed by the layout loop (effect untraced: avoid it); 07 nn colour; 0C nn font
-  slot (out of range: slot 0 when measuring); 08 a break point that makes room for "-" (a soft hyphen); 09 tab
-  (4 spaces); other bytes below 0x20 abort the line. No shipped line contains any of them.
+- Control bytes in the layout (FUN_005C7870, wrapped by 0x5C7E50, drawn by 0x5C5C00): 00 ends the text; 0A a new line;
+  0B and 0D a new page; 09 four spaces; 0C nn the font slot (out of range: slot 0); 07 nn both bytes are skipped, no
+  colour is kept or drawn. The rest stop the game: 08 counts as a break and as four spaces, but drawing it reads
+  through a missing picture; the wrapper never gets past 01-06 and 0E-1F and adds lines to a table of 256 on the stack
+  until it hangs or crashes. 07 or 0C as the last character skips the end of the text. No shipped line contains any of
+  them.
 - On a double-byte Windows code page the conversion buffer is only wcslen + 1 bytes (0x615B58): the conversion
   fails part way (tested with cp932), so a CJK patch would need a larger buffer as well as new fonts.
   What CJK support would take, with the prior work on it: [cjk-u9gl.md](cjk-u9gl.md).
@@ -222,8 +229,10 @@ Research of 2026-11-25, audited the same day (confirmed, with the corrections fo
   10 is what a line object starts with (0x615A86), and some conversations set another number of seconds (the timer is re-armed at
   each page turn, FUN_0041BD50), or until a click or Enter.
 - A voiced line stays until its sound stops (FUN_0041C2E0 polls the DirectSound buffer), even if later pages were
-  never shown: a voiced line longer than 13 lines loses its tail.
-- Voices play at the speaking NPC (3D), the Avatar's in 2D, at the SpeechVolume setting. There is no lip-sync data:
+  never shown: a click or Enter turns the page while the voice goes on, and on the last page ends both. Without one, a voiced
+  line longer than 13 lines loses its tail.
+- Lines of a conversation, spoken replies and questions play in 2D, remarks in passing in 3D at the speaker (unless said
+  "everywhere"), at the SpeechVolume setting. There is no lip-sync data:
   the mouth just moves while the clip plays. `[Conversation] EnableAudio / EnableText / EnableConvoReplies` choose
   text, voice or both, and whether the Avatar speaks his replies.
 
@@ -339,8 +348,9 @@ running game on 2026-11-25, on the test arena (map 91) and on Britannia, unless 
   type 512 and up without one), its flag 0x4000 clear (set: nothing on entering; 0x8000: nothing on leaving), and a Trigger
   Area property that is not 0. Values 1 and 2 of its lowest two bits let only the Avatar set it off, 3 only objects with the zone's
   link number.
-- **Command 4B** (what the Avatar carries) reads the Quantity property of the first match. A thing without that property counts
-  as 0, however plainly it is in the pack.
+- **Command 4B** (what the Avatar carries) reads the Quantity property of the first match: 1 for a thing without that property
+  (the default of 0x11, 0x4C9150), 0 when nothing matches. When a thing that is plainly in the pack is not found, the script's
+  link is the likely reason: other than 0, the thing needs that link number too.
 - **Replies in a conversation** are listed from the last one offered to the first, and the keys 1 to 9 count from the top
   (0x41C8A0). A line without a voice stays 10 seconds; Enter ends it (0x41BF50).
 - **The loop head is 0x54F9C3.** There `esi` points at the current 6-byte op (u16 op, A, B), `ebx` is the state, and
@@ -491,7 +501,8 @@ long trips, and a search made on the spot for each move.
   the wanted seconds, clamped to 1–30, or 7.5 when no time is given. The update (0x4B5E50) walks loaded NPCs with the
   pathfinder from node to node and moves far ones up to 512 units a step; a node is reached within 64 units. The end of a
   walk is handled at 0x4B6770 and a detour begins at 0x4B63D0. 0x4B6870 puts an NPC at a node at once, on another map
-  too, with the marker's height and turn, and runs the marker's SF script A.
+  too, and makes it its home. The marker is looked for on the Avatar's map only: elsewhere the NPC keeps its height and
+  turn, and the marker's SF script A does not run.
 - **Each leg** (0x4B4BA0) runs a pathfinder: `NewPathfinder` normally. `BeeLinePathFind` (0x4B4000), a straight line,
   is used only when `[0xAE7C9C]` is 1. Nothing in the code writes that, so it's a leftover developer switch.
 
@@ -605,7 +616,7 @@ same scenes has not been filmed and compared. The code is in `ModelAnimation.cs`
   With A = 0xD7 the voice is Hawkwind's: the Ankh in the opening speaks this way.
 - The conversations are code, so the editor carries a table of what the shipped scripts' numbers lead to: speakers, line
   numbers and seconds, no text (`Data/talk.tsv`). Where a conversation asks about the game so far, the table holds the
-  way of a new game and marks the line.
+  longest way and marks the line; in a new game some of these talks are shorter or silent.
 - A line lasts as long as its voice. Lines that are not marked as remarks take the camera to the speaker, which ends the
   scene's running camera move *without* its script (the move's constructor is at 0x546FD0).
 
@@ -984,7 +995,7 @@ said not to load; that was not seen here.
 | while the doors of a wardrobe swing | process type 0x3C: crash at 0x4BF7BC at every load | take it out |
 | during Time Stop (possible after choosing another spell) | process type 0x87 writes only its type; the scheduler's run mask is wrong after the load, and the next Time Stop crashes at 0x5DD610 (that crash seen by the decompile project only) | take the type out |
 | on the way to a chair or bed | the height the Avatar can step over, 290 bytes into the own part of their movement, is 15 instead of 50, for good | set it to 50, and the marks as below |
-| in bed or on a chair | in the marks 4 bytes into that part 0x4000 is missing and 0x400 and 0x800 are set (0x0D39 for 0x4139 in bed); who sits or lies is not saved | set 0x4000, clear 0xE00 |
+| in bed or on a chair | in the marks 4 bytes into that part 0x4000 is missing and 0x400 and 0x800 are set (0x0D39 for 0x4139 in bed); who sits or lies is not saved | set 0x4000, clear 0xE00; take flag 0x4000, and on a chair property 0x58, from the piece of furniture, which cannot be used while it is marked |
 | within 5 seconds of a purple potion | bit 0 of +0x48 in the Avatar's record: no damage, for good | clear it in both tables |
 | after invisibility went through a map change, or a load while it worked | bit 0x200 there: the spell made anew by loading (0x63E850) does not know that it has to clear it (0x63E910) | the same, and take out the process of type 0x84 |
 
@@ -1057,7 +1068,8 @@ its column and row, from 1. **High**: cheese, wine and a chalice lay in a bag's 
   health bar, with the spellbook the mana bar.
 - `Show GUI` in `Options.ini` hides the panel: 0 all, 1 the least, 2 nothing (0x49C880 switches it in the game).
 - 0x4F37C0 makes a thing and gives it to a character, as conversations do. The belt takes fitting things before the backpack
-  does, so the editor's patch gives it last. A single coin joins the gold.
+  does, so the editor's patch gives it last. Gold joins the gold the Avatar has (class 0x38C, at most 9999: 0x4AD430) and
+  arrows those in the quiver (at most 999: 0x4AD820), so the same thing given twice needs one amount.
 - 0x554160 reads a character from the text file named by `Start=`, a leftover for tests. The patch puts its own code there
   and is called where both ways into a new game delete the old saved objects (0x5540EE at the program's start, 0x51E618 for
   New Game in the menu).

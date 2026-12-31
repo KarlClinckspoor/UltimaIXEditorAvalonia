@@ -30,6 +30,10 @@ namespace U9Editor.Core
             (Belt, "Toolbelt", "the belt at the bottom of the screen"),
         };
         public const int Belt = 0x14B4, Most = 60;
+        /// <summary>The usecode classes of gold and arrows: the game puts what is given of them onto the heap the Avatar has.</summary>
+        public const int GoldClass = 0x38C, ArrowClass = 0x512;
+        /// <summary>How many of these the Avatar can have, or null when the game counts them singly.</summary>
+        public static int? HeapLimit(int usecode) => usecode switch { GoldClass => 9999, ArrowClass => 999, _ => null };
 
         const uint Routine = 0x554160, RoutineEnd = 0x554950, Remove = 0x711890, Give = 0x4F37C0, SetProperty = 0x4BF0D0, Root = 0x5C3FA0;
         static readonly uint[] Hooks = { 0x5540EE, 0x51E618 };

@@ -62,7 +62,7 @@ Contents
 | +0x11 | u8 | maximum damage |
 | +0x14 | f32 | mana drained **per second** while a sustained spell is active (0 = not drained) |
 | +0x18 | u8 | mana cost of one cast |
-| +0x19 | u8 | unknown (values 0x01-0xFF; one per spell). *(unsure: probably an effect or sound id)* |
+| +0x19 | u8 | reagents the Bind ritual needs for this spell, one bit each: 1 Sulphurous Ash, 2 Ginseng, 4 Garlic, 8 Blood moss, 0x10 Silk, 0x20 Black pearl, 0x40 Nightshade, 0x80 Mandrake root. 0 for spells 1-4 and 37-47 |
 | +0x1A | u8 | 1 = sustained (timed) spell, a cast toggles it off again |
 | +0x1C | char* | mantra (words) |
 | +0x20 | char* | display name |
@@ -191,15 +191,16 @@ that effect object is gone (its reference becomes null), then applies its result
 
 ### Circle 1
 
-* **5 Create Reagents (`SpellCreateReagents`).** Creates a set of reagent items at the caster (types 0x891, 0x892,
-  0x893 and 0x896, or 0x891, 0x892, 0x893 without 0x896, or 0x896, 0x895, 0x891, 0x892, 0x893, depending on a condition
-  that was not decoded) **[M]**. Precondition `FUN_00650440`. The scroll "Summon Reagents" (type 5340) is the same spell.
+* **5 Create Reagents (`SpellCreateReagents`).** Creates **one** reagent at the caster, drawn at random from a
+  short list of types. The list is picked by a ground texture through a table of 58 entries. The texture is looked up with
+  object units in place of points, so it is that of another square, not the one under the caster. **[H]** Precondition `FUN_00650440`. The scroll "Summon Reagents" (type 5340) is the same spell.
 * **7 Light (`Class_007569C8`, unnamed).** A sustained light on the caster. Mana drain 1/60 per second, which is one mana
   point per minute. **[M]**
-* **8 Light Heal (`SpellLightHeal`).** Heals the caster by 30 (calls `FUN_004F3580(record, 0x1E)`) once its effect object
-  is gone. **[H]** (the 0x1E; **[M]** that `FUN_004F3580` is a heal).
-* **10 Lightning Bolt (`SpellLightningBolt`).** Strikes the target creature. When the effect ends it calls the area
-  damage with **radius 75 (0x4B)**, damage `Spell_EffectDamage` (22-25), damage type 0x410, mode 3. **[H]**
+* **8 Light Heal (`SpellLightHeal`).** Heals the caster by 30 (`FUN_004F3580`, up to the maximum) at the moment its effect
+  starts. **[H]**
+* **10 Lightning Bolt (`SpellLightningBolt`).** Strikes the target. A creature takes the roll (22-25, type 0x410)
+  directly, without multiplier or defence. If the target is a thing or a spot on the ground, everything within **75
+  (0x4B)** takes it instead, and there it is resisted. **[H]**
 
 ### Circle 2
 
@@ -207,15 +208,15 @@ that effect object is gone (its reference becomes null), then applies its result
   `FUN_00640690`. Cast from a scroll with flag bit 3 it behaves differently (the cast code sets bit 3 when an item of
   spell 9 is used up). No damage. *(unsure about what blocks movement: the effect object, not read)*
 * **11 Infernal Armor (`SpellInfernalArmor`).** Sustained (0.5 mana/s) fire aura. When cast from an item it lasts
-  **45,000 ms**. A timer accumulates frame time; **every 1000 / 0.2 = 5000 ms** (constant 0.2 at +0x128) it applies two area
-  damage bursts around the caster, **radius 128 (0x80)** and **radius 32 (0x20)**, fire damage type 0x40, once in mode 2
-  and once in mode 1 *(the damage values come from a computed field, not decoded)*. The aura also creates the effect
-  object of class `Class_00755BD8`. **[M]**
-* **12 Cure (`SpellCure`).** After its effect it clears the target's poison (`FUN_004F9900` on the target's AI object,
-  then `FUN_004F9A50`) *(inference: `FUN_004F9850` is the poison adder in `exe-research.md`)*. **[M]**
+  **45,000 ms**. A timer accumulates frame time; **every 5000 ms** creatures within **128** and
+  things within **32** take **1** point of fire damage (0.2 x seconds, cut to a whole number). A creature's multiplier and
+  defence come off that, so mostly nothing is left. The table damage 5-10 is never used. `Class_00755BD8` fades the armour
+  model in and out. **[H]**
+* **12 Cure (`SpellCure`).** Ends poison (`FUN_004F9900`) and charm (`FUN_004F9A50`) **of the caster**, at the event of
+  the cast animation; from an item at once. **[H]**
 * **18 Ethereal Sight (`SpellEtherealSight`).** Sustained (0.05 mana/s; 45,000 ms from an item). While active it scans
   objects within radius 1024 (0x400) of the caster and reveals the ones that carry the flag 0x1000 and property 0x20 =
-  0xFF *(hidden or ethereal objects)*. **[M]**
+  0xFF and have **link number 0**. A hidden thing with a link stays hidden. **[H]**
 
 ### Circle 3
 
@@ -225,9 +226,11 @@ that effect object is gone (its reference becomes null), then applies its result
   damage type 0x40 fire, mode 3; plus a second call with **radius 200**, damage 0, type 2 (a push; it moves nearby
   creatures), and a random shove of every object caught in a radius of 150 (it pushes each by a random vector of up to
   +-200). **[H]**
-* **16 Fog (`SpellFog`).** Sustained (0.25 mana/s). Sets a fog colour and range on the renderer (`FUN_005B8A10`, range
-  5.0) and calls `FUN_004F9AE0` on the NPC manager (probably "NPCs lose sight") *(unsure)*. Fog and Searing Rain replace
-  each other (section 4).
+* **16 Fog (`SpellFog`).** Brings the storm of the weather to the player within 5 s, without rain and lightning
+  (`FUN_005B8A10`; not on map 61), and makes **all loaded creatures stop fighting**; none starts again until the spell ends
+  (0x4F9AE0, 0x4F9B00). Costs 15 mana once. The 0.25 a second of the table is never charged, because the spell does not
+  count its time. It lasts until a second cast, another weather spell, or 0 mana; from a scroll as well. So a cast with
+  exactly 15 mana ends at once. Fog and Searing Rain replace each other (section 4). **[H]**
 * **17 Charm (`Class_00756598`, unnamed).** Needs a creature target (object flag 0x10). Calls the NPC manager
   (`FUN_004F99E0`) to make the target act as the caster's follower; ending it uses `FUN_004F9A50`. Sustained (0.25
   mana/s). From an item it lasts **15,000 ms** (the check is "< 15000"). Targets whose record flag +0x48 bit 0x20
@@ -235,10 +238,10 @@ that effect object is gone (its reference becomes null), then applies its result
 
 ### Circle 4
 
-* **14 Wizard Eye (`SpellWizardEye`).** Sustained (0.5 mana/s; **30,000 ms** from an item). Makes a floating eye object
-  from NPC record 234 (0xEA) at the caster's position plus an offset, hides the caster (`FUN_004BEB00` with -3) and
-  takes over the camera (it saves the caster's heading and the camera state). The view returns to the caster at the end.
-  **[M]**
+* **14 Wizard Eye (`SpellWizardEye`).** Sustained (0.5 mana/s; **30,000 ms** from an item). Moves NPC 234 (0xEA) to
+  the caster as a small see-through flying eye that the player steers. The caster stays visible, but their object flag 2
+  (solid) is cleared; the spell's own code does not set it again. The view returns to the caster at the end. Not possible
+  for the Avatar while story flag 752 (0x2F0) is set; flag 766 (0x2FE) is set while it runs. **[H]**
 * **19 Day (`SpellDay`).** Sustained (1/60 mana/s; **120,000 ms** from an item). Forces daylight while active *(inference
   from the name; the clock call was not traced)*.
 * **20 Freeze (`SpellFreeze`).** Table damage 0-0, so the roll is 0 (plus the Int bonus for an Int of 1-3). The target's
@@ -252,13 +255,14 @@ that effect object is gone (its reference becomes null), then applies its result
 
 * **21 Summon Undead (`SpellSummonUndead`).** Creates an undead near the target point: NPC type 0xCB (203, Skeleton) or
   0xCE (206, Zombie), chosen at random when the spell's parameter (high 16 bits of the flags) is 0; otherwise the
-  parameter is the type. The Liche passes 0xCE. Precondition `FUN_0064AA50`. **[H]**
+  parameter is the type. The Liche passes 0xCE. It fights for the caster through a free Charm of 15 s; after
+  that the caster is its enemy. `FUN_0064AA50` always returns yes. **[H]**
 * **22 Levitate (`SpellLevitate`).** Creates an object of type 0x1409 on the caster. Only one Levitate can exist at a
   time (section 4). Precondition `FUN_0064B0A0`. **[M]**
-* **23 Bolt of Flame (class `SpellFlameThrower`).** Table 10-15 fire, 1.5 mana/s. The spell keeps casting while the
-  Avatar holds the button (it reads the targeting object from the Avatar's controller). The per-hit damage is dealt by
-  a helper class with the static flame-thrower trap (`StaticFlameThrower::vf004_0064BA30` also calls
-  `Spell_RollDamage_005F0B70`). **[M]** Only the Avatar can cast it: from any other caster it ends and reopens the
+* **23 Bolt of Flame (class `SpellFlameThrower`).** A stream of flames for at most **3000 ms** towards the
+  point last aimed at; one flame per step of the game, each with a new roll of 10-15 fire damage within **50** units, so the
+  total depends on the frame rate (`StaticFlameThrower`, 0x64BA30). The 1.5 mana a second of the table is never charged. It
+  stops when the caster has less than 1 mana, so a cast with exactly 25 mana gives nothing. **[H]** Only the Avatar can cast it: from any other caster it ends and reopens the
   player's own target choice and takes what the player last aimed at; with nothing there it reads an empty object,
   which probably crashes the game (0x64B6E0, read in the source, not tried).
 * **24 Full Heal (`SpellFullHeal`).** After **2250 ms** (constant at +0x110) plus the effect, sets the target's HP to
@@ -272,9 +276,10 @@ that effect object is gone (its reference becomes null), then applies its result
   the table says 0x20). **[H]** for 1500, 0x80 and 0x42.
 * **26 Invisibility (`SpellInvis`).** Sets the caster's record flags (+0x48) to 0x200. Sustained at 1 mana/s; from an
   item (or potion) it lasts **45,000 ms**. Also cast by the invisibility potion (spell 0x1A, flag bit 0). **[H]**
-* **27 Ring of Fire (`SpellRingOfFire`).** Creates a `Class_007559C0` object ("FireRingWatcher", 0x288 bytes) that
-  keeps up to 0x20 + 0x40 fire segments; creatures crossing the ring take `Spell_RollDamage` (20-35) with environment
-  damage, scaled by 0.6 of a height field *(unsure)*. **[M]**
+* **27 Ring of Fire (`SpellRingOfFire`).** `FireRingWatcher` (`Class_007559C0`) notes up to 32 enemies and 64
+  lights within 512 units at the start. Each enemy takes the roll (20-35, 0x40) once when the growing ring reaches it, if it
+  stands between 45 below and 83 above the middle, **without multiplier or defence**; each light is lit. By a slip each
+  light reached takes one enemy off the end of the list, so near lamps some enemies may not be burnt. **[H]**
 * **28 Mana Breath (`SpellManaBreath`).** Sustained at 2.5 mana/s; **59,999 ms** limit from an item. Works on the
   Avatar only (it reads the Avatar's record and controller state 3) *(inference)*: an effect object around the
   Avatar.
@@ -282,31 +287,36 @@ that effect object is gone (its reference becomes null), then applies its result
 ### Circle 7
 
 * **25 Death (`SpellDeath`).** Works only on creatures that can be killed: not flagged invulnerable (record +0x48 bit 0),
-  with an AI object, base max HP of at most 99, and whose type's class field is not 0x82 (`FUN_0063DFA0`). The target
-  shrinks between 2500 ms and 4000 ms (the target's scale is multiplied by `1 - progress`) and the spell ends at
-  10,000 ms. Damage goes through environment damage with type 0x100 (magic): if the target's current HP is at most
-  `multiplier(kind, 0x100) x min(HP, 100)` a lethal blow of `HP + 255` is dealt, otherwise two ordinary hits. The
-  precondition and the 100-100 table damage are **[H]**; the lethal-hit formula **[M]**.
-* **30 Teleport (`SpellTeleport`).** Creates a marker (type 0x168F) at the aimed point and moves the caster there; the
-  precondition `FUN_00649150` rejects invalid points. A global flag 0x2F1 is set while the marker exists (it is read by
-  the trigger scripts) and then cleared. **[M]**
-* **31 Summon Daemon (`SpellSummonDeamon`).** Creates NPC type 0xB8 (184, "Demon", kind 5) at the target point; the
-  daemon fights for the caster *(inference: its AI is set up through `FUN_004F9800`, the same call as Freeze, and the
-  spell is re-entered through the manager at the end)*. Precondition `FUN_00649C20`. **[M]**
-* **32 Frost Storm (`SpellFrostStorm`).** Damage `Spell_EffectDamage` (5-40), type 0x80 cold. Weather spell
-  (section 4). **[M]**
+  with an AI object, base max HP of at most 99, and whose type's class field is not 0x82 (`FUN_0063DFA0`). From 2500 to
+  4000 ms the target takes magic damage (0x100) in every frame, together about its health, or 100 (which of the two depends
+  on a number the game forgot to set), and **the caster takes 75 % of their own maximum health** the same way. Each share is
+  cut to a whole number, so on a fast computer both may be 0 (at 60 frames a second below about 90 health for the target,
+  120 for the caster). If multiplier(kind, 0x100) x that number is at least the target's health, the target also shrinks and
+  takes HP + 255 at 4000 ms. Neither multiplier nor defence is applied to these hits. It ends after 10,000 ms. **[H]**
+* **30 Teleport (`SpellTeleport`).** For the Avatar the game clears story flag 753 (0x2F1), puts a hidden object
+  0x168F at the place for a moment and reads the flag again. A Trigger Area with 1 in property 0x40 sets it there, and then
+  the spell fails ("The spell mysteriously failed."). The same areas set 752 (0x2F0) while the Avatar is inside, which
+  forbids Teleport, Levitate and Wizard Eye from there. Otherwise the caster goes to the nearest free place back towards
+  the camera (`FUN_00649150`), turned by 180 degrees. For a creature none of these tests count. **[H]**
+* **31 Summon Daemon (`SpellSummonDeamon`).** A Demon (0xB8, kind 5) appears at the target point and the
+  caster at once casts a normal **Charm** on it: 15 more mana (50 in all) and 0.25 a second. With less mana, or with 0 left
+  after it, the demon is an enemy. `FUN_00649C20` always returns yes. **[H]**
+* **32 Frost Storm (`SpellFrostStorm`).** Rolls 5-40 **once**; each hailstone that lands does that damage within
+  **50** units as type **2 (blunt)**, with multiplier and defence. The stones fall in a square of 300 units to each side.
+  The 0x80 of the table is not used. Weather spell (section 4). **[H]**
 
 ### Circle 8
 
 * **33 Earthquake (`SpellEarthquake`).** Lasts **20,000 ms** (constant at +0x114). It shakes the camera
   (`FUN_00434250`) and, at intervals of `1000 + random(0..3000)` ms, picks a creature from the NPC manager's list of
   nearby creatures (`FUN_004F9B20`) and deals `Spell_EffectDamage` (30-50) as environment damage. Only one at a time. **[M]**
-* **34 Lightning Storm (`SpellLightningStorm`).** Repeating strikes at random points within +-384 (0x180) of a centre
-  (each strike is `random(0..0x2FF) - 0x180` in x and y), **radius 50 (0x32)**, damage `Spell_EffectDamage` (40-45),
-  type 0x410, at intervals of `1000 + random(0..1000)` ms. Only one at a time. **[M]**
-* **35 Inferno (`SpellInferno`).** Creates `Class_007559C0` fire objects repeatedly at intervals of `1000 +
-  random(0..2000)` ms and uses a random pick `random(30, 45)` *(unsure: the pick is probably a count or a damage)*.
-  Table 35-40 fire. Only one at a time. **[M]**
+* **34 Lightning Storm (`SpellLightningStorm`).** Every 1000 to 4999 ms (the first after 1000 to 1999) a bolt goes
+  to one of the three enemies nearest to the cloud, within 512 units, and harms all within **50** (roll 40-45, type 0x410).
+  Without an enemy it strikes a random spot within 384 units and does no damage. Cast from an item it can also choose the
+  Avatar. Only one at a time. **[H]**
+* **35 Inferno (`SpellInferno`).** A ring of fire (as spell 27, with the roll 35-40), then four fireballs at random
+  enemies, one every 1000 to 2999 ms, each with **random(30, 45)** fire damage within 50 units, then a second ring. Without
+  enemies there are no fireballs. Only one at a time. **[H]**
 * **36 Searing Rain (`SpellAcidRain`).** Sustained at 2.5 mana/s; **30,000 ms** from an item. Every `1 / 0.25 = 4000 ms`
   (constant 0.25 at +0x1AC) it picks a random creature from its list and damages it with `Spell_EffectDamage` (10-85),
   type 0x80. Weather spell. **[M]**
@@ -333,7 +343,7 @@ Entry point: `FUN_005ED950` (this = the spell manager; I call it *SpellManager_C
 reference, spell number, target reference and four more values (the decompile's argument order for this function is
 unreliable, so the roles below come from the callers and from `Spell::ctor_005F20A0`): the **flag word** that ends up in
 the spell object at +0xD8, an animation id that is -1 for "pick by spell" (stored at +0xE0), and a trailing value that
-callers pass as 0x10 (Avatar, mage) *(unsure what it is)*. Flag word: bit 0 = cast from an item or potion (no mana,
+is the number of a callback (section 5; 0x10, which the Avatar and creatures pass, tells the caster's AI). Flag word: bit 0 = cast from an item or potion (no mana,
 no animation), bit 2 = no cast animation (`FUN_005F3470`), bit 3 = set when a Crystal Barrier scroll is consumed; the
 high 16 bits are a spell parameter (the summon type for Summon Undead, 0x78FDA8 and similar constants for creature
 casts). The mage code passes 0, so it pays mana; the Slasher Demon, Liche and Zhah pass a flag word of their own. It
@@ -351,33 +361,36 @@ The steps, in order:
      1, 2, 3, 0, so earth, air, fire, water) and flag 0x171 disables every spell. The check is a global-flag read
      (`FUN_006159D0` on the trigger flag table `DAT_01333E64`). A blocked cast creates a `SpellFailure` (fizzle). The
      scripts set these flags *(not traced which)*. **[H]** for the check, **[L]** for what sets them.
-   * A target is chosen for spells that need a creature and have none: the first hostile creature in the NPC manager
-     (`FUN_004F8FD0`).
+   * Charm and Death without a target take the creature the Avatar has locked (`FUN_004F8FD0`).
 2. **Weather exclusion** (spells 0x10 Fog, 0x24 Searing Rain, 0x20 Frost Storm): casting one terminates the other two
    if they are running (the Fog and Searing Rain are replaced, and re-casting Frost Storm fails with a `SpellFailure`). **[M]**
 3. **Single-instance spells.** Levitate (0x16), Earthquake (0x21), Lightning Storm (0x22) and Inferno (0x23) look for a
    running spell with process class 0x80, 0x8B, 0x8C or 0x8D (their own classes) and fail if one is running. **[M]**
-4. **Toggle.** For sustained spells (entry +0x1A) the manager looks for a running instance of the same spell owned by
+4. **Target.** Flag 2: none needed. Else the target must be a creature (0x10), a marker 0x6F6 (4) or anything (8); if
+   not, `SpellFailure`. So a second cast of Charm needs a valid target too, or it fizzles in place of switching off. **[H]**
+5. **Toggle.** For sustained spells (entry +0x1A) the manager looks for a running instance of the same spell owned by
    the same caster; if found and the cast is not from an item, it terminates that instance and returns (a second cast
    switches the spell off). Charm (0x11) looks up its instance by target instead. **[H]**
-5. **Target precondition.** `FUN_005EF880` is a switch over a handful of spells with their own check (3, 4, 5, 7, 9, 0xD,
+6. **The spell's own check.** `FUN_005EF880` is a switch over a handful of spells with their own check (3, 4, 5, 7, 9, 0xD,
    0xE, 0x11, 0x15, 0x16, 0x19, 0x1E, 0x1F; for example Meteorite needs open sky, Death needs a killable target,
    Teleport needs a valid point). If it fails the result is a `SpellFailure`. **[H]**
-6. **Mana.** For a normal cast (flag bit 0 clear) `FUN_005ED7E0` compares the entry's cost (+0x18) with the caster's
+7. **Mana.** For a normal cast (flag bit 0 clear) `FUN_005ED7E0` compares the entry's cost (+0x18) with the caster's
    current mana (record +0x3A); if the cost is higher, `SpellFailure`. For a creature whose type is above 0x1FF the check
    always passes. If the Avatar wears the **Arms of the Magi** (arms armour level 7, type 5420; `AvatarArmourLevels
-   [3] == 7`), the cost is multiplied (quarter, minimum 1 when the cost is above 0; the factor is explicit only in
-   the sustain code, see below) *(inference for the single-cast factor)*. On success `FUN_005F0ED0` subtracts the cost
+   [3] == 7`), the cost is a quarter, cut to a whole number, at least 1. On success `FUN_005F0ED0` subtracts the cost
    (the mana never goes negative). **[H]**
-7. **Item casts** (flag bit 0): if the used item is a scroll (type class 0x1592) whose spell (`FUN_005F0220`) matches, the
-   scroll object is deleted (`FUN_004C4210`); if the item has the object flag 0x200 a sound plays. **[M]**
-8. **Spell object creation.** A `switch` on the spell number news the right class (sizes 0x130 bytes for most, 0x118 for
+8. **Item casts** (flag bit 0): if the used item is a scroll (type class 0x1592) whose spell (`FUN_005F0220`) matches, the
+   scroll object is deleted (`FUN_004C4210`); if it was carried (object flag 0x200) the
+   open bag windows are drawn again. **[H]**
+9. **Spell object creation.** A `switch` on the spell number news the right class (sizes 0x130 bytes for most, 0x118 for
    `SpellFailure`) and calls its constructor with the caster, target and flags. The result is stored in the manager's
-   process list at +0xC0 (`FUN_005F0FD0` adds, `FUN_005F1610` removes). Numbers with no class (37, 39-44, 46) return
+   process list at +0xC0 (`FUN_005F0FD0` adds, `FUN_005F1610` removes). Numbers with no class (37 to 44, 46) return
    null. **[H]**
 
-**Sustained spells** (entry +0x1A = 1, or Bolt of Flame): each update calls `FUN_005F2760`, which converts the elapsed
-time to mana: `elapsed_ms x 0.001 x entry+0x14` (and x 0.25 if the Avatar wears the Arms of the Magi). Once the
+**Sustained spells** (entry +0x1A = 1): each update calls `FUN_005F2760`, which converts the elapsed
+time to mana: `elapsed_ms x 0.001 x entry+0x14`. With the Arms of the Magi the first point takes four times as long;
+after that the drain is the full rate, because the counter is set back by the full time of a point. Fog never counts its
+time and so costs nothing more. Once the
 accumulated amount exceeds 1.0, that many points are subtracted from the caster's mana (`FUN_005F0ED0`) and the
 remainder is kept. When mana reaches 0 the update ends the spell. Casts from an item skip this and use a fixed time
 limit (section 3). **[H]**
@@ -412,7 +425,7 @@ subclass's first constructor are called by the manager; a second constructor per
 | 0x04 | `vf004` | **update**, one call per frame; the whole spell logic (state machine below) |
 | 0x08 | `Spell::vf008_005F23B0` | save to the save file (record version 4: caster ref, flags, spell number, target ref, effect ref, animation, state fields) |
 | 0x0C | `Spell::vf00C_005F2510` | load (version 4 only; any other version returns false) |
-| 0x14 | `Spell::vf014_005F22C0` | **terminate**: releases the effect object, deletes a leftover target marker (type 0x6F6), runs the per-spell end callback from the table at VA 0x78F640, unregisters from the manager |
+| 0x14 | `Spell::vf014_005F22C0` | **terminate**: releases the effect object, deletes a leftover target marker (type 0x6F6), runs the callback (+0x104) if it has not run yet, unregisters from the manager |
 | 0x2C | `Class_00754310::vf02C_005DDBD0` | "finish" (used as `this->vf02C()` in every update to stop the spell) |
 | 0x54, 0x58 | per class | small hooks, mostly empty |
 | 0x5C | `Spell::vf05C_005F1E70` | for sustained spells: copies the spell state into a 0x2C-byte save record (Invisibility, Mana Breath, Infernal Armor, Ethereal Sight, Day and Light use it) |
@@ -423,14 +436,15 @@ Stone 0x6B ... Searing Rain 0x8E; Armageddon 0x97, Big Stone 0xA9); +0xD8 flag w
 animation id; +0xE4 **phase** (0 setting up, 1 running); +0xE8 **sub-state** (2 and 3 are the two effect steps, 5 means
 waiting for a spawned object; Inferno also uses 4); +0xEC elapsed ms in the running phase; +0xF0 caster reference;
 +0xF4 target reference; +0xF8 effect object reference; +0xFC parameter (high 16 bits of the flag word for Fireball and
-Big Stone); +0x100 spell number again; +0x104 the **end callback** from the table at 0x78F640 (spell 1-36; 37 function
-pointers, entry 0 empty). *(unsure: purpose of the callbacks; they run at the end and take the caster's reference)*; from
+Big Stone); +0x100 index of a **callback** (the trailing value of the cast; 0x10 = tell the caster's AI that the spell is done,
+0 = none); +0x104 its function. It is called once, when the spell has done its work, with caster, spell number and phase,
+or else at the end with 0x26A1; from
 +0x110 the per-spell fields (timers, positions). **[H]** for the layout, **[M]** for the names.
 
-The table at VA 0x78F640 (file offset 0x38D240) holds function pointers `FUN_00632200, FUN_004F9B90, FUN_00622250,
-FUN_00622350, ...` indexed by spell number.
+The table at VA 0x78F640 (file offset 0x38D240) is a general one of 37 callbacks, not indexed by spell number: doors,
+cannonballs and missiles use it too (1 a portcullis, 2 walking, 3 and 4 a ship's cannonball).
 
-**Helper classes** that spells create: `Class_007559C0` (the ring-of-fire / inferno fire segments, 0x288 bytes, update
+**Helper classes** that spells create: `Class_007559C0` (`FireRingWatcher`, the ring of Ring of Fire and Inferno, 0x288 bytes, update
 `vf004_0063F320`), `Class_00755BD8` (the Infernal Armor visual, `ctor_006416E0`), `Class_00755088`, `Class_007550C0`,
 `Class_00755160`, `Class_00755588`, `Class_00755878` (effect processes for the lightning and storm spells, not read
 in detail). `MagicDartMovementController` and `Class_00749128` implement the "Magic Dart" creature (kind 55), which
@@ -453,17 +467,16 @@ uses natural row 16, not a spell.
   returns 0 for "no bits" and for an immune creature) and **subtracts defence** (`random(0, record +0x26)` for creatures,
   the Avatar's armour roll plus the shield roll for the Avatar). Bit 1 (value 1) scatters the hit position by +-500
   in x and y (it is not set here); the meaning of value 2 was not read. The result is floored at 0 and is 0 for an
-  invulnerable defender. So fire, cold and lightning spells **are resisted through the same 64 x 11 multiplier table as
-  weapons** (`exe-research.md` section 1): a creature with a fire multiplier of 0 takes no fire damage. A negative
-  result never heals. **[H]**
+  invulnerable defender. A negative result never heals. **[H]**
+* **Which spells are resisted** through the 64 x 11 multiplier table of the weapons (`exe-research.md` section 1) depends on
+  that flag 4. **Resisted:** Stone, Big Stone, Fireball, Meteorite, Infernal Armor, Lightning Bolt at a thing, Frost Storm
+  (type 2), Lightning Storm, Bolt of Flame, the fireballs of Inferno, Earthquake (type 2), Searing Rain (0x80). **Not
+  resisted** (flags 0): Lightning Bolt at a creature, Ring of Fire, the rings of Inferno, Freeze (0x80), Death (0x100; the
+  multiplier counts only in the test whether the last blow comes). A creature immune to fire takes nothing from a Fireball
+  but everything from a Ring of Fire. **[H]**
 * **The type bits that reach the multiplier are the ones the spell's code passes to the area or damage call, not
   always the table's column.** Seen: Fireball 0x40 (table 0x40); Stone 2 (table 2); Infernal Armor 0x40 (table 0x40);
-  **Meteorite 0x42, fire plus blunt (table 0x20)**; Death 0x100 (table 0x20). Lightning Bolt, Lightning Storm,
-  Earthquake, Frost Storm, Freeze and Searing Rain pass values that the decompile does not show clearly *(unsure)*.
-  For a spell that passed no bits at all (possible for Earthquake, table type 0) the combiner's "no bits gives 0" rule
-  would remove the damage *(unsure whether it does)*.
-* Freeze and the other non-damaging effects do not use the multiplier; Death's lethal blow does (type 0x100), see
-  section 3.
+  **Meteorite 0x42, fire plus blunt (table 0x20)**; Death 0x100 (table 0x20). Earthquake and Frost Storm 2 (table 0 and 0x80).
 
 ---
 
@@ -480,16 +493,15 @@ ritual). The Avatar's record also gets a byte at +0x25 set to 0 *(unsure: it is 
 `FUN_0042DDA0`)*. **[H]**
 
 **Learning a spell: the Bind ritual** (`BindRitual`, vtable 0x65DE90 ctor, text "Enter the incantation." and
-"Incorrect Incantation"). The ritual needs: a pentagram object (type 0xB60 with the flag 0x4000, up to 5 of them are
-collected), reagent items on it (the eight reagents map to bits 1, 2, 4, 8, 0x10, 0x20, 0x40, 0x80; see the case table
-at 0x65E1A3), and a **scroll** (item class 0x1592) of the spell to learn. The scroll gives the spell number
+"Incorrect Incantation"). The ritual needs, within 70 units of a ritual circle (class 0x14C6): **five burning candles**
+(type 0xB60, flag 0x4000; the circle makes them itself), one of each reagent in the spell's mask (+0x19), and a **scroll**
+(item class 0x1592) of the spell to learn. Fire on the circle (Ignite) lights the candles and starts it. The scroll gives the spell number
 (`FUN_005F0220`); `FUN_005F0C20` gives its circle; `FUN_004F4240` counts how many of eight global flags (2, 0x31, 0x75,
-0x7B, 0xA4, 0xDE, 0xEC, 0xF9) are set: the number of circles "freed", presumably one per completed Virtue quest. The
-player types the incantation (the spell's words). On success `FUN_004F3740(record, spell)` sets the bit, and the
-ritual plays effect slots 2-5 of effect id 0x26. The text of misctext 160 says: "This ritual is used to bind a spell
-into a mage's spellbook. A binding pentagram is needed, and the corresponding level of magic must be freed." **[M]**
-(the circle check itself, the reagent sets required per circle and the incantation comparison were not traced to the
-byte).
+0x7B, 0xA4, 0xDE, 0xEC, 0xF9) are set: the number of circles "freed". The circle of the spell must not be
+above it. The player types the spell's mantra. Wrong words put the candles out; scroll and reagents stay. A missing
+reagent puts them out as well. On success `FUN_004F3740(record, spell)` sets the bit, +0x25
+becomes at least spell number / 4, and the ritual plays effect slots 2-5 of effect id 0x26. The text of misctext 160 says: "This ritual is used to bind a spell
+into a mage's spellbook. A binding pentagram is needed, and the corresponding level of magic must be freed." **[H]**
 
 **Learning a ritual:** conversation scripts call `FUN_004F3740` directly: Altomar (0x26), Hawkwind (0x2C and 0x2D),
 Malchir (0x2B), Mariah (0x27), Myrea (0x29), Nicodemus (0x28), Shamino's voice (0x2A) and the Shrine of Compassion
@@ -502,14 +514,14 @@ type-0x6F6 marker at the aim point before calling `FUN_005ED950` (trailing value
 If the manager returns null the state is reset. **[H]**
 
 **Items.**
-* *Scrolls* (types 0x14D2-0x14FB): cast the matching spell with the free flag and are deleted (step 7).
-* *Wands* (types 1257-1261, "Wand of Crystal Barrier" 5613) and any item with the flag 0x200 and property 0x14: cast
-  the spell in the property's high 16 bits (`Object_GetEnchantSpell_004C57A0`: from the object's own property, or from
-  the type's property store for a template item) with the free flag. Uses are not counted in the code read *(unsure)*. **[M]**
+* *Scrolls* (types 0x14D2-0x14FB): cast the matching spell with the free flag and are deleted (step 8).
+* *Enchanted items* (class 0x1593, type 5523): the spell in the high 16 bits of property 0x14 (1 to 45, of which 1 to 36
+  and 45 do something) is chosen as if from the spellbook: **the mana is paid**. The low 16 bits are charges that nothing
+  counts. **[H]** Other items don't read the property. The wands (types 1257-1261, 5613) have not been tested in the game.
 * *Potions* (`DrinkPotionProcess`): five cast a spell as listed in section 4.
-* The *Arms of the Magi* quarter the Avatar's mana costs (step 6).
+* The *Arms of the Magi* quarter the Avatar's mana cost of a cast (step 7), but hardly lower a sustained spell's drain.
 
-**Reagents.** Reagents are **not consumed by ordinary casts**: the cast flow has no reagent check (steps 1-8). They are
+**Reagents.** Reagents are **not consumed by ordinary casts**: the cast flow has no reagent check (steps 1-9). They are
 used by the Bind ritual (bits in the ritual's state), and the spellbook's "Reagents" page describes their roles
 (projectile focus, movement, heat, warding, noxious fungus, binding). Create Reagents (spell 5) creates them. **[H]**
 for "no reagent check in the cast path".
@@ -520,7 +532,7 @@ for "no reagent check in the cast path".
 
 * **Mages.** Kinds 39 (`Class_00748F08`) and 56 (`Class_00747E28`, derived) read the spell masks in
   `Class_00748F08::AI_Mage_InitSpells_004DD000`: property 0x72 gives bits 0-31 and 0x73 bits 32-63; for each set bit n
-  (n from 1 to 46) the table entry n is added to one of six lists, **by the entry's category** (+0x04); the lists are at
+  (n from 1 to 46; bit 0 must never be set: the game takes the word before its table for a spell and may crash) the table entry n is added to one of six lists, **by the entry's category** (+0x04); the lists are at
   object offsets 0x23C + category x 12. **[H]**
 * **Choosing a spell** (`Class_00748F08::vf1E0_004DD940`). Let D be the distance to the target, R the caster's
   **record +0x54** (u16, the "range" of the NPC, see `enemy-ai.md`), M the current mana (record +0x3A), HP and baseHP
@@ -530,11 +542,14 @@ for "no reagent check in the cast path".
   computed: offensive and healing `(M/cost) x (avg(min,max)/cost)`, control `M/cost - avg(min,max) x (-0.5)`... (the exact
   expression for categories 1 and 3 differ: category 3 prefers the **lowest** cost). A candidate within 0.025-0.05 of
   the best wins a coin flip, and the **last cast spell is skipped 60 % of the time** when its category has more than one
-  spell. The winner among the categories is the one with the highest weight whose list produced a candidate (offensive
-  first). **[H]** for the structure, **[M]** for the scores *(the decompile's float arithmetic is awkward to read)*.
+  spell. The highest weight wins, ties go to attack, control, movement, healing in this order. If the winner has no castable
+  spell, only the categories after it are still tried, so a mage may cast nothing. A category whose last spell still runs
+  has weight 0. Healing spells and Charm always score 0 and are never cast. **[H]** for the structure, **[M]** for the scores *(the decompile's float arithmetic is awkward to read)*.
 * **Casting** (`Class_00748F08::vf1D0_004DD490`): the caster's state becomes 0xB, a target marker (type 0x6F6) is made
-  for ground targets (distance `random(15, 25)` in the offset for category 3), and `FUN_005ED950` is called with flag
-  word 0 (so the **mana is paid**). After the cast (`vf0C8_004DD780`) a **cooldown of `random(2000, 4000)` ms** starts
+  for ground targets (for category 3 at 66 to 80 % of the range from the target, turned by 45 to 135 degrees), and
+  `FUN_005ED950` is called with flag word 0, so the **mana is paid**; for a movement spell at a place the word is
+  random(15, 25) by mistake, so in 6 of 11 cases the mana is not paid. Kind 56 has the same slip, and against the Avatar it
+  aims up to 192 units beside them unless its object has flag 0x4000. After the cast (`vf0C8_004DD780`) a **cooldown of `random(2000, 4000)` ms** starts
   (+0x2B8); `vf1E8` ("can cast") needs: state not 0xB, a target in view, mana above 0, at least one affordable spell
   (`vf1EC`) and the cooldown at or below 0. **[H]**
 * **The Slasher Demon** (kind 6, `Class_0074CC70`): when animation event 0x418 fires it **always casts spell 10, Lightning
@@ -549,11 +564,12 @@ for "no reagent check in the cast path".
 * **Zhah** (kind 11, record 217, `Class_00745F38`): on animation event 0x37B it **sets mana to maximum, then casts spell
   0x2F (47, the big stone)** with flags `local | 0x180004`, sets a 3000 ms field. Its other event 0x364 shakes the
   camera `random(15, 25)`. **[H]**
-* **Gazers** (kind 12): `Class_00746650` casts a spell through `FUN_005ED950` in addition to its natural attack (the
-  call is at 0x4A5B40 in `exe-research.md`); the spell number was not read *(unsure)*.
-* **Other callers of the manager.** `Class_007445B0` (kind 5, demons), `Class_0074A458` (kind 27, hellhounds),
-  `Class_00748A40`, `Class_0074A600` (kind 44, ice hounds), `Class_00751170` (kind 8, zombies), `Class_00745F38`
-  (Zhah) and `ActivityBase` call the manager; the spell numbers for demons, hounds and zombies were not read. *(unsure)*
+* **Gazers** (kind 12): Fireball (15), only from one of the eyes; 1 time in 50 Ring of Fire (27); full mana before each.
+* **Demons** (kind 5): Summon Undead (21) with type 0x2F (hellhound), 1 in 21 with 0x125 (goat).
+* **Hellhounds** (kind 27): Fireball beyond 15 units.
+* **Ice hounds** (kind 44): Freeze (20); half of the casts go to a marker and freeze nobody.
+* **Zombies** (kind 8): the halves of a charmed zombie are charmed again for its master.
+* **Weapons**: Ice (special 17) casts Freeze and special 15 casts Charm on 1 blow in 5, without mana. **[H]**
 * **The dragons** (kind 7) and **winged gargoyles** (kind 10) do not use spells. They use effect objects (see
   `enemy-ai.md`).
 * **Int bonus.** All NPC records have Int 0 at +0x30 in `NPC.FLX`, so the `1 << Int` bonus never applies to them.
@@ -570,8 +586,8 @@ for "no reagent check in the cast path".
 | Mantras, "Spell Fizzle" etc. | literals in the exe | No |
 | Circle of each spell | `FUN_005F0C20` (a switch) | No |
 | Spell for each scroll type | `FUN_005F0220` (a switch) | No (but the scroll item types and names are in `TYPES.DAT` / `TYPENAME.FLX`) |
-| Which spell an enchanted item casts | property 0x14 (high 16 bits) on the placed object or template | **Yes** (map data) |
-| Which spells a creature knows | properties 0x72 and 0x73 on the placed NPC object; bit n = spell n. It casts only those its chooser rates above 0: attacks (1, 10, 13, 15, 25, 27, 32 to 36), control (9, 20, 21) and movement (22, 30). Healing and Charm have no damage in the table and score 0, category 5 is never looked at, and Stone (1), which costs nothing, scores highest | **Yes** (map data) |
+| Which spell an enchanted item (class 0x1593) casts | property 0x14 (high 16 bits) on the placed object or template | **Yes** (map data) |
+| Which spells a creature knows | properties 0x72 and 0x73 on the placed NPC object; bit n = spell n, n from 1 to 46; bit 0 must never be set. It casts only those its chooser rates above 0: attacks (1, 10, 13, 15, 25, 27, 32 to 36), control (9, 20, 21) and movement (22, 30). Healing and Charm have no damage in the table and score 0, category 5 is never looked at, and Stone (1), which costs nothing, scores highest | **Yes** (map data) |
 | A caster's mana pool, Int | `runtime/NPC.FLX` +0x3A/+0x3C, +0x30 | **Yes** (new games only; saved games hold their own copy) |
 | Avatar's known spells | record +0x118 (saved); set by the bind ritual and conversation scripts | via the script, not the exe |
 | Element blocks (flags 0x16D-0x171) and freed circles (flags 2, 0x31, ...) | global trigger flags, set by scripts | **Yes** (trigger scripts) |

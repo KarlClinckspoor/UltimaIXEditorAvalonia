@@ -209,7 +209,7 @@ namespace U9Editor.App
             Edit(() =>
             {
                 editor.DeleteHighway(h);
-                StatusText.Text = $"Deleted the highway {h.From} → {h.To}." + (who.Count > 0 ? $" {PeopleOf(who)} will no longer make this trip." : "") + " Ctrl+Z brings it back.";
+                StatusText.Text = $"Deleted the highway {h.From} → {h.To}." + (who.Count > 0 ? $" {PeopleOf(who)} will stop there and do nothing until their next entry with a time." : "") + " Ctrl+Z brings it back.";
             });
         }
 
