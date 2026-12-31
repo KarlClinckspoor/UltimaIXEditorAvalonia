@@ -75,6 +75,7 @@ It reads and writes the game's own files, so changes show up in the real game.
   Play > With text mods starts the port with the mods in the game's `mods` folder, or in a folder of your choice. See [docs/mod-format.md](docs/mod-format.md).
 - **Animations** (in the object viewer, F3): every animation of the game on the models it was made for, with speed, a time slider
   and marks for footsteps, sounds and blows.
+- **Animations through Blender** (command line): a character with its skeleton out, a changed or new movement back in the place of one of the game's.
 - **Look**: a light, compact, classic theme by default (framed lists and tabs, gradient buttons) and a dark one
   (View > Theme).
 - **Formats**: readers and writers for FLX archives, terrain, object files, types, models and bitmaps, tested

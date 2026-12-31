@@ -19,7 +19,7 @@ namespace U9Editor.Core
     /// <c>u9_texture</c> (bitmap16.flx record, -1 for a coloured face), <c>u9_frame</c>, <c>u9_flags</c> (face flags;
     /// bit 3 = not drawn, the blocking walls) and <c>u9_colour</c> (RGBA as stored). Textures are embedded as PNG.</para>
     /// </summary>
-    public static class GltfModel
+    public static partial class GltfModel
     {
         public const float UnitsPerMetre = 128f;
 
@@ -36,7 +36,9 @@ namespace U9Editor.Core
             return Export(tris, readBitmap, name);
         }
 
-        public static byte[] Export(IReadOnlyList<ModelTriangle> tris, Func<int, byte[]> readBitmap, string name = "model")
+        public static byte[] Export(IReadOnlyList<ModelTriangle> tris, Func<int, byte[]> readBitmap, string name = "model") => Export(tris, readBitmap, name, null);
+
+        static byte[] Export(IReadOnlyList<ModelTriangle> tris, Func<int, byte[]> readBitmap, string name, Bones bones)
         {
             var bin = new MemoryStream();
             var bufferViews = new JsonArray();
@@ -57,13 +59,13 @@ namespace U9Editor.Core
                 return bufferViews.Count - 1;
             }
 
-            int Accessor(float[] data, int components, string type, bool minMax)
+            int Accessor(float[] data, int components, string type, bool minMax, int? target = 34962)
             {
                 var bytes = new byte[data.Length * 4];
                 Buffer.BlockCopy(data, 0, bytes, 0, bytes.Length);
                 var a = new JsonObject
                 {
-                    ["bufferView"] = View(bytes, 34962), ["componentType"] = 5126, ["count"] = data.Length / components, ["type"] = type,
+                    ["bufferView"] = View(bytes, target), ["componentType"] = 5126, ["count"] = data.Length / components, ["type"] = type,
                 };
                 if (minMax)
                 {
@@ -138,30 +140,51 @@ namespace U9Editor.Core
                 };
                 if (transparent) { mat["alphaMode"] = "MASK"; mat["alphaCutoff"] = 0.5; }
                 materials.Add(mat);
+                var attributes = new JsonObject
+                {
+                    ["POSITION"] = Accessor(pos, 3, "VEC3", true), ["NORMAL"] = Accessor(nrm, 3, "VEC3", false), ["TEXCOORD_0"] = Accessor(uv, 2, "VEC2", false),
+                };
+                if (bones != null)
+                {
+                    // each corner belongs wholly to one limb
+                    var joints = new byte[list.Count * 3 * 8];
+                    var weights = new float[list.Count * 12];
+                    for (int i = 0; i < list.Count * 3; i++)
+                    {
+                        BitConverter.TryWriteBytes(joints.AsSpan(8 * i), (ushort)bones.IndexOf(list[i / 3].Limb));
+                        weights[4 * i] = 1;
+                    }
+                    accessors.Add(new JsonObject { ["bufferView"] = View(joints, 34962), ["componentType"] = 5123, ["count"] = list.Count * 3, ["type"] = "VEC4" });
+                    attributes["JOINTS_0"] = accessors.Count - 1;
+                    attributes["WEIGHTS_0"] = Accessor(weights, 4, "VEC4", false);
+                }
                 primitives.Add(new JsonObject
                 {
-                    ["attributes"] = new JsonObject
-                    {
-                        ["POSITION"] = Accessor(pos, 3, "VEC3", true), ["NORMAL"] = Accessor(nrm, 3, "VEC3", false), ["TEXCOORD_0"] = Accessor(uv, 2, "VEC2", false),
-                    },
+                    ["attributes"] = attributes,
                     ["material"] = materials.Count - 1,
                     ["mode"] = 4,
                 });
             }
+            var nodes = new JsonArray(new JsonObject { ["name"] = name, ["mesh"] = 0 });
+            var sceneNodes = new JsonArray(0);
+            JsonArray skins = null, animations = null;
+            if (bones != null) (skins, animations) = bones.Write(nodes, sceneNodes, (data, n, type, minMax) => Accessor(data, n, type, minMax, null));
             while (bin.Length % 4 != 0) bin.WriteByte(0);
 
             var root = new JsonObject
             {
                 ["asset"] = new JsonObject { ["version"] = "2.0", ["generator"] = "U9 Editor" },
                 ["scene"] = 0,
-                ["scenes"] = new JsonArray(new JsonObject { ["nodes"] = new JsonArray(0) }),
-                ["nodes"] = new JsonArray(new JsonObject { ["name"] = name, ["mesh"] = 0 }),
+                ["scenes"] = new JsonArray(new JsonObject { ["nodes"] = sceneNodes }),
+                ["nodes"] = nodes,
                 ["meshes"] = new JsonArray(new JsonObject { ["name"] = name, ["primitives"] = primitives }),
                 ["buffers"] = new JsonArray(new JsonObject { ["byteLength"] = bin.Length }),
                 ["bufferViews"] = bufferViews,
                 ["accessors"] = accessors,
                 ["materials"] = materials,
             };
+            if (skins != null) root["skins"] = skins;
+            if (animations != null) root["animations"] = animations;
             if (images.Count > 0)
             {
                 root["images"] = images;

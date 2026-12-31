@@ -26,6 +26,8 @@ namespace U9Editor.Cli
                     case "bitmap-frames" when args.Length == 4: return BitmapFrames(args[1], int.Parse(args[2]), args[3]);
                     case "export-web" when args.Length >= 3: return ExportWeb(args);
                     case "model-export" when args.Length >= 4: return ModelExport(args);
+                    case "anim-export" when args.Length >= 5: return AnimationCommands.Export(args);
+                    case "anim-import" when args.Length >= 4: return AnimationCommands.Import(args);
                     case "model-info" when args.Length == 2: return ModelInfo(args[1]);
                     case "model-import" when args.Length == 4: return ModelImport(args[1], int.Parse(args[2]), args[3]);
                     case "orbit-scene" when args.Length == 12 || args.Length == 13: return OrbitScene(args);
@@ -123,6 +125,11 @@ namespace U9Editor.Cli
                                              a model as binary glTF for Blender (textures embedded; x east, y north, z up)
   u9 model-info <file.glb>                   what the editor reads from a .glb: triangles per texture, size
   u9 model-import <gamedata> <sappear record> <in.glb>
+  u9 anim-export <gamedata> <sappear record> <animation> <out.glb>
+                              the model with its limbs as bones and the animation, for Blender
+  u9 anim-import <gamedata> <animation> <in.glb> [--name ACTION] [--like N]
+                              puts an animation from Blender in place of one of the game's (keep a copy: anim.flx.orig).
+                              --name: which, when the file has several; --like: take events and limbs of animation N
                                              replace a model with a .glb's triangles (static/sappear.flx; the first
                                              time the original is kept as sappear.flx.orig)
   u9 objects <gamedata> <map> [fixed|nonfixed] [--type n] [--props] [--contents]

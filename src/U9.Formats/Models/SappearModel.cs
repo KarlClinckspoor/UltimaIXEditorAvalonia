@@ -31,6 +31,8 @@ namespace U9.Formats.Models
         public readonly uint DrawnColour => (Flags & 1) != 0 ? Colour : 0xFFFFFFFF;
         /// <summary>Face flags (+0x54).</summary>
         public uint Flags;
+        /// <summary>The limb it belongs to; 0 when it was not read from a model.</summary>
+        public int Limb;
         /// <summary>
         /// Flag bit 3: a face the game does not draw (blocking walls and the like). Of the 580 untextured faces in
         /// sappear.flx coloured pure magenta, 579 have it, and no other face does.
@@ -159,6 +161,26 @@ namespace U9.Formats.Models
             return places;
         }
 
+        /// <summary>A limb in model space: the one it hangs on (its own id for a root), where it starts and how it is turned.</summary>
+        public readonly record struct LimbPose(int Id, int Parent, Vector3 Place, Quaternion Turn);
+
+        /// <summary>All limbs in model space, in file order, as the model stands or at a moment of an animation.</summary>
+        public static List<LimbPose> Skeleton(byte[] r, ModelAnimation animation = null, double ms = 0)
+        {
+            var all = new List<LimbPose>();
+            if (!IsModel(r)) return all;
+            var (limbs, toModel) = LimbsOf(r, animation, ms);
+            foreach (var l in limbs)
+            {
+                var turn = l.Rotation;
+                var on = l;
+                for (int guard = 0; guard < 32 && on.Parent != on.Id && Array.Find(limbs, p => p.Id == on.Parent) is { } parent; guard++) { turn = parent.Rotation * turn; on = parent; }
+                bool root = l.Parent == l.Id || !Array.Exists(limbs, p => p.Id == l.Parent);
+                all.Add(new LimbPose(l.Id, root ? l.Id : l.Parent, toModel(l, Vector3.Zero, false), Quaternion.Normalize(turn)));
+            }
+            return all;
+        }
+
         /// <summary>Where a limb starts, in model space, at a moment of an animation (null: as the model stands); null without that limb.</summary>
         public static Vector3? LimbPlace(byte[] r, int limb, ModelAnimation animation = null, double ms = 0)
         {
@@ -206,7 +228,7 @@ namespace U9.Formats.Models
                     int f = B + fo + 0x7C * i;
                     var t = new ModelTriangle
                     {
-                        Texture = tex[i], Frame = frame[i], Colour = BinaryPrimitives.ReadUInt32LittleEndian(r.AsSpan(f + 0x70)),
+                        Limb = limbs[m].Id, Texture = tex[i], Frame = frame[i], Colour = BinaryPrimitives.ReadUInt32LittleEndian(r.AsSpan(f + 0x70)),
                         Flags = BinaryPrimitives.ReadUInt32LittleEndian(r.AsSpan(f + 0x54)),
                     };
                     if (material[i] >= 0)

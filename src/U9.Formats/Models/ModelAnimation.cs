@@ -29,13 +29,19 @@ namespace U9.Formats.Models
         public const int LoopEvent = 1;
         public const int Pelvis = 2;
 
-        public int Number { get; private init; }
+        public int Number { get; private set; }
         /// <summary>The name of the file it was made from, without folders and ending.</summary>
         public string Name { get; private init; }
         /// <summary>The body it was made for, from the folder of that file: humanoid, wolf, dragon; "" when it is not told.</summary>
         public string Kind { get; private init; }
         public IReadOnlyList<Track> Tracks { get; private init; }
         public IReadOnlyList<Event> Events { get; private init; }
+        /// <summary>The source file as the record names it.</summary>
+        public string Path { get; private init; }
+        // what the game does not use, kept so that a record read and written is the same: first and last frame, frames a second,
+        // ms a frame, and the list of limb ids with its leftover end
+        int first, last, rate, frameMs;
+        int[] limbList;
         public int FrameCount { get; private init; }
         /// <summary>From the first key to the end.</summary>
         public int Milliseconds { get; private init; }
@@ -52,12 +58,11 @@ namespace U9.Formats.Models
 
             if (r == null) throw new InvalidDataException("No animation");
             int number = Int();
-            at += 8;
-            int frames = Int();
-            at += 8;
+            int first = Int(), last = Int(), frames = Int(), rate = Int(), frameMs = Int();
             string path = Text();
             int ids = Count(4);       // reads on in the record, so not inside the sum
-            at += 4 * ids;
+            var limbList = new int[ids];
+            for (int i = 0; i < ids; i++) limbList[i] = Int();
             var tracks = new List<Track>();
             int n = Count(12), end = 0;
             for (int i = 0; i < n; i++)
@@ -78,9 +83,66 @@ namespace U9.Formats.Models
             var folders = path.Split('\\', '/');
             int motions = Array.FindIndex(folders, f => f.Equals("Motions", StringComparison.OrdinalIgnoreCase));
             string kind = motions >= 0 && motions + 2 < folders.Length ? folders[motions + 1].ToLowerInvariant() : "";
-            var a = new ModelAnimation { Number = number, Kind = kind, Name = dot > 0 ? file.Substring(0, dot) : file, Tracks = tracks, Events = events, FrameCount = frames, Milliseconds = end };
+            var a = new ModelAnimation { Number = number, Kind = kind, Name = dot > 0 ? file.Substring(0, dot) : file, Tracks = tracks, Events = events, FrameCount = frames, Milliseconds = end,
+                                         Path = path, first = first, last = last, rate = rate, frameMs = frameMs, limbList = limbList };
             foreach (var t in tracks) a.byLimb.TryAdd(t.Limb, t);
             return a;
+        }
+
+        /// <summary>The time of a frame, as the shipped records round it.</summary>
+        public static int FrameMs(int frame) => (int)(frame * 100L / 3);
+
+        /// <summary>This animation with other keys and events; the number, the source file and what the game does not use stay.</summary>
+        public ModelAnimation With(IReadOnlyList<Track> tracks, IReadOnlyList<Event> events)
+        {
+            int frames = 0, end = 0;
+            foreach (var t in tracks) { frames = Math.Max(frames, t.Keys.Length); if (t.Keys.Length > 0) end = Math.Max(end, t.Keys[^1].Ms); }
+            // the list names the limbs of the tracks in their order; what follows them is leftover
+            var list = new int[Math.Max(limbList.Length, tracks.Count)];
+            limbList.CopyTo(list, 0);
+            for (int i = 0; i < tracks.Count; i++) list[i] = tracks[i].Limb;
+            var sorted = new List<Event>(events);
+            sorted = new List<Event>(System.Linq.Enumerable.OrderBy(sorted, e => e.Ms));      // keeps the order of those at one time
+            var a = new ModelAnimation { Number = Number, Kind = Kind, Name = Name, Path = Path, Tracks = tracks, Events = sorted, FrameCount = frames, Milliseconds = end,
+                                         first = first, last = frames == FrameCount ? last : first + frames - 1, rate = rate, frameMs = frameMs, limbList = list };
+            foreach (var t in tracks) a.byLimb.TryAdd(t.Limb, t);
+            return a;
+        }
+
+        /// <summary>The same as another record.</summary>
+        public ModelAnimation As(int number) { var a = With(Tracks, Events); a.Number = number; return a; }
+
+        /// <summary>The most the game reads (0x55D9D0).</summary>
+        public const int MostBytes = 8 << 20;
+
+        /// <summary>The record as the game reads it.</summary>
+        public byte[] Write()
+        {
+            var o = new MemoryStream();
+            var w = new BinaryWriter(o);
+            void Text(string s) { var b = Encoding.Latin1.GetBytes(s); w.Write(b.Length); w.Write(b); }
+            foreach (int v in new[] { Number, first, last, FrameCount, rate, frameMs }) w.Write(v);
+            Text(Path);
+            w.Write(limbList.Length);
+            foreach (int id in limbList) w.Write(id);
+            w.Write(Tracks.Count);
+            foreach (var t in Tracks)
+            {
+                w.Write(t.Limb);
+                Text(t.Name);
+                w.Write(t.Keys.Length);
+                foreach (var k in t.Keys)
+                {
+                    w.Write(k.Ms);
+                    w.Write(k.Rotation.W); w.Write(k.Rotation.X); w.Write(k.Rotation.Y); w.Write(k.Rotation.Z);
+                    w.Write(k.Position.X); w.Write(k.Position.Y); w.Write(k.Position.Z);
+                    w.Write(1f); w.Write(1f); w.Write(1f);
+                }
+            }
+            w.Write(Events.Count);
+            foreach (var e in Events) { w.Write(e.Ms); w.Write(e.Kind); w.Write(e.Value); }
+            if (o.Length > MostBytes) throw new InvalidDataException("The animation is too long: the game reads up to 8 MB.");
+            return o.ToArray();
         }
 
         public bool Moves(int limb) => byLimb.TryGetValue(limb, out var t) && t.Keys.Length > 0;

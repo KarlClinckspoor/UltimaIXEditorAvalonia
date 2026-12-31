@@ -1222,7 +1222,10 @@ the names in `names/trigger-names.txt` are the editor's own:
 - **Upper and lower body** can play different animations at once, by two lists of limbs (0x411180), and one is blended into the next. **High**.
 - **What the program decides, whatever the file says:** which animation is played when (tables and code, see section 9), the walking speed of the
   known walks (0x582CA0), and for 197 animations on which axes the root moves the object (table 0x780188, its length at 0x780B4C, read by 0x411020). So a record can be changed, but
-  a new number is not played by anything without a change to the program. **High** for the tables; a changed animation was not tried in the game.
+  a new number is not played by anything without a change to the program. **High**. Changed animations play in the original program: a dance made in Blender,
+  put in place of the standing ones, was watched there under Wine (2026-12-31).
+- **How the Avatar stands** (0x4196B0): with 172 at first. Every few seconds one of 494, 307, 1115 and 1116 is picked (table 0x781590), and after it the
+  stance is one of 172, 1115 and 1116 (0x7815A0). Who changes only 172 soon sees the old stance again. **High**, seen in the game.
 - **Which body** an animation is for: its keys hold the places of the limbs of the skeleton it was made with, though the game ignores them but for the hips
   and root. Compared with a model's own limbs they tell which animations suit it. **High**: most kinds of bodies, told by the source folders, match their own models alone; those built like people match one another.
 - The program still has routines to insert keys and events (0x556880, 0x556F00) and an empty debug page for animations (0x55BA60), left from the makers' tools.

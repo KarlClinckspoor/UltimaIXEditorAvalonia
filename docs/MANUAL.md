@@ -1136,6 +1136,7 @@ copies, as the editor does.
 | Scenes | `camera-point`, `orbit-scene`, `scene-do`, `scene-sound` |
 | Scripts | `script`, `script-compile`, `script-uses`, `script-places` |
 | Models | `model-export`, `model-import`, `model-info` |
+| Animations through Blender | `anim-export`, `anim-import` ([below](#animations-in-blender)) |
 | Combat | `combat`, `combat-set`, `combat-balance`, `combat-exe` |
 | Dialogue | `line` (the text), `speech-wav` (the voice, yours when you replaced it) |
 | Pictures and archives | `terrain-heightmap`, `terrain-textures`, `bitmap-frames`, `flx-info`, `flx-unpack` |
@@ -1176,3 +1177,17 @@ dotnet run --project src/U9ModManager.Cli -- help
 - **No sound on Linux:** install `pw-play`, `paplay` or `aplay`.
 - **A game started with Play from here stopped:** the status bar names the log of that run.
 - **To undo everything ever saved:** put the `.orig` files in place of the changed ones, and delete `u9.exe.patches.json`.
+
+### Animations in Blender
+
+`u9 anim-export GAME MODEL ANIMATION out.glb` writes a character with its limbs as the bones of an armature, playing one of the game's animations.
+The object viewer shows both numbers. In Blender, set the scene to 30 frames a second first, then import the file, pose the bones, and export as
+.glb. `u9 anim-import GAME ANIMATION in.glb` puts the result in place of one of the game's animations.
+
+- Turn bones only. The game ignores a moved bone, but for the hips (`PELVIS`) and the root; the command names those that were moved.
+- Keep the names of the bones and of the armature (`u9_model_` and a number): they tell which limb and which model it is.
+- Inverse kinematics and other constraints work, as Blender writes the finished poses into the file.
+- With several actions in the file, name one: `--name "Silly dance"`.
+- Footsteps, blows and the loop come from the animation replaced, or from another with `--like NUMBER`. With another length they move in proportion.
+- Everyone who uses the animation gets the new one. The Avatar stands with 172, 1115 and 1116 in turn, and now and then plays 494 or 307.
+- The first time, the original file is kept as `anim.flx.orig`.
