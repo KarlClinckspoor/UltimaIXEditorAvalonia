@@ -18,8 +18,9 @@ namespace U9.Formats.Models
     /// <summary>
     /// static/TYPES.DAT: an 8-byte header (u32 5784, u32 352; meaning unknown), then 16 bytes per type number:
     /// +0 u32 (0 or 0xCDCDCDCD, ignore), +4 u16 usecode, +6 u16 default model (sappear.flx record), +8 u16 flags
-    /// (0x01 never hidden, 0x02 NPC-only collision, 0x04 partial collision, 0x08 does not block the camera, 0x10
-    /// portal block, 0x20 unique model, 0x100 mesh collision), +0xA u8 weight (254/255 immovable), +0xB u8 volume,
+    /// (0x01 never hidden, 0x02 collides only with what can move, 0x04 not with others that have it, 0x08 does not block the
+    /// camera, 0x10 door between spaces, 0x20 no reader found, 0x40 detail scenery, 0x80 container, 0x100 mesh collision), +0xA u8
+    /// weight (254/255 immovable), +0xB u8 volume (it floats when its weight is less; not the room it takes),
     /// +0xC u8 "book" (no reader found in the game), +0xD u8 hit points, +0xE u16 zero. Type 8191 (0x1FFF) is a placeholder whose model 0 is a grey box.
     /// <para>The file is kept as bytes and edited in place, so it writes back unchanged unless edited.</para>
     /// </summary>

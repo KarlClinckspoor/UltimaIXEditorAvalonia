@@ -144,7 +144,7 @@ namespace U9Editor.Core
             }
             int id = FreePoint();
             int x = Math.Clamp(s.X, 0, Nonfixed.Width * ObjectMap.ChunkUnits - 1), y = Math.Clamp(s.Y, 0, Nonfixed.Height * ObjectMap.ChunkUnits - 1);
-            var m = Nonfixed.Add(marker, null, x, y, Math.Clamp(s.Z, 0, 0xFFFF));
+            var m = Nonfixed.Add(marker, null, x, y, Math.Clamp(s.Z, MapObject.MinZ, MapObject.MaxZ));
             Nonfixed.SetLink(m, id);
             Highways.SetPoint(new HighwayPoint(id, m.MapX, m.MapY));
             HighwayPlaces?.SetMap(id, MapNumber);

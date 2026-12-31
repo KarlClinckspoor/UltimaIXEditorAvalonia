@@ -128,7 +128,7 @@ namespace U9Editor.Core
                     foreach (var s in Prefab.SlotsOf(t).ToList())
                         if (slotMap.TryGetValue(s.Slot, out int ns)) t.SetParam(s.Segment, s.Place, s.Which, ns);
                     int z = ground || opt.ObjectsFollowGround ? po.Z - po.GroundZ + GroundZ(mx, my) : po.Z + dz;
-                    added.Add(map.AddTree(t, mx, my, Math.Clamp(z, 0, 0xFFFF)));
+                    added.Add(map.AddTree(t, mx, my, Math.Clamp(z, MapObject.MinZ, MapObject.MaxZ)));
                 }
             }
             catch

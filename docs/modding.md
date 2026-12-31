@@ -22,8 +22,8 @@ are in [exe-research.md](exe-research.md); the mod package and manager in [mod-f
 | Voices | `sound/Speech.flx` | Dialogue window (WAV import) |
 | Models, textures, fonts | `static/sappear.flx`, `bitmap*.flx` | glTF round trip for models |
 
-Saved games keep their own copies of nonfixed objects, NPC records and the TYPES table, so changes there reach new
-games only.
+Saved games keep their own copies of the nonfixed objects of the maps visited, the NPC records, and the type values of people
+and creatures (below 512), so changes there reach new games only. The types of things act in old saves too.
 
 ## What is code
 

@@ -291,7 +291,7 @@ namespace U9Editor.Core
             int link = FreeTargets(way.Count);
             for (int i = 0; i < way.Count; i++)
             {
-                var m = Nonfixed.Add(PlainRecord(MarkerType), null, Math.Clamp(way[i].X, 0, Space.Width * 128 - 1), Math.Clamp(way[i].Y, 0, Space.Height * 128 - 1), Math.Clamp(way[i].Z, 0, 0xFFFF));
+                var m = Nonfixed.Add(PlainRecord(MarkerType), null, Math.Clamp(way[i].X, 0, Space.Width * 128 - 1), Math.Clamp(way[i].Y, 0, Space.Height * 128 - 1), Math.Clamp(way[i].Z, MapObject.MinZ, MapObject.MaxZ));
                 Nonfixed.SetLink(m, link + i);
                 actionMarkers.Add(m);
             }

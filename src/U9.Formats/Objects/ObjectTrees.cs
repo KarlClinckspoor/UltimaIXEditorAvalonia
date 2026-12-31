@@ -112,7 +112,7 @@ namespace U9.Formats.Objects
                 {
                     if (s[1 + k] != PropertyNames.Contents) continue;
                     var items = ItemsFrom((int)BinaryPrimitives.ReadUInt32LittleEndian(s.AsSpan(4 + 4 * k)));
-                    if (items.Count > 0)
+                    if (items.Count > 0 && !HoldsNothingHere(rec - DataStart))
                         t.Contents.Add(new TreeContents { Segment = t.Segments.Count - 1, Place = k, Items = items.Select(i => TreeAt(DataStart + i, depth + 1)).ToList() });
                 }
             }
@@ -130,7 +130,7 @@ namespace U9.Formats.Objects
             if (tree?.Record == null || tree.Record.Length != RecordSize) throw new ArgumentException($"A record is {RecordSize} bytes.", nameof(tree));
             if (Kind != ObjectFileKind.Nonfixed && (tree.Segments.Count > 0 || tree.Contents.Count > 0)) throw new ArgumentException("Only nonfixed objects carry properties and contents.", nameof(tree));
             if (mapX < 0 || mapY < 0 || mapX >= Width * ChunkUnits || mapY >= Height * ChunkUnits) throw new ArgumentOutOfRangeException(nameof(mapX), "Outside the map.");
-            if ((uint)z > 0xFFFF) throw new ArgumentOutOfRangeException(nameof(z));
+            if (z < MapObject.MinZ || z > MapObject.MaxZ) throw new ArgumentOutOfRangeException(nameof(z));
             int chunk = mapX / ChunkUnits + mapY / ChunkUnits * Width;
             int x = mapX % ChunkUnits, y = mapY % ChunkUnits;
             int rec = DataStart + WriteTree(chunk, tree.ForCopy(), 0, 0, keep: false);

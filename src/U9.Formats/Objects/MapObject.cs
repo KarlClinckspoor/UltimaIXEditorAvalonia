@@ -26,8 +26,9 @@ namespace U9.Formats.Objects
         /// <summary>Position inside the chunk, 0-4095 (128 units per point).</summary>
         public int X => BinaryPrimitives.ReadUInt16LittleEndian(Rec.Slice(4));
         public int Y => BinaryPrimitives.ReadUInt16LittleEndian(Rec.Slice(6));
-        /// <summary>Height in object units: 4 x the terrain height scale.</summary>
-        public int Z => BinaryPrimitives.ReadUInt16LittleEndian(Rec.Slice(8));
+        /// <summary>Height in object units: 4 x the terrain height scale. A signed number: some shipped things lie a little below 0.</summary>
+        public int Z => BinaryPrimitives.ReadInt16LittleEndian(Rec.Slice(8));
+        public const int MinZ = short.MinValue, MaxZ = short.MaxValue;
         public int Type => BinaryPrimitives.ReadUInt16LittleEndian(Rec.Slice(0x0A));
         /// <summary>Position across the whole map in object units (chunk base + position in the chunk).</summary>
         public int MapX => ChunkX + X;
@@ -40,10 +41,12 @@ namespace U9.Formats.Objects
         public Quaternion Rotation => new Quaternion(
             BinaryPrimitives.ReadInt16LittleEndian(Rec.Slice(0x0C)) / 32767f, BinaryPrimitives.ReadInt16LittleEndian(Rec.Slice(0x0E)) / 32767f,
             BinaryPrimitives.ReadInt16LittleEndian(Rec.Slice(0x10)) / 32767f, BinaryPrimitives.ReadInt16LittleEndian(Rec.Slice(0x12)) / 32767f);
-        /// <summary>Fixed: u16 flags at +0x14. Nonfixed: u32 flags at +0x14.</summary>
-        public uint Flags => Owner.Kind == ObjectFileKind.Fixed
-            ? BinaryPrimitives.ReadUInt16LittleEndian(Rec.Slice(0x14))
-            : BinaryPrimitives.ReadUInt32LittleEndian(Rec.Slice(0x14));
+        /// <summary>
+        /// The flags at +0x14: bit 0 fixed, 1 solid, 4 has a model now, 5 drawn now, 9 inside a container, 12 translucent, 18
+        /// hidden, 20 entered in several cells. Bits 21 to 31 are the place among the loaded objects of its cell; what a file
+        /// holds there is left over, and not given here.
+        /// </summary>
+        public uint Flags => BinaryPrimitives.ReadUInt32LittleEndian(Rec.Slice(0x14)) & 0x1FFFFF;
 
         /// <summary>Nonfixed only: model (sappear.flx record) at +0x18, overriding the type's default model.</summary>
         public int Model => Owner.Kind == ObjectFileKind.Nonfixed ? BinaryPrimitives.ReadUInt16LittleEndian(Rec.Slice(0x18)) : -1;

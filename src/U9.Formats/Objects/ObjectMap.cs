@@ -30,9 +30,9 @@ namespace U9.Formats.Objects
     /// chunk). Only the chunk's first page's heads are used (later pages hold leftovers there); a list runs
     /// through records in any of the chunk's pages, linked through the record's first u32 (offsets from the data
     /// start, 0 at the end). How the two lists of unused space work is in ObjectPages.cs.</item>
-    /// <item>Record: +0x00 next, +0x04 x, +0x06 y, +0x08 z (u16; x and y from the chunk base, 128 per point; z is
-    /// 4 x the terrain height), +0x0A type, +0x0C int16 quaternion (x, y, z, w). Fixed (24 bytes, packed from
-    /// +0x60): +0x14 u16 flags, +0x16 u16 unknown. Nonfixed (32 bytes): +0x14 u32 flags, +0x18 u16 model, +0x1A
+    /// <item>Record: +0x00 next, +0x04 x, +0x06 y, +0x08 z (i16; x and y u16 from the chunk base, 128 per point; z is
+    /// 4 x the terrain height), +0x0A type, +0x0C int16 quaternion (x, y, z, w). Fixed (24 bytes, from
+    /// +0x60): +0x14 u32 flags. Nonfixed (32 bytes): +0x14 u32 flags, +0x18 u16 model, +0x1A
     /// u16 link, +0x1C u32 property segment offset (16 bytes, usually in the record's page). A record inside a container
     /// is in no list: flag 0x200, and +0x0C holds the container's data offset instead of a rotation.</item>
     /// </list>
@@ -225,7 +225,7 @@ namespace U9.Formats.Objects
         {
             if (o.Removed) throw new InvalidOperationException("The object was removed.");
             if (mapX < 0 || mapY < 0 || mapX >= Width * ChunkUnits || mapY >= Height * ChunkUnits) throw new ArgumentOutOfRangeException(nameof(mapX), "Outside the map.");
-            if ((uint)z > 0xFFFF) throw new ArgumentOutOfRangeException(nameof(z));
+            if (z < MapObject.MinZ || z > MapObject.MaxZ) throw new ArgumentOutOfRangeException(nameof(z));
             int chunk = mapX / ChunkUnits + mapY / ChunkUnits * Width;
             int x = mapX % ChunkUnits, y = mapY % ChunkUnits, sub = x / SubchunkUnits + y / SubchunkUnits * 4;
             Touch(o);

@@ -46,8 +46,9 @@ their own Save, undo and redo.
 | Weapons, armour, natural attacks, multipliers | `u9.exe.patches.json`, never `u9.exe` itself |
 
 - The first save of a file keeps the original beside it as `.orig`.
-- Saved games have their own copy of the nonfixed objects, the creatures' numbers and the object types. Try such changes
-  in a **new game**.
+- Saved games have their own copy of the nonfixed objects of every map visited in them, the creatures' numbers, and the type
+  values of people and creatures (types below 512). Try such changes in a **new game**. Terrain, fixed objects and the types
+  of things change in old saves too.
 - If you close the editor or open another game folder with unsaved work, the editor asks once whether to save, discard or
   cancel. The question covers the maps, script text not applied yet, dialogue and combat.
 - After an unexpected error the editor offers to save, and writes the error to `errors.txt` in its settings folder.
@@ -225,8 +226,8 @@ add one, click a free square, pick the thing in the list below, give the number 
 one picked. Pick a thing to see and change its properties, such as the number of coins; **Back to the object** returns.
 
 **The type's values** (from `TYPES.DAT`) apply to every object of the type on every map: hit points, weight (objects of 254 and
-255 cannot be picked up), volume, book, model, usecode class (which code in the game runs it) and seven flags. The type's
-name comes from `TYPENAME.FLX`; a type that has none there cannot get one.
+255 cannot be picked up), volume, book, model, usecode class (which code in the game runs it) and nine flags. Hold the mouse
+over a field or flag to see what it does. The type's name comes from `TYPENAME.FLX`.
 **Set type** writes them.
 
 **Book text:** anything with a Book Number (books, plaques, signs, grave markers) shows its title and text. **Set text**

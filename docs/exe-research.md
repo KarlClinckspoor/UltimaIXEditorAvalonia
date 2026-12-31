@@ -85,7 +85,9 @@ record number; templates have 0x800 in +0x48 and spawned copies use 352-511. Fie
 defence, +0x28/+0x2C/+0x30 strength, dexterity, intelligence, +0x34/+0x36/+0x38 u16 HP, maximum, base maximum,
 +0x3A/+0x3C/+0x3E mana, +0x44 i32 kind, +0x48 flags (bit 0 invulnerable, 0x20 immune to environment damage, 0x800
 template), +0xC4 flags (bit 2 invulnerable, 0x200 undead/demon, 0x400 outgoing damage × 1.1, which no record has).
-**Saved games carry all 512 NPC records and the TYPES table, so NPC.FLX changes reach new games only.**
+**Saved games carry all 512 NPC records and the TYPES.DAT entries 0 to 511 (people and creatures), so NPC.FLX changes reach
+new games only.** Changed values of things (types from 512) act in old saves too. A save holds `nonfixed.N` only for maps
+visited in that game, and never terrain or fixed objects.
 
 ### The damage rules
 
@@ -321,9 +323,10 @@ running game on 2026-11-25, on the test arena (map 91) and on Britannia, unless 
 - So a placed object can be found in memory by scanning for its x, y, z and type (8 bytes from +4) plus its link at
   +0x1A. The monitor's `find` and `run` commands do this. Lord British's teleporter (type 2121, link 666) gave exactly
   one match.
-- Objects that need it get a handle in a table at `[0x8515D0]`: entries of 12 bytes (+0 free-list link, +4 map slot,
+- Objects that need it get a handle in a table at `[0x8515D0]`: entries of 12 bytes (+0 count of references, or the next free entry, +4 map slot,
   where −1 means free, +8 object pointer), with the capacity in `[0x8515CC]` (0x800 at first). AI and NPC code refers
-  to objects by handle. The handle is kept in the high bits of object +0x14 (`>> 0x15`).
+  to objects by handle. The handle is the object's property 4. The high bits of +0x14 (`>> 21`) are something else:
+  the object's slot among the loaded objects of its 8 x 8 point cell (0, 0x7FE and 0x7FF: none).
 
 ### Trigger scripts
 
@@ -1092,3 +1095,18 @@ its column and row, from 1. **High**: cheese, wine and a chalice lay in a bag's 
   second, +0x12 how they run. The level of detail has flag 0x400 when a material
   has 0x10: so in all 418 shipped ones with a moving texture, and in none of the 11,209 others. The upper half of +4 is left
   over from the tool's memory (0xCDCD, 0xBAAD), and nearly every opacity is 255 (24,471 of 24,476).
+
+## 30. Heights, flags and types of objects (read in the decompile, and held against the shipped files, 2026-12-31)
+
+- An object's height (+0x08) is a signed number (0x4BE730). 168 shipped things lie a little below 0, most on map 143.
+- Fixed records have 32 flag bits like nonfixed ones. Flag 0x40000 hides scenery too: the game never enters such a thing in
+  the drawing list (0x4CBA30). 3,629 shipped fixed objects have it, 875 of them on Britannia; types 5133, 5134 and 5531 are
+  hidden wherever they stand there. On loading the game sets bits 22 to 31 anew (0x4CAB60).
+- The first number of a `TYPENAME.FLX` record is a book number: that note opens when the Avatar first takes a thing of the type
+  (0x5AEC30). A type without a record is shown with picture 0x1B81.
+- Volume in `TYPES.DAT` is not room in a container. A thing in water floats when its weight number is below its volume number
+  (0x4ED030). Volume also picks one of three sounds of taking it.
+- Type flags (0x566430, 0x53C5B0, 0x4BF410): 0x02 collides only with what can move, 0x04 not with others that have it, 0x10 a
+  door between two spaces, 0x40 detail scenery, 0x80 a container. No reader of 0x20 was found.
+- What a unique character carries is in map 0's file wherever the character stands (0x4C7250). On another map the offset means
+  nothing, and the editor leaves alone what lies there.

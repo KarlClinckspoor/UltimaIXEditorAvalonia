@@ -93,6 +93,41 @@ namespace U9.Formats.Tests
             return ObjectMap.Load(GameData.PathOf(GameData.Files(folder, n => n.Equals(name, StringComparison.OrdinalIgnoreCase)).Single()), kind);
         }
 
+        [Fact]
+        public void HeightsAreSignedAndSceneryHasTheHiddenFlag()
+        {
+            var m = Fixed(143);
+            var below = m.Objects.Where(o => o.Z < 0).ToList();
+            Assert.Equal(87, below.Count);
+            Assert.All(below, o => Assert.InRange(o.Z, -2000, -1));
+            var a = m.Objects.First(o => o.Z > 0);
+            m.BeginEdit("test");
+            a.MoveTo(a.MapX, a.MapY, -12);
+            m.EndEdit();
+            Assert.Equal(-12, a.Z);
+            Assert.Throws<ArgumentOutOfRangeException>(() => a.MoveTo(a.MapX, a.MapY, 40000));
+            // blockers nobody sees: all of these types on Britannia are hidden
+            var britannia = Fixed(9);
+            Assert.All(britannia.Objects.Where(o => o.Type is 5133 or 5134), o => Assert.True(britannia.IsUnseen(o)));
+            Assert.Contains(britannia.Objects, o => o.Type == 895 && !britannia.IsUnseen(o));
+        }
+
+        /// <summary>A unique character away from map 0 keeps the offset its belongings have there; here somebody else's things may lie at it.</summary>
+        [Fact]
+        public void ACharacterWhoseThingsAreElsewhereLeavesWhatLiesThereAlone()
+        {
+            var m = Nonfixed(9);
+            var holder = Containers(m).First();
+            var things = m.ContentsOf(holder).Select(i => (i.FileOffset, i.Raw)).ToList();
+            m.CarriesElsewhere = new HashSet<int> { holder.Type };
+            Assert.Empty(m.ContentsOf(holder));
+            Assert.Empty(m.TreeOf(holder).Contents);
+            m.BeginEdit("delete");
+            m.Remove(holder);
+            m.EndEdit();
+            Assert.All(things, t => Assert.Equal(t.Raw, m.Data.AsSpan(t.FileOffset, t.Raw.Length).ToArray()));
+        }
+
         static List<MapObject> Containers(ObjectMap m) => m.Objects.Where(o => m.ContentsOf(o).Count > 0).ToList();
         static string Items(ObjectMap m, MapObject o) => string.Join(" | ", m.ContentsOf(o).Select(i => $"{i.Type} {i.Model} {string.Join(",", m.PropertiesOf(i).Select(p => (p.Id, p.A, p.B)))}"));
 

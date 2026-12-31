@@ -332,17 +332,15 @@ What the [manual](docs/MANUAL.md) leaves out: the rules behind the features, and
 - Books: `BOOKS-EN.FLX` record n - 1 is book number n (titles start "n: "): a u32 length and the NUL-terminated
   title, a u32 length and the text, CR LF lines and `` `f1 `` / `` `f2 `` font codes. Record 160 holds an embedded
   document after its title (a leftover); record 4 is a commented "testshop" template.
-- Object pages: +0x04 is not a dependable end of a page's data. In the shipped fixed files it points inside or
-  before the live records in 1,390 of 3,175 pages (in fixed.4's chunk 7,7 it is 0xC0 with records from 0xF0), and
-  nonfixed pages hold records no list reaches (contained items). New records go above +0x04, every live record and
-  the page's last non-zero byte; a test crowds the busiest chunks of all 328 shipped object files and checks that no
-  other object changes (trusting +0x04, 169 files failed: copies overwrote objects).
+- Object pages: +0x04 heads the list of free record slots and (nonfixed) +0x08 the list of free 16-byte segments. Slots are
+  given back in any order, so +0x04 may lie before live records; only these lists say what is free. See
+  [exe-research](docs/exe-research.md), section 8.
 - Object files: a chunk (32 x 32 points) is a chain of 4 KB pages. Only its first page's 16 list heads are used
   (later pages hold leftovers there); each list is one subchunk, `x / 1024 + 4 * (y / 1024)` inside the chunk, and
-  runs through records in any of the chunk's pages. A page's +0x04 is meant as the offset of its first free byte (not dependable, see above), +0x14 the
+  runs through records in any of the chunk's pages. A page's +0x04 is its first free record slot, +0x14 the
   records in it (those inside containers included, in 122 of the 123 pages that hold any) and (nonfixed) +0x18 its
   property segments (chained ones and those of contained records included, in every file). The u32 before the data is a free page list: the
-  first unused page | 1, whose +0x00 names the next. Fixed pages are packed; nonfixed pages keep holes.
+  first unused page | 1, whose +0x00 names the next.
   Moving an object to another chunk moves its record (and property segment) into that chunk's pages.
 - Terrain point bits 13-14 turn the quad's texture in quarter turns (not "swap" and "mirror"); turn 0 puts the
   texture's top row to the north. Found from the 9-frame transition textures (frames 0-2 outer corner, 3-5 inner

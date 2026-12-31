@@ -375,7 +375,7 @@ namespace U9Editor.Core
             {
                 int x = Math.Clamp(p.MapX, 0, target.Width * ObjectMap.ChunkUnits - 1);
                 int y = Math.Clamp(p.MapY, 0, target.Height * ObjectMap.ChunkUnits - 1);
-                var o = target.Add(Template(target, source, p.Type), null, x, y, Math.Clamp(p.Z, 0, 0xFFFF));
+                var o = target.Add(Template(target, source, p.Type), null, x, y, Math.Clamp(p.Z, MapObject.MinZ, MapObject.MaxZ));
                 o.SetRotation(p.Rotation);
                 made.Add(o);
             }

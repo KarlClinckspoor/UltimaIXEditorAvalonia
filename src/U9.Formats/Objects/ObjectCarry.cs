@@ -14,7 +14,7 @@ namespace U9.Formats.Objects
         {
             if (Kind != ObjectFileKind.Nonfixed) throw new InvalidOperationException("Characters are in nonfixed files.");
             if (mapX < 0 || mapY < 0 || mapX >= Width * ChunkUnits || mapY >= Height * ChunkUnits) throw new ArgumentOutOfRangeException(nameof(mapX), "Outside the map.");
-            if ((uint)z > 0xFFFF) throw new ArgumentOutOfRangeException(nameof(z));
+            if (z < MapObject.MinZ || z > MapObject.MaxZ) throw new ArgumentOutOfRangeException(nameof(z));
             int chunk = mapX / ChunkUnits + mapY / ChunkUnits * Width;
             int x = mapX % ChunkUnits, y = mapY % ChunkUnits, sub = x / SubchunkUnits + y / SubchunkUnits * 4;
             if (chunk == o.Chunk)

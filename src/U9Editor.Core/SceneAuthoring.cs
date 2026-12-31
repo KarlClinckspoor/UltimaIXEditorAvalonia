@@ -53,7 +53,7 @@ namespace U9Editor.Core
         {
             int x = Math.Clamp((int)MathF.Round(pose.Target.X * MapSpace.ObjectUnitsPerPoint), 0, Space.Width * 128 - 1);
             int y = Math.Clamp((int)MathF.Round(Space.Row(pose.Target.Z) * MapSpace.ObjectUnitsPerPoint), 0, Space.Height * 128 - 1);
-            int z = Math.Clamp((int)MathF.Round(pose.Target.Y * MapSpace.HeightUnitsPerPoint * 4) + CameraPoint.PivotDrop, 0, 0xFFFF);
+            int z = Math.Clamp((int)MathF.Round(pose.Target.Y * MapSpace.HeightUnitsPerPoint * 4) + CameraPoint.PivotDrop, MapObject.MinZ, MapObject.MaxZ);
             return (x, y, z);
         }
 
@@ -148,7 +148,7 @@ namespace U9Editor.Core
             int own = FreeLinks(1)[0];          // with link number 0 the game would never run its script
             var zone = Apply(Nonfixed, "new zone", () =>
             {
-                var o = Nonfixed.Add(Awake(zoneRecord), zoneSegment, mapX, mapY, Math.Clamp(z, 0, 0xFFFF));
+                var o = Nonfixed.Add(Awake(zoneRecord), zoneSegment, mapX, mapY, Math.Clamp(z, MapObject.MinZ, MapObject.MaxZ));
                 Nonfixed.SetLink(o, own);
                 Nonfixed.SetPropertyParam(o, 2 * k, AddScript(ops));
                 Nonfixed.SetPropertyParam(o, 2 * k + 1, 0);
@@ -181,7 +181,7 @@ namespace U9Editor.Core
                 var links = FreeLinks(2);           // the zone has one too: with link number 0 the game never runs its script
                 int link = links[0];
                 AddCameraPoint(first, link);
-                var zo = Nonfixed.Add(zoneRecord, zoneSegment, mapX, mapY, Math.Clamp(z, 0, 0xFFFF));
+                var zo = Nonfixed.Add(zoneRecord, zoneSegment, mapX, mapY, Math.Clamp(z, MapObject.MinZ, MapObject.MaxZ));
                 Nonfixed.SetLink(zo, links[1]);
                 int slot = AddScript(CameraMoveScript(link, CameraMove.Make(halfSeconds, false, false, false, false, false)));
                 Nonfixed.SetPropertyParam(zo, 2 * k, slot);
@@ -249,7 +249,7 @@ namespace U9Editor.Core
                     var next = CameraMove.Make(half, glide: true, linear: true, back: false, runFirst: i + 1 < count, runSecond: false);
                     SetOoScript(points[i], 0, AddScript(CameraMoveScript(links[i + 1], next)));
                 }
-                var zo = Nonfixed.Add(zoneRecord, zoneSegment, mapX, mapY, Math.Clamp(zoneZ, 0, 0xFFFF));
+                var zo = Nonfixed.Add(zoneRecord, zoneSegment, mapX, mapY, Math.Clamp(zoneZ, MapObject.MinZ, MapObject.MaxZ));
                 Nonfixed.SetLink(zo, links[^1]);
                 int start = AddScript(CameraMoveScript(links[0], CameraMove.Make(1, false, false, false, runFirst: true, runSecond: false)));
                 Nonfixed.SetPropertyParam(zo, 2 * k, start);

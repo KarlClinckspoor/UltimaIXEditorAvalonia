@@ -75,7 +75,7 @@ namespace U9Editor.Core
                 var s = o.Source;
                 int x = ClampX(s, s.MapX + dx), y = ClampY(s, s.MapY + dy);
                 int z = keepAboveGround ? s.Z - GroundZ(s.MapX, s.MapY) + GroundZ(x, y) + dz : s.Z + dz;
-                list.Add((o, x, y, Math.Clamp(z, 0, 0xFFFF)));
+                list.Add((o, x, y, Math.Clamp(z, MapObject.MinZ, MapObject.MaxZ)));
             }
             return list;
         }
@@ -104,7 +104,7 @@ namespace U9Editor.Core
             {
                 foreach (var o in list)
                 {
-                    int z = Math.Clamp(GroundZ(o.Source.MapX, o.Source.MapY), 0, 0xFFFF);
+                    int z = Math.Clamp(GroundZ(o.Source.MapX, o.Source.MapY), MapObject.MinZ, MapObject.MaxZ);
                     if (z != o.Source.Z) o.Source.MoveTo(o.Source.MapX, o.Source.MapY, z);
                 }
                 return 0;
@@ -134,7 +134,7 @@ namespace U9Editor.Core
             {
                 float rx = o.Source.MapX - cx, ry = o.Source.MapY - cy;
                 int x = ClampX(o.Source, (int)MathF.Round(cx + rx * c - ry * s)), y = ClampY(o.Source, (int)MathF.Round(cy + rx * s + ry * c));
-                int z = Math.Clamp(o.Source.Z - GroundZ(o.Source.MapX, o.Source.MapY) + GroundZ(x, y), 0, 0xFFFF);
+                int z = Math.Clamp(o.Source.Z - GroundZ(o.Source.MapX, o.Source.MapY) + GroundZ(x, y), MapObject.MinZ, MapObject.MaxZ);
                 targets.Add((o, x, y, z));
             }
             CheckChunks(targets.Select(t => (t.O.Source, t.X, t.Y)));

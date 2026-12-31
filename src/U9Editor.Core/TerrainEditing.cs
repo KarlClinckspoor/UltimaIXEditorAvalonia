@@ -355,7 +355,7 @@ namespace U9Editor.Core
                 if (px < s.X0 - 1 || px > s.X1 + 1 || py < s.Y0 - 1 || py > s.Y1 + 1) continue;
                 int oldZ = (int)MathF.Round(OldHeight(px, py) * 4f);
                 if (o.Z - oldZ > b.FollowTolerance || oldZ - o.Z > b.FollowDepth) continue;
-                int newZ = Math.Clamp(o.Z + GroundZ(o.MapX, o.MapY) - oldZ, 0, 0xFFFF);
+                int newZ = Math.Clamp(o.Z + GroundZ(o.MapX, o.MapY) - oldZ, MapObject.MinZ, MapObject.MaxZ);
                 if (newZ != o.Z) moves.Add((o, newZ));
             }
             return moves;

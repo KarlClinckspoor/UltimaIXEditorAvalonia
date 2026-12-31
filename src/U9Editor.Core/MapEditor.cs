@@ -204,7 +204,7 @@ namespace U9Editor.Core
         {
             mapX = Math.Clamp(mapX, 0, o.Source.Map.Width * ObjectMap.ChunkUnits - 1);
             mapY = Math.Clamp(mapY, 0, o.Source.Map.Height * ObjectMap.ChunkUnits - 1);
-            z = Math.Clamp(z, 0, 0xFFFF);
+            z = Math.Clamp(z, MapObject.MinZ, MapObject.MaxZ);
             if (!o.Source.Map.CanLeaveChunk(o.Source) &&
                 (mapX / ObjectMap.ChunkUnits != o.Source.ChunkX / ObjectMap.ChunkUnits || mapY / ObjectMap.ChunkUnits != o.Source.ChunkY / ObjectMap.ChunkUnits))
                 throw new InvalidOperationException("NPC.FLX points at this object's record, so it can only move inside its 32-point chunk.");
@@ -223,7 +223,7 @@ namespace U9Editor.Core
             mapX = Math.Clamp(mapX, 0, o.Source.Map.Width * ObjectMap.ChunkUnits - 1);
             mapY = Math.Clamp(mapY, 0, o.Source.Map.Height * ObjectMap.ChunkUnits - 1);
             if (o.Kind == ObjectFileKind.Nonfixed) CheckOneBody(o.Source.Type);
-            var copy = Apply(o.Source.Map, "copy", () => o.Source.Map.Duplicate(o.Source, mapX, mapY, Math.Clamp(z, 0, 0xFFFF)));
+            var copy = Apply(o.Source.Map, "copy", () => o.Source.Map.Duplicate(o.Source, mapX, mapY, Math.Clamp(z, MapObject.MinZ, MapObject.MaxZ)));
             return Objects.Of(copy);
         }
 
@@ -385,7 +385,7 @@ namespace U9Editor.Core
             var record = TemplateFor(kind, type);
             mapX = Math.Clamp(mapX, 0, map.Width * ObjectMap.ChunkUnits - 1);
             mapY = Math.Clamp(mapY, 0, map.Height * ObjectMap.ChunkUnits - 1);
-            var o = Apply(map, "place", () => map.Add(record, null, mapX, mapY, Math.Clamp(z, 0, 0xFFFF)));
+            var o = Apply(map, "place", () => map.Add(record, null, mapX, mapY, Math.Clamp(z, MapObject.MinZ, MapObject.MaxZ)));
             return Objects.Of(o);
         }
 
@@ -500,7 +500,7 @@ namespace U9Editor.Core
             int own = FreeLinks(1)[0];          // with link number 0 the game would never run its script
             var o = Apply(Nonfixed, "new link", () =>
             {
-                var zone = Nonfixed.Add(Awake(zoneRecord), zoneSegment, mapX, mapY, Math.Clamp(z, 0, 0xFFFF));
+                var zone = Nonfixed.Add(Awake(zoneRecord), zoneSegment, mapX, mapY, Math.Clamp(z, MapObject.MinZ, MapObject.MaxZ));
                 Nonfixed.SetLink(zone, own);
                 int slot = Scripts.FreeSlot();
                 SetScript(slot, TriggerScripts.ChangeMapScript(destinationLink, markerType, destinationMap));
@@ -518,7 +518,7 @@ namespace U9Editor.Core
             var record = TemplateFor(ObjectFileKind.Nonfixed, MapLink.ArrivalType);
             var o = Apply(Nonfixed, "new arrival", () =>
             {
-                var m = Nonfixed.Add(record, null, mapX, mapY, Math.Clamp(z, 0, 0xFFFF));
+                var m = Nonfixed.Add(record, null, mapX, mapY, Math.Clamp(z, MapObject.MinZ, MapObject.MaxZ));
                 Nonfixed.SetLink(m, link);
                 return m;
             });

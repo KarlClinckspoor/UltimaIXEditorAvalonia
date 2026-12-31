@@ -80,9 +80,18 @@ namespace U9.Formats.Objects
             return list;
         }
 
+        /// <summary>
+        /// The types of unique characters, on a map other than 0: what they carry is in map 0's file, so their Contents mean
+        /// nothing here, though somebody else's things may lie at that offset. Empty while a file is repaired, and on map 0.
+        /// </summary>
+        public HashSet<int> CarriesElsewhere { get; set; } = new HashSet<int>();
+
+        bool HoldsNothingHere(int record) => CarriesElsewhere.Count > 0 && CarriesElsewhere.Contains(BinaryPrimitives.ReadUInt16LittleEndian(Data.AsSpan(DataStart + record + 0x0A)));
+
         /// <summary>The records directly inside a record, over all its Contents properties.</summary>
         IEnumerable<int> ItemsIn(int record)
         {
+            if (HoldsNothingHere(record)) yield break;
             foreach (int seg in SegmentsOf(record))
                 for (int k = 0; k < Data[DataStart + seg] && Data[DataStart + seg] <= 3; k++)
                     if (Data[DataStart + seg + 1 + k] == PropertyNames.Contents)

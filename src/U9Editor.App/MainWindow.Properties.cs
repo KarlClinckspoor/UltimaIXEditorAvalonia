@@ -25,12 +25,14 @@ namespace U9Editor.App
 
         static readonly (int Bit, string Name, string Tip)[] typeFlags =
         {
-            (0x01, "Never hidden", "TYPES.DAT flag 0x01: always drawn"),
-            (0x02, "NPC-only collision", "TYPES.DAT flag 0x02: only NPCs collide with it"),
-            (0x04, "Partial collision", "TYPES.DAT flag 0x04"),
+            (0x01, "Never hidden", "TYPES.DAT flag 0x01: always drawn, also when the walls between two spaces hide it"),
+            (0x02, "Not with scenery", "TYPES.DAT flag 0x02: people, creatures and things that can be pushed (weight below 255) collide with it; what cannot move does not"),
+            (0x04, "Not with its like", "TYPES.DAT flag 0x04: two things that both have it never collide with each other"),
             (0x08, "Camera passes", "TYPES.DAT flag 0x08: does not block the camera"),
-            (0x10, "Portal block", "TYPES.DAT flag 0x10"),
-            (0x20, "Unique model", "TYPES.DAT flag 0x20"),
+            (0x10, "Door between spaces", "TYPES.DAT flag 0x10: a door, which closes the opening between two spaces"),
+            (0x20, "Unique model", "TYPES.DAT flag 0x20: no place in the game was found that reads it"),
+            (0x40, "Detail", "TYPES.DAT flag 0x40: small scenery, which stops nobody until its model is loaded"),
+            (0x80, "Takes things", "TYPES.DAT flag 0x80: a container; the player can put things in"),
             (0x100, "Mesh collision", "TYPES.DAT flag 0x100: collides with its model's faces"),
         };
         readonly Dictionary<int, CheckBox> typeFlagBoxes = new Dictionary<int, CheckBox>();
@@ -218,7 +220,7 @@ namespace U9Editor.App
             int count = editor.Objects.All.Count(o => !o.Source.Removed && o.Source.Type == type);
             TypeHeader.Text = $"Type {type} ({typeNames?[type] ?? "no name"}): {count} on this map";
             TypeNameBox.Text = typeNames?[type] ?? "";
-            TypeNameBox.IsEnabled = typeNames?.Record(type) != null;
+            TypeNameBox.IsEnabled = typeNames != null;
             TypeHp.Text = t.HitPoints.ToString();
             TypeWeight.Text = t.Weight.ToString();
             TypeVolume.Text = t.Volume.ToString();

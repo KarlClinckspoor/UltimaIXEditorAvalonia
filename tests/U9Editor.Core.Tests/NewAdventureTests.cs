@@ -154,6 +154,12 @@ namespace U9Editor.Core.Tests
             Assert.Equal(was, names[type]);
             ed.Save(null, null);
             Assert.Equal(before, TypeNames.Load(path).Record(type));
+            // a type without a record: no note, and the picture the game shows for it anyway
+            names.Put(nameless, null);
+            Assert.True(ed.RenameType(nameless, "New"));
+            Assert.Equal(new byte[] { 0, 0, 0, 0, 0x81, 0x1B, (byte)'N', (byte)'e', (byte)'w', 0 }, names.Record(nameless));
+            ed.Undo();
+            Assert.Null(names.Record(nameless));
         }
 
         [Fact]

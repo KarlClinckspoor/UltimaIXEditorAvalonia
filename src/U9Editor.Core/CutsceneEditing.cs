@@ -38,7 +38,7 @@ namespace U9Editor.Core
             var o = point.Source;
             int mapX = (int)MathF.Round(pose.Target.X * MapSpace.ObjectUnitsPerPoint);
             int mapY = (int)MathF.Round(Space.Row(pose.Target.Z) * MapSpace.ObjectUnitsPerPoint);
-            int z = Math.Clamp((int)MathF.Round(pose.Target.Y * MapSpace.HeightUnitsPerPoint * 4) + CameraPoint.PivotDrop, 0, 0xFFFF);
+            int z = Math.Clamp((int)MathF.Round(pose.Target.Y * MapSpace.HeightUnitsPerPoint * 4) + CameraPoint.PivotDrop, MapObject.MinZ, MapObject.MaxZ);
             var q = CameraPoint.RotationFor(pose.Yaw, pose.Pitch);
             var dist = o.Map.PropertiesOf(o).FirstOrDefault(p => p.Id == PropertySegment.MiscUsecode1);
             int units = Math.Clamp((int)MathF.Round(pose.Distance * MapSpace.ObjectUnitsPerPoint), 8, 0xFFFF);

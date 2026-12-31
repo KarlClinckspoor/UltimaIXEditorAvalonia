@@ -555,7 +555,7 @@ namespace U9Editor.App
             var w = dragStartWorld + new Vector3(at.X - dragGrab.X, 0, at.Z - dragGrab.Z);
             int mx = Math.Clamp((int)MathF.Round(w.X * MapSpace.ObjectUnitsPerPoint), 0, space.Width * (int)MapSpace.ObjectUnitsPerPoint - 1);
             int my = Math.Clamp((int)MathF.Round(space.Row(w.Z) * MapSpace.ObjectUnitsPerPoint), 0, space.Height * (int)MapSpace.ObjectUnitsPerPoint - 1);
-            int z = FollowTerrain ? Math.Clamp(Editor.GroundZ(mx, my) + dragGroundOffset, 0, 0xFFFF) : dragObject.Source.Z;
+            int z = FollowTerrain ? Math.Clamp(Editor.GroundZ(mx, my) + dragGroundOffset, U9.Formats.Objects.MapObject.MinZ, U9.Formats.Objects.MapObject.MaxZ) : dragObject.Source.Z;
             var rotation = dragObject.Source.Rotation;
             DragRotation = null;
             if (dragGroup == null && DragSnap?.Invoke(dragObject, mx, my, z) is { } s)
