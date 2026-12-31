@@ -24,7 +24,12 @@ namespace U9Editor.Core
     }
 
     /// <summary>Where the Avatar starts: map, and position in object units (128 a terrain point; Z is the surface stood on).</summary>
-    public readonly record struct PlaySpot(int Map, int X, int Y, int Z);
+    /// <param name="Facing">Which way the Avatar looks, in degrees clockwise from north, as <see cref="OrbitCamera.Yaw"/>.</param>
+    public readonly record struct PlaySpot(int Map, int X, int Y, int Z, float Facing = 0)
+    {
+        /// <summary>The turn about the vertical as the game takes it: w and z of a quaternion, counter-clockwise, 0 to the north.</summary>
+        public (float W, float Z) Turn => (MathF.Cos(Facing * MathF.PI / 360), 0 - MathF.Sin(Facing * MathF.PI / 360));      // 0 - 0, not -0
+    }
 
     public sealed class PlayOptions
     {
@@ -297,7 +302,7 @@ namespace U9Editor.Core
         {
             var c = new StringBuilder();
             c.Append(CultureInfo.InvariantCulture, $"{TeleportAt} 4DF250 ecx={s.Map}\n");
-            c.Append(CultureInfo.InvariantCulture, $"{TeleportAt} 49ED20 ecx=*850228 $ 0 0 ({s.X}.0,{s.Y}.0,{s.Z + Above}.0) (1.0,0.0,0.0,0.0) 0\n");
+            c.Append(CultureInfo.InvariantCulture, $"{TeleportAt} 49ED20 ecx=*850228 $ 0 0 ({s.X}.0,{s.Y}.0,{s.Z + Above}.0) ({s.Turn.W:0.0####},0.0,0.0,{s.Turn.Z:0.0####}) 0\n");
             c.Append(EndFade);
             if (o.Invulnerable) c.Append(CultureInfo.InvariantCulture, $"{TeleportAt + 2} 49B7C0 0 0 0 0 0 0x20 0 0\n");
             if (o.Fly) c.Append(CultureInfo.InvariantCulture, $"{TeleportAt + 2} 49B7F0 0 0 0 0 0 0x20 0 0\n");

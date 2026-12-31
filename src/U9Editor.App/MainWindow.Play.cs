@@ -187,7 +187,7 @@ namespace U9Editor.App
             if (at is { } point)
             {
                 if (View.KitPointAt(point) is not { } k) { StatusText.Text = $"There is no ground {where} to start on."; return; }
-                spot = new PlaySpot(current.Number, (int)MathF.Round(k.MapX), (int)MathF.Round(k.MapY), (int)MathF.Round(k.Z));
+                spot = new PlaySpot(current.Number, (int)MathF.Round(k.MapX), (int)MathF.Round(k.MapY), (int)MathF.Round(k.Z), View.Camera.Yaw);
                 begins = $"at ({k.MapX / 128:0.0}, {k.MapY / 128:0.0}) z {spot.Value.Z}{(k.On != null ? $", on {k.On.Name ?? "type " + k.On.Source.Type}" : "")}, {where}";
             }
             startingPlay = true;

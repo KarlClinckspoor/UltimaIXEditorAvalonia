@@ -159,6 +159,9 @@
             <Button Content="To ground" Click="OnDropToGround" />
             <Button Content="Copy" Click="OnDuplicate" />
             <Button Content="Delete" Click="OnDelete" />
+            <Button Content="Flags…" ToolTip.Tip="Solid, translucent, locked, not drawn and the like">
+              <Button.Flyout><Flyout Placement="BottomEdgeAlignedRight"><StackPanel x:Name="ObjectFlagPanel" /></Flyout></Button.Flyout>
+            </Button>
           </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="6" x:Name="PersonButtons" IsVisible="False">
             <Button Content="Apply" Click="OnApplyObject" ToolTip.Tip="Enter in a field does the same" />
@@ -166,7 +169,6 @@
             <Button Content="Schedule…" Click="OnPersonSchedule" ToolTip.Tip="Name, home and what they do through the day" />
             <Button Content="Conversation…" Click="OnPersonTalk" ToolTip.Tip="What they say, for the Linux port" />
           </StackPanel>
-          <WrapPanel x:Name="ObjectFlagPanel" IsVisible="False" />
           <TextBlock x:Name="ObjectDetails" FontSize="11" Opacity="0.7" TextWrapping="Wrap" />
         </StackPanel>
         </ScrollViewer></local:Section>

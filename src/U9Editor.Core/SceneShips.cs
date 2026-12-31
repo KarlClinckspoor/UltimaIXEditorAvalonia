@@ -27,10 +27,19 @@ namespace U9Editor.Core
         const int MooringLink = 407;
         const float SeaLevel = 2008;
         const int ShipReach = 0xA00, DockReach = 0x380, OpenWaterReach = 0x580, DockMs = 4000;
-        /// <summary>The game ends casting off when nothing solid is under the ship any more. That is not known here: this is
-        /// how long it takes at the only quay that a shipped scene leaves so.</summary>
+        /// <summary>How long casting off takes where it is not known what is solid: as measured at the only quay that a shipped scene leaves so.</summary>
         const int CastOffMs = 1070;
         const double SailPerSecond = 200, ShipTurnPerSecond = 45;
+
+        /// <summary>The game ends casting off when nothing solid above the sea is under the ship any more (0x61FB70); never later than the whole way.</summary>
+        int CastOffTime(SceneActor a, Vector3 quay, Vector3 water)
+        {
+            var (height, radius) = world.ModelBody(a.Model.At(now));
+            if (world.Solid?.Invoke(new(quay.X, quay.Y), new(water.X, water.Y), radius, height) is not { } ground) return CastOffMs;
+            int ms = 0;
+            while (ms < DockMs && ground.Under(Vector3.Lerp(quay, water, (float)ms / DockMs)).Z > SeaLevel) ms += 33;
+            return Math.Clamp(ms, 33, DockMs);
+        }
 
         bool IsShip(SceneActor a) => a.IsNpc && !a.IsAvatar && world.Npcs?.ControllerOf(a.Type) == ShipController;
 
@@ -78,10 +87,11 @@ namespace U9Editor.Core
             if (first != MooringLink && Nearest(DockType, a, 64) != null && Nearest(OpenWaterType, a, OpenWaterReach) is { } open)
             {
                 Vector3 quay = a.Position.At(now), water = open.Position.At(now) with { Z = SeaLevel };
-                a.Position.Add(now, now + CastOffMs, f => Vector3.Lerp(quay, water, (float)f * CastOffMs / DockMs));
-                float heading = Yaw(a.Rotation.At(now)), off = MathF.IEEERemainder(Yaw(open.Rotation.At(now)) - heading, 2 * MathF.PI);
-                a.Rotation.Add(now, now + CastOffMs, f => Quaternion.CreateFromAxisAngle(Vector3.UnitZ, heading + off * (float)f * CastOffMs / DockMs));
-                At(now + CastOffMs, () => { if (run == a.MoveRun && !a.Gone) Leg(first); });
+                int off = CastOffTime(a, quay, water);
+                a.Position.Add(now, now + off, f => Vector3.Lerp(quay, water, (float)f * off / DockMs));
+                float heading = Yaw(a.Rotation.At(now)), turn = MathF.IEEERemainder(Yaw(open.Rotation.At(now)) - heading, 2 * MathF.PI);
+                a.Rotation.Add(now, now + off, f => Quaternion.CreateFromAxisAngle(Vector3.UnitZ, heading + turn * (float)f * off / DockMs));
+                At(now + off, () => { if (run == a.MoveRun && !a.Gone) Leg(first); });
             }
             else Leg(first);
         }

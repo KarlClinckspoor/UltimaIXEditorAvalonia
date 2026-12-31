@@ -25,6 +25,10 @@ are in [exe-research.md](exe-research.md); the mod package and manager in [mod-f
 Saved games keep their own copies of the nonfixed objects of the maps visited, the NPC records, and the type values of people
 and creatures (below 512), so changes there reach new games only. The types of things act in old saves too.
 
+Textures exist three times: `bitmapsh.flx`, `bitmap16.flx` and `bitmapC.flx`, for 8-bit, 16-bit and compressed pictures. Each has a table of
+headers (`sdInfo.flx`, `sdInfo16.flx`, `sdInfoC.flx`), from which the game takes size and number of frames. A changed texture must be written
+into all of them, or it shows only in some of the video modes.
+
 ## What is code
 
 Conversation flow (which lines exist and where replies lead), creature AI per kind, what each spell does (one

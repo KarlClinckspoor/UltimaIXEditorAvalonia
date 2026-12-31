@@ -293,7 +293,8 @@ namespace U9Editor.App
             side.Children.Add(classes);
             side.Children.Add(Label("The mean number of hits by the game's own rules: damage random(min, max) times the creature's multiplier for the attack's damage types, " +
                                     "plus strength, minus the defender's defence roll. Not counted: blocking, poison and other on-hit effects, spells, and the " +
-                                    "Min/Max Damage and Defense properties of single creatures. Characters of kind -1 have no fighting AI: nothing hurts them and they never attack.", 11));
+                                    "Min/Max Damage and Defense properties of single creatures. Characters of kind -1 have no fighting AI: nothing hurts them and they never attack. " +
+                                    "Intelligence lowers what fire, cold, lightning, air and earth do to the Avatar by 5, 10 or 20 percent until the next load; not counted either.", 11));
 
             var sideScroll = new ScrollViewer { Content = side, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto };
 
@@ -762,7 +763,7 @@ namespace U9Editor.App
             cols.AddRange(CombatTables.BitNames.Select(b => (b, 62.0)));
             return Table("Damage multipliers per creature kind and damage type (u9.exe start-up code at VA 0x44A040). An attack's factor is the product of the non-zero " +
                          "multipliers of its types; when they add up to 0 the creature takes nothing (0 = immune). Some values are pushed as a one-byte 0: changing one " +
-                         "rewrites that code as a table (outside the code U9GL checks).",
+                         "rewrites that code as a table (outside the code U9GL checks). Crusty on its back takes ten times everything (other code).",
                 cols.ToArray(),
                 Enumerable.Range(0, CombatTables.Kinds).Select(k => (Row)new KindRow { W = this, Kind = k }),
                 (r, i) => i switch { 0 => Bound(nameof(KindRow.Number)), 1 => Bound(nameof(KindRow.Who)), _ => Edit($"[{i - 2}]") });

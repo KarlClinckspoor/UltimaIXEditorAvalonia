@@ -177,6 +177,9 @@ For other objects it tells what they hold, whether the game hides them and until
 what near them has the same link number. View > **Describe the selected object** turns the card off and on. It makes room while you
 measure and while a scene is shown.
 
+**Flags…** in the section Selected object has a tick for each switch an object carries, such as solid, translucent, locked or not drawn.
+A tick changes all selected objects and is one undo step.
+
 ### Several objects
 
 - Ctrl+click adds an object to the selection or removes it. Ctrl+drag adds every object drawn inside the box.
@@ -297,6 +300,9 @@ sends the Avatar to the object with a certain link number on another map.
 - **New link at point** makes a zone at the ground point you clicked, leading to the map and link in the fields.
 - **New arrival at point** puts an arrival with the link number in the field at the clicked point of this map.
 
+An arrival can have a script of its own: the script A of its first OO Trigger runs when the Avatar lands there. It can start a scene or set a
+flag without a zone.
+
 To join two maps:
 
 1. On the map to leave from, type the other map's number in To map and press **Free link**.
@@ -309,7 +315,8 @@ To join two maps:
 
 Map > New map… makes a flat, empty map. Give it a name and a size, and choose the height and texture of its ground and the
 height of the water. The number is one the game does not use: scripts and links name a map by it. The files are written at
-once and the map opens. Its size cannot be changed later.
+once and the map opens. Its size cannot be changed later. **Sounds echo as in a dungeon** is ticked with Underground; untick it for a
+place without echo.
 
 - To get there in the game, make a [map link](#map-links) to it, or let a new game start there (below).
 - **Export changes as mod** puts new maps into the mod in whole.
@@ -524,6 +531,7 @@ builds the same into a folder of your choice.
   one by itself. **Stop** ends it.
 - A side loses when its last creature falls. What a creature calls up in the fight does not count for its side. A creature
   that has fallen stays beaten, also a skeleton that puts itself together again.
+- On your own maps, creatures with the same link number help each other when one is attacked: give a group one unused number.
 - When the time is up the fight is undecided. In a knockout the one with more of its health left then goes on; if both have the
   same, it is drawn by lot. Some creatures hardly ever hit; the list says which.
 - The creatures leave the Avatar alone, and the Avatar cannot be hurt. It lies in front of
@@ -720,6 +728,11 @@ C-like language, described in [Trigger language](trigger-language.md). What each
 - **Apply** writes the text into the script, and **Revert** goes back to the script as it is stored. An applied change is an
   undo step of the open map; Ctrl+S in the main window saves it.
 - The script is checked while you type. Errors are red, warnings amber, and both are listed below the text.
+- **To forbid magic**, set story flag 369 (all), 365 (earth), 366 (air), 367 (fire) or 368 (water): the Avatar's spells fizzle until it is
+  cleared. A Trigger Area with property 0x40 set to 1 forbids only Teleport, Levitate and Wizard Eye inside it.
+- **A marker with link 61234** within 10 points of the Avatar has its script started when the Avatar casts Gust, again and again
+  until they leave. Let the script switch itself off.
+- **A force field that a script took away** (order 2) is back, waiting, when its area loads again. Conceal it to be rid of it.
 - **Globals** and **Symbols** list the names in use. A double-click inserts a name, or goes to a label.
 
 | Key | Does |
@@ -815,7 +828,8 @@ and you change it directly. New lines have no voice
 and stay for 10 seconds; Enter goes on at once.
 
 **Insert** puts a line, reply, step, condition or action at the cursor. **Person…** lets one more character speak. It
-leaves out kinds of people, such as guards, and characters who are on no map: a line for one of these stops the game.
+leaves out kinds of people, such as guards, and characters who are on no map: a line for one of these stops the game. The others must be
+alive and on the same map, or the game leaves their lines out.
 
 **Steps** lists the steps with what leads to them. **Try it** plays the conversation without the game: press **Start**, then
 click the replies, which are in the order of the game. Below it is what the game knows, such as flags and items: tick or type what should be true. Set flags stay
@@ -870,13 +884,16 @@ editor never changes. It keeps your changes in `u9.exe.patches.json`, and they r
 3. File > Replace selected object's model from glTF… Every object with that model changes, on every map. This is one undo
    step.
 
+A new material is seen from its front only, unless Backface Culling is off for it in Blender: then the game shows both sides. Materials
+that came from the game keep what they had.
+
 New textures are not imported: a material made in Blender becomes a plain colour. The new model has one part that cannot
 move and one level of detail.
 
 ## Play from here
 
 This works only on Linux. **▶ Play from here** starts a new game with the Avatar at the middle of the view; **F5** starts at
-the mouse. The Avatar starts lying down and gets up when you press a key.
+the mouse. The Avatar looks the way the view does (with U9GL always north), lies down at first and gets up when you press a key.
 
 The Play menu picks the program. The Linux port and U9GL do not come with the editor, which asks once where they are
 (change it with **Where the Linux port is…** and **Where the U9GL build is…**):

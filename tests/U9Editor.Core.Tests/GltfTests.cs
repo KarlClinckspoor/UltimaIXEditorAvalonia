@@ -92,6 +92,21 @@ namespace U9Editor.Core.Tests
             }
         }
 
+        [Theory]
+        [InlineData(0u)]
+        [InlineData(0x400u)]
+        public void AMaterialSaysWhetherItIsSeenFromBothSides(uint flags)
+        {
+            var tri = new[] { new ModelTriangle { P1 = new Vector3(128, 0, 0), P2 = new Vector3(0, 128, 0), Texture = -1, Colour = 0xFF0000FF, Flags = flags } };
+            var glb = GltfModel.Export(tri, null);
+            string json = Encoding.UTF8.GetString(glb, 20, BitConverter.ToInt32(glb, 12));
+            Assert.Equal(flags != 0, JsonNode.Parse(json)["materials"][0]["doubleSided"].GetValue<bool>());
+            // a material made in Blender has no flags of the game
+            string plain = json.Replace("u9_flags", "no_flags");
+            Encoding.UTF8.GetBytes(plain).CopyTo(glb, 20);
+            Assert.Equal(flags, GltfModel.Import(glb)[0].Flags);
+        }
+
         [Fact]
         public void ImportFollowsNodeTransformsAndIndices()
         {

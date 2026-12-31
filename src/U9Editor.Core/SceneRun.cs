@@ -39,6 +39,9 @@ namespace U9Editor.Core
         /// <summary>The height and radius of the cylinder a model takes up, in object units.</summary>
         public Func<int, (float Height, float Radius)> ModelBody { get; init; } = _ => (96, 24);
 
+        /// <summary>What is solid along a way, for a body of this radius and height; null when it is not known.</summary>
+        public Func<Vector2, Vector2, float, float, StandingGround> Solid { get; init; }
+
         /// <summary>Where a limb is in its model: model, limb, animation (0: none), its time in ms and whether it repeats.</summary>
         public Func<int, int, int, double, bool, Vector3?> LimbPlace { get; init; } = (_, _, _, _, _) => null;
 

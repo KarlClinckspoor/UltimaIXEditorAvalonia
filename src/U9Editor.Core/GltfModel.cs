@@ -23,6 +23,9 @@ namespace U9Editor.Core
     {
         public const float UnitsPerMetre = 128f;
 
+        /// <summary>The face flag of what is seen from both sides.</summary>
+        const uint TwoSided = 0x400;
+
         static Vector3 ToGltf(Vector3 v) => new Vector3(v.X, v.Z, -v.Y);
         static Vector3 FromGltf(Vector3 v) => new Vector3(v.X, -v.Z, v.Y);
 
@@ -129,7 +132,7 @@ namespace U9Editor.Core
                 {
                     ["name"] = (flags & 8) != 0 ? $"u9_invisible_{materials.Count}" : texture >= 0 ? $"u9_tex{texture}_f{frame}" : $"u9_colour_{list[0].Colour:X8}",
                     ["pbrMetallicRoughness"] = pbr,
-                    ["doubleSided"] = true,
+                    ["doubleSided"] = (flags & TwoSided) != 0,
                     ["extras"] = new JsonObject { ["u9_texture"] = texture, ["u9_frame"] = frame, ["u9_flags"] = flags, ["u9_colour"] = list[0].Colour,
                         ["u9_material"] = look.Material, ["u9_last_frame"] = look.LastFrame, ["u9_rate"] = look.FrameRate, ["u9_mode"] = look.FrameMode, ["u9_see_through"] = (int)look.SeeThrough },
                 };
@@ -238,6 +241,7 @@ namespace U9Editor.Core
                         if (Number(ex?["u9_texture"]) is long t) texture = (int)t;
                         if (Number(ex?["u9_frame"]) is long f) frame = (int)f;
                         if (Number(ex?["u9_flags"]) is long fl) flags = (uint)fl;
+                        else if (mat["doubleSided"]?.GetValue<bool>() == true) flags = TwoSided;
                         int Small(string name, int most) => (int)Math.Clamp(Number(ex?[name]) ?? 0, 0, most);
                         material = Small("u9_material", 0xFFFF); lastFrame = Small("u9_last_frame", 255); rate = Small("u9_rate", 255); frameMode = Small("u9_mode", 255); seeThrough = Small("u9_see_through", 255);
                         if (Number(ex?["u9_colour"]) is long co) colour = (uint)co;

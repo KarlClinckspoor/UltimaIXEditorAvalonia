@@ -17,6 +17,10 @@ namespace U9Editor.Core
         public int Texture { get; init; } = Grass;
         /// <summary>No sky, and the fog of a dungeon.</summary>
         public bool Underground { get; init; }
+        /// <summary>The number of the sound surroundings (terrain header +0x90, bits 2 to 8) for places that set none; 0 without.</summary>
+        public int Echo { get; init; }
+        /// <summary>The echo most of the shipped dungeons have, such as map 89.</summary>
+        public const int DungeonEcho = 13;
         /// <summary>The ground texture of meadows (Britannia's most common one, 24, is its sea floor).</summary>
         public const int Grass = 8;
     }
@@ -51,6 +55,7 @@ namespace U9Editor.Core
             if (o.Ground is < 0 or > 4095) throw new InvalidOperationException("The ground's height is 0 to 4095.");
             if (o.Water is < 0 or > 4095) throw new InvalidOperationException("The water's height is 0 to 4095.");
             if (o.Texture is < 0 or > 1023) throw new InvalidOperationException("The ground's texture is 0 to 1023.");
+            if (o.Echo is < 0 or > 127) throw new InvalidOperationException("The echo is a number from 0 to 127.");
             if (!FreeNumbers(gameRoot).Contains(o.Number)) throw new InvalidOperationException($"Map {o.Number} is taken, or not a number from 1 to {GamePaths.LastMap}.");
             var content = new[] { Terrain(o).ToBytes(), EmptyObjects(ObjectFileKind.Fixed, o.Size / 32), EmptyObjects(ObjectFileKind.Nonfixed, o.Size / 32) };
             var written = new List<string>();
@@ -66,7 +71,7 @@ namespace U9Editor.Core
 
         static TerrainMap Terrain(NewMapOptions o)
         {
-            var t = new TerrainMap(o.Size, o.Size, o.Name.Trim()) { WaterLevel = o.Water * 4, WaveAmplitude = 0, Flags = o.Underground ? 1u : 0 };
+            var t = new TerrainMap(o.Size, o.Size, o.Name.Trim()) { WaterLevel = o.Water * 4, WaveAmplitude = 0, Flags = (o.Underground ? 1u : 0) | (uint)o.Echo << 2 };
             var r = new Random(o.Number);
             var plain = new TerrainPoint(0).WithHeight(o.Ground).WithTexture(o.Texture);
             // grass is laid in four pictures turned at random, as on the game's maps; other textures may have a pattern

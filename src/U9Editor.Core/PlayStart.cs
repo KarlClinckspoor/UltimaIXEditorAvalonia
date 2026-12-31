@@ -24,7 +24,7 @@ namespace U9Editor.Core
         };
 
         // What the routine works with, before its code: state (0 waiting for a world, 1 it is up, 2 the Avatar is there,
-        // 4 busy with a step, or done), since when (ms), map, position (3 floats), rotation (4 floats w, x, y, z: none), cheats (1 invulnerable, 2 fly).
+        // 4 busy with a step, or done), since when (ms), map, position (3 floats), rotation (4 floats w, x, y, z: about the vertical), cheats (1 invulnerable, 2 fly).
         const int MapAt = 8, PositionAt = 12, RotationWAt = 24, CheatsAt = 40, CodeAt = 44;
         const uint Writable = 0xE0000060;       // code and data; run, read, write
 
@@ -81,7 +81,7 @@ namespace U9Editor.Core
 
             Put(raw + MapAt, spot.Map);
             PutF(raw + PositionAt, spot.X); PutF(raw + PositionAt + 4, spot.Y); PutF(raw + PositionAt + 8, spot.Z);
-            PutF(raw + RotationWAt, 1);
+            PutF(raw + RotationWAt, spot.Turn.W); PutF(raw + RotationWAt + 12, spot.Turn.Z);
             Put(raw + CheatsAt, (invulnerable ? 1 : 0) | (fly ? 2 : 0));
             Code.CopyTo(res, raw + CodeAt);
 

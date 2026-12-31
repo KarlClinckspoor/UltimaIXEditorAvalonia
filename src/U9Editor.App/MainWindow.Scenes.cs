@@ -75,12 +75,17 @@ namespace U9Editor.App
             }
         }
 
+        /// <summary>What is solid on a map, but for the people and creatures on it.</summary>
+        static Func<System.Numerics.Vector2, System.Numerics.Vector2, float, float, StandingGround> SolidIn(MapEditor map, U9.Formats.Models.TypeTable types, Func<int, byte[]> readModel) =>
+            map.Terrain == null || types == null ? null : (a, b, radius, height) =>
+                new StandingGround(map.Raster, new[] { map.Fixed, map.Nonfixed }.Where(m => m != null).SelectMany(m => m.Objects).Where(o => !o.Removed && o.Type >= 512), types, readModel, a, b, radius, height);
+
         void ReadSceneWorld()
         {
             scenesStale = false;
             sceneWorld = editor?.Nonfixed != null && triggerScripts != null && sceneFiles != null
                 ? sceneFiles.World(editor.MapNumber, editor.Nonfixed, triggerScripts, View.Space, typeTable, (x, y) => editor.GroundZ(x, y),
-                                   LocalWater.HeightOf(editor.Terrain, editor.Nonfixed, typeTable), View.ModelBody) : null;
+                                   LocalWater.HeightOf(editor.Terrain, editor.Nonfixed, typeTable), View.ModelBody, models == null ? null : SolidIn(editor, typeTable, models.Read)) : null;
         }
 
         /// <summary>The map is being edited: a scene shown ends (the view stays), and the next one starts from the map as it is then.</summary>

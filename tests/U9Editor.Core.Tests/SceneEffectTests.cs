@@ -118,6 +118,29 @@ namespace U9Editor.Core.Tests
             Assert.Equal(1716, sounds[1].Ms - sounds[0].Ms);
         }
 
+        /// <summary>In the game the ship is off its quay after 1.07 s, measured each 0.1 s.</summary>
+        [Fact]
+        public void AShipCastsOffUntilNothingSolidIsUnderIt()
+        {
+            ObjectMap Map(string file, ObjectFileKind kind) => ObjectMap.Load(GamePaths.Find(Root(), file), kind);
+            var nf = Map("runtime/nonfixed.9", ObjectFileKind.Nonfixed);
+            var things = Map("static/fixed.9", ObjectFileKind.Fixed).Objects.Concat(nf.Objects).Where(o => !o.Removed && o.Type >= 512).ToList();
+            var ground = new TerrainRaster(U9.Formats.Terrain.TerrainMap.Load(GamePaths.Find(Root(), "static/terrain.9")));
+            using var sap = U9.Formats.Flx.FlxArchive.Open(GamePaths.Find(Root(), "static/sappear.flx"));
+            byte[] Model(int m) => m > 0 && m < sap.Count && sap.Has(m) ? sap.Read(m) : null;
+            var space = new MapSpace(1024, 1024);
+            var scripts = TriggerScripts.Load(GamePaths.Find(Root(), "static/triggers.flx"));
+            var path = Cutscenes.Find(nf, scripts, space).First(p => p.Starter.Type == 1094 && p.Starter.Link == 401 && Math.Abs(p.Starter.MapX / 128.0 - 537.8) < 1);
+            var run = SceneRun.Of(path, game.Value.Files.World(9, nf, scripts, space, game.Value.Types, modelBody: m => U9.Formats.Models.SappearModel.BodyOf(Model(m)),
+                solid: (a, b, radius, height) => new StandingGround(ground, things, game.Value.Types, Model, a, b, radius, height)));
+            var ship = run.Actors.Single(a => a.Type == 185);
+            var at = Enumerable.Range(0, 200).Select(i => ship.Position.At(i * 20)).ToList();
+            // it leaves the quay at 144 units a second, then sails at 200 units a second
+            int moves = at.FindIndex(p => p.X != at[0].X || p.Y != at[0].Y);
+            int sails = Enumerable.Range(moves + 1, 150).First(i => Vector2.Distance(new(at[i].X, at[i].Y), new(at[i + 1].X, at[i + 1].Y)) > 3.5f);
+            Assert.InRange((sails - moves) * 20, 850, 1170);
+        }
+
         /// <summary>Where Raven's ship is in the game, measured in both of its scenes; the last place is where it ends.</summary>
         [Theory]
         [InlineData(55000, 548.7, new[] { 0.5, 69019, 55055, 1.5, 69210, 55002, 5.0, 69204, 55004, 7.0, 69003, 55059, 20, 68930, 55080 })]

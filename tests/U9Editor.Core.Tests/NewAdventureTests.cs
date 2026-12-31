@@ -47,13 +47,13 @@ namespace U9Editor.Core.Tests
         [InlineData(1024)]
         public void ANewMapCanBeFilledAndRead(int size)
         {
-            var o = new NewMapOptions(91, "Isle", size) { Ground = 300, Water = 20, Underground = true };
+            var o = new NewMapOptions(91, "Isle", size) { Ground = 300, Water = 20, Underground = true, Echo = NewMapOptions.DungeonEcho };
             Assert.Equal(3, NewMap.Create(root, o).Count);
             Assert.DoesNotContain(91, NewMap.FreeNumbers(root));
             Assert.Throws<InvalidOperationException>(() => NewMap.Create(root, o));
             Assert.Throws<InvalidOperationException>(() => NewMap.Create(root, o with { Number = 9 }));
             var t = TerrainMap.Load(Path.Combine(root, "static", "terrain.91"));
-            Assert.Equal((size, "Isle", 80, 1u), (t.Width, t.Name, t.WaterLevel, t.Flags));
+            Assert.Equal((size, "Isle", 80, 0x35u), (t.Width, t.Name, t.WaterLevel, t.Flags));
             Assert.Equal((300, NewMapOptions.Grass), (t.GetPoint(size - 1, 3).Height, t.GetPoint(size - 1, 3).Texture));
             Assert.Equal("Isle", GameFolder.TryOpen(root)?.Maps().Single().Name);
             foreach (var (kind, path) in new[] { (ObjectFileKind.Fixed, "static/fixed.91"), (ObjectFileKind.Nonfixed, "runtime/nonfixed.91") })

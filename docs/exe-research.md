@@ -446,7 +446,8 @@ own path may have some 53 characters; with 46 the game ran, with 57 and more it 
 0x740374), and nothing else is on the way there. The editor's Play from here points that call, in the run's copy of u9.exe, at a
 routine of its own in an added section. Once `[0x850228]` (world) and `[0x98F31C]` (NPC records) are there for 2 s, it calls
 0x4DF250 and 0x49ED20 as above, and 2 s later 0x49B7C0 (invulnerable) and 0x49B7F0 (flying), with the arguments of a pressed
-key. Under Wine 10 the Avatar stood on Britannia (59776, 64904, 2313) for a start at (59776, 64896), with GOG's ddraw.dll and
+key. The rotation given to 0x49ED20 (w, x, y, z) turns the Avatar and the player's view: tried in the original program, without a turn
+the Avatar walks north, turned 90 degrees counter-clockwise west. Under Wine 10 the Avatar stood on Britannia (59776, 64904, 2313) for a start at (59776, 64896), with GOG's ddraw.dll and
 with Wine's own, with `Game Rasterizer` 2 and 3. A start straight in a dungeon (map 46) worked too.
 
 **The detector zone's contact handler** (type 5608, 0x632EF0, read only) differs from the trigger zone's. The lowest two bits of
@@ -718,7 +719,7 @@ the behaviour described here. Compared with the decompile by a second reader; no
 ## 12. Activated objects (read in the decompile and measured in the game, 2026-12-26)
 
 The handlers stand in lists of pairs (Usecode_AddHandlers, 0x623CB0): event << 16 | type, then the handler's address. The
-event is 0 examine, 2 a trigger's order, 3 use, 4 touch, 5 appear and leave, 6 damage, 12 dropped. So the "use" handlers tell
+event is 0 examine, 2 a trigger's order, 3 use, 4 touch, 5 appear and leave, 6 damage, 8 put on or taken off, 10 model shown or hidden, 11 let go by the mouse, 12 dropped, 13 revealed, 14 concealed. So the "use" handlers tell
 kinds of types apart, and types that share a usecode class (`TYPES.DAT` +4) share them: 0x63B8E0 opens doors (1096, 1097,
 1098), 0x658060 containers (590, 1221, 1887, 1888, 2342, 3321), 0x5E8D40 is eating (40 types). The editor's kinds of types
 come from here, the rest from names. High.
@@ -750,7 +751,8 @@ its base type and so on up, else a default one (0x624370). Object flags hold the
   the markers (class 0x46E) within 0xF00 units whose links count up from there: one Bezier curve over them all, each inner
   marker twice. The lift turns from marker to marker as they are turned. Further than 16 units (24 in height) from the
   track, it goes there first. At an end it runs that marker's script 2. "Reserved 0", then "Spell FX 1" looped.
-- **Force field** (type 0x8EB; 0x635850, 0x635940). 0 waiting (translucency 0xE6), 1 lit up (0x80), 2 gone (0xFF).
+- **Force field** (type 0x8EB; 0x635850, 0x635940). 0 waiting (translucency 0xE6), 1 lit up (0x80), 2 gone (0xFF). One that is gone waits again when its area is
+  loaded again: order 2 sets flag 0x8000, and the handler for appearing tests 0x10000.
 - **Lights** (class 0x240; 0x6247D0). 0 the other way, 1 out, 2 lit, 4 flicker, 8 burnt out, 16 fuel. Flag 0x4000 is "lit".
   Going on runs the light's script 0, going out script 1; the sounds are "Reserved 0" and "Reserved 1" of the template
   "Torch" for every light. The flame hangs where the model marks it: the right-angled corner of a mount face of type 0x32
@@ -819,7 +821,8 @@ Activity 30 makes a ship sail (0x40A1C0, 0x40A430). Two characters are ships, bo
   game Raven's ship lay still until it was told to sail (cause not known).
 - **Casting off** (0x61FB70). Unless the first marker is 407: a ship with something solid above sea level under it moves
   and turns towards the nearest object of type 5455 within 1408 units, at a pace of 4 s for the whole way, until there is only water
-  under it. The editor does not know what is solid there; it takes 1.07 s, as measured at the only such quay in a scene.
+  under it. The ship counts as an upright cylinder with the radius and height of its model's header. Measured at the only such quay
+  in a scene: 1.07 s; the editor works out 0.94 to 0.96 s there.
 - **Mooring.** When the activity ends, a ship goes to the nearest object of type 5454 within 896 units in 4 s and turns as
   that lies. In the second scene the script of marker 407 ends the activity, so the ship moors.
 - **At the helm** the Avatar's ship uses types 5780 (quay, 896 units) and 5781 (open water, 1408 units) in the same way, in place

@@ -31,10 +31,13 @@ namespace U9Editor.App
             var texture = Box(NewMapOptions.Grass.ToString(), "The number of a ground texture, as in the section Terrain; 8 is grass, 24 the sea floor");
             var water = Box("0", "Ground lower than this is under water");
             var under = new CheckBox { Content = "Underground: no sky", FontSize = 12 };
+            var echo = new CheckBox { Content = "Sounds echo as in a dungeon", FontSize = 12 };
+            ToolTip.SetTip(echo, "As in most of the game's own dungeons. Heard only where the game's 3D sound has effects (EAX).");
+            under.IsCheckedChanged += (s, a) => echo.IsChecked = under.IsChecked;
             var problem = new TextBlock { Foreground = Brushes.IndianRed, TextWrapping = TextWrapping.Wrap, FontSize = 12 };
-            var grid = new Grid { ColumnDefinitions = new("Auto,*"), RowDefinitions = new("Auto,Auto,Auto,Auto,Auto,Auto,Auto") };
+            var grid = new Grid { ColumnDefinitions = new("Auto,*"), RowDefinitions = new("Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto") };
             int row = 0;
-            foreach (var (label, c) in new (string, Control)[] { ("Name", name), ("Number", number), ("Size", size), ("Ground height", ground), ("Ground texture", texture), ("Water height", water), ("", under) })
+            foreach (var (label, c) in new (string, Control)[] { ("Name", name), ("Number", number), ("Size", size), ("Ground height", ground), ("Ground texture", texture), ("Water height", water), ("", under), ("", echo) })
             {
                 var t = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0), FontSize = 12 };
                 Grid.SetRow(t, row); Grid.SetRow(c, row++); Grid.SetColumn(c, 1);
@@ -47,7 +50,7 @@ namespace U9Editor.App
             ok.Click += (s, a) =>
             {
                 if (!int.TryParse(ground.Text, out int g) || !int.TryParse(texture.Text, out int t) || !int.TryParse(water.Text, out int w)) { problem.Text = "Heights and the texture are whole numbers."; return; }
-                var o = new NewMapOptions((int)number.SelectedItem, name.Text ?? "", NewMap.Sizes[size.SelectedIndex]) { Ground = g, Texture = t, Water = w, Underground = under.IsChecked == true };
+                var o = new NewMapOptions((int)number.SelectedItem, name.Text ?? "", NewMap.Sizes[size.SelectedIndex]) { Ground = g, Texture = t, Water = w, Underground = under.IsChecked == true, Echo = echo.IsChecked == true ? NewMapOptions.DungeonEcho : 0 };
                 try { NewMap.Create(game.Root, o); made = o.Number; dlg.Close(); }
                 catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidOperationException) { problem.Text = ex.Message; }
             };

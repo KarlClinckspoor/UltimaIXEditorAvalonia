@@ -188,7 +188,8 @@ Many spells start their second effect at an event of the cast animation (slot 0x
   passed to the area call was not traced *(unsure)*. Costs no mana. **[M]**
 * **2 Gust (`SpellGust`).** Creates an effect object with the Gust visual and ends when it is gone; no damage in the
   code read. It pushes loose things (weight 1 to 254) within 128 units of a point 64 ahead of the wind, less with distance and to the
-  side, and sets hanging signs swinging. No creature is moved and nothing is put out. **[H]**
+  side, and sets hanging signs swinging. No creature is moved and nothing is put out. A marker (class 1134) with link 61234 within 1280
+  units, and at most 100 higher or lower, has its script started in every step instead, until the Avatar leaves; nothing is blown away then. **[H]**
 * **3 Ignite (`SpellIgnite`), 4 Douse (`SpellDouse`).** Effect-only update methods (one effect object, then end). Their
   target preconditions are `FUN_00644A80` and `FUN_00645160` (called from `FUN_005EF880`). Ignite lights and Douse
   puts out flammable objects such as torches: both send a damage event of 0 to the target, fire
@@ -502,6 +503,43 @@ Circle", "Linear Spells", "RITUALS", "Reagents"). It shows all spells of a circl
 **What is known at the start of a new game** (`Class_00745CC8` start-up): spells 1, 2, 3, 4 (circle 0) and 0x26 (the Bind
 ritual). The Avatar's record also gets a byte at +0x25 set to 0 *(unsure: it is set to 8 by the "learn all" helper
 `FUN_0042DDA0`)*. **[H]**
+
+**What each spell needs at the circle**, one of each (from the program's spell table; the spellbook shows a text of its own, which could differ):
+
+| Spell | Reagents |
+|---|---|
+| 5 | all eight |
+| 6 | Blood moss, Black pearl, Mandrake root |
+| 7 | Sulphurous Ash |
+| 8 | Ginseng, Garlic, Silk |
+| 9 | Blood moss, Black pearl, Mandrake root |
+| 10 | Sulphurous Ash, Black pearl, Mandrake root |
+| 11 | Sulphurous Ash, Silk, Mandrake root |
+| 12 | Ginseng, Garlic |
+| 13 | Sulphurous Ash, Blood moss, Mandrake root |
+| 14 | Sulphurous Ash, Blood moss, Silk, Black pearl, Nightshade, Mandrake root |
+| 15 | Sulphurous Ash, Blood moss, Black pearl, Mandrake root |
+| 16 | Garlic, Silk, Nightshade |
+| 17 | Silk, Black pearl, Nightshade |
+| 18 | Silk, Mandrake root |
+| 19 | Sulphurous Ash, Mandrake root |
+| 20 | Sulphurous Ash, Black pearl, Mandrake root |
+| 21 | Blood moss, Silk, Nightshade |
+| 22 | Blood moss, Silk |
+| 23 | Sulphurous Ash, Silk, Black pearl, Mandrake root |
+| 24 | Ginseng, Garlic, Mandrake root |
+| 25 | Sulphurous Ash, Black pearl, Nightshade, Mandrake root |
+| 26 | Blood moss, Nightshade |
+| 27 | Sulphurous Ash, Blood moss, Silk, Mandrake root |
+| 28 | Ginseng, Silk, Mandrake root |
+| 29 | Garlic, Blood moss, Mandrake root |
+| 30 | Blood moss, Silk, Mandrake root |
+| 31 | Blood moss, Silk, Nightshade, Mandrake root |
+| 32 | Sulphurous Ash, Blood moss, Mandrake root |
+| 33 | Sulphurous Ash, Blood moss, Mandrake root |
+| 34 | Sulphurous Ash, Garlic, Black pearl, Mandrake root |
+| 35 | Sulphurous Ash, Blood moss, Mandrake root |
+| 36 | Blood moss, Mandrake root |
 
 **Learning a spell: the Bind ritual** (`BindRitual`, vtable 0x65DE90 ctor, text "Enter the incantation." and
 "Incorrect Incantation"). The ritual needs, within 70 units of a ritual circle (class 0x14C6): **five burning candles**

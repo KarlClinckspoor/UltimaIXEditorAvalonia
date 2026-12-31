@@ -44,13 +44,12 @@ namespace U9Editor.App
         /// <summary>A tick for each flag a person may want to change; a click changes all selected objects.</summary>
         void ShowFlags(SceneObject o)
         {
-            ObjectFlagPanel.IsVisible = o != null && editor != null;
-            if (!ObjectFlagPanel.IsVisible) return;
+            if (o == null || editor == null) return;
             showingFlags = true;
             if (objectFlagBoxes.Count == 0)
                 foreach (var (bits, name, tip) in MapEditor.ObjectFlags)
                 {
-                    var tick = new CheckBox { Content = name, FontSize = 11, Margin = new Avalonia.Thickness(0, 0, 8, 0) };
+                    var tick = new CheckBox { Content = name, FontSize = 11 };
                     ToolTip.SetTip(tick, tip);
                     tick.IsCheckedChanged += (s, e) => { if (!showingFlags) SetFlags(bits, tick.IsChecked == true); };
                     objectFlagBoxes.Add((bits, tick));

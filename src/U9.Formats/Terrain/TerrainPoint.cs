@@ -37,7 +37,8 @@ namespace U9.Formats.Terrain
         public int Rotation => (int)((Raw >> 13) & 3);
         /// <summary>
         /// The diagonal of the quad east and north of the point: set, the south-east to north-west corners are joined;
-        /// clear, the south-west to north-east ones (u9.exe's terrain mesh builder, 0x573800).
+        /// clear, the south-west to north-east ones (u9.exe's terrain mesh builder, 0x573800). The game's own height at a place
+        /// (0x4DFD30) misses the bit and always takes the second: effects, the camera and some spells can be a little off on steep ground.
         /// </summary>
         public bool Bit15 => (Raw & (1u << 15)) != 0;
         public int Frame => (int)((Raw >> 16) & MaxFrame);

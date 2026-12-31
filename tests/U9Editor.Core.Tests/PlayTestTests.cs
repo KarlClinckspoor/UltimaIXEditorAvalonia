@@ -78,7 +78,9 @@ namespace U9Editor.Core.Tests
             string plain = PlayTest.Calls(Spot, new PlayOptions()), both = PlayTest.Calls(Spot, new PlayOptions { Invulnerable = true, Fly = true });
             Assert.Contains("4DF250 ecx=9\n", plain);
             Assert.Contains("5BEC10 ecx=0x13206D8\n", plain);
-            Assert.Contains("(59776.0,64640.0,3008.0)", plain);
+            Assert.Contains("(59776.0,64640.0,3008.0) (1.0,0.0,0.0,0.0)", plain);
+            // the game turns counter-clockwise: tried, this one walks east
+            Assert.Contains("(0.70711,0.0,0.0,-0.70711)", PlayTest.Calls(Spot with { Facing = 90 }, new PlayOptions()));
             Assert.DoesNotContain("49B7", plain);
             Assert.Contains("49B7C0", both);
             Assert.Contains("49B7F0", both);
