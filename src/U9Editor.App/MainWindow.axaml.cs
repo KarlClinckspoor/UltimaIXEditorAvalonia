@@ -590,7 +590,7 @@ namespace U9Editor.App
             LinkNumber.Text = li.Link.DestinationLink.ToString();
             View.LookAt(li.Link.Zone.PointX, li.Link.Zone.PointRow, 30);
             View.SelectObject(View.Objects?.All.FirstOrDefault(o => o.Source.FileOffset == li.Link.Zone.FileOffset && o.Kind == ObjectFileKind.Nonfixed));
-            StatusText.Text = $"Script {li.Link.TriggerSlot}: {li.Link.Ops}   destination link {li.Link.DestinationLink}, marker type {li.Link.MarkerType}, flags 0x{li.Link.Flags:X2}";
+            StatusText.Text = $"Script {li.Link.TriggerSlot}: {li.Link.Ops}   destination link {li.Link.DestinationLink}, flags 0x{li.Link.Flags:X2}";
         }
 
         void OnLinkGo(object sender, Avalonia.Input.TappedEventArgs e)

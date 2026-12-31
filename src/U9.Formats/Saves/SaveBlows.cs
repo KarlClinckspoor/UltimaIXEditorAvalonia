@@ -7,7 +7,7 @@ namespace U9.Formats.Saves
 {
     public sealed partial class SavedGame
     {
-        const int AnimationType = 0x62, TrackCount = 5;
+        const int AnimationType = 0x62, AvatarAnimationType = 0xD5, TrackCount = 5;     // everybody else's, the Avatar's own
 
         /// <summary>
         /// Gives an animation of static/anim.flx, null when there is none. Without it a blow about to land
@@ -23,7 +23,7 @@ namespace U9.Formats.Saves
         {
             for (int at = processes; at + 8 + BaseSize + 400 < characters2; at++)
             {
-                if (I32(at) != AnimationType || F32(at + 4) != 1.2f || !IsProcessPart(at + 8)) continue;
+                if (I32(at) is not (AnimationType or AvatarAnimationType) || F32(at + 4) != 1.2f || !IsProcessPart(at + 8)) continue;
                 int t = EndOfProcessPart(at + 8) + 4 + 12 + 1 + 1 + 4 + 12 + 12 + 1 + 132 + 132 + 12 + 1 + 1 + 4 + 4 + 4;
                 bool good = true;
                 for (int k = 0; k < 2 && good; k++)         // two lists of bones

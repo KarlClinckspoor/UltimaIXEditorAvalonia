@@ -305,6 +305,7 @@ namespace U9Editor.Core
                                 if (op.Command == SceneAction.Activity ? t.IsNpc : op.Command == SceneAction.Talk) Note(t.Type, t);
                                 if (op.Command == TriggerOp.Activate) t.StartedBy = new SceneTimerStart(owner.Source, slot, i, (int)now);
                                 Do(op.Command, b, t, owner);
+                                if (t == owner && op.Command is 0x02 or 0x57) link = owner.Link;     // the script goes on with the new number
                                 count++;
                             }
                             continue;
@@ -502,7 +503,7 @@ namespace U9Editor.Core
                 case 0x18: a.Variable = b; break;
                 case 0x19: a.Variable++; break;
                 case 0x27: a.Variable = 0; break;
-                case 0x57: if ((b & 0x8000) == 0 || a == trigger) a.Link += (b & 0x4000) != 0 ? -(b & 0xFFF) : b & 0xFFF; break;
+                case 0x57: if ((b & 0x8000) == 0 || a == trigger) a.Link = Math.Clamp(a.Link + ((b & 0x4000) != 0 ? -(b & 0xFFF) : b & 0xFFF), 0, 0xFFFF); break;
                 case 0x1B: Glide(a, b); break;
                 case 0x1C: PutAt(a, b); break;
                 case 0x20: Hear(SceneEventKind.Sound, a, b); break;

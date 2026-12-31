@@ -386,7 +386,8 @@ The settings in the section Prefabs:
 - **Without ground: objects keep their height above it.** Turn this off for a building, so that all its parts move by the
   same amount.
 - **New link numbers** gives the objects links that nothing on the map uses, keeping their distances from each other, so
-  scripts still find the right things. Numbers that are free already stay.
+  scripts still find the right things. Numbers that are free already stay. Some script commands only have room for small
+  numbers (`glide_to` and `push_to`: up to 255); the editor tells you which ones still name the old number.
 - **Own copies of their scripts:** changing the copy's scripts then leaves the originals alone.
 - **Delete the objects already in its area** clears the place first, but not the margin.
 

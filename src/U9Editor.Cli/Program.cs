@@ -311,7 +311,7 @@ namespace U9Editor.Cli
             var links = new MapLinks(U9.Formats.Triggers.TriggerScripts.Load(triggers), n =>
                 Directory.EnumerateFiles(Path.Combine(game.Root, "runtime"), "nonfixed." + n, any).Select(f => U9.Formats.Objects.ObjectMap.Load(f, U9.Formats.Objects.ObjectFileKind.Nonfixed)).FirstOrDefault());
             foreach (var l in links.From(map))
-                Console.WriteLine($"zone type {l.Zone.Type} at {l.Zone.PointX:F2} {l.Zone.PointRow:F2} z {l.Zone.Z} to map {l.DestinationMap} link {l.DestinationLink} marker {l.MarkerType} script {l.TriggerSlot}" +
+                Console.WriteLine($"zone type {l.Zone.Type} at {l.Zone.PointX:F2} {l.Zone.PointRow:F2} z {l.Zone.Z} to map {l.DestinationMap} link {l.DestinationLink} script {l.TriggerSlot}" +
                                   (l.Arrival is { } a ? $" arrives {a.PointX:F2} {a.PointRow:F2} z {a.Object.Z}" : " arrives nowhere"));
             return 0;
         }

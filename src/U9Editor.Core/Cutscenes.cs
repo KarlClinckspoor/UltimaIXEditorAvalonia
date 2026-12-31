@@ -249,7 +249,7 @@ namespace U9Editor.Core
                 {
                     var op = ops[i];
                     if (op.Command == TriggerOp.End) break;
-                    if (op.Command == TriggerOp.SetLink) { link = op.B + op.LinkOffset; continue; }
+                    if (op.Command is TriggerOp.SetLink or TriggerOp.AddLink) { link = MapLinks.After(op, link); continue; }
                     if (op.Command == TriggerOp.Range) { range = op.RangeUnits; continue; }
                     int? wanted = op.UsesLink ? link + op.LinkOffset : null;
                     if (op.Command == TriggerOp.Activate && op.TargetType == CameraPoint.Type)

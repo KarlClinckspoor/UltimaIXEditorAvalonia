@@ -49,6 +49,19 @@ namespace U9Editor.Core.Tests
         }
 
         [Fact]
+        public void TheScriptsLinkIsWorkedOutAsTheGameDoes()
+        {
+            int After(params TriggerOp[] ops) => ops.Aggregate(50, (l, o) => MapLinks.After(o, l));
+            Assert.Equal(50, After(new TriggerOp(0x101F, 0, 9)));
+            Assert.Equal(7, After(new TriggerOp(0x0011, 0, 7)));
+            Assert.Equal(7, After(new TriggerOp(0x1211, 0, 7)));             // its link field is not read
+            Assert.Equal(53, After(new TriggerOp(0x1012, 0, 3)));
+            Assert.Equal(48, After(new TriggerOp(0x1012, 0, 0x8002)));
+            Assert.Equal(0, new TriggerOp(0x001F, 0, 9).LinkOffset);         // as the compiler writes change_map(9)
+            Assert.Equal(2, new TriggerOp(0x121F, 0, 9).LinkOffset);
+        }
+
+        [Fact]
         public void CovetousEntranceAndReturn()
         {
             var (_, links) = Open();

@@ -6,6 +6,7 @@ using System.Reflection;
 using U9.Formats.Objects;
 using U9.Formats.Terrain;
 using U9.Formats.Triggers;
+using U9.Mods;
 using U9Editor.Core;
 using Xunit;
 
@@ -225,7 +226,7 @@ namespace U9Editor.Core.Tests
                 var slots = Prefab.SlotsOf(ed.Nonfixed.TreeOf(copy)).Select(s => s.Slot).ToList();
                 Assert.Contains(r.Slots[slot], slots);
                 Assert.DoesNotContain(slot, slots);
-                Assert.Equal(MapEditor.RelinkScript(ed.Scripts[slot], new[] { zone.Source.Link }, r.LinkShift), ed.Scripts[r.Slots[slot]]);
+                Assert.Equal(MapEditor.RelinkScript(ed.Scripts[slot], new[] { zone.Source.Link }, r.LinkShift, ownLinkMoves: true), ed.Scripts[r.Slots[slot]]);
                 Assert.True(ed.ScriptsChanged);
                 ed.Undo();
                 Assert.False(ed.Scripts.IsUsed(r.Slots[slot]));
@@ -247,6 +248,51 @@ namespace U9Editor.Core.Tests
             Assert.Equal(5, r[2].B);         // the arrival on map 9
             Assert.Equal(7, r[5].B);         // not one of the prefab's links
             Assert.Equal(ops.Skip(1).Take(1), r.Skip(1).Take(1));
+        }
+
+        [Fact]
+        public void LinksInsideOtherCommandsMoveWhenTheyFit()
+        {
+            var ops = new[]
+            {
+                new TriggerOp(0x1002, 5, 7), new TriggerOp(0x101B, 5, 7 << 8 | 3), new TriggerOp(0x101C, 5, 7 << 4 | 4), new TriggerOp(0x101E, 5, 0x100 | 7),
+                new TriggerOp(0x002F, 0, 7 << 8 | 0x21), new TriggerOp(0x1039, 5, 2 << 11 | 7), new TriggerOp(0x1049, 5, 7 << 7 | 3), new TriggerOp(0x1049, 5, 7 << 7 | 0x43),
+                new TriggerOp(0x1055, 5, 7), new TriggerOp(0x1055, 5, 0x8007), new TriggerOp(0x1056, 5, 7), new TriggerOp(0x1056, 5, 0), new TriggerOp(0x10FF, 0, 0),
+            };
+            var notes = new List<string>();
+            var r = MapEditor.RelinkScript(ops, new[] { 0, 7 }, 100, note: notes.Add);
+            Assert.Equal(new[] { 107, 107 << 8 | 3, 107 << 4 | 4, 0x100 | 107, 107 << 8 | 0x21, 2 << 11 | 107, 107 << 7 | 3, 7 << 7 | 0x43, 107, 0x8007, 107, 0, 0 }, r.Select(o => (int)o.B));
+            Assert.Empty(notes);
+            r = MapEditor.RelinkScript(ops, new[] { 7 }, 300, note: notes.Add);
+            Assert.Equal(new[] { 307, 7 << 8 | 3, 307 << 4 | 4, 0x100 | 7, 7 << 8 | 0x21, 2 << 11 | 307, 307 << 7 | 3, 7 << 7 | 0x43, 307, 0x8007, 307, 0, 0 }, r.Select(o => (int)o.B));
+            Assert.Equal(3, notes.Count);
+            Assert.Contains(notes, n => n.StartsWith("glide_to 7 "));
+        }
+
+        [Fact]
+        public void APastedDoorStillLeadsWhereItLedAndDropsAnOffsetWithoutItsMarker()
+        {
+            var ed = Britannia(out var keep);
+            using (keep)
+            {
+                var folder = new Dictionary<int, ObjectMap> { [9] = ed.Nonfixed };
+                ObjectMap Load(int n) => folder.TryGetValue(n, out var m) ? m : folder[n] = GamePaths.Find(GameFolder.FindNear(AppContext.BaseDirectory).Root, $"runtime/nonfixed.{n}") is { } f ? ObjectMap.Load(f, ObjectFileKind.Nonfixed) : null;
+                var doors = new MapLinks(ed.Scripts, Load).From(9).Where(l => l.Resolved && l.DestinationMap != 9 && l.Zone.Type == 1111 && l.Zone.Link is > 0 and < 0xF000).ToList();
+                var own = doors.First(l => (l.Flags & MapLink.KeepOffset) == 0 && !ed.Scripts[l.TriggerSlot].Any(o => o.Command == TriggerOp.SetLink));
+                var offset = doors.First(l => (l.Flags & MapLink.KeepOffset) != 0);
+                foreach (var door in new[] { own, offset })
+                {
+                    var p = Prefab.Copy(ed, new[] { ed.Objects.Of(door.Zone) }, 1, ground: false);
+                    var r = ed.PastePrefab(p, 200, 200, new PasteOptions());
+                    Assert.True(r.LinkShift > 0);
+                    var copy = r.Objects.Single().Source;
+                    var now = new MapLinks(ed.Scripts, Load).From(9).Where(l => l.Zone == copy).ToList();
+                    Assert.Contains(now, l => l.DestinationMap == door.DestinationMap && l.DestinationLink == door.DestinationLink && l.Resolved);
+                    Assert.All(now, l => Assert.Equal(0, l.Flags & MapLink.KeepOffset));
+                    Assert.Equal(door == offset, r.Notes.Any(n => n.Contains("KEEP_OFFSET")));
+                    ed.Undo();
+                }
+            }
         }
 
         [Fact]

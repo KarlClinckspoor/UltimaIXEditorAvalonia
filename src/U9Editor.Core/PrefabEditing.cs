@@ -93,12 +93,16 @@ namespace U9Editor.Core
                     {
                         if (!p.Objects.Any(o => Prefab.SlotsOf(o.Tree).Any(s => s.Slot == kv.Key))) continue;
                         bool same = Scripts.IsUsed(kv.Key) && Scripts[kv.Key].SequenceEqual(kv.Value);
-                        if (!opt.CopyScripts && same) continue;
-                        var ops = RelinkScript(kv.Value, links, shift);
+                        var starts = p.Objects.SelectMany(o => Prefab.SlotsOf(o.Tree).Any(s => s.Slot == kv.Key) ? o.Tree.Inside.Prepend(o.Tree).Select(t => t.Link).Take(1) : []).ToList();
+                        var safe = WithoutLostOffset(kv.Value, starts, p, links, shift);
+                        bool lost = !safe.SequenceEqual(kv.Value);
+                        if (lost) res.Notes.Add($"script {kv.Key}: the map change no longer keeps the Avatar's offset (KEEP_OFFSET), because its marker is not with the copy");
+                        if (!opt.CopyScripts && same && !lost) continue;
+                        var ops = RelinkScript(safe, links, shift, starts.Count > 0 && starts.All(links.Contains), n => res.Notes.Add($"script {kv.Key}: {n}"));
                         int slot = Scripts.FreeSlot();
                         SetScript(slot, ops);
                         slotMap[kv.Key] = slot;
-                        if (!opt.CopyScripts) res.Notes.Add($"script {kv.Key} has changed since the prefab was copied: the paste uses a copy of the old one in slot {slot}");
+                        if (!opt.CopyScripts && !same) res.Notes.Add($"script {kv.Key} has changed since the prefab was copied: the paste uses a copy of the old one in slot {slot}");
                     }
                 res.Slots = slotMap;
                 if (Scripts == null && p.Scripts.Count > 0) res.Notes.Add("there is no TRIGGERS.FLX, so the objects' scripts were not copied");
@@ -252,13 +256,68 @@ namespace U9Editor.Core
         }
 
         /// <summary>
-        /// A copy of a script with its absolute links (op 0x11) into the prefab moved by the links' shift. A link set just
-        /// before a change of map names the arrival on the other map and stays.
+        /// Map changes that keep the Avatar's offset (<see cref="MapLink.KeepOffset"/>) need a marker with the arrival's link
+        /// less one on this map, near the door: without one the game crashes, with a far one the Avatar arrives far off. The
+        /// flag stays only when the prefab brings that marker, under that number, and the map has no other.
         /// </summary>
-        public static TriggerOp[] RelinkScript(TriggerOp[] ops, ICollection<int> links, int shift)
+        TriggerOp[] WithoutLostOffset(TriggerOp[] ops, List<int> starts, Prefab p, ICollection<int> links, int shift)
+        {
+            const int keep = MapLink.KeepOffset << 8;
+            if (!ops.Any(o => o.Command == TriggerOp.ChangeMap && (o.B & keep) != 0)) return ops;
+            bool Marked(int link) =>
+                p.Objects.Count(o => o.Kind == ObjectFileKind.Nonfixed && o.Tree.Type == MapLink.ArrivalType && o.Tree.Link + (links.Contains(o.Tree.Link) ? shift : 0) == link) == 1 &&
+                Nonfixed?.Objects.Any(o => !o.Removed && o.Type == MapLink.ArrivalType && o.Link == link) != true;
+            var r = (TriggerOp[])ops.Clone();
+            var current = starts.ToList();
+            for (int i = 0; i < r.Length; i++)
+            {
+                for (int k = 0; k < current.Count; k++) current[k] = MapLinks.After(r[i], current[k]);
+                if (r[i].Command != TriggerOp.ChangeMap || (r[i].B & keep) == 0) continue;
+                if (current.Count == 0 || !current.All(l => Marked(l + r[i].LinkOffset - 1))) r[i] = r[i].WithB(r[i].B & ~keep);
+            }
+            return r;
+        }
+
+        /// <summary>
+        /// The link number an op carries in its B besides op 0x11: its place, its largest value, and what it is for. Null when
+        /// it has none (also: 0, which means none for all of these).
+        /// </summary>
+        static (int Shift, int Max, string Name)? LinkIn(TriggerOp op)
+        {
+            (int Shift, int Max, string Name)? f = op.Command switch
+            {
+                0x02 => (0, 0xFFFF, "link ="),
+                0x1B => (8, 0xFF, "glide_to"),
+                0x1C => (4, 0xFFF, "put_at"),
+                0x1E => (0, 0xFF, "push_to"),
+                0x2F => (8, 0xFF, "if (link ...)"),
+                0x39 => (0, 0x7FF, "follow_path"),
+                0x49 when (op.B & 0x40) == 0 => (7, 0x1FF, "cast"),
+                0x55 when (op.B & 0x8000) == 0 => (0, 0x7FFF, "fight_link"),
+                0x56 => (0, 0xFFFF, "face_link"),
+                _ => null,
+            };
+            return f is { } g && ((op.B >> g.Shift) & g.Max) != 0 ? f : null;
+        }
+
+        /// <summary>
+        /// A copy of a script with the links into the prefab that it names by number moved by the links' shift. A link set just
+        /// before a change to another map names the arrival there and stays; a script that changes the map with its zone's
+        /// link (<paramref name="ownLinkMoves"/>: that link moves too) takes the shift off again first.
+        /// </summary>
+        /// <param name="note">Told about each number that has no room for the new link.</param>
+        public static TriggerOp[] RelinkScript(TriggerOp[] ops, ICollection<int> links, int shift, bool ownLinkMoves = false, Action<string> note = null)
         {
             var r = (TriggerOp[])ops.Clone();
             if (shift == 0) return r;
+            for (int i = 0; i < r.Length; i++)
+            {
+                if (LinkIn(r[i]) is not { } f) continue;
+                int link = (r[i].B >> f.Shift) & f.Max;
+                if (!links.Contains(link)) continue;
+                if (link + shift > f.Max) note?.Invoke($"{f.Name} {link} still names the old link, for {link + shift} does not fit there (at most {f.Max})");
+                else r[i] = r[i].WithB(r[i].B + (shift << f.Shift));
+            }
             for (int i = 0; i < r.Length; i++)
             {
                 if (r[i].Command != TriggerOp.SetLink || !links.Contains(r[i].B)) continue;
@@ -266,12 +325,21 @@ namespace U9Editor.Core
                 for (int k = i + 1; k < r.Length; k++)
                 {
                     int c = r[k].Command;
-                    if (c == TriggerOp.ChangeMap) { toArrival = true; break; }
+                    if (c == TriggerOp.ChangeMap) { toArrival = (r[k].B & 0xFF) != 0; break; }
                     if (c == TriggerOp.SetLink || c == 0x12 || c == 0x57 || c == TriggerOp.End) break;
                 }
                 if (!toArrival) r[i] = r[i].WithB(r[i].B + shift);
             }
-            return r;
+            if (!ownLinkMoves) return r;
+            var l = new List<TriggerOp>();
+            bool own = true;
+            foreach (var op in r)
+            {
+                if (op.Command == TriggerOp.SetLink) own = false;
+                if (own && op.Command == TriggerOp.ChangeMap && (op.B & 0xFF) != 0) l.Add(new TriggerOp(0x1000 | TriggerOp.AddLink, 0, (ushort)(0x8000 | shift)));
+                l.Add(op);
+            }
+            return l.ToArray();
         }
     }
 }

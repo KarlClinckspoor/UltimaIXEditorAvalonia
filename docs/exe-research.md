@@ -1068,3 +1068,13 @@ its column and row, from 1. **High**: cheese, wine and a chalice lay in a bag's 
   nothing about a model's collision fields; a wall does.
 - A map change with KEEP_OFFSET (0x80) and no marker for it ended the game at 0x4BE730: the door of map 46 led to map
   55 with the flag left in its script. Without the flag the Avatar arrived.
+
+## 28. The link of a script, and the Avatar's animation in a saved game (read in the decompile, and held against the shipped files, 2026-12-30)
+
+- A script's current link starts as its object's. Op 0x11 sets it to B, whatever its own link field holds; 0x12 adds to
+  it. Ops 0x02 and 0x57 change it too when they reach the object that runs the script.
+- An op with link field 0 has no offset. For a map change (0x1F) and `if (link ...)` (0x2F) that means the current link.
+- The arrival is the first object of class 1134 on the whole map with that link; the op's A is never read. By these rules
+  586 of the 603 map changes on the shipped maps arrive somewhere.
+- The Avatar's animations are saved like everybody's, but as type 0xD5 in place of 0x62 (0x416160). So a save made just
+  before the Avatar's own blow lands has the same fault as one before a creature's. This was only read, not tried.

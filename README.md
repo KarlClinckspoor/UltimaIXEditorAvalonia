@@ -226,7 +226,10 @@ What the [manual](docs/MANUAL.md) leaves out: the rules behind the features, and
 - **Prefabs:** property chains and container contents are copied with fresh offsets, so nothing points back into the source
   file. Links move together, keeping their offsets, to numbers neither used on the map nor within 15 of one (a script's
   `link + n` reach); they stay as they are when free. Each script the objects run gets a copy in a new slot with its
-  absolute links (`link = n`) moved too, except the arrival of a map change, which names a link on the other map. Pasted
+  links into the prefab moved too: `link = n`, and the numbers in `.link =`, `if (link ...)`, `glide_to`, `put_at`,
+  `push_to`, `follow_path`, `cast`, `fight_link` and `face_link`; the paste says which have no room for the new number.
+  The arrival of a map change names a link on the other map and stays the same. `KEEP_OFFSET` stays only when the prefab
+  brings its marker under that number. Pasted
   textures stop halfway across the margin, and objects of the map on the pasted ground go up and down with it. A
   `.u9prefab` is JSON: the records, segments and contents, the ground and the scripts.
 - **Kit building:** a room's sides are made whole wall steps so the walls close. New pieces go in the fixed file as copies

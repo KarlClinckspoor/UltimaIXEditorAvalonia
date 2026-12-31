@@ -26,7 +26,7 @@ namespace U9Editor.Core
         public string Ops { get; init; }
         public int DestinationMap { get; init; }
         public int DestinationLink { get; init; }
-        /// <summary>Arrival marker type, 0 = any.</summary>
+        /// <summary>The op's A, a marker type in most shipped scripts. The game does not read it.</summary>
         public int MarkerType { get; init; }
         /// <summary>
         /// High byte of the change-map op's B: 0x01 the teleport effect, 0x40 running processes go on, 0x80
@@ -48,9 +48,9 @@ namespace U9Editor.Core
     /// <summary>
     /// Finds the map changes on a map. A map change is a nonfixed object (usually type 1111, invisible) whose
     /// property segment names a TRIGGERS.FLX script; a change-map op (0x1F) in that script sends the player to the
-    /// object in the destination map with a matching link (usually a type 1134 marker). The destination link is
-    /// the B of the last set-link op (0x11) before it, plus that op's offset; without one, the zone's own link plus
-    /// the change-map op's offset. Resolves 612 of the 659 map changes in the shipped maps.
+    /// first marker (type 1134) in the destination map with the script's link at that point plus the op's offset. The
+    /// script's link starts as the zone's own; op 0x11 sets it, 0x12 adds to it. Resolves 586 of the 603 map changes in
+    /// the shipped maps.
     /// </summary>
     public sealed class MapLinks
     {
@@ -74,6 +74,14 @@ namespace U9Editor.Core
         /// <summary>Uses an already loaded nonfixed map instead of reading it again.</summary>
         public void Remember(int map, ObjectMap nonfixed) => cache[map] = nonfixed;
 
+        /// <summary>The script's link after an op, from what it was before.</summary>
+        public static int After(TriggerOp op, int link) => op.Command switch
+        {
+            TriggerOp.SetLink => op.B,
+            TriggerOp.AddLink => op.B < 0x8000 ? link + op.B : link - (op.B & 0x7FFF),
+            _ => link,
+        };
+
         public List<MapLink> From(int map)
         {
             var list = new List<MapLink>();
@@ -86,21 +94,19 @@ namespace U9Editor.Core
                 foreach (int slot in props.TriggerSlots())
                 {
                     var ops = scripts[slot];
-                    TriggerOp? setLink = null;
+                    int current = zone.Link;
                     foreach (var op in ops)
                     {
-                        if (op.Command == TriggerOp.SetLink) setLink = op;
+                        current = After(op, current);
                         if (op.Command != TriggerOp.ChangeMap) continue;
                         int dest = op.B & 0xFF;
                         if (dest == 0) dest = map;
-                        int link = setLink.HasValue
-                            ? (setLink.Value.B + setLink.Value.LinkOffset) & 0xFFFF
-                            : (zone.Link + op.LinkOffset) & 0xFFFF;
+                        int link = (current + op.LinkOffset) & 0xFFFF;
                         var arrivals = new List<LinkArrival>();
                         var target = Nonfixed(dest);
                         if (target != null)
                             foreach (var t in target.Objects)
-                                if (t.Link == link && (op.A == 0 || t.Type == op.A))
+                                if (t.Link == link && t.Type == MapLink.ArrivalType)
                                     arrivals.Add(new LinkArrival { PointX = t.PointX, PointRow = t.PointRow, TerrainHeight = t.TerrainHeight, Type = t.Type, Object = t });
                         list.Add(new MapLink
                         {

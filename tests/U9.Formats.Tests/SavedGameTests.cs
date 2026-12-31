@@ -176,9 +176,9 @@ namespace U9.Formats.Tests
         }
 
         /// <summary>Somebody at a time in an attack, on one track of five.</summary>
-        static void Attack(BinaryWriter w, int time)
+        static void Attack(BinaryWriter w, int time, bool avatar)
         {
-            w.Write(0x62); w.Write(1.2f); Process(w, "UAAnimCon(Goblin)");
+            w.Write(avatar ? 0xD5 : 0x62); w.Write(1.2f); Process(w, avatar ? "AvatarAnimCon" : "UAAnimCon(Goblin)");
             w.Write(new byte[4 + 12 + 2 + 4 + 24 + 1 + 264 + 12 + 2 + 12 + 8]);
             for (int k = 0; k < 5; k++)
             {
@@ -190,13 +190,15 @@ namespace U9.Formats.Tests
         }
 
         [Theory]
-        [InlineData(528, true)]         // a blow at 533
-        [InlineData(900, false)]        // the last was at 799
-        public void A_blow_about_to_land_is_stepped_over(int time, bool lands)
+        [InlineData(528, true, false)]         // a blow at 533
+        [InlineData(900, false, false)]        // the last was at 799
+        [InlineData(528, true, true)]
+        [InlineData(900, false, true)]
+        public void A_blow_about_to_land_is_stepped_over(int time, bool lands, bool avatar)
         {
             using var flx = FlxArchive.Open(GameData.PathOf(Path.Combine("static", "anim.flx")));
             SavedGame Open(byte[] b) { var g = SavedGame.Read(b); g.Animations = n => ModelAnimation.Read(flx.Read(n)); return g; }
-            var b = Game(w => Attack(w, time));
+            var b = Game(w => Attack(w, time, avatar));
             Assert.Empty(SavedGame.Read(b).Faults());       // not known without the animations
             var g = Open(b);
             Assert.Equal(lands ? new[] { SaveFault.Blow } : Array.Empty<SaveFault>(), g.Faults());

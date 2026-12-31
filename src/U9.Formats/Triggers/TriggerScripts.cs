@@ -19,12 +19,13 @@ namespace U9.Formats.Triggers
     /// </summary>
     public readonly struct TriggerOp
     {
-        public const int Activate = 0x01, SetLink = 0x11, ChangeMap = 0x1F, Range = 0x2C, End = 0xFF;
+        public const int Activate = 0x01, SetLink = 0x11, AddLink = 0x12, ChangeMap = 0x1F, Range = 0x2C, End = 0xFF;
         public const int AnyType = 0x1FFF;
         public readonly ushort Op, A, B;
         public TriggerOp(ushort op, ushort a, ushort b) { Op = op; A = a; B = b; }
         public int Command => Op & 0xFF;
-        public int LinkOffset => (Op >> 8) - 16;
+        /// <summary>What is added to the current link; 0 when the op has no link field. Op 0x11 does not read the field.</summary>
+        public int LinkOffset => UsesLink ? ((Op >> 8) & 0x1F) - 16 : 0;
         /// <summary>Whether the op only reaches objects with the current link plus <see cref="LinkOffset"/>.</summary>
         public bool UsesLink => ((Op >> 8) & 0x1F) != 0;
         /// <summary>The object type the op works on (<see cref="AnyType"/> for any).</summary>
@@ -61,9 +62,9 @@ namespace U9.Formats.Triggers
             return Command switch
             {
                 End => "end",
-                SetLink => $"set link {B + LinkOffset}",
+                SetLink => $"set link {B}",
                 Range => $"range {RangeUnits / 128.0:0.#} points",
-                ChangeMap => $"change map to {((B & 0xFF) == 0 ? "this map" : "map " + (B & 0xFF))}, arrival type {A}",
+                ChangeMap => $"change map to {((B & 0xFF) == 0 ? "this map" : "map " + (B & 0xFF))}, arrival link {(LinkOffset >= 0 ? "+" : "")}{LinkOffset}",
                 Activate when TargetType == 2218 => $"activate camera point ({link}): {new CameraMove(B)}",
                 Activate => $"activate {type}, {link}, B {B}",
                 0x28 => $"{type}, {link} run script {B & 3} (OO 1, OO 2, SF 1, SF 2)",
@@ -106,9 +107,10 @@ namespace U9.Formats.Triggers
     /// static/TRIGGERS.FLX: each record is a list of 6-byte <see cref="TriggerOp"/>s ending with op 0x10FF.
     /// Known commands (worked out from the shipped maps):
     /// <list type="bullet">
-    /// <item>0x1F change map: B's low byte is the destination map (0 = this map), B's high byte flags (0x01, 0x40,
-    /// 0x80; meaning unknown), A the type of the arrival marker (0 = any).</item>
-    /// <item>0x11 set link: B (plus the op's offset) becomes the current link (before a 0x1F, the arrival marker's link).</item>
+    /// <item>0x1F change map: B's low byte is the destination map (0 = this map), B's high byte flags (0x01 the
+    /// teleport effect, 0x40 processes go on, 0x80 keep the offset). A is not read: the arrival is the object of class 1134
+    /// with the current link plus the op's offset.</item>
+    /// <item>0x11 set link: B becomes the current link; 0x12 adds B to it, or takes B &amp; 0x7FFF from it with 0x8000.</item>
     /// <item>0x2C range: how far from the triggering object the following ops look for their objects (see <see cref="TriggerOp.RangeUnits"/>).</item>
     /// <item>0x01 activate: sends the objects the "activate" event with B (camera points: <see cref="CameraMove"/>).</item>
     /// </list>

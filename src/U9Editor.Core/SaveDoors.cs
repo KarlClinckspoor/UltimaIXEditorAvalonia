@@ -37,14 +37,14 @@ namespace U9Editor.Core
                     if (slots.Length != 2 || slots[0] == 0 || slots[1] != 0 || !seen.Add(slots[0])) continue;
                     // only scripts that do nothing but change the map
                     var ops = scripts[slots[0]].Where(o => o.Command != TriggerOp.End).ToArray();
-                    if (ops.Length is < 1 or > 2 || ops[^1].Command != TriggerOp.ChangeMap || (ops[^1].B & 0xFF) != map || ops[^1].A is not (0 or MarkerType)) continue;
+                    if (ops.Length is < 1 or > 2 || ops[^1].Command != TriggerOp.ChangeMap || (ops[^1].B & 0xFF) != map) continue;
                     if (ops.Length == 2 && ops[0].Command != TriggerOp.SetLink) continue;
                     bool keep = (ops[^1].B & KeepOffset) != 0;
                     foreach (var a in arrivals)
                     {
                         // without a number in the script the zone's own link says where it leads, and the copy can have any
                         int link = ops.Length == 1 ? a.Link - ops[0].LinkOffset : 0;
-                        if (ops.Length == 1 ? link is > 0 and < HighestLink : a.Link == ((ops[0].B + ops[0].LinkOffset) & 0xFFFF)) found.Add((zone, a, link, keep));
+                        if (ops.Length == 1 ? link is > 0 and < HighestLink : a.Link == ((ops[0].B + ops[1].LinkOffset) & 0xFFFF)) found.Add((zone, a, link, keep));
                     }
                 }
             if (found.Count == 0) throw new InvalidOperationException($"No door of the game leads to map {map} without conditions, so the Avatar cannot be sent there.");
