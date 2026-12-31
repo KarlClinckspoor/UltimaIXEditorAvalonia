@@ -26,6 +26,7 @@ namespace U9.Mods
         public string Home { get; }
         public string Folder => Path.Combine(Home, "library");
         static readonly HttpClient http = MakeClient();
+        internal static HttpClient Http => http;
 
         public ModLibrary(string home = null) { Home = home ?? GameInstall.DefaultHome; }
 
@@ -125,7 +126,7 @@ namespace U9.Mods
             finally { if (File.Exists(temp)) File.Delete(temp); }
         }
 
-        static async Task<string> DownloadTo(string url, string path, long max, IProgress<double> progress, CancellationToken ct)
+        internal static async Task<string> DownloadTo(string url, string path, long max, IProgress<double> progress, CancellationToken ct)
         {
             using var resp = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
             resp.EnsureSuccessStatusCode();

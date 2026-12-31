@@ -48,6 +48,8 @@ namespace U9.Formats.Combat
         public const int Builder = 0x49440, BuilderEnd = 0x4A904;     // VA 0x44A040 .. 0x44B504
         public const uint MultiplierVa = 0x84E598, HelperVa = 0x449EB0, TextDelta = 0x400C00, DataDelta = 0x401A00;
         public const int Kinds = 64, Bits = 11;
+        /// <summary>The two builds of version 1.19f: GOG's, and the unofficial patch it was made from. All tables and the code around them are the same in both.</summary>
+        const int GogSize = 4_593_152, UnofficialSize = 4_592_640;
         /// <summary>The most damage a blow can do: hit points come off as a 16-bit number.</summary>
         public const int MostDamage = 65535;
 
@@ -82,19 +84,19 @@ namespace U9.Formats.Combat
             originalMultipliers = (float[])multipliers.Clone();
         }
 
-        /// <summary>The tables of u9.exe's bytes. Throws InvalidDataException for another build than the GOG one.</summary>
+        /// <summary>The tables of u9.exe's bytes. Throws InvalidDataException for another version than 1.19f.</summary>
         public static CombatTables Read(byte[] exe) => new CombatTables(exe);
         public static CombatTables Load(string exePath) => Read(File.ReadAllBytes(exePath));
 
         /// <summary>Why these bytes are not the u9.exe whose tables are known (null when they are).</summary>
         public static string Check(byte[] exe)
         {
-            if (exe.Length != 4_593_152) return $"u9.exe is {exe.Length:N0} bytes: the combat tables are known only for the GOG build (4,593,152 bytes).";
+            if (exe.Length is not (GogSize or UnofficialSize)) return $"u9.exe is {exe.Length:N0} bytes: the combat tables are known only for version 1.19f, GOG's ({GogSize:N0} bytes) or the unofficial one ({UnofficialSize:N0} bytes).";
             int I(int o) => BinaryPrimitives.ReadInt32LittleEndian(exe.AsSpan(o));
             if (I(WeaponT1) != 1042 || I(WeaponT1 + 4) != 1 || I(WeaponT2) != 3780 || I(AttackModeCountAt) != 53 || I(Armour + ArmourSize) != 4634)
-                return "u9.exe's weapon, attack or armour tables are not where the GOG build has them.";
+                return "u9.exe's weapon, attack or armour tables are not where version 1.19f has them.";
             bool code = exe[Builder] == 0xC7 && exe[Builder + 1] == 0x05 && BinaryPrimitives.ReadUInt32LittleEndian(exe.AsSpan(Builder + 2)) == MultiplierVa;
-            if (!code && !IsTableStub(exe)) return "u9.exe's damage-multiplier code is not the GOG build's.";
+            if (!code && !IsTableStub(exe)) return "u9.exe's damage-multiplier code is not that of version 1.19f.";
             return null;
         }
 

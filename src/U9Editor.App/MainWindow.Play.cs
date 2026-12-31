@@ -129,7 +129,7 @@ namespace U9Editor.App
 
         async Task<bool> FindRebuilt()
         {
-            string path = (await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "The rebuilt program, u9_clang.exe" })).FirstOrDefault()?.TryGetLocalPath();
+            string path = (await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "The rebuilt program: u9_clang.exe, or u9_clang.patch" })).FirstOrDefault()?.TryGetLocalPath();
             if (path == null) return false;
             settings.RebuiltProgram = path;
             settings.Save();

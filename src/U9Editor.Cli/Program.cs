@@ -66,6 +66,7 @@ namespace U9Editor.Cli
                     case "combat-set" when args.Length >= 3: return CombatCommands.Set(args[1], args.Skip(2));
                     case "combat-exe" when args.Length == 3: return CombatCommands.WriteExe(args[1], args[2]);
                     case "combat-balance" when args.Length >= 2: return CombatCommands.Balance(args[1], args.Skip(2).ToArray());
+                    case "clang-build" when args.Length >= 2: return ClangCommands.Run(args);
                     default: return Usage();
                 }
             }
@@ -103,6 +104,9 @@ namespace U9Editor.Cli
         static int Usage()
         {
             Console.Error.WriteLine(@"usage:
+  u9 clang-build <gamedata> [state|install|remove] [--windows|--linux] [--set-u9gl-aside] [--changed-too]
+                                             the clang build of u9.exe: what is there and the newest release, download and
+                                             install it, or take it away (--changed-too: also its files changed since)
   u9 save-info <u9gameN.sav> [--game <gamedata>]
                                              a saved game: place, health, skills, spells, story flags, known faults
   u9 save-repair <in.sav> <out.sav> [fault ...] [--game <gamedata>]

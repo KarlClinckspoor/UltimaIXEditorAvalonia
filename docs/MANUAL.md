@@ -942,7 +942,8 @@ The Play menu picks the program. The Linux port and U9GL do not come with the ed
 
 - **In the Linux port:** the game's own `u9.exe` in the loader `u9linux`. Choose `u9linux` itself, not a script that starts
   it in a game folder of its own: that would play the game there.
-- **In the Linux port, rebuilt program:** `u9_clang.exe` in the same loader; the editor asks for it if it is not beside it.
+- **In the Linux port, rebuilt program:** the [clang build](#the-clang-build) in the same loader. Beside `u9linux` there must be
+  `u9_clang.exe`, or `u9_clang.patch`, which the release for Linux has instead; otherwise the editor asks for one of them.
   Changed damage multipliers do not work there; other combat changes do.
 - **Under Wine, the original game:** the game's own `u9.exe` as on Windows, drawn as its `Options.ini` says but in a
   window of 1280 x 960. It needs only Wine and version 1.19f of the game, and leaves U9GL out even if it is installed. The
@@ -968,6 +969,31 @@ In the game, Ctrl+H passes an hour and Ctrl+Y switches flying on and off.
 The game reads the saved files, so the editor asks about unsaved work first. Each run has a folder of its own under
 `~/.cache/U9Editor/play`. The game folder and its saved games stay as they are; games saved in a run are gone at the next
 start.
+
+## The clang build
+
+The clang build is a new build of the game's program: faults corrected, a menu of its own (Ctrl+F11), sharper pictures, and
+[conversations](#conversations) and other mods as text files. On Linux it runs without Wine. **Play > The clang build…** gets it from
+[its release page](https://github.com/KarlClinckspoor/u9_decomp/releases/latest) and puts it into the open game folder.
+
+1. **Look for the newest** asks the release page. Until there is a release, it says so.
+2. **Install** downloads the package, checks it against the release's checksums and puts it beside `u9.exe`. Later the same button updates it.
+3. Start the game in its folder: with `./u9linux u9_clang.patch` on Linux, with `u9_clang.exe` on Windows.
+
+**Take away** removes it again and puts back what was there before. It also removes the settings and keys made in the build's own menu.
+Saved games and mods stay. If you have changed one of its files, the editor asks first.
+
+- It takes the `u9.exe` GOG sells or the unofficial version 1.19f, unchanged. `u9.exe` itself is never written. If you have the CD,
+  install the unofficial patch 1.19f first.
+- **The Windows version is a beta:** it was tested in Wine only. `Game Rasterizer` in `Options.ini` becomes 3, and the game's
+  `glide2x.dll` is kept as `glide2x.dll.before-clang`; **Take away** undoes both.
+- Linux needs the 32-bit versions of SDL2 and OpenGL (Debian, Ubuntu: `libsdl2-2.0-0:i386` and `libgl1:i386`).
+- Changes to the program itself do not work in it: combat, and where and with what a new game starts. **Play from here** passes
+  combat changes on, except damage multipliers. Changed maps, scripts and texts work.
+- [U9GL](https://github.com/theGreyWanderer-uc/tgwUltima9GL) was made for the original program, and nobody has tried the two together. On
+  Windows you can have it set aside while the clang build is there.
+- A game saved while the spell Wizard Eye works crashes when it is loaded.
+- The package's papers and example mods go to `clang-build/` in the game folder.
 
 ## Saved games
 
@@ -1174,6 +1200,7 @@ copies, as the editor does.
 | Animations through Blender | `anim-export`, `anim-import` ([above](#animations-in-blender)) |
 | Characters | `characters`: all of them with their bodies, and what leads to them ([which are free](characters.md)) |
 | Combat | `combat`, `combat-set`, `combat-balance`, `combat-exe` |
+| [The clang build](#the-clang-build) | `clang-build` (what is there, `install`, `remove`) |
 | Dialogue | `line` (the text), `speech-wav` (the voice, yours when you replaced it) |
 | Pictures and archives | `terrain-heightmap`, `terrain-textures`, `bitmap-frames`, `flx-info`, `flx-unpack` |
 | Maps for the web viewer | `export-web` |

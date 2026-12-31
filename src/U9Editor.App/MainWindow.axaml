@@ -98,7 +98,7 @@
         <MenuItem Header="Play from the _start" Click="OnPlayStart" ToolTip.Tip="Starts a new game where new games start, in its own folder too" />
         <Separator />
         <MenuItem x:Name="PlayPortItem" Header="In the _Linux port" ToggleType="Radio" GroupName="playwith" Click="OnPlayWith" ToolTip.Tip="The game's own u9.exe in the u9linux loader, without Wine" />
-        <MenuItem x:Name="PlayRebuiltItem" Header="In the Linux port, _rebuilt program" ToggleType="Radio" GroupName="playwith" Click="OnPlayWith" ToolTip.Tip="u9_clang.exe in the same loader. Combat changes reach it as a text mod, except damage multipliers." />
+        <MenuItem x:Name="PlayRebuiltItem" Header="In the Linux port, _rebuilt program" ToggleType="Radio" GroupName="playwith" Click="OnPlayWith" ToolTip.Tip="u9_clang.exe, or the patch that makes it, in the same loader. Combat changes reach it as a text mod, except damage multipliers." />
         <MenuItem x:Name="PlayWineItem" Header="Under Wine, the _original game" ToggleType="Radio" GroupName="playwith" Click="OnPlayWith" ToolTip.Tip="The game's own u9.exe (1.19f) under Wine, drawn as its Options.ini says. U9GL is left out even if it is installed." />
         <MenuItem x:Name="PlayU9glItem" Header="Under _Wine with U9GL" ToggleType="Radio" GroupName="playwith" Click="OnPlayWith" ToolTip.Tip="u9.exe under Wine, with a U9GL build whose u9gl.ini has start_at" />
         <Separator />
@@ -106,6 +106,7 @@
         <MenuItem x:Name="PlayFlyItem" Header="Start _flying" ToggleType="CheckBox" Click="OnPlayCheats" />
         <MenuItem x:Name="PlayModsItem" Header="With text _mods (Linux port, both programs)" ToggleType="CheckBox" Click="OnPlayCheats" ToolTip.Tip="The mods in the game's mods folder, or in the folder chosen below" />
         <Separator />
+        <MenuItem Header="The _clang build…" Click="OnClangBuild" ToolTip.Tip="Gets the rebuilt program from its release page and puts it into the game folder, or takes it away" />
         <MenuItem Header="Where the Linux _port is…" Click="OnPlayFindPort" />
         <MenuItem Header="Where the _U9GL build is…" Click="OnPlayFindU9gl" />
         <MenuItem Header="Where the _text mods are…" Click="OnPlayFindMods" />

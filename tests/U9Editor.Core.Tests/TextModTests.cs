@@ -28,6 +28,15 @@ namespace U9Editor.Core.Tests
 
         static byte[] Changed(Action<byte[]> edit) { var b = new byte[ExeSize]; edit(b); return b; }
 
+        /// <summary>What the tables of version 1.19f are known by, in an otherwise empty program.</summary>
+        static void Known(byte[] b)
+        {
+            foreach (var (at, value) in new[] { (CombatTables.WeaponT1, 1042), (CombatTables.WeaponT1 + 4, 1), (CombatTables.WeaponT2, 3780), (CombatTables.AttackModeCountAt, 53), (CombatTables.Armour + CombatTables.ArmourSize, 4634), (CombatTables.Builder + 2, (int)CombatTables.MultiplierVa) })
+                BinaryPrimitives.WriteInt32LittleEndian(b.AsSpan(at), value);
+            b[CombatTables.Builder] = 0xC7; b[CombatTables.Builder + 1] = 0x05;
+            Assert.Null(CombatTables.Check(b));
+        }
+
         [Fact]
         public void Only_changed_rows_and_columns_are_written()
         {
@@ -94,7 +103,8 @@ namespace U9Editor.Core.Tests
             File.WriteAllText(Path.Combine(mods, "load.txt"), "a");
             File.WriteAllText(Path.Combine(mods, "log.txt"), "old");
             File.WriteAllText(Path.Combine(Game, "fixes.txt"), "all = off");
-            File.WriteAllBytes(Path.Combine(Game, "u9-mod.exe"), Changed(b => b[CombatTables.WeaponOffset(0) + 8] = 9));
+            File.WriteAllBytes(Path.Combine(Game, "u9.exe"), Changed(Known));
+            File.WriteAllBytes(Path.Combine(Game, "u9-mod.exe"), Changed(b => { Known(b); b[CombatTables.WeaponOffset(0) + 8] = 9; }));
             string play = Path.Combine(top, "play");
             string f = PlayTest.Prepare(Game, play, new PlaySpot(9, 1, 2, 3), new PlayOptions { With = PlayWith.LinuxPortRebuilt, Mods = mods });
             Assert.True(Directory.Exists(Path.Combine(f, "mods", "a", "tables")));

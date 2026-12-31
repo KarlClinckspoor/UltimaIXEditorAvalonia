@@ -1243,3 +1243,13 @@ the names in `names/trigger-names.txt` are the editor's own:
 - **The Avatar's body** is not their model alone (598): skin and clothes are laid over the limbs, so a new body put there shows only where it sticks out. Seen in the game.
 - **An event after an animation's end** never comes; without its loop the figure stays in the last pose. Seen in the game.
 - A body made in Blender on the skeleton of model 598 and given to townspeople walked by the game's own animations in the original program, run by a Linux loader (2026-12-31).
+
+## 34. The two programs of version 1.19f (compared byte by byte, 2026-12-31)
+
+GOG's `u9.exe` (4,593,152 bytes) and the one of the unofficial patch 1.19f (4,592,640 bytes) are the same program. Code, constants and data
+lie at the same places in both, in the file and in memory. So every offset in this document holds for both.
+
+They differ in the header (checksum, size of the resources), in the resources at the end, and in a dozen short places of the code
+and data. GOG's has some functions and calls switched off there, some short code of its own in the free space at the end of the code section
+(file offset 0x33EE3A), and another name for a library. None of these places lies in the combat tables or in the code of the damage multipliers: the editor
+reads the same weapons, attacks, armour and multipliers from both.

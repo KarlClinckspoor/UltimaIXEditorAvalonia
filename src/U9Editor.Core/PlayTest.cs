@@ -37,7 +37,7 @@ namespace U9Editor.Core
         public bool Invulnerable, Fly;
         /// <summary>The u9linux program (Linux port), or the folder of the U9GL build (dsound.dll, u9log.dll, u9gl.ini).</summary>
         public string Loader, U9glFolder;
-        /// <summary>The rebuilt program, when it is not beside the loader (<see cref="PlayTest.RebuiltProgram"/>).</summary>
+        /// <summary>The rebuilt program or the patch that makes it, when it is not beside the loader (<see cref="PlayTest.RebuiltProgram"/>).</summary>
         public string Rebuilt;
         /// <summary>A folder of text mods for the Linux port (as the game's own mods/); null: none.</summary>
         public string Mods;
@@ -59,7 +59,7 @@ namespace U9Editor.Core
         const string Marker = "u9editor-play.txt", LogName = "play.log";
         internal const string CallsName = "play.calls";
         /// <summary>The rebuilt program; until December 2026 it was called u9_hybrid.exe.</summary>
-        const string RebuiltName = "u9_clang.exe", OldRebuiltName = "u9_hybrid.exe";
+        const string RebuiltName = ClangPatch.ResultName, OldRebuiltName = "u9_hybrid.exe";
         /// <summary>The text mod a run of the rebuilt program gets with the combat changes; it loads last.</summary>
         public const string CombatMod = "zz_editor_combat";
         /// <summary>Seconds after the game's first message loop (the world is up well before) to the teleport.</summary>
@@ -87,10 +87,18 @@ namespace U9Editor.Core
         public static string RebuiltProgram(string loader)
         {
             string dir = Path.GetDirectoryName(Path.GetFullPath(loader));
-            return new[] { RebuiltName, OldRebuiltName }.SelectMany(n => new[] { Path.Combine(dir, n), Path.GetFullPath(Path.Combine(dir, "..", "..", n)) }).FirstOrDefault(File.Exists);
+            return new[] { RebuiltName, ClangPatch.Name, OldRebuiltName }.SelectMany(n => new[] { Path.Combine(dir, n), Path.GetFullPath(Path.Combine(dir, "..", "..", n)) }).FirstOrDefault(File.Exists);
         }
 
-        static string RebuiltOf(PlayOptions o) => RebuiltProgram(o.Loader) ?? (File.Exists(o.Rebuilt) ? Path.GetFullPath(o.Rebuilt) : null);
+        static bool IsPatch(string path)
+        {
+            var head = new byte[8];
+            using var f = File.OpenRead(path);
+            f.ReadAtLeast(head, head.Length, false);
+            return ClangPatch.IsPatch(head);
+        }
+
+        static string RebuiltOf(PlayOptions o) => (string.IsNullOrEmpty(o.Loader) ? null : RebuiltProgram(o.Loader)) ?? (File.Exists(o.Rebuilt) ? Path.GetFullPath(o.Rebuilt) : null);
 
         /// <summary>
         /// Why a file cannot serve as the Linux port, or null. A start script that goes to a folder of its own plays the game
@@ -148,7 +156,7 @@ namespace U9Editor.Core
             }
             if (string.IsNullOrEmpty(o.Loader)) return "The u9linux program is not set.";
             if (LoaderProblem(o.Loader) is string wrong) return wrong;
-            if (o.With == PlayWith.LinuxPortRebuilt && RebuiltOf(o) == null) return $"There is no {RebuiltName} beside {o.Loader} or in its build folder.";
+            if (o.With == PlayWith.LinuxPortRebuilt && RebuiltOf(o) == null) return $"There is no {RebuiltName} and no {ClangPatch.Name} beside {o.Loader} or in its build folder.";
             return null;
         }
 
@@ -175,11 +183,11 @@ namespace U9Editor.Core
                     string name = Path.GetFileName(e), to = Path.Combine(folder, name);
                     switch (name.ToLowerInvariant())
                     {
-                        case "savegame": case "u9gl": case "u9.exe": case "u9-mod.exe": case "options.ini": case "default.kmp":
+                        case "savegame": case "u9gl": case "u9.exe": case "u9-mod.exe": case "options.ini": case "default.kmp": case RebuiltName:
                         case "dsound.dll" when o.With is PlayWith.U9gl or PlayWith.Wine:        // U9GL, when it is installed there
                         case Marker: case LogName: case CallsName: case "mods": case "fixes_log.txt":
                             break;
-                        case "fixes.txt":       // the port's menu in the game writes it
+                        case "fixes.txt": case "custom.kmp":       // the port's menu in the game writes them
                             File.Copy(e, to);
                             break;
                         case "runtime":         // the game makes and removes files here
@@ -199,6 +207,9 @@ namespace U9Editor.Core
                 Directory.CreateDirectory(Path.Combine(folder, "savegame"));
                 var program = Program(gameRoot, out var original);
                 File.WriteAllBytes(Path.Combine(folder, "u9.exe"), o.With == PlayWith.Wine && spot is { } at ? PlayStart.Add(program, at with { Z = at.Z + Above }, o.Invulnerable, o.Fly) : program);
+                // the patch takes only an unchanged u9.exe, and the run's own may have changes in it
+                if (o.With == PlayWith.LinuxPortRebuilt && RebuiltOf(o) is string patch && IsPatch(patch))
+                    File.WriteAllBytes(Path.Combine(folder, RebuiltName), ClangPatch.Apply(original, File.ReadAllBytes(patch)));
                 if (o.With is PlayWith.LinuxPort or PlayWith.LinuxPortRebuilt) WriteMods(folder, o, original, program);
                 WriteSettings(gameRoot, folder, o);
                 if (o.With == PlayWith.U9gl) WriteU9gl(folder, spot, o);
@@ -245,7 +256,7 @@ namespace U9Editor.Core
             if (load != null) File.WriteAllText(Path.Combine(mods, "load.txt"), load);
         }
 
-        static bool CombatTablesFit(byte[] exe) => exe.Length == 4_593_152;
+        static bool CombatTablesFit(byte[] exe) => U9.Formats.Combat.CombatTables.Check(exe) == null;
 
         /// <summary>What the loader said about the text mods of a run ("2 mods, no problems", or the first problem); null when it said nothing (yet).</summary>
         public static string ModReport(string folder)
@@ -360,7 +371,7 @@ namespace U9Editor.Core
             var command = o.With switch
             {
                 PlayWith.U9gl or PlayWith.Wine => new[] { WineProgram, "explorer", "/desktop=u9play,1280x960", Path.Combine(folder, "u9.exe") },
-                PlayWith.LinuxPortRebuilt => new[] { Path.GetFullPath(o.Loader), RebuiltOf(o) },
+                PlayWith.LinuxPortRebuilt => new[] { Path.GetFullPath(o.Loader), IsPatch(RebuiltOf(o)) ? RebuiltName : RebuiltOf(o) },
                 _ => new[] { Path.GetFullPath(o.Loader), "u9.exe" },
             };
             // through sh, so the messages go straight into the file, also after the editor is closed

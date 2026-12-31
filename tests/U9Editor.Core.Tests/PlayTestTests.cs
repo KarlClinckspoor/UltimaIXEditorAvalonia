@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text;
 using U9Editor.Core;
 using Xunit;
@@ -193,6 +194,38 @@ namespace U9Editor.Core.Tests
             File.WriteAllText(beside, "MZ");
             Assert.Null(PlayTest.Problem(o));
             Assert.Contains(beside, PlayTest.StartInfo(f, o).ArgumentList);
+        }
+
+        /// <summary>A patch with one piece, as the clang build's packages have it.</summary>
+        static byte[] SmallPatch(byte[] program, byte[] result)
+        {
+            var s = new MemoryStream();
+            var w = new BinaryWriter(s);
+            w.Write("U9PATCH1"u8); w.Write(program.Length); w.Write(SHA256.HashData(program)); w.Write(result.Length); w.Write(SHA256.HashData(result));
+            w.Write(1); w.Write(0); w.Write(result.Length); w.Write(result);
+            return s.ToArray();
+        }
+
+        [Fact]
+        public void The_release_has_only_the_patch_and_the_run_gets_the_program_made_from_the_unchanged_one()
+        {
+            if (!OperatingSystem.IsLinux()) return;
+            string loader = Path.Combine(top, "u9linux"), patch = Path.Combine(top, "u9_clang.patch");
+            File.WriteAllBytes(loader, new byte[] { 0x7F, (byte)'E', (byte)'L', (byte)'F' });
+            var o = new PlayOptions { Loader = loader, With = PlayWith.LinuxPortRebuilt };
+            Assert.Contains("u9_clang.patch", PlayTest.Problem(o));
+            File.WriteAllBytes(patch, SmallPatch(File.ReadAllBytes(Path.Combine(Game, "u9.exe")), Encoding.ASCII.GetBytes("MZ rebuilt program")));
+            Assert.Null(PlayTest.Problem(o));
+            // the mod manager's program is not what the patch takes; and a rebuilt program in the game folder must not be written through a link
+            Put("u9-mod.exe", "MZ modded!!"); Put("u9_clang.exe", "MZ the player's"); Put("custom.kmp", "keys");
+            string f = PlayTest.Prepare(Game, Play, Spot, o);
+            Assert.Equal("MZ rebuilt program", Read(f, "u9_clang.exe"));
+            Assert.Equal("MZ modded!!", Read(f, "u9.exe"));
+            Assert.Equal("u9_clang.exe", PlayTest.StartInfo(f, o).ArgumentList[^1]);
+            File.WriteAllText(Path.Combine(f, "custom.kmp"), "written");
+            Assert.Equal(("MZ the player's", "keys"), (Read(Game, "u9_clang.exe"), Read(Game, "custom.kmp")));
+            Put("u9.exe", "MZ something else");
+            Assert.Contains("1.19f", Assert.Throws<InvalidDataException>(() => PlayTest.Prepare(Game, Play, Spot, o)).Message);
         }
 
         [Fact]

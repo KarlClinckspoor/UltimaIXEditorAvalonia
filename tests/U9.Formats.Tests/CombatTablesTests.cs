@@ -115,6 +115,15 @@ namespace U9.Formats.Tests
         }
 
         [Fact]
+        public void The_unofficial_build_has_the_same_tables()
+        {
+            // it is GOG's without the last 512 bytes, as far as the tables go
+            var bytes = File.ReadAllBytes(Path.Combine(GameData.Require(), "u9.exe"))[..4_592_640];
+            Assert.Equal(Tables().Weapons(), CombatTables.Read(bytes).Weapons());
+            Assert.NotNull(CombatTables.Check(bytes[..^1]));
+        }
+
+        [Fact]
         public void Reads_and_edits_npc_records()
         {
             var path = Path.Combine(GameData.Require(), "runtime", "NPC.FLX");
