@@ -8,10 +8,11 @@ has pictures of most windows.
 
 ## First steps
 
-1. Make a copy of the installed game folder. The editor writes into the game's files.
-2. Start the editor (see [Start options](#start-options)) and pick the copy with File > Open game folder…: the folder that
-   holds `static/` and `runtime/`. The editor remembers it. The first time, it finds a folder called `gamedata`
-   beside the program, or in a folder above it, without being told.
+1. Download the package for your system from the [releases](https://github.com/KarlClinckspoor/UltimaIXEditorAvalonia/releases) and unpack it with its
+   folder. Nothing has to be installed. Start `U9Editor` (`U9Editor.exe` on Windows, which may warn, as the program is not signed).
+2. The first time, the editor looks for your game and offers to [make a copy](#finding-your-game) of it. Work on the copy: the editor writes into the
+   game's files. It remembers the folder. If it finds nothing, pick the folder with File > Open game folder…: the one that holds
+   `static/` and `runtime/`.
 3. Pick a map in the list at the top. Map 9 is Britannia. At the next start, the editor opens the map you had open last.
 4. Look round: drag to turn the view, use the wheel to zoom and W/A/S/D to move.
 5. Click an object. To move it, press 2 (Move) and drag it.
@@ -19,6 +20,26 @@ has pictures of most windows.
 7. To see the change in the game, start a new game; on Linux you can use [Play from here](#play-from-here).
 
 The editor needs OpenGL 3.3 (or OpenGL ES 3.0). It runs on Windows and Linux.
+
+## Finding your game
+
+**File > Find installed game…** lists the games it finds; the editor shows the same list when it starts without one.
+
+- **Make a copy and open it…** asks for a place, says how much room the copy needs and how much is free, and makes a new folder there. Your
+  saved games are copied too. If you cancel, nothing is left of the copy.
+- **Open the install itself…** works on the game you play, after a warning.
+- **Another folder…** lets you choose by hand, as File > Open game folder… does.
+
+It knows the game by GOG's file `goggame-1207659093.info` beside `u9.exe`. Without that file, for example with an installation from the CD, choose the
+folder by hand. It looks:
+
+- on Windows, where GOG's installer writes down the folder, and in the usual folders (`GOG Games`, `GOG Galaxy\Games`). **This was tried in Wine only,
+  not yet on real Windows.** If it finds nothing, choose the folder by hand.
+- on Linux, in `~/GOG Games` and `~/Games`, and on the `C:` drives of the Wine prefixes in your home folder (`~/.wine`,
+  `~/.local/share/wineprefixes`, `~/Games`, Heroic, Bottles).
+
+It goes only a few folders deep and never searches the whole disk. A folder named `gamedata` beside the program, or in a folder above it, is opened without
+asking.
 
 ## Saving and your files
 
@@ -974,11 +995,15 @@ start.
 
 The clang build is a new build of the game's program: faults corrected, a menu of its own (Ctrl+F11), sharper pictures, and
 [conversations](#conversations) and other mods as text files. On Linux it runs without Wine. **Play > The clang build…** gets it from
-[its release page](https://github.com/KarlClinckspoor/u9_decomp/releases/latest) and puts it into the open game folder.
+[its release page](https://github.com/KarlClinckspoor/u9_decomp/releases/latest) and puts it into a game folder.
 
-1. **Look for the newest** asks the release page. Until there is a release, it says so.
-2. **Install** downloads the package, checks it against the release's checksums and puts it beside `u9.exe`. Later the same button updates it.
-3. Start the game in its folder: with `./u9linux u9_clang.patch` on Linux, with `u9_clang.exe` on Windows.
+![The window of the clang build, with the folder it goes into](images/clang-build.jpg)
+
+1. At the top, choose the game it goes into: the open one, one the editor found, or another folder. To play with it, that is mostly the
+   installed game, not your copy for editing.
+2. **Look for the newest** asks the release page. Until there is a release, it says so. **Known problems…** shows what the release itself says about them.
+3. **Install** names the folder and asks once more. It downloads the package, checks it against the release's checksums and puts it beside `u9.exe`. Later the same button updates it.
+4. Start the game in its folder: with `./u9linux u9_clang.patch` on Linux, with `u9_clang.exe` on Windows.
 
 **Take away** removes it again and puts back what was there before. It also removes the settings and keys made in the build's own menu.
 Saved games and mods stay. If you have changed one of its files, the editor asks first.
@@ -992,8 +1017,21 @@ Saved games and mods stay. If you have changed one of its files, the editor asks
   combat changes on, except damage multipliers. Changed maps, scripts and texts work.
 - [U9GL](https://github.com/theGreyWanderer-uc/tgwUltima9GL) was made for the original program, and nobody has tried the two together. On
   Windows you can have it set aside while the clang build is there.
-- A game saved while the spell Wizard Eye works crashes when it is loaded.
+- It has no widescreen sizes: a wide screen shows black bars at the sides.
 - The package's papers and example mods go to `clang-build/` in the game folder.
+
+### Known problems with saved games
+
+These are the words of the clang build's own README, for its version 1.0:
+
+> **Saved games.** Keep more than one, and an older one from a calm moment. These faults are in the original game too, and this version does not correct them:
+>
+> * **Near a ship under way** (Raven's ship, perhaps also pirate ships): do not save. After loading, the game may take you for the helmsman, and you can no longer walk. Load an older saved game.
+> * **During the voyage with Raven:** do not load another game. The game may crash at the next change of map. If you have to load, quit the game first and start it again.
+> * **Caught in a spider's web:** do not save until you can move again. After loading you may stay stuck. Load an older saved game.
+> * **While the spell Wizard Eye works:** a game saved then crashes when it is loaded. The journal does not open during the spell; we do not know whether there is another way to save then.
+>
+> We saw the first three only after setting up the situation by hand. We do not know how often they happen in normal play, or whether the game lets you save or load at those moments at all.
 
 ## Saved games
 
@@ -1200,6 +1238,7 @@ copies, as the editor does.
 | Animations through Blender | `anim-export`, `anim-import` ([above](#animations-in-blender)) |
 | Characters | `characters`: all of them with their bodies, and what leads to them ([which are free](characters.md)) |
 | Combat | `combat`, `combat-set`, `combat-balance`, `combat-exe` |
+| Installed games | `find-games` |
 | [The clang build](#the-clang-build) | `clang-build` (what is there, `install`, `remove`) |
 | Dialogue | `line` (the text), `speech-wav` (the voice, yours when you replaced it) |
 | Pictures and archives | `terrain-heightmap`, `terrain-textures`, `bitmap-frames`, `flx-info`, `flx-unpack` |

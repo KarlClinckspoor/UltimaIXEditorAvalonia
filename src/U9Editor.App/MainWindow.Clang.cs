@@ -1,5 +1,7 @@
 using System;
+using System.Collections.ObjectModel;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -8,6 +10,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Platform.Storage;
 using U9.Mods;
 using U9Editor.Core;
 
@@ -18,14 +21,16 @@ namespace U9Editor.App
     {
         async void OnClangBuild(object sender, RoutedEventArgs e)
         {
-            if (game == null) { StatusText.Text = "Open a game folder first."; return; }
-            string root = game.Root;
+            // the game that is open is mostly a copy for the editor; the one played is often another
+            var folders = new ObservableCollection<string>();
+            if (game != null) folders.Add(game.Root);
+            string root = game?.Root;
             bool windows = OperatingSystem.IsWindows();
             var build = ClangBuild.FromEnvironment();
             ClangBuild.Release found = null;
             using var stop = new CancellationTokenSource();
 
-            var dlg = new Window { Title = "The clang build", Width = 520, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false };
+            var dlg = new Window { Title = "The clang build", Width = 640, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false };
             ManualWindow.Attach(dlg, "The clang build");
             TextBlock Line(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, FontSize = 12 };
             Button B(string text) => new() { Content = text, Margin = new Thickness(0, 0, 8, 0) };
@@ -39,8 +44,22 @@ namespace U9Editor.App
             close.IsCancel = true;
             close.Click += (s, a) => dlg.Close();
 
+            var known = B("Known problems…");
+            var where = new ComboBox { ItemsSource = folders, SelectedItem = root, HorizontalAlignment = HorizontalAlignment.Stretch, PlaceholderText = "Choose the game's folder", FontSize = 12 };
+            var choose = new Button { Content = "Another folder…", Margin = new Thickness(8, 0, 0, 0) };
+
             void Show(bool busy = false)
             {
+                where.IsEnabled = choose.IsEnabled = known.IsEnabled = !busy;
+                if (root == null || GamePaths.FindExe(root) == null)
+                {
+                    state.Text = root == null ? "Choose the folder of the game it is for." : "This folder has no u9.exe.";
+                    notes.Text = "";
+                    aside.IsVisible = install.IsEnabled = remove.IsEnabled = false;
+                    look.IsEnabled = !busy;
+                    bar.IsVisible = busy;
+                    return;
+                }
                 ClangBuild.State now;
                 try { now = ClangBuild.Look(root); }
                 catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException) { says.Text = ex.Message; now = new(null, windows, false, false); }
@@ -72,11 +91,29 @@ namespace U9Editor.App
 
             look.Click += async (s, a) => await Do(async () =>
             {
-                (found, string why) = await build.Latest(windows, stop.Token);
+                string why;
+                (found, why) = await build.Latest(windows, stop.Token);
                 return found == null ? why : $"The newest release is {found.Version}.";
             });
+            known.Click += async (s, a) => await Do(async () =>
+            {
+                // the release's own words, when it can be asked
+                if (found == null) (found, _) = await build.Latest(windows, stop.Token);
+                await Ask("Known problems of the clang build", ClangBuild.KnownProblems(root, found, windows), ("Close", null));
+                return found == null ? "" : $"The newest release is {found.Version}.";
+            });
+            where.SelectionChanged += (s, a) => { if (where.SelectedItem is string to) { root = to; says.Text = ""; Show(); } };
+            choose.Click += async (s, a) =>
+            {
+                string to = (await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "The folder of the game (with u9.exe)" })).FirstOrDefault()?.TryGetLocalPath();
+                if (to == null) return;
+                if (!folders.Contains(to)) folders.Add(to);
+                where.SelectedItem = to;
+            };
             install.Click += async (s, a) => await Do(async () =>
             {
+                string beta = windows ? "\n\nThe Windows version is a beta: it was tested in Wine only." : "";
+                if (await Ask("Install the clang build", $"Version {found.Version} goes into this folder:\n{root}{beta}\n\nKeep a copy of your saved games. Known problems… says what to look out for.", ("Install", "yes"), ("Cancel", null)) == null) return "";
                 bool setAside = aside.IsVisible && aside.IsChecked == true;
                 var said = await build.Install(root, found, windows, setAside, new Progress<double>(v => bar.Value = v), stop.Token);
                 said.Insert(0, $"Version {found.Version} is installed. Your u9.exe is as it was.");
@@ -95,8 +132,8 @@ namespace U9Editor.App
             {
                 var changed = ClangBuild.ChangedFiles(root);
                 string answer = changed.Count == 0
-                    ? await Ask("Take the clang build away", "Its files go, and the settings and keys made in its own menu. Saved games and mods stay.", ("Take away", "yes"), ("Cancel", null))
-                    : await Ask("Take the clang build away", "Its files go, and the settings and keys made in its own menu. Saved games and mods stay.\n\nThese files were changed since: " + string.Join(", ", changed) + ".",
+                    ? await Ask("Take the clang build away", $"From this folder:\n{root}\n\nIts files go, and the settings and keys made in its own menu. Saved games and mods stay.", ("Take away", "yes"), ("Cancel", null))
+                    : await Ask("Take the clang build away", $"From this folder:\n{root}\n\nIts files go, and the settings and keys made in its own menu. Saved games and mods stay.\n\nThese files were changed since: " + string.Join(", ", changed) + ".",
                         ("Leave those", "yes"), ("Take those away too", "all"), ("Cancel", null));
                 if (answer == null) return "";
                 var said = await Task.Run(() => ClangBuild.Remove(root, answer == "all"));
@@ -110,11 +147,18 @@ namespace U9Editor.App
                 Children =
                 {
                     Line("A new build of the game's program, with faults corrected, a menu of its own (Ctrl+F11), sharper pictures and text mods. The editor downloads it from its release page, checks it and makes it from your own u9.exe, which stays as it is."),
+                    new DockPanel { Children = { choose, where } },
                     state, notes, aside, bar, says,
-                    new StackPanel { Orientation = Orientation.Horizontal, Children = { look, install, remove, close } },
+                    new StackPanel { Orientation = Orientation.Horizontal, Children = { look, install, remove, known, close } },
                 },
             };
+            DockPanel.SetDock(choose, Dock.Right);
             Show();
+            dlg.Opened += async (s, a) =>
+            {
+                foreach (var g in await Task.Run(() => GameFinder.Here().Find()))
+                    if (!folders.Contains(g.Folder)) folders.Add(g.Folder);
+            };
             await dlg.ShowDialog(this);
         }
     }

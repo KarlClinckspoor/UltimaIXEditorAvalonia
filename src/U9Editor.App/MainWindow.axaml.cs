@@ -121,7 +121,7 @@ namespace U9Editor.App
                     ?? GameFolder.FindNear(AppContext.BaseDirectory);
             if (g == null)
             {
-                StatusText.Text = "Open the Ultima IX folder (File > Open game folder…): the one holding static/ and runtime/.";
+                _ = FindGame(asked: false);
                 return;
             }
             OpenGame(g, Program.GameDataAtStart != null ? Program.MapAtStart : settings.LastMap);

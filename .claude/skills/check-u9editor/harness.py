@@ -18,6 +18,8 @@ REPO = Path(__file__).resolve().parents[3]
 BIN = "bin/Debug/net10.0"
 EDITOR = REPO / "src/U9Editor.App" / BIN / "U9Editor"
 MANAGER = REPO / "src/U9ModManager" / BIN / "U9ModManager"
+if os.environ.get("U9_PACKAGE"):                 # a release's unpacked Linux package: its programs are the ones checked
+    EDITOR, MANAGER = Path(os.environ["U9_PACKAGE"]) / "U9Editor", Path(os.environ["U9_PACKAGE"]) / "U9ModManager"
 CLI = REPO / "src/U9Editor.Cli" / BIN / "u9.dll"
 MODCLI = REPO / "src/U9ModManager.Cli" / BIN / "u9mod.dll"
 UNITS = 128                                     # object units for one terrain point

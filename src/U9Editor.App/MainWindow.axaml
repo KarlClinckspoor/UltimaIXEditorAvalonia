@@ -8,6 +8,7 @@
     <Menu x:Name="MainMenu" DockPanel.Dock="Top">
       <MenuItem Header="_File">
         <MenuItem Header="_Open game folder…" Click="OnOpenFolder" />
+        <MenuItem Header="_Find installed game…" Click="OnFindGame" ToolTip.Tip="Looks where GOG and Wine put games, and makes a copy to work on" />
         <Separator />
         <MenuItem Header="_Save" InputGesture="Ctrl+S" Click="OnSave" ToolTip.Tip="Saves the changes on every map: objects, terrain, scripts, highways, books, types and models. The dialogue and combat windows have their own Save." />
         <Separator />

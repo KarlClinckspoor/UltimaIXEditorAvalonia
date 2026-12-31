@@ -1,14 +1,10 @@
 using System;
 using System.IO;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Layout;
-using Avalonia.Media;
-using Avalonia.Threading;
 using U9Editor.Core;
 
 namespace U9Editor.App
@@ -71,41 +67,10 @@ namespace U9Editor.App
         }
 
         /// <summary>Makes the copy while a window shows how far it is. False when it was cancelled.</summary>
-        async Task<bool> MakeSample(string source, string folder)
+        Task<bool> MakeSample(string source, string folder)
         {
-            using var cancel = new CancellationTokenSource();
-            var what = new TextBlock { Text = "Copying the game…", FontSize = 13 };
-            var bar = new ProgressBar { Minimum = 0, Maximum = 1, Width = 360 };
-            var stop = new Button { Content = "Cancel", IsCancel = true, HorizontalAlignment = HorizontalAlignment.Right };
-            var dlg = new Window
-            {
-                Title = "Making the example adventure", SizeToContent = SizeToContent.WidthAndHeight, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false,
-                Content = new StackPanel { Margin = new Thickness(16), Spacing = 12, Children = { what, bar, stop } },
-            };
-            bool ended = false;
-            void Stop() { cancel.Cancel(); stop.IsEnabled = false; what.Text = "Stopping…"; }
-            stop.Click += (s, e) => Stop();
-            dlg.Closing += (s, e) => { if (!ended) { e.Cancel = true; Stop(); } };
             string names = ShippedNamesFile;
-            Exception wrong = null;
-            dlg.Opened += async (s, e) =>
-            {
-                try
-                {
-                    await Task.Run(() => SampleGame.Make(source, folder, names, done => Dispatcher.UIThread.Post(() =>
-                    {
-                        bar.Value = done;
-                        if (done >= 1 && !cancel.IsCancellationRequested) { what.Text = "Building the island…"; bar.IsIndeterminate = true; }
-                    }), cancel.Token));
-                }
-                catch (Exception ex) { wrong = ex; }
-                ended = true;
-                dlg.Close();
-            };
-            await dlg.ShowDialog(this);
-            if (wrong is OperationCanceledException) return false;
-            if (wrong != null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(wrong);
-            return true;
+            return WithProgress("Making the example adventure", "Copying the game…", (say, cancel) => SampleGame.Make(source, folder, names, say, cancel), whenFull: "Building the island…");
         }
     }
 }

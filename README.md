@@ -95,7 +95,7 @@ It reads and writes the game's own files, so changes show up in the real game.
   flying, Ctrl+H passes an hour, Ctrl+Y flies. The run has a folder of its own under `~/.cache/U9Editor/play`, so the game
   folder and its saved games stay as they are, and the run's own saves go at the next start.
 - **The clang build** (Play > The clang build): gets the [rebuilt program](https://github.com/KarlClinckspoor/u9_decomp) from its
-  release page, checks it, makes it from your own `u9.exe` and takes it away again. It takes GOG's `u9.exe` and the unofficial 1.19f; the
+  release page into the game folder you choose, checks it, makes it from your own `u9.exe` and takes it away again. It takes GOG's `u9.exe` and the unofficial 1.19f; the
   Windows version is a beta.
 - **Testing in the game** (`tools/`, Python, the game under Wine): `arena_test.py` starts a new game on a small test
   map of your own (creatures set against each other, optional fly and invulnerability cheats) and puts the game
@@ -182,9 +182,13 @@ Usable for object, link, terrain, contents and model editing on any map. Work is
 
 ## Getting started
 
-You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) and a copy of Ultima IX. Copy the installed game
-folder to `gamedata/` in the repository, or open a copy that is elsewhere with File > Open game folder… or `--gamedata`.
-Work on a copy: the editor writes into the game's files.
+**To use it:** download the package for Windows x64 or Linux x64 from the [releases](https://github.com/KarlClinckspoor/UltimaIXEditorAvalonia/releases), unpack it and start
+`U9Editor`. Nothing has to be installed; the mod manager and the command line tools are in the package. At the first start the editor
+looks for your game and offers to make a copy of it to work on, because it writes into the game's files. If it finds
+none, use File > Open game folder…. Earlier versions of the editor were used on Windows; the package of this version was tried in Wine only.
+
+**To build it,** you need the [.NET 10 SDK](https://dotnet.microsoft.com/download). Copy the installed game folder to `gamedata/` in the repository, or
+open a copy that is elsewhere.
 
 ```
 dotnet build U9Editor.sln
@@ -193,6 +197,8 @@ dotnet run --project src/U9Editor.App -- --gamedata gamedata --map 9
 
 Map 9 is Britannia. The editor runs on Windows and Linux and needs OpenGL 3.3 (or GLES 3.0). Everything else, from moving
 round to making a mod, is in the [manual](docs/MANUAL.md).
+
+`python3 tools/make_release.py FOLDER` makes the packages of a release ([how](docs/releasing.md)).
 
 Tests, and the command line tools:
 

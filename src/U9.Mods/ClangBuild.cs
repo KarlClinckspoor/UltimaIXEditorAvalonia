@@ -49,7 +49,8 @@ namespace U9.Mods
 
         // ---- the release
 
-        public sealed record Release(string Version, string PackageName, string PackageUrl, string SumsUrl);
+        /// <param name="Limits">What the release's notes say under "Known limits", or null.</param>
+        public sealed record Release(string Version, string PackageName, string PackageUrl, string SumsUrl, string Limits = null);
 
         /// <summary>The newest release's package for a system. When there is none to be had (not published yet, no network, GitHub's limit), Why says so and Release is null.</summary>
         public async Task<(Release Release, string Why)> Latest(bool windows, CancellationToken ct = default)
@@ -78,9 +79,35 @@ namespace U9.Mods
                 var sums = assets.FirstOrDefault(a => a.Name == Sums);
                 if (package.Url == null) return (null, $"The newest release has no package for {(windows ? "Windows" : "Linux")}.");
                 if (sums.Url == null) return (null, "The newest release lists no checksums, so its package cannot be checked.");
-                return (new Release(((string)j["tag_name"] ?? "").TrimStart('v'), package.Name, package.Url, sums.Url), null);
+                return (new Release(((string)j["tag_name"] ?? "").TrimStart('v'), package.Name, package.Url, sums.Url, LimitsIn((string)j["body"])), null);
             }
             catch (Exception e) when (e is JsonException or InvalidOperationException or NullReferenceException) { return (null, "The release's description cannot be read."); }
+        }
+
+        // ---- known problems
+
+        /// <summary>The section "Known limits" of a package's README or a release's notes, as plain text; null when there is none.</summary>
+        internal static string LimitsIn(string markdown)
+        {
+            var m = Regex.Match((markdown ?? "").Replace("\r", ""), @"(?ms)^##+ *Known limits *\n(.*?)(?=^#|\z)");
+            if (!m.Success) return null;
+            string text = Regex.Replace(m.Groups[1].Value.Replace("**", "").Replace("`", ""), @"(?m)^\s*[*-] +", "• ").Trim();
+            return text == "" ? null : text;
+        }
+
+        /// <summary>
+        /// What a player should know before installing. The release's own words come from its notes, or from the package when it
+        /// is installed, so they are always those of that release; what they do not speak of is added here.
+        /// </summary>
+        public static string KnownProblems(string root, Release release, bool windows)
+        {
+            string own = release?.Limits;
+            if (own == null && root != null && GamePaths.Find(root, $"{Folder}/README.md") is string readme) own = LimitsIn(File.ReadAllText(readme));
+            var add = new List<string>();
+            if (windows) add.AddRange(new[] { "The Windows version is a beta: it was tested in Wine only, nobody has tried it on real Windows yet.", "The programs are not signed, so Windows may warn about them." });
+            if (own?.Contains("Wizard Eye") != true) add.Add("A game saved while the spell Wizard Eye works crashes when it is loaded.");
+            if (own == null || !Regex.IsMatch(own, "(?i)wide ?screen")) add.Add("It has no widescreen sizes: a wide screen shows black bars at the sides.");
+            return string.Join('\n', add.Select(a => "• " + a)) + (own == null ? "" : (add.Count > 0 ? "\n\n" : "") + own);
         }
 
         // ---- what is there
@@ -127,7 +154,7 @@ namespace U9.Mods
                     try
                     {
                         if (!Regex.IsMatch(File.ReadAllText(Path.Combine(p, "cmdline")), @"(?i)(^|[\0/\\])(u9linux|u9(_clang|-mod)?\.exe)(\0|$)")) continue;
-                        if (new DirectoryInfo(Path.Combine(p, "cwd")).LinkTarget is string at && Path.TrimEndingDirectorySeparator(at) == Path.TrimEndingDirectorySeparator(RealPath(root))) return true;
+                        if (new DirectoryInfo(Path.Combine(p, "cwd")).LinkTarget is string at && Path.TrimEndingDirectorySeparator(at) == Path.TrimEndingDirectorySeparator(GameFinder.RealPath(root))) return true;
                     }
                     catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }      // ended meanwhile, or another user's
                 return false;
@@ -137,18 +164,6 @@ namespace U9.Mods
                     try { if (string.Equals(Path.GetDirectoryName(p.MainModule?.FileName), Path.TrimEndingDirectorySeparator(root), StringComparison.OrdinalIgnoreCase)) return true; }
                     catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { return true; }     // whose it is cannot be told
             return false;
-        }
-
-        /// <summary>A folder's own path with every link on the way followed, as /proc tells it.</summary>
-        static string RealPath(string path)
-        {
-            string at = "/";
-            foreach (var part in path.Split('/', StringSplitOptions.RemoveEmptyEntries))
-            {
-                at = Path.Combine(at, part);
-                if (new DirectoryInfo(at).ResolveLinkTarget(true) is { } to) at = RealPath(to.FullName);
-            }
-            return at;
         }
 
         // ---- putting it there

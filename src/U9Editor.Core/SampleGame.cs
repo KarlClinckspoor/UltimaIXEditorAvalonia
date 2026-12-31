@@ -18,7 +18,7 @@ namespace U9Editor.Core
         const string Marker = "u9editor-sample.txt";
 
         // the films, the player's own games and mods, and what the editor and the mod manager keep beside the game's files
-        static readonly string[] LeftOut = { "movies", "savegame", "mods", "u9gl", "dsound.dll", GamePaths.ModdedExe, "fixes_log.txt", Marker };
+        static readonly string[] LeftOut = { "movies", "savegame", "mods", "u9gl", "dsound.dll", GamePaths.ModdedExe, "fixes_log.txt", Marker, GameCopy.Marker, ClangBuild.Folder };
         static readonly string[] LeftOutEndings = { SafeFiles.Original, SafeFiles.BeforeRepair, ".part", ".new", ".u9mm-new", ".pdf", ".patches.json" };
 
         public static string DefaultFolder =>

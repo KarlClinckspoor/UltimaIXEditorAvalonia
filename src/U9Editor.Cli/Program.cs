@@ -66,6 +66,7 @@ namespace U9Editor.Cli
                     case "combat-set" when args.Length >= 3: return CombatCommands.Set(args[1], args.Skip(2));
                     case "combat-exe" when args.Length == 3: return CombatCommands.WriteExe(args[1], args[2]);
                     case "combat-balance" when args.Length >= 2: return CombatCommands.Balance(args[1], args.Skip(2).ToArray());
+                    case "find-games" when args.Length == 1: return FindGames();
                     case "clang-build" when args.Length >= 2: return ClangCommands.Run(args);
                     default: return Usage();
                 }
@@ -101,9 +102,18 @@ namespace U9Editor.Cli
             return 0;
         }
 
+        static int FindGames()
+        {
+            var all = U9.Mods.GameFinder.Here().Find();
+            foreach (var g in all) Console.WriteLine($"{g.Folder}\n    {(g.IsCopy ? "a copy the editor made" : "found " + g.Where)}; {g.ProgramName}");
+            if (all.Count == 0) Console.WriteLine("No installed game was found in the usual places. That is no fault: name the folder yourself.");
+            return 0;
+        }
+
         static int Usage()
         {
             Console.Error.WriteLine(@"usage:
+  u9 find-games                              the installed games found on this computer, and which u9.exe each has
   u9 clang-build <gamedata> [state|install|remove] [--windows|--linux] [--set-u9gl-aside] [--changed-too]
                                              the clang build of u9.exe: what is there and the newest release, download and
                                              install it, or take it away (--changed-too: also its files changed since)

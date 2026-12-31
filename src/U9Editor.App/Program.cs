@@ -143,7 +143,12 @@ namespace U9Editor.App
                 .UsePlatformDetect()
                 .WithInterFont()
                 .LogToTrace(Avalonia.Logging.LogEventLevel.Warning);
+            // Wine has none of the shared Direct3D pictures the 3D view needs on Windows: there everything is drawn with OpenGL
+            if (OperatingSystem.IsWindows() && (UnderWine() || Environment.GetEnvironmentVariable("U9EDITOR_WGL") == "1"))
+                b = b.With(new Win32PlatformOptions { RenderingMode = new[] { Win32RenderingMode.Wgl, Win32RenderingMode.Software } });
             return Environment.GetEnvironmentVariable("U9EDITOR_SOFTWARE_GL") == "1" ? b.With(new X11PlatformOptions { GlxRendererBlacklist = Array.Empty<string>() }) : b;
         }
+
+        static bool UnderWine() => System.Runtime.InteropServices.NativeLibrary.TryLoad("ntdll.dll", out var ntdll) && System.Runtime.InteropServices.NativeLibrary.TryGetExport(ntdll, "wine_get_version", out _);
     }
 }

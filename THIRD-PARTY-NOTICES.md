@@ -31,3 +31,20 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Libraries in the packages of a release
+
+The packages hold these besides the editor's own programs. All are under the MIT License, whose text is above, unless another is named.
+The package has the licence files they come with in `licences/`.
+
+| Library | Copyright |
+|---|---|
+| .NET 10 runtime (`DOTNET-LICENSE.TXT`, `DOTNET-THIRD-PARTY-NOTICES.TXT`) | .NET Foundation and Contributors, Microsoft Corporation |
+| Avalonia | 2013-2026 The AvaloniaUI Project |
+| AvaloniaEdit | 2017-2026 The AvaloniaUI Project; from AvalonEdit, 2014 AlphaSierraPapa for the SharpDevelop Team |
+| MicroCom.Runtime | 2021 Nikita Tsukanov |
+| Silk.NET | .NET Foundation and Contributors |
+| SkiaSharp, HarfBuzzSharp, with Skia and HarfBuzz | Microsoft Corporation; Skia is under the BSD 3-Clause License, see `licences/` |
+| Tmds.DBus.Protocol | Tom Deseyn |
+| ANGLE (Windows only) | The ANGLE Project Authors, BSD 3-Clause License, see `licences/` |
+| Inter, the font | The Inter Project Authors, SIL Open Font License 1.1, see `licences/inter-font.txt` |
