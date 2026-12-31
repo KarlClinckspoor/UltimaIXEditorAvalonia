@@ -75,9 +75,12 @@ It reads and writes the game's own files, so changes show up in the real game.
   Play > With text mods starts the port with the mods in the game's `mods` folder, or in a folder of your choice. See [docs/mod-format.md](docs/mod-format.md).
 - **Animations** (in the object viewer, F3): every animation of the game on the models it was made for, with speed, a time slider
   and marks for footsteps, sounds and blows.
-- **Animations through Blender** (command line): a character with its skeleton out, a changed or new movement back in the place of one of the game's.
-- **Bodies with moving limbs from Blender:** a new body on one of the game's skeletons moves by the game's animations.
-- **[Which characters are free to change](docs/characters.md):** all bodies in groups, and who is on no map a player can get to.
+- **Bodies with moving limbs from Blender:** a new body built on one of the game's skeletons walks, fights and gestures by the game's own
+  animations ([manual](docs/MANUAL.md#bodies-with-moving-limbs)).
+- **Animations through Blender** (command line): a character with their skeleton out, a changed or new movement back in the place of one of the game's
+  ([manual](docs/MANUAL.md#animations-in-blender)).
+- **Which characters are free to change:** `u9 characters` lists everyone with their body and what leads to them. 27 are used by nothing a player can
+  get to, and can become someone new ([docs/characters.md](docs/characters.md)).
 - **Look**: a light, compact, classic theme by default (framed lists and tabs, gradient buttons) and a dark one
   (View > Theme).
 - **Formats**: readers and writers for FLX archives, terrain, object files, types, models and bitmaps, tested
@@ -122,6 +125,8 @@ the editor changes it there.
 | **Kit building**: a wall of the Shame dungeon's own pieces, corners closed, built with clicks. | **Prefabs**: 23 objects and their ground copied from Moonglow, about to land on another map. |
 | ![The combat balance window's hits-to-kill table](docs/images/combat.jpg) | ![The dialogue editor on a line with a character the game can't show](docs/images/dialogue.jpg) |
 | **Combat balance**: hits to kill each creature with each weapon, from the game's own tables and rules. | **Dialogue**: every line with its voice clip, and a live check of how the game will show it (here, a character it can't draw). |
+| ![A horned creature made in Blender walks past the Avatar in the game](docs/images/new-body.jpg) | ![The Avatar dancing in the game](docs/images/dance.jpg) |
+| **A new body** made in Blender, walking through Britain in the game by the game's own animation. | **A new animation** made in Blender: the Avatar dances in the game. |
 | ![The U9 Mod Manager with two mods applied](docs/images/modmanager.png) |  |
 | **U9 Mod Manager**: two mods applied together; `u9.exe` stays untouched. |  |
 
@@ -135,7 +140,7 @@ Usable for object, link, terrain, contents and model editing on any map. Work is
 3. **Prefabs** (done): copy and paste a group of objects with its ground, also between maps; a library of saved prefabs.
 4. **Search and navigation** (done): find objects by type or name, jump to link destinations, bookmarks.
 5. **Object contents** (done): book texts, container contents, NPC and object properties.
-6. **New models through Blender** (done): import and export `sappear.flx` models via glTF.
+6. **New models through Blender** (done): import and export `sappear.flx` models via glTF, also bodies with moving limbs.
 7. **Cutscene viewer and editor** (viewer done, editing done): play the game's in-engine cutscenes in the 3D view (starting
    with the first one, the camera entering the Avatar's house) with their characters, animations, subtitles
    voices, sounds and particle effects, and edit their camera moves, their timing and what the characters do. The trigger
@@ -165,9 +170,12 @@ Usable for object, link, terrain, contents and model editing on any map. Work is
     [Lantern Isle](samples/lantern-isle) is a small sample to take apart: the Examples menu builds and opens it, and its
     story was played to the end.
     Still missing: conversations for new characters, which the game's program holds. They are to come with the Linux port.
-15. **Saved games** (on the command line): `u9 save-info`, `save-repair`, `save-set` and `save-move` repair saved games that crash the
+15. **Saved games** (done): Game > Saved games, and `u9 save-info`, `save-repair`, `save-set` and `save-move`, repair saved games that crash the
     original game, change health, skills, spells and story flags, and move the Avatar
     ([manual](docs/MANUAL.md#saved-games)). Checked in the original program.
+16. **Animations and new characters** (begun): the viewer, and movements and bodies through Blender, are done and were checked in the game. Still
+    missing: small changes to an animation in the editor itself (its events, speed and length), and buttons for what only the command line does.
+    A new character takes the place of a free one, as the program holds no more than its 352.
 
 ## Getting started
 
@@ -228,7 +236,8 @@ it with `.claude/skills/check-u9editor/` (see their `SKILL.md`).
 | Highways (`highway.dat`) | yes | points and highways (with undo) | the shipped file |
 | Type names (`TYPENAME.FLX`) | yes | yes (with undo) | the shipped file |
 | NPC schedules (`activity.flx`) | yes | yes (with undo) | all 215 records |
-| Models (`sappear.flx`) | yes (all 3,748 models, every LOD) | one limb, one LOD, from glTF (checked in the game) | — |
+| Models (`sappear.flx`) | yes (all 3,748 models, every LOD) | from glTF: stiff, or with limbs on a skeleton of the game; one LOD (checked in the game) | — |
+| Animations (`anim.flx`) | yes (all 857) | from glTF, in the place of a shipped one (checked in the game) | all 857 records |
 | Trigger scripts (`TRIGGERS.FLX`) | yes; map changes and camera moves understood | map-change scripts, camera moves | unchanged slots kept |
 | Book texts (`BOOKS-EN.FLX`) | yes | yes (titles and texts) | all 460 records |
 | Object properties (nonfixed property segments) | yes, named, chains followed, contents | values; add and remove | — |
@@ -255,7 +264,8 @@ What the [manual](docs/MANUAL.md) leaves out: the rules behind the features, and
   its walls stop the Avatar.
 - **Models:** a `.glb` is x east, y north, z up as Blender shows it. The custom properties of its materials hold the game's
   texture, frame, face flags and colour; materials without them become untextured faces in their base colour. An imported
-  model has one limb and one level of detail. Checked in the game: Britain's barrel (model 23), made three times as wide in
+  model has one level of detail, and one limb unless it comes with an armature of the game's. On an armature, a material without custom
+  properties is told by its name (`u9_tex7285_f0`), and an untextured one came out white in the game. Checked in the game: Britain's barrel (model 23), made three times as wide in
   Blender, is drawn with its texture at the archery yard.
 - **Combat balance:** the rules come from disassembling the GOG `u9.exe`, checked by a second, independent pass. The
   per-object Min/Max Damage and Defense properties are not counted. Some damage multipliers are set by one-byte pushes in

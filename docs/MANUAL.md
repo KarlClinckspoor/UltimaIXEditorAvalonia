@@ -41,6 +41,7 @@ their own Save, undo and redo.
 | Where a new game starts | `u9.exe.patches.json`, never `u9.exe` itself |
 | Conversations (Linux port) | `mods/<mod>/dialogue/*.txt` |
 | Models | `static/sappear.flx` |
+| Animations (`u9 anim-import` only) | `static/anim.flx` |
 | Dialogue | `static/text.flx`; a replaced voice `sound/Speech.flx` |
 | Creatures' numbers | `runtime/NPC.FLX` |
 | Weapons, armour, natural attacks, multipliers | `u9.exe.patches.json`, never `u9.exe` itself |
@@ -894,8 +895,42 @@ editor never changes. It keeps your changes in `u9.exe.patches.json`, and they r
 A new material is seen from its front only, unless Backface Culling is off for it in Blender: then the game shows both sides. Materials
 that came from the game keep what they had.
 
-New textures are not imported: a material made in Blender becomes a plain colour. The new model has one part that cannot
-move and one level of detail.
+New textures are not imported: a material made in Blender becomes a plain colour, which came out white when tried on a body in the game. A
+file without an armature makes a model of one part that cannot move. Every imported model has one level of detail.
+
+### Bodies with moving limbs
+
+A new body moves by the game's animations when it is built on the skeleton of one of the game's models.
+
+1. `u9 anim-export GAME MODEL ANIMATION out.glb` writes a character with their limbs as the bones of an armature. The object viewer shows both numbers.
+2. In Blender, delete the old body and fasten the new one to the armature: with weights, or each piece parented to a bone.
+3. Name each material after a texture of the game: `u9_tex7285_f0` is texture 7285, picture 0 (the skin of a dragon). The object viewer lists the
+   textures of each model.
+4. Export as .glb. Then `u9 model-import GAME MODEL in.glb`, or select an object with the model and choose File > Replace selected object's model from glTF…
+
+- The game's limbs are stiff pieces. Each triangle goes whole to the bone that most of its corners follow most, so overlap the pieces at the joints or
+  put a ball there, or gaps open when they bend.
+- Bones may be moved in edit mode, for longer arms or a bigger head. The root and the hips stay, because the animations place them. No limbs can be
+  added: a new bone moves with the limb it hangs on.
+- Keep the names of the bones and of the armature (`u9_model_` and a number): they tell which limb and which model it is.
+- A piece that is on no bone is left out, and you are told so.
+- Everyone with that model gets the new body. [Which characters are free](characters.md) lists characters that nothing uses, with their models.
+  To give one character another model, change **Model** in the section Every object of this type.
+- Do not try it on the Avatar: the game covers their limbs with skin and clothes of its own.
+
+### Animations in Blender
+
+`u9 anim-export`, as above, takes the movement along. Set the scene to 30 frames a second first, then import the file, pose the bones, and export as
+.glb. `u9 anim-import GAME ANIMATION in.glb` puts the result in place of one of the game's animations. There is no button for this yet, and no
+animation can be added: the program decides which number is played when.
+
+- Turn bones only. The game ignores a moved bone, but for the hips (`PELVIS`) and the root; the command names those that were moved.
+- Inverse kinematics and other constraints work, as Blender writes the finished poses into the file.
+- With several actions in the file, name one: `--name "Silly dance"`.
+- Footsteps, blows and the loop come from the animation replaced, or from another with `--like NUMBER`. With another length they move in proportion.
+  One that would come after the end is moved to the end.
+- Everyone who uses the animation gets the new one. The Avatar stands with 172, 1115 and 1116 in turn, and now and then plays 494 or 307.
+- The first time, the original file is kept as `anim.flx.orig`.
 
 ## Play from here
 
@@ -1136,7 +1171,7 @@ copies, as the editor does.
 | Scenes | `camera-point`, `orbit-scene`, `scene-do`, `scene-sound` |
 | Scripts | `script`, `script-compile`, `script-uses`, `script-places` |
 | Models | `model-export`, `model-import`, `model-info` |
-| Animations through Blender | `anim-export`, `anim-import` ([below](#animations-in-blender)) |
+| Animations through Blender | `anim-export`, `anim-import` ([above](#animations-in-blender)) |
 | Characters | `characters`: all of them with their bodies, and what leads to them ([which are free](characters.md)) |
 | Combat | `combat`, `combat-set`, `combat-balance`, `combat-exe` |
 | Dialogue | `line` (the text), `speech-wav` (the voice, yours when you replaced it) |
@@ -1176,33 +1211,7 @@ dotnet run --project src/U9ModManager.Cli -- help
 - **An object cannot be clicked:** check that the View menu does not hide fixed or nonfixed objects, or look for the object
   in the section Find.
 - **No sound on Linux:** install `pw-play`, `paplay` or `aplay`.
+- **An imported body is white in the game:** its materials are not named after the game's textures (see [Bodies with moving limbs](#bodies-with-moving-limbs)).
+- **An imported body does not move:** the file had no armature of the game's. Export the armature along with the body, and keep its name.
 - **A game started with Play from here stopped:** the status bar names the log of that run.
 - **To undo everything ever saved:** put the `.orig` files in place of the changed ones, and delete `u9.exe.patches.json`.
-
-### Animations in Blender
-
-`u9 anim-export GAME MODEL ANIMATION out.glb` writes a character with its limbs as the bones of an armature, playing one of the game's animations.
-The object viewer shows both numbers. In Blender, set the scene to 30 frames a second first, then import the file, pose the bones, and export as
-.glb. `u9 anim-import GAME ANIMATION in.glb` puts the result in place of one of the game's animations.
-
-- Turn bones only. The game ignores a moved bone, but for the hips (`PELVIS`) and the root; the command names those that were moved.
-- Keep the names of the bones and of the armature (`u9_model_` and a number): they tell which limb and which model it is.
-- Inverse kinematics and other constraints work, as Blender writes the finished poses into the file.
-- With several actions in the file, name one: `--name "Silly dance"`.
-- Footsteps, blows and the loop come from the animation replaced, or from another with `--like NUMBER`. With another length they move in proportion.
-- Everyone who uses the animation gets the new one. The Avatar stands with 172, 1115 and 1116 in turn, and now and then plays 494 or 307.
-- The first time, the original file is kept as `anim.flx.orig`.
-
-### Bodies with moving limbs
-
-A new body moves by the game's animations when it is built on the skeleton of one of the game's models. Take that skeleton out with `anim-export` as above,
-delete the old body in Blender, and fasten the new one to the armature: with weights, or each piece parented to a bone. Export as .glb, then use
-`u9 model-import GAME MODEL in.glb`, or select one who has the model and choose File > Replace selected object's model from glTF. A file without an armature makes a stiff model, as before.
-
-- The game's limbs are stiff pieces. Each triangle goes whole to the bone that most of its corners follow most, so overlap the pieces at the joints or
-  put a ball there, or gaps open when they bend.
-- Bones may be moved in edit mode, for longer arms or a bigger head. The root and the hips stay, because the animations place them. No limbs can be added: a new bone
-  moves with the limb it hangs on.
-- Name each material after a texture of the game: `u9_tex7285_f0` is texture 7285, picture 0 (here the skin of a dragon). A material in a plain colour comes out white in the game.
-- The Avatar is no good for this: the game covers their limbs with skin and clothes of its own.
-- Everyone with that model gets the new body. [Which characters are free](characters.md) lists them, with their models.
