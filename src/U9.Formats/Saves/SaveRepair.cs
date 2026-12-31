@@ -99,8 +99,72 @@ namespace U9.Formats.Saves
         List<(int Start, int End)> ArmageddonRecords() => BareRecords(ArmageddonType);
         List<(int Start, int End)> TimeStopRecords() => BareRecords(TimeStopType);
 
-        /// <summary>Armageddon and Time Stop write nothing but their type: a number right in front of the next record.</summary>
-        List<(int Start, int End)> BareRecords(int type)
+        /// <summary>
+        /// Armageddon and Time Stop write nothing but their type: a number right in front of the next record. Other records can
+        /// end in the same number, so it counts only when a running spell has no record of its own.
+        /// </summary>
+        List<(int Start, int End)> BareRecords(int type) => SpellsWithoutRecord().Count > 0 ? BareNumbers(type) : new();
+
+        /// <summary>Takes one out, and its number off the list of running spells: left there, it would vouch for the next such number.</summary>
+        void CutBare(int type)
+        {
+            var found = BareRecords(type);
+            if (found.Count == 0) return;
+            var without = SpellsWithoutRecord();
+            if (BareNumbers(ArmageddonType).Count + BareNumbers(TimeStopType).Count > without.Count)
+                throw new InvalidDataException("More than one place in the saved game looks like Time Stop or Armageddon, and which one it is cannot be told. Nothing was changed.");
+            foreach (var (start, end) in Enumerable.Reverse(found))
+            {
+                int list = SpellList(), id = without[^1];
+                without.RemoveAt(without.Count - 1);
+                int k = Enumerable.Range(0, I32(list + 4)).First(i => I32(list + 8 + 4 * i) == id);
+                Put(list + 4, I32(list + 4) - 1);
+                Cut(list + 8 + 4 * k, 4);           // behind the processes, so their places stay
+                Cut(start, end - start);
+            }
+        }
+
+        /// <summary>
+        /// The list of running spells (0, how many, the numbers of their processes), or -1 when what stands before it is not as
+        /// expected: behind the interface come the lights, two lists of 70 bytes each, and the weather with a list of numbers.
+        /// </summary>
+        int SpellList()
+        {
+            bool Is(int at, int version) => at >= 0 && at + 4 <= state.Length && I32(at) == version;
+            int CountAt(int at, int most) => at + 4 <= state.Length && I32(at) is >= 0 and var n && n <= most ? n : -1;
+            int lights = Panel + 4 + 11 + 11 + 4 + 1 + 8192;
+            if (!Is(Panel, 3) || !Is(lights, 1)) return -1;
+            int at = lights + 20;
+            for (int i = 0; i < 2; i++)
+            {
+                int n = CountAt(at, 5000);
+                if (n < 0) return -1;
+                at += 4 + 70 * n;
+            }
+            at += 100;
+            if (!Is(at, 2)) return -1;
+            int numbers = CountAt(at + 161, 100);
+            if (numbers < 0) return -1;
+            at += 161 + 4 + 4 * numbers + 40;
+            int spells = Is(at, 0) ? CountAt(at + 4, 200) : -1;
+            return spells >= 0 && Is(at + 8 + 4 * spells, 1) ? at : -1;      // the physics follow, version 1
+        }
+
+        /// <summary>The numbers of running spells that no process in the saved game has.</summary>
+        List<int> SpellsWithoutRecord()
+        {
+            int list = SpellList();
+            if (list < 0) return new();
+            var ids = Enumerable.Range(0, I32(list + 4)).Select(i => I32(list + 8 + 4 * i)).ToList();
+            if (ids.Count == 0) return ids;
+            for (int at = processes; at + 8 < characters2; at++)
+                if (I32(at) is > 0 and <= LastType and var type)
+                    foreach (int lead in LeadsOf(type))
+                        if (at + 8 + lead <= characters2 && ids.Contains(I32(at + 4 + lead)) && IsProcessPart(at + 4 + lead)) ids.Remove(I32(at + 4 + lead));
+            return ids;
+        }
+
+        List<(int Start, int End)> BareNumbers(int type)
         {
             var l = new List<(int, int)>();
             for (int at = processes; at + 8 <= characters2; at++)
@@ -189,9 +253,9 @@ namespace U9.Formats.Saves
                     SetFlag(VenomFlag, 0);
                     break;
                 case SaveFault.ArmorFade: CutAll(FadeRecords); break;          // the spell then puts the armor on itself
-                case SaveFault.Armageddon: CutAll(ArmageddonRecords); break;
+                case SaveFault.Armageddon: CutBare(ArmageddonType); break;
                 case SaveFault.WardrobeDoors: CutAll(WardrobeRecords); break;
-                case SaveFault.TimeStop: CutAll(TimeStopRecords); break;
+                case SaveFault.TimeStop: CutBare(TimeStopType); break;
                 case SaveFault.Seat: StandUp(); break;
                 case SaveFault.Invulnerable: ClearAvatarState(InvulnerableBit); break;
                 case SaveFault.Invisible: ClearAvatarState(InvisibleBit); break;

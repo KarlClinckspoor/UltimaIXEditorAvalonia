@@ -988,7 +988,7 @@ said not to load; that was not seen here.
 | within 5 seconds of a purple potion | bit 0 of +0x48 in the Avatar's record: no damage, for good | clear it in both tables |
 | after invisibility went through a map change, or a load while it worked | bit 0x200 there: the spell made anew by loading (0x63E850) does not know that it has to clear it (0x63E910) | the same, and take out the process of type 0x84 |
 
-Read in the decompile only (2026-12-31); the repairs were tried on made-up files, not on real saved games:
+Read in the decompile (2026-12-31), and held against 20 saved games the original wrote:
 
 - The process of the poison (type 0xA3) is only the green edge. The poison is in the Avatar's records and goes on without it.
   Loading writes the last 14 bytes of its record where it should read them (0x507DA0). That fails when one of the 4096-byte
@@ -999,7 +999,12 @@ Read in the decompile only (2026-12-31); the repairs were tried on made-up files
   conversation. Only 13 makes a blow.
 - In front of the common part, the movement of people (types 0x55, 0x60, 0x61) writes 10 bytes, of brutes (0x5F) 18 and of the
   Avatar (0xA6) 45. The Avatar's own part is 1,394 bytes.
-- Not solved: a record of another process that ends in the number 135 or 151 looks like Time Stop or Armageddon.
+- Other records can end in the number 135 or 151, such as the torch's (type 0xD4) with its effect number, and then look like Time Stop
+  or Armageddon. What tells them apart is the list of running spells: those two write no record, so their process
+  number is in the list and in no record. The repair takes it off the list as well.
+- Where that list is: behind the interface (version 3, 8,223 bytes) come the lights (version 1, 16 bytes, two lists of a count and
+  70 bytes each, 100 bytes), the weather (version 2, 161 bytes with it, a count and as many numbers, 40 bytes), and then
+  the list: 0, a count, the process numbers. The physics follow (version 1, the map).
 
 **High**: loaded and saved again in the original, the broken files kept the fault and the repaired ones were free of it. Things
 that are used (0x65D320) write 152 bytes between the common part of a process and their own.

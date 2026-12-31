@@ -21,9 +21,9 @@ namespace U9.Formats.Tests
         static byte[] Text(string s) => Encoding.ASCII.GetBytes(s + "\0");
 
         /// <summary>What every process writes: nine numbers, a name in 100 bytes, version 0, its objects, and its map.</summary>
-        static void Process(BinaryWriter w, string name)
+        static void Process(BinaryWriter w, string name, int numbers = 9)
         {
-            for (int i = 0; i < 9; i++) w.Write(0);
+            for (int i = 0; i < numbers; i++) w.Write(0);
             var n = new byte[100];
             Text(name).CopyTo(n, 0);
             w.Write(n);
@@ -35,7 +35,7 @@ namespace U9.Formats.Tests
 
         static void Other(BinaryWriter w) { w.Write(0x20); Process(w, "SomeProcess"); w.Write(new byte[8]); }
 
-        static byte[] State(Action<BinaryWriter> processes, bool flight, int avatarOffset)
+        static byte[] State(Action<BinaryWriter> processes, bool flight, int avatarOffset, int[] spells)
         {
             var s = new MemoryStream();
             var w = new BinaryWriter(s);
@@ -80,12 +80,17 @@ namespace U9.Formats.Tests
             w.Write(avatarOffset); w.Write(new byte[511 * 4]);
             w.Write(new byte[12 + 352 * 4 + 16]);
             w.Write(3);                                                     // the interface: owned, shown, state
-            w.Write(Enumerable.Repeat((byte)1, 11).ToArray()); w.Write(new byte[11]); w.Write(7); w.Write((byte)0);
-            w.Write(new byte[300]);
+            w.Write(Enumerable.Repeat((byte)1, 11).ToArray()); w.Write(new byte[11]); w.Write(7); w.Write((byte)0); w.Write(new byte[8192]);
+            w.Write(1); w.Write(new byte[16]);                              // lights: one and none
+            w.Write(1); w.Write(new byte[70]); w.Write(0); w.Write(new byte[100]);
+            w.Write(2); w.Write(new byte[157]); w.Write(2); w.Write(new byte[8 + 40]);      // weather
+            w.Write(0); w.Write(spells.Length);                             // running spells
+            foreach (int id in spells) w.Write(id);
+            w.Write(1); w.Write(Map);
             return s.ToArray();
         }
 
-        static byte[] Game(Action<BinaryWriter> processes = null, bool flight = false, byte[] objects = null, int avatarOffset = 4096)
+        static byte[] Game(Action<BinaryWriter> processes = null, bool flight = false, byte[] objects = null, int avatarOffset = 4096, params int[] spells)
         {
             var s = new MemoryStream();
             var w = new BinaryWriter(s);
@@ -98,7 +103,7 @@ namespace U9.Formats.Tests
             w.Write(Map);
             w.Write(new byte[8]);
             Part(new byte[] { 1, 2, 3 });
-            Part(State(processes, flight, avatarOffset));
+            Part(State(processes, flight, avatarOffset, spells));
             Part(Text("journal"));
             if (objects != null) { w.Write(Map); Part(objects); }
             w.Write(-1);
@@ -152,9 +157,9 @@ namespace U9.Formats.Tests
         public void Each_record_that_crashes_the_game_is_found_and_only_it_is_taken_out()
         {
             var clean = SavedGame.Read(Game()).ToBytes();
-            void Check(SaveFault fault, Action<BinaryWriter> record)
+            void Check(SaveFault fault, Action<BinaryWriter> record, params int[] spells)
             {
-                var g = SavedGame.Read(Game(record));
+                var g = SavedGame.Read(Game(record, spells: spells));
                 Assert.Equal(new[] { fault }, g.Faults());
                 g.Repair(fault);
                 Assert.Empty(g.Faults());
@@ -168,10 +173,10 @@ namespace U9.Formats.Tests
             }
             Check(SaveFault.SerpentVenom, Venom);
             Check(SaveFault.ArmorFade, w => Fade(w, 0));
-            Check(SaveFault.Armageddon, w => w.Write(0x97));
+            Check(SaveFault.Armageddon, w => w.Write(0x97), 10);
             Check(SaveFault.PoisonEdge, Poison);
             Check(SaveFault.WardrobeDoors, w => { w.Write(0x3C); Process(w, "AnimateWardrobeProcess"); w.Write(new byte[152]); w.Write(2); w.Write(110); w.Write(10); w.Write(new byte[17]); });
-            Check(SaveFault.TimeStop, w => w.Write(0x87));
+            Check(SaveFault.TimeStop, w => w.Write(0x87), 10);
             Assert.Empty(SavedGame.Read(Game(w => Fade(w, 1))).Faults());       // fading out does no harm
         }
 
@@ -193,11 +198,60 @@ namespace U9.Formats.Tests
             foreach (var (type, lead) in new[] { (0x55, 10), (0x60, 10), (0x5F, 18) })
             {
                 void Movement(BinaryWriter w) { w.Write(type); w.Write(Enumerable.Repeat((byte)9, lead).ToArray()); Process(w, "Movement"); w.Write(new byte[40]); }
-                g = SavedGame.Read(Game(w => { w.Write(0x87); Movement(w); }));
+                g = SavedGame.Read(Game(w => { w.Write(0x87); Movement(w); }, spells: 10));
                 Assert.Equal(new[] { SaveFault.TimeStop }, g.Faults());
                 g.Repair(SaveFault.TimeStop);
                 Assert.Equal(SavedGame.Read(Game(Movement)).ToBytes(), g.ToBytes());
             }
+        }
+
+        /// <summary>The number at the end of another record is left alone, also when a real Time Stop was taken out before.</summary>
+        [Fact]
+        public void A_number_that_looks_like_Time_Stop_is_none_without_a_spell_that_has_no_record()
+        {
+            static void Torch(BinaryWriter w, int id, int last) { w.Write(0xD4); w.Write(id); Process(w, "AvatarTorch", 8); w.Write(new byte[8]); w.Write(last); }
+            foreach (int last in new[] { 0x87, 0x97 })
+            {
+                Assert.Empty(SavedGame.Read(Game(w => Torch(w, 5, last))).Faults());
+                Assert.Empty(SavedGame.Read(Game(w => Torch(w, 5, last), spells: 5)).Faults());      // the spell with that number has a record
+                var g = SavedGame.Read(Game(w => { w.Write(0x87); Torch(w, 5, last); }, spells: 10));
+                var before = g.ToBytes();
+                Assert.NotEmpty(g.Faults());
+                Assert.Throws<InvalidDataException>(() => g.Repair(SaveFault.TimeStop));             // which of the two?
+                Assert.Equal(before, g.ToBytes());
+            }
+        }
+
+        /// <summary>The faults of the saved games made for this (not in the repository); the cheats of the games they come from do not count.</summary>
+        [Theory]
+        [InlineData("healthy-1-new-game")]
+        [InlineData("healthy-3-britannia-later")]
+        [InlineData("healthy-4-abyss-many-maps")]                   // 135 before a creature's record
+        [InlineData("trap-torch-ends-in-135")]
+        [InlineData("trap-torch-ends-in-151")]
+        [InlineData("trap-135-before-first-process", SaveFault.Seat)]
+        [InlineData("timestop-running", SaveFault.TimeStop)]
+        [InlineData("armageddon-running", SaveFault.Armageddon)]
+        [InlineData("invisibility-running", SaveFault.InvisibilityRunning)]
+        [InlineData("poisoned-fails-4096", SaveFault.PoisonEdge)]
+        [InlineData("poisoned", SaveFault.Seat, SaveFault.PoisonEdge)]
+        [InlineData("chair-walking", SaveFault.Seat)]
+        [InlineData("cast-light-4-frames")]
+        [InlineData("cast-light-12-frames")]
+        [InlineData("conversation")]
+        [InlineData("blow-1", SaveFault.Blow)]
+        [InlineData("blow-2", SaveFault.Blow)]
+        public void Real_games_have_the_faults_they_were_made_with(string name, params SaveFault[] faults)
+        {
+            string file = Path.Combine(Environment.GetEnvironmentVariable("U9_SAVES") ?? "", name + ".sav");
+            Assert.SkipWhen(!File.Exists(file), "Set U9_SAVES to the folder with these saved games.");
+            using var flx = FlxArchive.Open(GameData.PathOf(Path.Combine("static", "anim.flx")));
+            var g = SavedGame.Load(file);
+            g.Animations = n => n < flx.Count && flx.Read(n) is { Length: > 40 } r ? ModelAnimation.Read(r) : null;
+            Assert.Equal(faults, g.Faults().Where(f => f != SaveFault.Invulnerable));
+            Assert.Equal(name == "poisoned-fails-4096", g.PoisonStopsLoading);
+            foreach (var f in g.Faults()) g.Repair(f);
+            Assert.Empty(g.Faults());
         }
 
         /// <summary>It depends on where in the file the record lies: 14 places in 4096.</summary>
