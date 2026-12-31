@@ -86,8 +86,8 @@ It reads and writes the game's own files, so changes show up in the real game.
 - **Formats**: readers and writers for FLX archives, terrain, object files, types, models and bitmaps, tested
   for byte-identical round trips over every shipped file.
 - Saving keeps each original file beside it as `.orig` the first time.
-- Maps saved by version 0.0.6 or older may hold objects where the game will put others. Opening such a map puts it right,
-  the next save writes it, and the file as it was stays beside it as `.before-repair`.
+- Version 0.0.6 and older could store objects in space that the game needs for its own new objects. Opening such a map repairs it,
+  the next save writes the repair, and the file as it was stays beside it as `.before-repair`.
 - **Play from here** (Linux): the button beside the map list starts a new game with the Avatar at the point in the middle
   of the view, F5 at the mouse. The Play menu picks the program: the game's own `u9.exe` or a rebuilt one in the Linux
   loader `u9linux`, or `u9.exe` under Wine, as it is or with a U9GL build that has `start_at` (none of these come with the editor; it

@@ -74,8 +74,8 @@ their own Save, undo and redo.
 - If you close the editor or open another game folder with unsaved work, the editor asks once whether to save, discard or
   cancel. The question covers the maps, script text not applied yet, dialogue and combat.
 - After an unexpected error the editor offers to save, and writes the error to `errors.txt` in its settings folder.
-- Maps saved by version 0.0.6 or older may hold objects where the game puts others. The editor repairs such a map when you
-  open it. The next save writes the repair and keeps the old file beside it as `.before-repair`.
+- Version 0.0.6 and older could store objects in space that the game needs for its own new objects, so the game could damage the map while
+  running. The editor repairs such a map when you open it. The next save writes the repair and keeps the old file beside it as `.before-repair`.
 
 The editor's own files are in its **settings folder**: `%AppData%\U9Editor` on Windows, `~/.config/U9Editor` on Linux.
 It holds `settings.json` (with the bookmarks), `prefabs/`, `trigger-names.txt` (your names for the script language) and
