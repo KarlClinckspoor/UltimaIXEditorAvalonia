@@ -404,6 +404,7 @@ namespace U9Editor.Core
                 Take("dated");
                 Sign(":");
                 var t = Texts();
+                if (t.Shown != null) c.Problems.Add(new TalkProblem(line, 0, "The journal shows the first text, not the new words. Change the first text itself: a journal entry has no voice.", true));
                 return Done(new TalkJournal(line, flag, t.Key, t.Shown));
             }
             if (Take("input"))

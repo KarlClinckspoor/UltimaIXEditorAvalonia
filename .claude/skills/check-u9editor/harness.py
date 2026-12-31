@@ -80,10 +80,10 @@ def difference(before, after):
 def links(game, number):
     out = []
     for line in cli("links", game, number).splitlines():
-        m = re.match(r"zone type (\d+) at ([\d.]+) ([\d.]+) z (\d+) to map (\d+) link (\d+) marker (\d+) script (\d+) arrives (?:nowhere|([\d.]+) ([\d.]+) z (\d+))", line)
+        m = re.match(r"zone type (\d+) at ([\d.]+) ([\d.]+) z (\d+) to map (\d+) link (\d+) script (\d+) arrives (?:nowhere|([\d.]+) ([\d.]+) z (\d+))", line)
         if m:
             v = [float(g) if g else None for g in m.groups()]
-            out.append(dict(type=int(v[0]), x=v[1], row=v[2], z=int(v[3]), map=int(v[4]), link=int(v[5]), marker=int(v[6]), arrives=v[8:11] if v[8] is not None else None))
+            out.append(dict(type=int(v[0]), x=v[1], row=v[2], z=int(v[3]), map=int(v[4]), link=int(v[5]), script=int(v[6]), arrives=v[7:10] if v[7] is not None else None))
     return out
 
 
