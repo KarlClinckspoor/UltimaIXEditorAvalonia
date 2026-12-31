@@ -77,6 +77,17 @@ namespace U9.Formats.Tests
         }
 
         [Fact]
+        public void BookNumbersEndWhereTheGamesTableDoes()
+        {
+            var books = BookTexts.Load(BooksPath());
+            Assert.Throws<ArgumentOutOfRangeException>(() => books.Set(BookTexts.MaxNumber + 1, "x", "y"));
+            books.Set(BookTexts.MaxNumber, "last", "one");
+            int free = books.FreeNumber();
+            Assert.InRange(free, 1, BookTexts.MaxNumber - 1);
+            Assert.False(books.Has(free));
+        }
+
+        [Fact]
         public void PropertiesHaveTheGamesNamesAndChainsAreFollowed()
         {
             var m = ObjectMap.Load(GameData.PathOf(Path.Combine("runtime", "nonfixed.9")), ObjectFileKind.Nonfixed);

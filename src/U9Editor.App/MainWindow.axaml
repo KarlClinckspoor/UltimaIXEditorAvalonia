@@ -315,7 +315,7 @@
           <local:Section x:Name="InsideSection" Title="Inside">
             <ScrollViewer>
               <StackPanel Spacing="4" Margin="6,4">
-                <TextBlock x:Name="InsideNone" FontSize="12" Opacity="0.75" TextWrapping="Wrap" Text="Select something that holds things, such as a bag or a chest." />
+                <TextBlock x:Name="InsideNone" FontSize="12" Opacity="0.75" TextWrapping="Wrap" Text="Select a bag, a character or a creature." />
                 <StackPanel x:Name="InsidePanel" Spacing="4" IsVisible="False">
                   <TextBlock x:Name="InsideHeader" FontWeight="SemiBold" />
                   <Canvas x:Name="BagWindow" HorizontalAlignment="Left" IsVisible="False" />

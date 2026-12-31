@@ -50,10 +50,13 @@ namespace U9.Formats.Books
             return Decode(r);
         }
 
+        /// <summary>The highest book number: the game keeps the last page of each in a table of 4,098, and writes past its end for more.</summary>
+        public const int MaxNumber = 4096;
+
         /// <summary>Replaces a book's title and text (saved with <see cref="Save"/>).</summary>
         public void Set(int number, string title, string text)
         {
-            if (number < 1 || number > 0xFFFF) throw new ArgumentOutOfRangeException(nameof(number));
+            if (number < 1 || number > MaxNumber) throw new ArgumentOutOfRangeException(nameof(number), $"A book number is 1 to {MaxNumber}.");
             records[number - 1] = Encode(title, text);
             changed.Add(number - 1);
             if (number > slots) slots = number;
@@ -65,12 +68,14 @@ namespace U9.Formats.Books
             if (records.Remove(number - 1)) changed.Add(number - 1);
         }
 
-        /// <summary>The first number after the highest one used, for a new book.</summary>
+        /// <summary>A number for a new book: the first after the highest one used, or, when that is past the last, the lowest free one.</summary>
         public int FreeNumber()
         {
             int max = 0;
             foreach (int i in records.Keys) max = Math.Max(max, i + 1);
-            return max + 1;
+            if (max < MaxNumber) return max + 1;
+            for (int n = 1; n <= MaxNumber; n++) if (!Has(n)) return n;
+            throw new InvalidOperationException($"All {MaxNumber} book numbers are taken.");
         }
 
         public static (string Title, string Text)? Decode(byte[] r)

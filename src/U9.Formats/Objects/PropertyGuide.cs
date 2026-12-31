@@ -103,6 +103,11 @@ namespace U9.Formats.Objects
         /// <summary>Signs, birds and carcasses that hang and swing (behaviour class 589).</summary>
         const int Hanging = 589;
 
+        const int LightSource = 1510;
+        const string LightNeedsBoth = " Set colour and range together: without a range the light has no limit and lights the whole map, and without a colour it is black. With neither, and no Light Flicker, it is white with a radius of 400.";
+        /// <summary>On a lamp the whole number is the radius: the ticks of a light source would make it reach over the whole map.</summary>
+        static readonly PropertyMeaning lamp = Hand("How far the light reaches, in object units (128 are one point). Without it the lamp has the range of its type.", new PropertyField("Radius", 0, 32)) with { On = "lamps, candles and torches" };
+
         static readonly PropertyField[] twoScripts = { Script("Script 1", 0), Script("Script 2", 16) };
 
         static readonly Dictionary<int, PropertyMeaning> meanings = new()
@@ -121,9 +126,9 @@ namespace U9.Formats.Objects
             [0x14] = Hand("The spell held in an enchanted item. It works only on the type Enchanted item (5523).", new PropertyField("Spell", 16, 16) { Most = 45 }) with { On = "type 5523" },
             [0x15] = None("Two highway points. Nothing in the game reads it: the roads are in the Highways tab. The makers' own editor left it on 1,144 markers."),
             [0x20] = Hand("How much one sees through it: 1 is nearly solid, 128 half, 256 not drawn at all; 0 is its type's own. It works only when the object is marked as translucent (flag 0x1000).", new PropertyField("See-through", 0, 16) { Most = 256 }),
-            [0x21] = Hand("The colour of the light.", new PropertyField("Colour", 0, 24, FieldKind.Colour)) with { On = "light sources (1510)" },
-            [0x22] = Hand("How far the light reaches, in object units (128 are one point).", new PropertyField("Radius", 0, 12),
-                          Tick("Darkens instead", 21, "It takes light away. The maps have 562 of these."), Tick("Makes surfaces shine", 22), Tick("Flickers", 23, "How is in Light Flicker")) with { On = "light sources (1510) and lamps" },
+            [0x21] = Hand("The colour of the light." + LightNeedsBoth, new PropertyField("Colour", 0, 24, FieldKind.Colour)) with { On = "light sources (1510)" },
+            [0x22] = Hand("How far the light reaches, in object units (128 are one point)." + LightNeedsBoth, new PropertyField("Radius", 0, 12),
+                          Tick("Darkens instead", 21, "It takes light away. The maps have 562 of these."), Tick("Makes surfaces shine", 22), Tick("Flickers", 23, "How is in Light Flicker")) with { On = "light sources (1510)" },
             [0x23] = Hand("How the light flickers. Light Range needs its Flickers tick, or this does nothing.", new PropertyField("Tenths of a flicker a second", 0, 8, Tip: "10 is once a second"),
                           new PropertyField("Percent lost at the darkest", 8, 7) { Most = 100 }, new PropertyField("In jumps, not a smooth wave", 15, 1, FieldKind.Tick)) with { On = "light sources (1510)" },
             [PropertySegment.SfTrigger] = Hand("Two more trigger scripts. On a path marker, script 3 runs when a walker reaches it. The object needs a link number, or no script runs.", Script("Script 3", 0), Script("Script 4", 16)),
@@ -147,7 +152,7 @@ namespace U9.Formats.Objects
             [0x4A] = Hand("Its model's size along its own y, instead of Scale. 0 and 100 leave it to Scale.", A("Percent")) with { On = "things, not characters" },
             [0x4B] = Hand("Its model's height, instead of Scale. 0 and 100 leave it to Scale.", A("Percent")) with { On = "things, not characters" },
             [0x4C] = Hand("For scenery larger than 8 points: the game then finds it from every part of the map it covers, not only from its middle.", Pick("Covers all it touches", 0, 32, (0, "No"), (1, "Yes"))),
-            [PropertyNames.BookNumber] = Hand("Which text it shows; the text itself is further down.", A("Text", "1 is the first")) with { On = "books, scrolls, signs and graves" },
+            [PropertyNames.BookNumber] = Hand("Which text it shows; the text itself is further down.", A("Text", "1 is the first, 4096 the last the game has room for") with { Most = 4096 }) with { On = "books, scrolls, signs and graves" },
             [0x4E] = Hand("The model's colours are multiplied by this one, so it can only darken: white changes nothing.", new PropertyField("Colour", 0, 15, FieldKind.Tint)),
             [0x4F] = Hand("The ship or other thing it stands on and moves with.", A("Its link number"), new PropertyField("Its type", 16, 16, FieldKind.Type)),
             [0x50] = None("The distance to a marker. Nothing in the game reads it."), [0x51] = None("The place of a marker. Nothing in the game reads it."),
@@ -164,8 +169,8 @@ namespace U9.Formats.Objects
             [0x61] = Hand("The colour of the fog.", new PropertyField("Colour", 0, 24, FieldKind.Colour)) with { On = "fog areas (5269)" },
             [0x62] = Hand("How far the fog reaches, in half points, and how much it tints. It is strongest in the middle.", A("Radius in half points", bits: 15), new PropertyField("Percent", 16, 8) { Most = 100 }) with { On = "fog areas (5269)" },
             [0x70] = Own("It hangs on the belt."), [0x71] = Own("Its place on the belt."), [0x74] = Own("It is worn, or in the purse or quiver."),
-            [0x72] = Hand("The spells it casts, by number. Not 23, which only the Avatar can cast.", new PropertyField("Spells", 0, 32, FieldKind.Spells)) with { On = "mages and slasher demons" },
-            [0x73] = Hand("More spells it casts, 32 to 45.", new PropertyField("Spells", 0, 14, FieldKind.Spells) { Plus = 32 }) with { On = "mages and slasher demons" },
+            [0x72] = Hand("The spells it knows, by number. It casts only attacks (1, 10, 13, 15, 25, 27, 32), control spells (9, 20, 21) and movement spells (22, 30); the others are never chosen. Leave out healing (8, 12, 24): when wounded, it then often casts nothing at all. Stone (1) costs nothing and is used before every other attack. Death (25) also hurts the one who casts it. Not 23, which only the Avatar can cast.", new PropertyField("Spells", 0, 32, FieldKind.Spells)) with { On = "mages and slasher demons" },
+            [0x73] = Hand("More spells it knows, 33 to 46. 33 to 36 are attacks; the others do nothing.", new PropertyField("Spells", 0, 14, FieldKind.Spells) { Plus = 32 }) with { On = "mages and slasher demons" },
             [0x75] = Hand("How long it stays shut down. 0 is 10 seconds.", A("Seconds")) with { On = "wyrmguards" },
             [0x76] = Hand("The damage of its blows, instead of its weapon's. 0 and 0 is as usual.", A("From"), B("To")) with { On = "people and creatures" },
             [0x77] = Hand("What is taken off each hit on it, instead of 0 to its defence. Not against traps and spells. 0 and 0 is as usual.", A("From"), B("To")) with { On = "people and creatures" },
@@ -196,6 +201,7 @@ namespace U9.Formats.Objects
                 : id == PropertySegment.MiscUsecode1 && type == Proximity ? near
                 : id == PropertySegment.MiscUsecode1 && usecode == Hanging ? swing
                 : id == PropertySegment.MiscUsecode2 && usecode == Hanging ? twist
+                : id == 0x22 && type != LightSource && type != 0 ? lamp
                 : meanings.TryGetValue(id, out var known) ? known
                 : new PropertyMeaning(id, "Not a property the game knows.", PropertyUse.Nothing, new[] { A("A"), B("B") });
             return m with { Id = id };

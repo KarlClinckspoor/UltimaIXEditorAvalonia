@@ -191,6 +191,9 @@ measure and while a scene is shown.
 2. Double-click a type, or pick it and press Place. **View…** shows it in [the object viewer](#the-object-viewer).
 3. Click the ground, once for each object. Esc stops.
 
+People who exist once, such as Iolo, are not in the list, and cannot be copied or pasted: the game puts them on the map
+itself, and a second body would mix up saved games. Move their home in **Characters here** instead. Kinds of creature are fine.
+
 The new object copies its flags and model from one of the same type on this map, or else on any other map. **File** sets
 which file it goes into: as the map has it, fixed (scenery) or nonfixed (items, characters).
 
@@ -216,7 +219,8 @@ Where the game never reads a property, that is said too.
   that others of its type have on this map, and fills in their most common values. An object with more than three
   properties needs a second piece of storage and stays in its 32-point chunk when you move it.
 
-**Inside** shows what a container holds, in the picture the game opens for it. Drag a thing to another square to move it. To
+**Inside** shows what a bag, a character or a creature holds; for a bag, in the picture the game opens for it. Nothing can be
+put into chests, crates and barrels: opening a chest only lifts its lid, and a broken crate is deleted with what it holds. Drag a thing to another square to move it. To
 add one, click a free square, pick the thing in the list below, give the number and press **Put in**. **Take out** removes the
 one picked. Pick a thing to see and change its properties, such as the number of coins; **Back to the object** returns.
 
@@ -226,7 +230,7 @@ name comes from `TYPENAME.FLX`; a type that has none there cannot get one.
 **Set type** writes them.
 
 **Book text:** anything with a Book Number (books, plaques, signs, grave markers) shows its title and text. **Set text**
-keeps your change, and every object with that number shows it. If the number has no text yet, this makes one. Only Western
+keeps your change, and every object with that number shows it. If the number has no text yet, this makes one; the numbers go up to 4096. Only Western
 European (Latin-1) letters work, and `` `f1 `` and `` `f2 `` in a text change the font. To give an object another text,
 change its Book Number.
 
@@ -416,8 +420,10 @@ order. Double-click it, or one of its points, to go there.
 - The first and last points cannot be taken out, because schedules ask for a highway by its ends. To send travellers another
   way, change the points of their highway.
 - Nobody uses a new highway until a schedule sends them along it: see [Characters and schedules](#characters-and-schedules).
-- The cost is the length of the highway. The game divides it by the time a schedule allows to get the walking speed. The
-  editor works it out again for each highway you change.
+- The cost is the length of the highway. The game divides it by the time a schedule allows to get the speed of characters
+  who are far from the Avatar; near the Avatar they go at their normal pace. The editor works it out again for each highway
+  you change.
+- A highway cannot end where it starts: the game ends such a trip at the first point. Make two highways, there and back.
 - If you delete a point's marker as an object, the point stays in the network, at its old place.
 
 ## What the ground does
@@ -720,7 +726,7 @@ While you type, the editor shows how the game will display the line:
 - **Fix characters** appears when a line has codes that show as "?", such as U+0092 for an apostrophe.
 - The box holds 13 lines a page. Text without a voice stays for 10 seconds a page. Text with a voice disappears when the
   sound ends, so keep it to one page.
-- An empty line shows the original English text.
+- An empty line shows nothing. Its voice still plays; without one the game waits 10 seconds. **Original** brings the text back.
 
 **Voices.** **Play voice** and **Save voice as WAV…** use the line's clip. **Replace voice from WAV…** stores your recording
 uncompressed, as 22,050 Hz mono. No shipped clip is stored this way, so check it in the game. Neither kind of mod can hold
@@ -777,7 +783,8 @@ step 4
 conversation. Amber ones are only warnings.
 
 **Reword** (Ctrl+R) gives an original line other words: `"Good day." => "Good morrow."` The first text is the key to the voice
-and must stay. The character still speaks the original words. New lines have no voice
+and must stay. The character still speaks the original words. A journal entry has no voice: there Reword picks the text itself,
+and you change it directly. New lines have no voice
 and stay for 10 seconds; Enter goes on at once.
 
 **Insert** puts a line, reply, step, condition or action at the cursor. **Person…** lets one more character speak. It
@@ -802,7 +809,11 @@ each creature needs to kill you in each armour set. Hold the mouse over a cell t
 Damage is a random number between the weapon's lowest and highest, times the defender's multiplier for the damage type,
 plus the Avatar's strength bonus (0, 2, 4 or 8) and 5 for the Gauntlets of Fury, less the defence. A creature's defence is
 random from 0 to its value. The Avatar's is the sum of a roll for each armour piece and a tenth of the shield's roll.
-Blocking, poison, spells, and damage or defence set on a single object are left out.
+Blocking, poison, spells, and damage or defence set on a single object are left out. Attack 4 of a one-handed weapon is a
+bash with the shield, by the shield's numbers, so without a shield there is none. Attack 2 of a staff is a kick.
+
+Thirteen weapons stand twice in the table of weapons. The rows marked T2 are their blood-stained versions: a weapon turns into
+its version there with the first blow that lands on a creature that bleeds, until it is put away. Change both rows.
 
 **The other tabs** edit the numbers:
 

@@ -439,7 +439,7 @@ namespace U9Editor.Cli
             Console.WriteLine($"pasted {r.Objects.Count} objects of {p.Name} at ({x}, {row}), turned {turns * 90}°" +
                               (r.GroundPasted ? $", ground fitted by {r.HeightOffset}" : "") + (r.LinkShift != 0 ? $", links +{r.LinkShift}" : "") +
                               (r.Slots.Count > 0 ? ", scripts " + string.Join(", ", r.Slots.Select(kv => $"{kv.Key}->{kv.Value}")) : "") +
-                              (r.Skipped > 0 ? $", {r.Skipped} left out" : "") + (r.Cleared > 0 ? $", {r.Cleared} cleared" : ""));
+                              (r.Skipped > 0 ? $", {r.Skipped} left out" : "") + (r.People > 0 ? $", {r.People} unique characters left out" : "") + (r.Cleared > 0 ? $", {r.Cleared} cleared" : ""));
             foreach (var n in r.Notes) Console.WriteLine("  " + n);
             foreach (var w in ed.Save(fxPath, nfPath)) Console.WriteLine("wrote " + w);
             return 0;

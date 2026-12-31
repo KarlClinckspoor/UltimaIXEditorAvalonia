@@ -98,11 +98,11 @@ namespace U9Editor.Core
         {
             if (Pick(e, random) is not var (t, s) || Effect(s.Sample) is not { } sound || s.Volume <= 0) return;
             double pitch = Math.Clamp(100 + (random.Next(2) == 0 ? -1 : 1) * (s.Pitch > 0 ? random.Next(s.Pitch) : 0), 70, 130) / 100.0;
-            bool gone = false;
+            bool gone = false, vanishes = e.Text != null && SceneRun.VanishSounds.Contains(e.Text);
             Add(sound, e.Ms, until, loop, pitch, ms =>
             {
                 var p = e.Actor.At(ms);
-                if (gone |= !p.Shown) return null;      // what vanishes falls silent
+                if (!vanishes && (gone |= !p.Shown)) return null;      // what vanishes falls silent
                 var (gain, side) = Place(t, p.Position, ms);
                 gain *= Math.Min(s.Volume, 100) / 100f;
                 return (gain * Math.Min(1, 1 - side), gain * Math.Min(1, 1 + side));

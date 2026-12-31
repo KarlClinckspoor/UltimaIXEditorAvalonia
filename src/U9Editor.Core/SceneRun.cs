@@ -378,7 +378,7 @@ namespace U9Editor.Core
         {
             int cls = op.TargetType;
             int? wanted = op.UsesLink ? link + op.LinkOffset : null;
-            if (cls == TriggerOp.AnyType && wanted == 0) yield break;
+            if (cls == TriggerOp.AnyType && wanted == null) yield break;      // to nobody; link 0 does reach those without a link
             var at = owner.Position.At(now);
             var among = cls == TriggerOp.AnyType ? Near(at, range) : OfClass(cls);
             for (int i = 0, n = among.Count; i < n; i++)
@@ -559,8 +559,8 @@ namespace U9Editor.Core
         /// <summary>The template with the sounds of appearing and vanishing, and its categories for the numbers 1 to 8 (0x792F64, 0x792FFC).</summary>
         public const string AppearTemplate = "Appear Disappear";
         static readonly string[] AppearSounds = { "Transition", "Use", "Shoot", "Reserved 0", "Reserved 1", "Reserved 2", "Reserved 3", "Notice" };
-        static readonly string[] VanishSounds = { "Targeted", "Victory", "Attack 2", "Attack 3", "Attack 4", "Attack 5", "Threaten", "Movement" };
-        /// <summary>How long what vanishes with a sound stays at least, by the sound's number (0x54F350).</summary>
+        internal static readonly string[] VanishSounds = { "Targeted", "Victory", "Attack 2", "Attack 3", "Attack 4", "Attack 5", "Threaten", "Movement" };
+        /// <summary>How long the record of what vanishes with a sound waits for it at most, by the sound's number (0x54F350). It is not drawn meanwhile.</summary>
         static readonly int[] SoundWait = { 0, 2000, 2000, 3000, 3000, 3000, 3000, 5000, 5000 };
 
         void Conceal(SceneActor a, int b, bool destroy)
@@ -575,9 +575,10 @@ namespace U9Editor.Core
                 Stop(a);
                 if ((b & 0xC) != 0) Grow(a, a.Scale.At(now), Tiny, (b & 0xC) == 4 ? 4000 : 2000);
             }
+            void Hide() => a.Shown.Set(now, false);
+            if (fade == 0) Hide(); else At(now + fade, Hide);
             void End()
             {
-                a.Shown.Set(now, false);
                 if (destroy) a.Gone = true; else a.Flags |= SceneActor.Dormant;
                 Stop(a);
             }

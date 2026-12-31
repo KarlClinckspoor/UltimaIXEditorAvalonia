@@ -21,11 +21,11 @@ The names are only for the makers ("Sequence 1", "Loiter"). The lowest two bits 
 | Kind | What it does |
 |---|---|
 | 0, 11 | nothing; 11 is a label with number A |
-| 1, 2 | walks or runs the highway from point A to point B ([npc-movement.md](npc-movement.md)); the seconds set the speed |
+| 1, 2 | walks or runs the highway from point A to point B ([npc-movement.md](npc-movement.md)); the seconds set the speed only while the NPC is far from the Avatar |
 | 3 | puts the NPC at highway point A at once, on map B (0: the same map) |
 | 4 | starts activity A with target B for so many seconds (0: no end) |
 | 5 | uses the NPC with trigger code A |
-| 6 | uses the nearest object of type A within 0x500 units |
+| 6 | uses the nearest object of usecode class A (TYPES.DAT +4, not the type) within 0x500 units |
 | 7, 8 | starts schedule A on top of this one; goes back to the one below |
 | 9 | runs the NPC's own trigger script A (0, 1: OO Trigger A, B; 2, 3: SF Trigger A, B) |
 | 10 | goes on with schedule A instead |
@@ -66,7 +66,7 @@ The numbers the game knows (0x404D70). Any other number does nothing; 21 shipped
 | 17 | begs from people within 640 units | |
 | 18 | reads a book, between strolls (shopkeepers) | |
 | 20 | prays | link of an object to face |
-| 23 | listens, with gestures | type of an object to face |
+| 23 | listens, with gestures | usecode class of an object to face |
 | 24 | makes one gesture | the gesture |
 | 25, 26, 27 | touches, takes, puts down | link of the object, or of the marker for 27 |
 | 28 | turns to face something | its link; 0 is the Avatar |

@@ -86,7 +86,7 @@ namespace U9Editor.Core
                         break;
                     case TalkJournal j:
                         if (j.Flag >= 0) { if (Fact("flag " + j.Flag) != 0) break; Facts["flag " + j.Flag] = 1; }
-                        Log.Add(new Said(j.Line, null, "Journal: " + (j.Shown ?? j.Key)));
+                        Log.Add(new Said(j.Line, null, "Journal: " + j.Key));
                         break;
                     case TalkAsk a: asking = true; if (a.Waits) return true; break;
                     case TalkGo g: next = g.Step; return true;

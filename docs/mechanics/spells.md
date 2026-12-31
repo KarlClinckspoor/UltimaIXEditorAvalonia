@@ -571,7 +571,7 @@ for "no reagent check in the cast path".
 | Circle of each spell | `FUN_005F0C20` (a switch) | No |
 | Spell for each scroll type | `FUN_005F0220` (a switch) | No (but the scroll item types and names are in `TYPES.DAT` / `TYPENAME.FLX`) |
 | Which spell an enchanted item casts | property 0x14 (high 16 bits) on the placed object or template | **Yes** (map data) |
-| Which spells a creature knows | properties 0x72 and 0x73 on the placed NPC object; bit n = spell n | **Yes** (map data) |
+| Which spells a creature knows | properties 0x72 and 0x73 on the placed NPC object; bit n = spell n. It casts only those its chooser rates above 0: attacks (1, 10, 13, 15, 25, 27, 32 to 36), control (9, 20, 21) and movement (22, 30). Healing and Charm have no damage in the table and score 0, category 5 is never looked at, and Stone (1), which costs nothing, scores highest | **Yes** (map data) |
 | A caster's mana pool, Int | `runtime/NPC.FLX` +0x3A/+0x3C, +0x30 | **Yes** (new games only; saved games hold their own copy) |
 | Avatar's known spells | record +0x118 (saved); set by the bind ritual and conversation scripts | via the script, not the exe |
 | Element blocks (flags 0x16D-0x171) and freed circles (flags 2, 0x31, ...) | global trigger flags, set by scripts | **Yes** (trigger scripts) |

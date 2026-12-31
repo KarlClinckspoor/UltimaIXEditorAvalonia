@@ -15,7 +15,7 @@ namespace U9.Formats.Combat
         public int Size => Kind == StatKind.U8 ? 1 : 4;
     }
 
-    /// <summary>A weapon, shield or light of the weapon tables (T1: 52 records, T2: 13 more, looked up after T1).</summary>
+    /// <summary>A weapon, shield or light of the weapon tables (T1: 52 records, T2: the blood-stained versions of 13 of them, other types, looked up after T1).</summary>
     public readonly record struct Weapon(int Index, int Offset, int Type, int Class, int Min, int Max, float Reach, float Radius, int Magic)
     {
         public bool IsShield => Class == 5;
@@ -308,9 +308,12 @@ namespace U9.Formats.Combat
         public static ExeStat AttackFlags(int row, string what) => new ExeStat(AttackModes + AttackModeSize * row + 12, StatKind.I32, $"{what}: damage types");
         public static ExeStat ArmourMin(int index, string name) => new ExeStat(Armour + ArmourSize * index + 12, StatKind.U8, $"{name}: min defence");
         public static ExeStat ArmourMax(int index, string name) => new ExeStat(Armour + ArmourSize * index + 13, StatKind.U8, $"{name}: max defence");
-        public static ExeStat NaturalMin(int index) => new ExeStat(Natural + NaturalSize * index, StatKind.I32, $"natural attack {index}: min damage");
-        public static ExeStat NaturalMax(int index) => new ExeStat(Natural + NaturalSize * index + 4, StatKind.I32, $"natural attack {index}: max damage");
-        public static ExeStat NaturalFlags(int index) => new ExeStat(Natural + NaturalSize * index + 16, StatKind.I32, $"natural attack {index}: damage types");
+        /// <summary>Behind the last row stand pointers to names of bones, which the game follows when it starts.</summary>
+        static int NaturalOffset(int index) => index is >= 0 and < NaturalCount ? Natural + NaturalSize * index
+            : throw new ArgumentOutOfRangeException(nameof(index), $"A natural attack is 0 to {NaturalCount - 1}.");
+        public static ExeStat NaturalMin(int index) => new ExeStat(NaturalOffset(index), StatKind.I32, $"natural attack {index}: min damage");
+        public static ExeStat NaturalMax(int index) => new ExeStat(NaturalOffset(index) + 4, StatKind.I32, $"natural attack {index}: max damage");
+        public static ExeStat NaturalFlags(int index) => new ExeStat(NaturalOffset(index) + 16, StatKind.I32, $"natural attack {index}: damage types");
 
         /// <summary>
         /// Sets a multiplier. Where the start-up code pushes it as a one-byte value, the code is first rewritten as a table

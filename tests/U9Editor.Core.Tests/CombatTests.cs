@@ -10,6 +10,13 @@ namespace U9Editor.Core.Tests
 {
     public class CombatTests
     {
+        [Fact]
+        public void ThereAreNoNaturalAttacksPastTheTable()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => CombatTables.NaturalMin(CombatTables.NaturalCount));
+            Assert.Throws<ArgumentOutOfRangeException>(() => CombatTables.NaturalFlags(-1));
+        }
+
         /// <summary>u9.exe and runtime/NPC.FLX copied to a temporary folder (deleted afterwards).</summary>
         sealed class TempGame : IDisposable
         {
@@ -56,17 +63,31 @@ namespace U9Editor.Core.Tests
         }
 
         [Fact]
+        public void A_staffs_second_attack_is_a_kick()
+        {
+            using var g = new TempGame();
+            var t = CombatEditing.Open(g.Root).Tables;
+            var kicks = t.Weapons().Where(w => w.Class == 3).Select(w => CombatMath.WeaponAttacks(t, w, "staff").Single(x => x.Label.StartsWith("kick"))).ToList();
+            Assert.NotEmpty(kicks);
+            Assert.All(kicks, k => Assert.Equal((1, 8, 2), (k.Min, k.Max, k.Flags)));
+        }
+
+        [Fact]
         public void The_avatar_hits_like_the_game()
         {
             using var g = new TempGame();
             var ed = CombatEditing.Open(g.Root);
             var t = ed.Tables;
             var hound = ed.Npcs.Records().First(n => n.Name == "Hellhound");     // 99 HP, defence 40, kind 27 (blunt x0.5)
-            var a = new AvatarSetup { Mode = 3 };                                // a longsword's attack 4 is blunt
+            var a = new AvatarSetup { Mode = 3 };                                // attack 4 is a blow with the shield, blunt
             var longsword = t.WeaponOf(5388).Value;
+            Assert.Contains("no attack", CombatMath.AvatarHits(t, a, longsword, "Longsword", hound).How);
+            var shield = t.Weapons().First(w => w.IsShield && w.Max > 1);
+            a.Shield = shield.Index;
             var h = CombatMath.AvatarHits(t, a, longsword, "Longsword", hound);
-            Assert.Equal(20 - 40, h.Damage.Min);                                 // 40 x 0.5 - 40
-            Assert.Equal(30, h.Damage.Max);                                      // 60 x 0.5 - 0
+            Assert.StartsWith("shield bash", h.How);
+            Assert.Equal(shield.Min / 2 - 40, h.Damage.Min);                     // x 0.5, less the defence
+            Assert.Equal(shield.Max / 2, h.Damage.Max);
             Assert.Contains("x0.5", h.How);
             a.Mode = -1;                                                         // best: slash or thrust (x1)
             var best = CombatMath.AvatarHits(t, a, longsword, "Longsword", hound);

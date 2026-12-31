@@ -32,6 +32,8 @@ namespace U9Editor.Core
         public List<SceneObject> Objects = new List<SceneObject>();
         /// <summary>Objects left out: outside the map, or of a file this map has not.</summary>
         public int Skipped;
+        /// <summary>Unique characters left out: a second body of one would break saved games.</summary>
+        public int People;
         public int Cleared;
         public int LinkShift;
         public Dictionary<int, int> Slots = new Dictionary<int, int>();
@@ -117,6 +119,7 @@ namespace U9Editor.Core
                 foreach (var po in p.Objects)
                 {
                     var map = po.Kind == ObjectFileKind.Fixed ? Fixed : Nonfixed;
+                    if (po.Kind == ObjectFileKind.Nonfixed && (po.Tree.Type == 0 || WhyOneBody(Characters, po.Tree.Type) != null)) { res.People++; continue; }
                     int mx = x * 128 + po.X, my = row * 128 + po.Y;
                     if (map == null || mx < 0 || my < 0 || mx >= map.Width * ObjectMap.ChunkUnits || my >= map.Height * ObjectMap.ChunkUnits ||
                         mx >= rw * 128 || my >= rh * 128) { res.Skipped++; continue; }

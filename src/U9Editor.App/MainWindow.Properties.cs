@@ -156,11 +156,23 @@ namespace U9Editor.App
             Edit(() =>
             {
                 editor.AddProperty(owner, target, c.Id, a, b);
-                StatusText.Text = $"Added {PropertyNames.NameOf(c.Id)}: {MeaningOf(c.Id, target.Type).Describe(value, NameInProperty)}. Ctrl+Z undoes it.";
+                StatusText.Text = $"Added {PropertyNames.NameOf(c.Id)}: {MeaningOf(c.Id, target.Type).Describe(value, NameInProperty)}. Ctrl+Z undoes it.{LightProblem(target)}";
             });
             editors[editor.MapNumber] = editor;
             ShowContents(owner, sameObject: true);
             UpdateTitle();
+        }
+
+        /// <summary>What is wrong with a light source's colour and range, to say after a change; empty when nothing is.</summary>
+        string LightProblem(MapObject o)
+        {
+            if (o == null || o.Type != 1510 || editor == null) return "";
+            var p = editor.PropertiesOf(o);
+            uint? Of(int id) => p.Where(x => x.Id == id).Select(x => (uint?)x.Value()).FirstOrDefault();
+            bool range = (Of(0x22) ?? 0) % 0x1000 > 0, colour = (Of(0x21) ?? 0) % 0x1000000 > 0, flicker = (Of(0x23) ?? 0) > 0;
+            return colour && !range ? " It has a colour but no Light Range, so it now lights the whole map: set a range too."
+                : range && !colour ? " It has a range but no Light Color, so it is black: set a colour too."
+                : !range && flicker ? " It flickers but has no Light Range, so it has no limit: set a range and a colour too." : "";
         }
 
         static bool ParseValue(string text, out int v)

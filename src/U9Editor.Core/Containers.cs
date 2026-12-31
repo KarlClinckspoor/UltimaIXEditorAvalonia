@@ -15,7 +15,7 @@ namespace U9Editor.Core
         public const int Square = 32;
         public static readonly ContainerWindow Bag = new(513, 3, 3, 2, 78, 86), Backpack = new(557, 5, 4, 1, 110, 124);
 
-        /// <summary>The window of a type; null when the game shows none: what is in a chest or barrel is seen in the world.</summary>
+        /// <summary>The window of a type; null when the game shows none. What is seen in an open chest are objects of the map.</summary>
         public static ContainerWindow Of(int type) => type == Containers.Bag ? Bag : null;
 
         public bool Has(int column, int row) => column >= 1 && row >= 1 && column <= Columns && row <= Rows;
@@ -57,10 +57,10 @@ namespace U9Editor.Core
         public static int PictureOf(TypeNames names, int type) =>
             names?.Record(type) is { Length: >= 6 } r && BitConverter.ToUInt16(r, 4) is var p && p != NoPicture ? p : 0;
 
-        /// <summary>Whether an object can hold something: containers, people and creatures (what they carry), and whatever holds something already.</summary>
+        /// <summary>Whether something can be put into an object: a bag, people and creatures (what they carry), and whatever holds something already. A chest only lifts its lid, and a broken crate or barrel is deleted with its contents (0x658060, 0x658BE0).</summary>
         public static bool CanHold(MapObject o, TypeTable types, TypeNames names) =>
             o != null && o.Map.Kind == ObjectFileKind.Nonfixed && o.Type > 0 &&
-            (o.Type <= TypeCatalog.LastCreature || types != null && o.Type < types.Count && TypeCatalog.Of(o.Type, names?[o.Type], types[o.Type]) == TypeCategory.Containers || o.Map.ContentsOf(o).Count > 0);
+            (o.Type <= TypeCatalog.LastCreature || o.Type == Bag || o.Map.ContentsOf(o).Count > 0);
 
         /// <summary>How many things fit; null: as many as you like (only a bag counts them, 0x4401D0).</summary>
         public static int? Room(int type) => type == Bag ? 9 : null;

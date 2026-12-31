@@ -120,6 +120,7 @@ namespace U9.Formats.Triggers.Language
                 ResolveLabels();
                 CheckFlow();
                 CheckSpells();
+                CheckValues();
                 if (stmts.Count > MaxOps) Error(t[0], $"a script holds at most {MaxOps} ops (the game reads 85 with the end); this one has {stmts.Count}");
                 if (r.Diagnostics.Any(d => !d.Warning)) return r;
                 var ops = new List<TriggerOp>();
@@ -149,6 +150,27 @@ namespace U9.Formats.Triggers.Language
                     else if (spell is >= 37 and <= 44 or 46) Warn(at, $"the game does nothing for spell {spell}");
                     else if (spell == 23) Warn(at, "only the Avatar can cast spell 23: from anyone else it takes over the player's crosshair, and the game probably crashes");
                     else if (spell == 11 && s.Cmd == 0x59) Warn(at, "spell 11 needs a body to put the armor on, which a trigger lacks: the game probably crashes");
+                }
+            }
+
+            /// <summary>Numbers the game looks up in a table without a test of its own: past the end it reads or writes other memory.</summary>
+            void CheckValues()
+            {
+                foreach (var s in stmts)
+                {
+                    int sound = s.B >> 4 & 15, attribute = s.B & 15;
+                    string says = s.Cmd switch
+                    {
+                        0x37 when s.B > 12 => $"the game has movies 0 to 12, not {s.B}",
+                        0x3E when s.B > 11 => $"the game has armour sets 0 to 11, not {s.B}",
+                        0x09 or 0x0A or 0x0B or 0x0C when sound > 8 => $"the sound is 0 to 8, not {sound}",
+                        0x61 or 0x62 when attribute > 7 => $"the Avatar has attributes 0 to 7, not {attribute}",
+                        0x62 when (s.B & 0xF00) == 0x200 && sound > 3 => $"an attribute is 0 to 3: the game does not take {sound}",
+                        _ => null,
+                    };
+                    if (says == null) continue;
+                    var at = t.FirstOrDefault(x => x.Line == s.Line && x.Kind != TokenKind.Newline) ?? t[0];
+                    if (s.Raw) Warn(at, says); else Error(at, says);
                 }
             }
 

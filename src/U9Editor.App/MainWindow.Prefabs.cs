@@ -117,6 +117,7 @@ namespace U9Editor.App
             if (r.LinkShift != 0) parts.Add($"links moved up by {r.LinkShift}");
             if (r.Slots.Count > 0) parts.Add($"{r.Slots.Count} script{(r.Slots.Count == 1 ? "" : "s")} copied to slot{(r.Slots.Count == 1 ? "" : "s")} {string.Join(", ", r.Slots.Values)}");
             if (r.Cleared > 0) parts.Add($"{r.Cleared} object{(r.Cleared == 1 ? "" : "s")} there deleted");
+            if (r.People > 0) parts.Add($"{r.People} left out, because each is one person whom the game puts there itself");
             if (r.Skipped > 0) parts.Add($"{r.Skipped} left out (outside the map, or this map has no file for them)");
             parts.AddRange(r.Notes);
             StatusText.Text = string.Join("; ", parts) + ". Ctrl+Z undoes it; click again for another, Esc stops.";

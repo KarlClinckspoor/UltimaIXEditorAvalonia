@@ -154,6 +154,7 @@ namespace U9Editor.Core
         {
             var targets = GroupMoveTargets(objects, dx, dy, 0, keepAboveGround: true);
             if (targets.Count == 0) return new List<SceneObject>();
+            foreach (var t in targets) if (t.Object.Kind == ObjectFileKind.Nonfixed) CheckOneBody(t.Object.Source.Type);
             var copies = ApplyGroup($"copy {Count(targets.Count)}", () =>
                 targets.Select(t => t.Object.Source.Map.Duplicate(t.Object.Source, t.X, t.Y, t.Z)).ToList());
             return copies.Select(c => Objects.Of(c)).Where(c => c != null).ToList();

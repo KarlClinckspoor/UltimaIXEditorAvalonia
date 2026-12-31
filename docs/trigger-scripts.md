@@ -148,7 +148,7 @@ of the way each run and snaps within 0.05.
 | 5E | player's controls † | `[0x131F668]+0x50` = 1 (the player cannot move the Avatar) when B & 1 is clear, 0 when set: the lock a map change uses. No shipped script uses 5E |
 | 60 | Avatar breathes under water † | the Avatar's movement controller (`AvatarMovementCon::vf1E8`) byte +0x68D = 1 when B & 1 is clear, 0 when set; while it is 1 the air (NPC record +0xB4) is not used up. Live: in Britannia's underwater zone (link 1 at 660, 700) 60(0) refilled the air to 100, 60(1) let it fall again (100, 91, 77) |
 | 61 | if Avatar attribute | attribute B & 0xF (0-7: three at +0x28.., five at +0x124..) vs (B >> 4) & 0xF |
-| 62 | change Avatar attribute | attribute B & 0xF; (B >> 8) & 0xF: 0 +1 (to 3), 1 −1, 2 set; attribute 2 sets +0x3A to 10× |
+| 62 | change Avatar attribute | attribute B & 0xF; (B >> 8) & 0xF: 0 +1 (to 3), 1 −1, 2 set (only to 0-3). Attribute 0 also sets the largest health to 30× (30 at 0) and heals, 2 the largest mana to 10× (10 at 0) and fills it, even when nothing changed; 8 and up go through a null pointer |
 | 58 | if the Avatar has panel parts † | all parts of the screen panel ticked in B & 0xFF are owned: 1 health bar, 2 mana bar, 4 breath bar, 8 compass, 0x10 backpack, 0x20 spellbook, 0x40 journal, 0x80 toolbelt; none ticked: never |
 | 63 | black over the screen † | the opacity goes from 0 to 255 (B & 0x80: back) in steps of B & 0x7F ms in the middle and (B >> 8) & 0x7F ms in the corners; either 0: black, or clear, at once |
 | 64 | if the installation is cut down † | the program sets the value once when it starts: `static/fixed.40` is not there |

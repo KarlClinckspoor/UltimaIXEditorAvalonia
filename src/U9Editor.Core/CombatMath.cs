@@ -158,12 +158,31 @@ namespace U9Editor.Core
             return bonus;
         }
 
-        /// <summary>The attacks a weapon has (modes 0-3), with their damage types; a bow has one.</summary>
-        public static List<Attack> WeaponAttacks(CombatTables t, Weapon w, string name)
+        /// <summary>The natural attack a staff's second attack is, whatever staff is held (0x4BAD10).</summary>
+        const int Kick = 13;
+
+        /// <summary>
+        /// The attacks a weapon has (modes 0-3), with their damage types; a bow has one. The fourth of a one-handed weapon is a
+        /// blow with the shield, by the shield's own numbers, and there is none without one; the second of a staff is a kick.
+        /// </summary>
+        public static List<Attack> WeaponAttacks(CombatTables t, Weapon w, string name, int? shield = null, int only = -1)
         {
             var list = new List<Attack>();
             for (int mode = 0; mode < (w.IsBow ? 1 : 4); mode++)
             {
+                if (only >= 0 && mode != only && !w.IsBow) continue;
+                if (w.Class == 1 && mode == 3)
+                {
+                    if (shield is int s && t.WeaponAt(s) is var held && t.AttackModeOf(held.Type, 5, mode) is AttackMode b && b.Flags != 0)
+                        list.Add(new Attack($"shield bash, attack 4 ({FlagNames(b.Flags)})", held.Min, held.Max, b.Flags, b.Special));
+                    continue;
+                }
+                if (w.Class == 3 && mode == 1)
+                {
+                    var k = t.NaturalAttacks()[Kick];
+                    list.Add(new Attack($"kick, attack 2 ({FlagNames(k.Flags)})", k.Min, k.Max, k.Flags, k.Special));
+                    continue;
+                }
                 var row = t.AttackModeOf(w.Type, w.Class, mode);
                 if (row is not AttackMode m || m.Flags == 0) continue;
                 list.Add(new Attack($"{name}, attack {mode + 1} ({FlagNames(m.Flags)})", w.Min, w.Max, m.Flags, m.Special));
@@ -196,13 +215,8 @@ namespace U9Editor.Core
         /// <summary>The best of a weapon's attacks against a creature (fewest expected hits), or the chosen one.</summary>
         public static HitsToKill AvatarHits(CombatTables t, AvatarSetup a, Weapon w, string name, NpcRecord target)
         {
-            var attacks = WeaponAttacks(t, w, name);
+            var attacks = WeaponAttacks(t, w, name, a.Shield, a.Mode);
             if (attacks.Count == 0) return Result(Odds.Exactly(0), Math.Max(1, target.MaxHp), name + ": no attack");
-            if (a.Mode >= 0 && !w.IsBow)
-            {
-                var row = t.AttackModeOf(w.Type, w.Class, a.Mode);
-                if (row is AttackMode m && m.Flags != 0) attacks = new List<Attack> { new Attack($"{name}, attack {a.Mode + 1} ({FlagNames(m.Flags)})", w.Min, w.Max, m.Flags, m.Special) };
-            }
             return attacks.Select(x => AvatarHits(t, a, x, w.IsBow, target)).OrderBy(r => r.Expected).First();
         }
 

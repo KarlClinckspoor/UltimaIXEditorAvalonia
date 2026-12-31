@@ -887,7 +887,7 @@ namespace U9Editor.App
         {
             // what the map already has first: those place with the flags the game gave them
             var keep = PlaceList.SelectedItem;
-            PlaceList.ItemsSource = TypeItem.Filter(allTypes, PlaceSearch.Text, ModelPictures.KindAt(PlaceCategory.SelectedIndex));
+            PlaceList.ItemsSource = TypeItem.Filter(allTypes.Where(t => MapEditor.WhyOneBody(characters, t.Type) == null), PlaceSearch.Text, ModelPictures.KindAt(PlaceCategory.SelectedIndex));
             PlaceList.SelectedItem = keep;
         }
 
@@ -1007,7 +1007,13 @@ namespace U9Editor.App
             bool ok = int.TryParse(LinkMap.Text, out map) & int.TryParse(LinkNumber.Text, out link);
             if (!ok || map < 0 || map > 255 || link < 0 || link > 0xFFFF)
             {
-                StatusText.Text = "Not done: To map is 0-255, Link 0-65535.";
+                StatusText.Text = "Not done: To map is 1-255, Link 0-65535.";
+                return false;
+            }
+            int to = map;
+            if (map == 0 || !maps.Any(m => m.Number == to))
+            {
+                StatusText.Text = map == 0 ? "Not done: in a script map 0 means the map the Avatar is on, so no link can lead to it." : $"Not done: there is no map {map}, and the game crashes on a way to it.";
                 return false;
             }
             return true;

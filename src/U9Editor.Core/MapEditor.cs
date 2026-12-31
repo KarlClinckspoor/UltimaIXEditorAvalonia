@@ -222,6 +222,7 @@ namespace U9Editor.Core
         {
             mapX = Math.Clamp(mapX, 0, o.Source.Map.Width * ObjectMap.ChunkUnits - 1);
             mapY = Math.Clamp(mapY, 0, o.Source.Map.Height * ObjectMap.ChunkUnits - 1);
+            if (o.Kind == ObjectFileKind.Nonfixed) CheckOneBody(o.Source.Type);
             var copy = Apply(o.Source.Map, "copy", () => o.Source.Map.Duplicate(o.Source, mapX, mapY, Math.Clamp(z, 0, 0xFFFF)));
             return Objects.Of(copy);
         }
@@ -393,6 +394,25 @@ namespace U9Editor.Core
         {
             if (kind == ObjectFileKind.Nonfixed && type == 0) throw new InvalidOperationException("Type 0 is the Avatar. A map must not hold a second one.");
             if (Types != null && (type < 0 || type >= Types.Loaded)) throw new InvalidOperationException($"The game has no type {type}: the last one is {Types.Loaded - 1}.");
+            if (kind == ObjectFileKind.Nonfixed) CheckOneBody(type);
+        }
+
+        /// <summary>
+        /// Why a type cannot be placed or copied, or null. Below 512 only the kinds of creature marked as such in NPC.FLX may
+        /// stand on maps many times. Any other is one person, whose object the game makes itself; the numbers from 352
+        /// up are what it gives living creatures while it runs.
+        /// </summary>
+        public static string WhyOneBody(U9.Formats.Combat.NpcTable characters, int type) =>
+            type is < 1 or >= 0x200 ? null
+            : type >= RunTimeCreatures ? $"Type {type} is one of the numbers the game gives to living creatures while it runs."
+            : characters == null || type >= characters.Count || characters[type].IsTemplate ? null
+            : $"{(string.IsNullOrEmpty(characters[type].Name) ? "NPC " + type : characters[type].Name)} is one person, whom the game puts on the map itself. Move their home in the section Characters here instead.";
+
+        const int RunTimeCreatures = 0x160;
+
+        void CheckOneBody(int type)
+        {
+            if (WhyOneBody(Characters, type) is string why) throw new InvalidOperationException(why);
         }
 
         /// <summary>

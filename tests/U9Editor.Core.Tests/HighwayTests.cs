@@ -114,12 +114,12 @@ namespace U9Editor.Core.Tests
             var longer = ed.InsertHighwayPoint(shorter, 0, HighwayStop.At(53503));
             Assert.Equal(new[] { way.From, 53503, way.To }, longer.Points);
             Assert.Equal(ed.Highways.CostOf(longer.Points), longer.Cost);
-            // a round trip, as the game has some
-            var round = ed.NewHighway(new[] { HighwayStop.At(way.To), HighwayStop.At(53503), HighwayStop.At(way.To) }, back: true);
-            Assert.Equal((round.From, round.To), (way.To, way.To));
-            Assert.Equal(152, ed.Highways.Highways.Count);
+            // a round trip would end at its first point
+            Assert.Throws<InvalidOperationException>(() => ed.NewHighway(new[] { HighwayStop.At(way.To), HighwayStop.At(53503), HighwayStop.At(way.To) }, back: false));
+            Assert.Throws<InvalidOperationException>(() => ed.InsertHighwayPoint(longer, 0, HighwayStop.At(way.To)));
+            Assert.Equal(151, ed.Highways.Highways.Count);
             Assert.Throws<InvalidOperationException>(() => ed.NewHighway(new[] { HighwayStop.At(53503), HighwayStop.At(53503) }, false));
-            for (int i = 0; i < 4; i++) Assert.NotNull(ed.Undo());
+            for (int i = 0; i < 3; i++) Assert.NotNull(ed.Undo());
             Assert.Equal(shipped, ed.Highways.ToBytes());
             Assert.Equal(objects, ed.Nonfixed.Objects.Count);
         }

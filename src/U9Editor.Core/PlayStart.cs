@@ -9,7 +9,7 @@ namespace U9Editor.Core
     /// A start point for u9.exe itself, with no loader or DLL to help: a small routine added to the copy of the program that a
     /// test run gets (never to the game's own). The game's message loop asks Windows for messages through it. Once a world
     /// and the Avatar are there for 2 s it does what the Linux loader's script does (see <see cref="PlayTest.Calls"/>): the map
-    /// by its number, the Avatar to the point, and 2 s later the cheats. Then it only passes the calls on.
+    /// by its number, the Avatar to the point, and 2 s later the end of a fade and the cheats. Then it only passes the calls on.
     /// </summary>
     public static class PlayStart
     {
@@ -20,6 +20,7 @@ namespace U9Editor.Core
         static readonly (uint Va, string Bytes)[] Expected =
         {
             (0x4DF250, "6AFF68ABD07200"), (0x49ED20, "558BEC6AFF682CB17200"), (0x49B7C0, "8B442418A820"), (0x49B7F0, "64A1000000006AFF"),
+            (0x5BEC10, "33C0BAFFFF0000"),
         };
 
         // What the routine works with, before its code: state (0 waiting for a world, 1 it is up, 2 the Avatar is there,
@@ -29,17 +30,18 @@ namespace U9Editor.Core
 
         static readonly byte[] Code = Convert.FromHexString(
             "60" + "E800000000" + "5B" + "81EB32000000" + "89E5" +         // pushad; ebx = the data; ebp = esp
-            "833D2802850000" + "0F8486000000" +                           // no Avatar yet ([850228]): out
-            "833D1CF3980000" + "747D" +                                   // no NPC records ([98F31C]): out
+            "833D2802850000" + "0F8496000000" +                           // no Avatar yet ([850228]): out
+            "833D1CF3980000" + "0F8489000000" +                                   // no NPC records ([98F31C]): out
             "FF1510017400" +                                              // GetTickCount
-            "8B0B" + "E350" + "83F903" + "736E" +                         // state 0: first; 3 or more: out
-            "2B4304" + "3DD0070000" + "7264" +                            // less than 2000 ms since: out
+            "8B0B" + "E350" + "83F903" + "737A" +                         // state 0: first; 3 or more: out
+            "2B4304" + "3DD0070000" + "7270" +                            // less than 2000 ms since: out
             "C70304000000" + "49" + "753F" +                              // busy (the calls may ask for messages too); it was 2: the cheats, the last step
-            "8B4B08" + "B850F24D00" + "FFD0" + "85C0" + "744D" +          // 4DF250(ecx = map); no such map: out
+            "8B4B08" + "B850F24D00" + "FFD0" + "85C0" + "7459" +          // 4DF250(ecx = map); no such map: out
             "6A00" + "8D5318" + "52" + "8D530C" + "52" + "6A00" + "6A00" + "50" +
             "8B0D28028500" + "B820ED4900" + "FFD0" + "89EC" +             // 49ED20(map, 0, 0, position, rotation, 0), ecx = [850228]
             "FF1510017400" + "C70301000000" +
-            "FF03" + "894304" + "EB1C" +                                  // first: the next state, since now; out
+            "FF03" + "894304" + "EB28" +                                  // first: the next state, since now; out
+            "B9D8063201" + "B810EC5B00" + "FFD0" +                        // 5BEC10: ends a fade the map left behind, whose black picture would stay
             "B8C0B74900" + "F6432801" + "E817000000" +                    // the cheats: 49B7C0 and 49B7F0
             "B8F0B74900" + "F6432802" + "E809000000" +
             "89EC" + "61" + "FF2574037400" +                              // out: popad; on to PeekMessageA

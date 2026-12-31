@@ -574,6 +574,13 @@ namespace U9Editor.App
             string l = ed.Document.GetText(at);
             var q = Quoted.Match(l);
             if (!q.Success) { status.Text = "The line at the cursor has no text."; return; }
+            if (l.TrimStart().StartsWith("journal", StringComparison.Ordinal))
+            {
+                GoTo(at.Offset + q.Index + 1);
+                ed.Select(at.Offset + q.Index + 1, q.Length - 2);
+                status.Text = "Write the new words over these. A journal entry has no voice, so its text needs no \"=>\".";
+                return;
+            }
             var after = Quoted.Match(l, q.Index + q.Length);
             if (l[(q.Index + q.Length)..].TrimStart().StartsWith("=>", StringComparison.Ordinal) && after.Success) { GoTo(at.Offset + after.Index + 1); ed.Select(at.Offset + after.Index + 1, after.Length - 2); return; }
             var key = file.Keys().FirstOrDefault(k => k.Line == at.LineNumber).Key;

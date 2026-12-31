@@ -51,13 +51,15 @@ where Britannia's marker with link 53501 stands.
 - 311 of the 815 points lie on a highway. The others are kept in the file all the same.
 
 - The shipped costs differ from the length ÷ 16 by at most 4.
-- A highway goes one way. 38 pairs of ends have one each way. Some highways are round trips, ending where they start.
+- A highway goes one way. 38 pairs of ends have one each way. Some shipped highways end where they start; the code
+  ends such a trip at once, because it looks at each point reached whether it is the end.
 - The file doesn't say which map a point is on. The marker does: the highways are on map 9, a few on 40, 44, 140 and 145.
 - Schedules ask for all 149 highways, and for no pair that has none.
 
 **How the game uses it** (from the decompiled source; addresses in exe-research.md):
 - A schedule entry names the two ends, and the game looks for exactly that pair. It doesn't join highways up.
 - The speed is the cost divided by the seconds the schedule allows, kept between 1 and 30. With no time given it is 7.5.
+  Only an NPC far from the player uses it; one near the player walks or runs at the normal pace.
 - An NPC near the player walks with the search above, one point after another. One far away is moved along the line, up
   to 512 units at a time. A point counts as reached within 64 units.
 - A schedule can also put an NPC at a point at once, on another map too. It then takes the marker's height and turn, and

@@ -237,6 +237,7 @@ namespace U9Editor.Core.Tests
         static ObjectTree Egg(int link, params (int Id, int A, int B)[] props)
         {
             var t = new ObjectTree { Record = new byte[32] };
+            BitConverter.TryWriteBytes(t.Record.AsSpan(0x0A), (ushort)1134);
             t.Link = link;
             var s = new byte[16];
             s[0] = (byte)props.Length;

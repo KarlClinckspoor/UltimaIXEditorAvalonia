@@ -169,6 +169,18 @@ namespace U9.Formats.Tests
             }
         }
 
+        [Theory]
+        [InlineData("movie(12)", "movie(13)")]
+        [InlineData("avatar.wear_armor(11)", "avatar.wear_armor(12)")]
+        [InlineData("each(class == 5, link).conceal(sound: 8)", "each(class == 5, link).conceal(sound: 9)")]
+        [InlineData("avatar.attribute[7] = 3", "avatar.attribute[8] = 3")]
+        [InlineData("avatar.attribute[7] += 1", "avatar.attribute[7] = 4")]
+        public void NumbersPastTheGamesTablesAreRefused(string good, string bad)
+        {
+            Assert.DoesNotContain(C(good).Diagnostics, d => !d.Warning);
+            Assert.Contains(C(bad).Diagnostics, d => !d.Warning);
+        }
+
         [Fact]
         public void TestsCannotReachLabelsAboveSeven()
         {

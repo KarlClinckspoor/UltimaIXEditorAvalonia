@@ -80,6 +80,7 @@ namespace U9Editor.Cli
                         break;
                     }
                     case "natural":
+                        if (W() is < 0 or >= CombatTables.NaturalCount) throw new InvalidDataException($"natural row {which}: 0 to {CombatTables.NaturalCount - 1}");
                         changed = field switch
                         {
                             "min" => ed.Set(CombatTables.NaturalMin(W()), V()),

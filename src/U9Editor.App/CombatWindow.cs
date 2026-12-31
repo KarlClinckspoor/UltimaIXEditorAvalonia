@@ -543,11 +543,13 @@ namespace U9Editor.App
                 get
                 {
                     var w = Now;
-                    if (w.IsShield) return "blocks: a tenth of a roll from min to max comes off each hit";
+                    if (w.IsShield) return "blocks: a tenth of a roll from min to max comes off each hit; min to max is also the damage of a bash";
                     if (w.IsLight) return "light";
                     var parts = new List<string>();
                     for (int m = 0; m < (w.IsBow ? 1 : 4); m++)
-                        if (W.ed.Tables.AttackModeOf(w.Type, w.Class, m) is AttackMode a && a.Flags != 0) parts.Add($"{m + 1}: {CombatMath.FlagNames(a.Flags)}");
+                        if (w.Class == 1 && m == 3) parts.Add("4: shield bash");
+                        else if (w.Class == 3 && m == 1) parts.Add("2: kick");
+                        else if (W.ed.Tables.AttackModeOf(w.Type, w.Class, m) is AttackMode a && a.Flags != 0) parts.Add($"{m + 1}: {CombatMath.FlagNames(a.Flags)}");
                     return string.Join("; ", parts);
                 }
             }
@@ -557,7 +559,7 @@ namespace U9Editor.App
         Control WeaponsTab()
         {
             var items = ed.Tables.Weapons().Where(w => w.Type != 9999).Select(w => (Row)new WeaponRow { W = this, Index = w.Index, Name = TypeName(w.Type) + $" ({w.Type})" });
-            return Table("Weapons, shields and lights from u9.exe's two weapon tables (T2 holds a second record for 13 types; the game uses the one in T1). " +
+            return Table("Weapons, shields and lights from u9.exe's two weapon tables (T2 holds the blood-stained versions of 13 weapons. A weapon turns into its version there with the first blow that lands on a creature that bleeds, and stays so until it is put away, so for most of a fight the numbers in T2 count: change both). " +
                          "Damage is random(min, max); a shield's min and max are its block roll, of which a tenth is taken off each hit. Reach is the distance of the hit " +
                          "sphere in front (a bow's range); hit radius is that sphere's size. Damage types come from the attack-mode table (by type, else by class).",
                 new[] { ("Weapon", 210.0), ("Type", 50.0), ("Class", 90.0), ("Table", 40.0), ("Min", 60.0), ("Max", 60.0), ("Reach", 64.0), ("Radius", 60.0), ("Attacks and damage types", 520.0) },

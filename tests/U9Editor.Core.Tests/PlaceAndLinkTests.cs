@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using U9.Formats.Objects;
 using U9.Formats.Triggers;
+using U9.Mods;
 using U9Editor.Core;
 using Xunit;
 
@@ -36,6 +37,28 @@ namespace U9Editor.Core.Tests
                 ed.Undo();
                 Assert.True(o.Source.Removed);
                 Assert.False(ed.HasChanges);
+            }
+        }
+
+        [Fact]
+        public void OnlyKindsOfCreatureCanStandOnAMapTwice()
+        {
+            var ed = Britannia(out var keep);
+            using (keep)
+            {
+                ed.Characters = U9.Formats.Combat.NpcTable.Load(GamePaths.Find(GameFolder.FindNear(AppContext.BaseDirectory).Root, "runtime/npc.flx"));
+                int person = Enumerable.Range(1, 351).First(i => !ed.Characters[i].IsTemplate), kind = Enumerable.Range(1, 351).First(i => ed.Characters[i].IsTemplate);
+                Assert.Throws<InvalidOperationException>(() => ed.Place(ObjectFileKind.Nonfixed, person, 510 * 128, 560 * 128, 2000));
+                Assert.Throws<InvalidOperationException>(() => ed.Place(ObjectFileKind.Nonfixed, 400, 510 * 128, 560 * 128, 2000));
+                Assert.False(ed.HasChanges);
+                var creature = ed.Place(ObjectFileKind.Nonfixed, kind, 510 * 128, 560 * 128, 2000);
+                Assert.NotNull(ed.Duplicate(creature, 511 * 128, 560 * 128, 2000));
+
+                var p = Prefab.Copy(ed, new[] { creature }, 1, ground: false);
+                Assert.Equal((0, 1), (ed.PastePrefab(p, 200, 200, new PasteOptions()) is var r ? r.People : -1, r.Objects.Count));
+                BitConverter.TryWriteBytes(p.Objects[0].Tree.Record.AsSpan(0x0A), (ushort)person);
+                r = ed.PastePrefab(p, 200, 200, new PasteOptions());
+                Assert.Equal((1, 0), (r.People, r.Objects.Count));
             }
         }
 

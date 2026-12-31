@@ -137,13 +137,13 @@ namespace U9Editor.Core.Tests
                 .Concat(more.Select(m => new TriggerOp((ushort)m.Command, (ushort)m.Type, (ushort)m.B))).Append(new TriggerOp(0x10FF, 0, 0)).ToArray()));
 
         [Fact]
-        public void WhatVanishesWithASoundStaysUntilItIsOver()
+        public void WhatVanishesWithASoundIsHiddenAtOnce()
         {
             Root();
             var (run, _) = OpeningWith((0x09, game.Value.Types[807].Usecode, 0x30));      // scripts name classes
             var a = run.Actors.First(x => x.Source?.Type == 807 && x.Touched);
             Assert.Contains(run.Events, e => e.Actor == a && e.Kind == SceneEventKind.Sound && e.Text == "Attack 2" && e.Ms == 0);
-            Assert.True(a.At(2900).Shown);
+            Assert.False(a.At(100).Shown);
             Assert.False(a.At(3100).Shown);
         }
 

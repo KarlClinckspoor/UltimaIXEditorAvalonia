@@ -23,8 +23,8 @@ Used by: `src/U9.Formats/Combat` (tables), `src/U9Editor.Core/CombatMath.cs` (ru
 | Table | VA | File offset | Layout |
 |---|---|---|---|
 | Weapons T1 | 0x79F268 | 0x39D868 | 52 × 28 bytes: u32 type (low 16 bits compared), u32 class (0 fist, 1 one-handed, 2 two-handed, 3 staff/pole, 4 bow, 5 shield, 6 light), u32 min, u32 max (shield: block roll), f32 reach (bows: range), f32 hit-sphere radius, u32 magic-item id (not read by damage code) |
-| Weapons T2 | 0x79F818 | 0x39DE18 | 13 more records, searched after T1; not exact twins (Broadsword 3780 has radius 10 against T1's 20; T2[11] is a suit of armour) |
-| T1↔T2 pairs | 0x79F988 | 0x39DF88 | 13 u16 pairs |
+| Weapons T2 | 0x79F818 | 0x39DE18 | the blood-stained versions of 13 weapons, searched after T1; not exact twins (Broadsword 3780 has radius 10 against T1's 20; T2[11] is a suit of armour) |
+| T1↔T2 pairs | 0x79F988 | 0x39DF88 | 13 pairs of u16: clean type, blood-stained type. The item in the hand is swapped by the first blow that lands on a creature that bleeds, also with 0 damage (0x4BA9E0), and swapped back when it is sheathed; every blow takes the numbers of the type it is then |
 | Weapon classes | 0x79F1F8 | 0x39D7F8 | 7 × 16 bytes; field 2 the equipment slot |
 | Attack modes | 0x79FA00 | 0x39E000 | 53 × 20 bytes (count u32 at VA 0x79FE24): key (type, or class when < 16), mode 0-3, blockable, damage flags, on-hit special. Looked up by type first, then by class |
 | Avatar armour | 0x780C70 | 0x37F270 | 72 × 16 bytes = 6 slots × 12 levels: u32 type, u32 slot (0 helmet, 1 gauntlets, 2 leggings, 3 arms, 4 chest, 5 boots), u32 level, u8 min, u8 max |
@@ -189,7 +189,8 @@ Research of 2026-11-25, audited the same day (confirmed, with the corrections fo
 - The speaker's name (NPC.FLX record name) is part of the key but is not drawn. It is formatted into a 36-byte
   buffer, so names must stay at 31 characters or fewer.
 - A key whose literal differs from the text.flx wording still uses the literal (index 182: "Gargoyles proudest" in
-  the exe, "Gargoyles' proudest" in text.flx). An existing key with an empty record behaves like a missing key.
+  the exe, "Gargoyles' proudest" in text.flx). An existing key with a record of length 0 behaves like a missing key; a record with only the end
+  mark, as the editor writes for an empty line, shows an empty text.
 
 ### Text, fonts and limits
 
@@ -631,8 +632,8 @@ is in `src/U9.Formats/Sound` and `SceneSoundtrack.cs` (`src/U9Editor.Core`).
 - `Options.ini` limits how many play at once: 9 of objects (ASoundCount) and 3 at fixed places (NASoundCount), the nearest first.
   The editor plays them all.
 - **Appearing and vanishing** (script commands 09 to 0C, bits 4 to 7 of B) take the template "Appear Disappear", with a category
-  for each number (tables 0x792F64 and 0x792FFC). What vanishes with a sound stays until 2, 3 or 5 s have passed (by the number),
-  even without a fade.
+  for each number (tables 0x792F64 and 0x792FFC). What vanishes with a sound is hidden at once, or when its fade ends. Only its
+  record waits until the sound is over, 2, 3 or 5 s at most (by the number).
 - **Music** (0x5393F0): each piece has an owner and a priority; the first of the list is heard and loops, the others fade out.
 
 ## 11. Effects (read in the decompile and checked, 2026-12-26)

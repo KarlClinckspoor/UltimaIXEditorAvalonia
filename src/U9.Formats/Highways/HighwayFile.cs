@@ -98,7 +98,7 @@ namespace U9.Formats.Highways
             return sum;
         }
 
-        /// <summary>What the file holds as a way's cost: its length over 16. The game divides it by the time a schedule gives, for the speed.</summary>
+        /// <summary>What the file holds as a way's cost: its length over 16. The game divides it by the time a schedule gives, for the speed of characters far from the Avatar.</summary>
         public int CostOf(IEnumerable<int> ids) => (int)Math.Clamp(Math.Round(LengthOf(ids) / 16), 1, 65535);
 
         /// <summary>Adds a point or moves it; the highways through it get their cost anew.</summary>

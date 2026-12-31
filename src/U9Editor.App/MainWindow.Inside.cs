@@ -104,7 +104,7 @@ namespace U9Editor.App
             InsideHelp.Text = window != null
                 ? "As the game shows it. Drag a thing to another square. Click a free square to choose where the next one goes."
                 : insideOf.Type <= TypeCatalog.LastCreature ? "What they carry, and leave behind when they die."
-                : "The game has no window for this one: what is inside comes out when it is opened.";
+                : "The game never shows what is inside this one. Opening it only lifts the lid, and breaking it deletes what it holds. Use a bag, or place things beside or inside it as objects of their own.";
             if (window != null) DrawBag(window, items);
             if (PutList.ItemsSource == null) ListPuttable();
         }

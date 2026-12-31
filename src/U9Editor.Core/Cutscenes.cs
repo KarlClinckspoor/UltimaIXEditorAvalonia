@@ -275,9 +275,10 @@ namespace U9Editor.Core
                 foreach (var c in calls) RunAt(c.Owner, c.Slot, ms);
             }
 
-            /// <summary>The objects an op reaches: of the type (any for 0x1FFF), with the link (any when null), in range of the scripted object.</summary>
+            /// <summary>The objects an op reaches: of the type (any for 0x1FFF, which needs a link), with the link (any when null), in range of the scripted object.</summary>
             IEnumerable<MapObject> Targets(MapObject owner, int type, int? link, int range)
             {
+                if (type == TriggerOp.AnyType && link == null) yield break;     // the game sends such an op to nobody
                 foreach (var o in map.Objects)
                 {
                     if (o.Removed || (type != TriggerOp.AnyType && o.Type != type) || (link is int l && o.Link != l)) continue;

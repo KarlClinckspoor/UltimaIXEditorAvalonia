@@ -161,16 +161,14 @@ namespace U9Editor.Core
 
         /// <summary>
         /// Joins points into a highway from the first to the last, making those that are new; with <paramref name="back"/> the way
-        /// back as well. One that ends where it starts is a round trip (the game has some), which needs a point between and has no
-        /// way back. One undo step.
+        /// back as well. The last point must not come earlier too: the game ends the trip there (some shipped highways end where they
+        /// start, and nobody gets past their first point). One undo step.
         /// </summary>
         public Highway NewHighway(IReadOnlyList<HighwayStop> stops, bool back)
         {
             NeedHighways();
             if (stops.Count < 2) throw new InvalidOperationException("A highway needs at least two points.");
-            bool round = !stops[0].IsNew && stops[0].Id == stops[^1].Id;
-            if (round && stops.Count < 3) throw new InvalidOperationException("A round trip needs a point between its start and its end.");
-            back &= !round;
+            CheckEnds(stops.Select(s => s.IsNew ? -1 : s.Id).ToList(), back);
             if (!stops[0].IsNew && !stops[^1].IsNew && (Highways.Find(stops[0].Id, stops[^1].Id) != null || (back && Highways.Find(stops[^1].Id, stops[0].Id) != null)))
                 throw new InvalidOperationException($"There is already a highway between {stops[0].Id} and {stops[^1].Id}. Change its points instead.");
             var marker = TemplateFor(ObjectFileKind.Nonfixed, 1134);
@@ -183,11 +181,19 @@ namespace U9Editor.Core
             });
         }
 
+        const string EndsEarly = "A highway cannot pass the point where it ends: the game ends the trip there. Make two highways, there and back.";
+
+        static void CheckEnds(List<int> ids, bool back)
+        {
+            if (ids[^1] >= 0 && ids.IndexOf(ids[^1]) < ids.Count - 1 || back && ids[0] >= 0 && ids.LastIndexOf(ids[0]) > 0) throw new InvalidOperationException(EndsEarly);
+        }
+
         /// <summary>Puts a point into a highway after its <paramref name="after"/>-th (0 the first); the ends stay.</summary>
         public Highway InsertHighwayPoint(Highway h, int after, HighwayStop stop)
         {
             NeedHighways();
             if (after < 0 || after >= h.Points.Count - 1) throw new InvalidOperationException("A point goes between two others. The ends stay, because schedules ask for them.");
+            if (!stop.IsNew && stop.Id == h.To) throw new InvalidOperationException(EndsEarly);
             var marker = TemplateFor(ObjectFileKind.Nonfixed, 1134);
             return Apply(Nonfixed, "insert highway point", () =>
             {

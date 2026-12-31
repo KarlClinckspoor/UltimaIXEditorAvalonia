@@ -168,7 +168,7 @@ There is no `else` and no block: the game's ops cannot express them. Every `if` 
 | `use_trigger(5)` | 30 (A 0xD7) | uses the trigger itself (needs it live) |
 | `avatar.mana = 20` `avatar.mana += 5` | 52, 5F | the Avatar's mana |
 | `avatar.max_mana += 1` `-= 1` | 52 | the most mana the Avatar can have, and the mana with it |
-| `avatar.wear_armor(6)` | 3E | the Avatar wears the whole set 6 |
+| `avatar.wear_armor(6)` | 3E | the Avatar wears the whole set 6 (0 to 11) |
 | `avatar.water_breathing(ON)` `(OFF)` | 60 | the Avatar needs no air under water |
 | `avatar.controls(OFF)` `(ON)` | 5E | takes the controls from the player, gives them back |
 | `sound(223, channel: 1)` `loop_sound(84, channel: 2)` `stop_sound(1)` | 33, 4C, 4D | sounds heard everywhere; a channel (1 to 7) can be stopped |
@@ -177,7 +177,7 @@ There is no `else` and no block: the game's ops cannot express them. Every `if` 
 | `camera_keeps(NPCS_ACTIVE \| OBJECTS_SHOWN)` | 5C | what stays awake far from the Avatar while a camera scene runs; `camera_keeps(0)` neither |
 | `npcs_to_combat()` | 34 | every NPC that is not fighting gets the combat activity |
 | `fire_missile(FIREBALL, aim: AVATAR, class == Markers, link)` | 2A | the trigger shoots. Kinds `FIREBALL`, `ARROW` or a number; aims `NEAREST` (the nearest matching object), `AVATAR`, `FORWARD`, `DIRECTION` (with `direction: n`) |
-| `avatar.attribute[2] += 1` `-= 1` `= 5` | 62 | one of the Avatar's eight attributes |
+| `avatar.attribute[2] += 1` `-= 1` `= 3` | 62 | one of eight numbers from 0 to 3: 0 strength, 1 dexterity, 2 intelligence, 3 fists, 4 one-handed, 5 two-handed, 6 staff, 7 ranged. Changing 0 sets the largest health to 30 a point (30 at 0) and heals; changing 2 sets the largest mana to 10 a point (10 at 0) and fills it |
 
 ### Actions on objects
 
@@ -243,7 +243,7 @@ A test goes inside `if ( )`. Each is one op, and each allows only the comparison
 | `global[MET_LORD_BRITISH] > 2` | 0E, 5B | `<` `>`, 0 to 15 |
 | `avatar.quantity(class == GoldKey) > 0` | 4B | `<` `>`, 0 to 4,095: how many the Avatar carries, containers included. It counts the Quantity property: a single thing without one counts 0. With a script's link other than 0 the thing needs that link number too, unless it is inside another; `link = 0` before the test drops that |
 | `avatar.mana < 10` | 53 | `<` `>`, 0 to 4,095 |
-| `avatar.attribute[2] > 5` | 61 | `<` `>`, 0 to 15 |
+| `avatar.attribute[2] > 2` | 61 | `<` `>`, 0 to 15; an attribute is never above 3 |
 | `avatar.has_panel(BACKPACK \| SPELLBOOK)` | 58 | none: the Avatar has all of these: `HEALTH_BAR MANA_BAR BREATH_BAR COMPASS BACKPACK SPELLBOOK JOURNAL TOOLBELT` |
 | `small_install()` | 64 | none: map 40 is missing, a cut-down copy of the game |
 | `clock < 18:00` | 3A | `<` `>`, time of day |
