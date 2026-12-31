@@ -605,18 +605,21 @@ namespace U9Editor.App
             public string Name => Now.Name;
             public string Hp { get => Now.MaxHp.ToString(); set => Put(NpcField.Hp, value); }
             public string Defence { get => Now.Defence.ToString(); set => Put(NpcField.Defence, value); }
-            public string Kind { get => Now.Kind.ToString(); set => PutKind(value); }
-            bool asking;
+            public string Kind { get => asked ?? Now.Kind.ToString(); set => PutKind(value); }
+            /// <summary>The kind typed, while the question about it is open: the field takes the old number back only when it has seen another.</summary>
+            string asked;
             async void PutKind(string v)
             {
                 var (min, max) = NpcTable.RangeOf(NpcField.Kind);
                 if (int.TryParse(v?.Trim(), out int kind) && kind >= min && kind <= max && !W.ed.Npcs.KindFits(Index, kind))
                 {
-                    if (asking) return;             // Enter and leaving the field both end up here
-                    asking = true;
+                    if (asked != null) return;      // Enter and leaving the field both end up here
+                    asked = kind.ToString();
+                    Refresh();
                     bool yes = await W.Confirm($"{NpcTable.KindWarning}\n\nGive {Name} kind {kind} anyway? To change only what hurts it, use the Damage multipliers tab.");
-                    asking = false;
-                    if (!yes) { Refresh(); return; }
+                    asked = null;
+                    Refresh();
+                    if (!yes) return;
                 }
                 Put(NpcField.Kind, v);
             }
