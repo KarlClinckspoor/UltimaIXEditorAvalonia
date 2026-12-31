@@ -901,11 +901,12 @@ takes it out:
 | `Blow` | in a fight, just before a blow lands | that blow misses |
 | `WardrobeDoors` | while the doors of a wardrobe swung | the doors stand as they were |
 | `TimeStop` | during Time Stop | time runs; the next Time Stop does not crash the game |
-| `Seat` | on the way to a chair or bed, or on it | the Avatar moves and steps up as before |
+| `Seat` | on the way to a chair or bed, or on it | the Avatar moves and steps up as before; the chair or bed stays marked as in use, so use another one |
 | `Invulnerable` | just after a purple potion, or with a cheat on | the Avatar takes damage again |
 | `Invisible` | with an invisibility that would never end | the Avatar is seen again |
 | `CameraFlight` | while the camera flew by itself | control is back; what the scene would have started at its end does not happen |
-| `PoisonEdge` | while poisoned (a few of these do not load) | the poison is gone |
+| `InvisibilityRunning` | while an invisibility spell worked | the spell is over; without the repair it may never end |
+| `PoisonEdge` | while poisoned; `save-info` says whether the game can load it | the green edge of the screen is gone; the poison itself goes on (1 health every 8 seconds) until it is used up or cured |
 | `UsedDoor` | after `save-move` to another map | the door it made is gone |
 
 Name faults behind the files to repair only those; a scene that loads well is better left alone. For `Blow` the program needs the

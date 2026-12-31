@@ -9,7 +9,7 @@ namespace U9.Formats.Saves
 {
     public sealed partial class SavedGame
     {
-        const int MovementType = 0xA6, ChunkRecord = 21, GroundChunk = 1024;
+        const int MovementType = 0xA6, ChunkRecord = 21, GroundChunk = 1024, OwnMovementSize = 1394;
 
         /// <summary>
         /// Puts the Avatar elsewhere on the map they are on, in object units. The game lets them fall from the height given
@@ -39,7 +39,8 @@ namespace U9.Formats.Saves
             // stays: the game then loads what was round the Avatar as always, and goes to them when it runs.
             int movement = Movement();
             int dx = x - ox, dy = y - oy, dz = z - oz;
-            for (int at = movement; at + 12 <= Math.Min(movement + 3000, characters2); at++)
+            int own = OwnMovement(), stop = own > 0 ? own + OwnMovementSize : Math.Min(movement + 3000, characters2);      // not into the next process
+            for (int at = movement; at + 12 <= stop; at++)
             {
                 if (!(Math.Abs(F32(at) - ox) <= 40 && Math.Abs(F32(at + 4) - oy) <= 40 && Math.Abs(F32(at + 8) - oz) <= 200)) continue;
                 Put(at, F32(at) + dx);

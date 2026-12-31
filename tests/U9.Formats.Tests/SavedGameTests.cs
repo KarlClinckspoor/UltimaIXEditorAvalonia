@@ -175,8 +175,43 @@ namespace U9.Formats.Tests
             Assert.Empty(SavedGame.Read(Game(w => Fade(w, 1))).Faults());       // fading out does no harm
         }
 
+        [Fact]
+        public void A_running_invisibility_and_a_Time_Stop_before_somebodys_movement_are_found()
+        {
+            var clean = SavedGame.Read(Game()).ToBytes();
+            void Invisible(BinaryWriter w)
+            {
+                w.Write(0x84); Process(w, "SpellInvis");
+                w.Write(4); w.Write(new byte[20]); w.Write(0x1A); w.Write(new byte[32]); w.Write(1); w.Write(new byte[16]);
+            }
+            var g = SavedGame.Read(Game(Invisible));
+            g.Character(0).PutInt(0x48, 0x200);
+            Assert.Equal(new[] { SaveFault.InvisibilityRunning }, g.Faults());
+            g.Repair(SaveFault.InvisibilityRunning);
+            Assert.Equal(clean, g.ToBytes());
+
+            foreach (var (type, lead) in new[] { (0x55, 10), (0x60, 10), (0x5F, 18) })
+            {
+                void Movement(BinaryWriter w) { w.Write(type); w.Write(Enumerable.Repeat((byte)9, lead).ToArray()); Process(w, "Movement"); w.Write(new byte[40]); }
+                g = SavedGame.Read(Game(w => { w.Write(0x87); Movement(w); }));
+                Assert.Equal(new[] { SaveFault.TimeStop }, g.Faults());
+                g.Repair(SaveFault.TimeStop);
+                Assert.Equal(SavedGame.Read(Game(Movement)).ToBytes(), g.ToBytes());
+            }
+        }
+
+        /// <summary>It depends on where in the file the record lies: 14 places in 4096.</summary>
+        [Fact]
+        public void Which_poisoned_games_cannot_be_loaded_is_known()
+        {
+            // a process without a type the game knows would do: only the length in front of the poison changes
+            bool Bad(int n) => SavedGame.Read(Game(w => { w.Write(0x20); Process(w, "Filler"); w.Write(new byte[8 + n]); Poison(w); })).PoisonStopsLoading;
+            int one = Enumerable.Range(0, 4096 / 14 + 1).Select(i => 14 * i).Single(Bad);
+            Assert.Equal(14, Enumerable.Range(one - 14, 29).Where(n => n >= 0).Count(Bad));
+        }
+
         /// <summary>Somebody at a time in an attack, on one track of five.</summary>
-        static void Attack(BinaryWriter w, int time, bool avatar)
+        static void Attack(BinaryWriter w, int time, bool avatar, int listener = 13)
         {
             w.Write(avatar ? 0xD5 : 0x62); w.Write(1.2f); Process(w, avatar ? "AvatarAnimCon" : "UAAnimCon(Goblin)");
             w.Write(new byte[4 + 12 + 2 + 4 + 24 + 1 + 264 + 12 + 2 + 12 + 8]);
@@ -184,7 +219,7 @@ namespace U9.Formats.Tests
             {
                 w.Write(1f);
                 if (k != 2) { w.Write(-1); continue; }
-                w.Write(214); w.Write(1f); w.Write(time); w.Write(time + 1); w.Write(new byte[33]); w.Write(13); w.Write(new byte[44]);
+                w.Write(214); w.Write(1f); w.Write(time); w.Write(time + 1); w.Write(new byte[33]); w.Write(listener); w.Write(new byte[44]);
             }
             w.Write(0);
         }
@@ -200,6 +235,7 @@ namespace U9.Formats.Tests
             SavedGame Open(byte[] b) { var g = SavedGame.Read(b); g.Animations = n => ModelAnimation.Read(flx.Read(n)); return g; }
             var b = Game(w => Attack(w, time, avatar));
             Assert.Empty(SavedGame.Read(b).Faults());       // not known without the animations
+            Assert.Empty(Open(Game(w => Attack(w, time, avatar, 0x18))).Faults());      // a spell waits for it, not the fight
             var g = Open(b);
             Assert.Equal(lands ? new[] { SaveFault.Blow } : Array.Empty<SaveFault>(), g.Faults());
             g.Repair(SaveFault.Blow);

@@ -46,6 +46,12 @@ namespace U9.Formats.Saves
         /// <summary>Events that are no blow: trails, drawing and sheathing (253 to 255) and what tells the end (994 to 999).</summary>
         static bool Strikes(ModelAnimation.Event e) => e.Kind == 2 && e.Value is not (>= 253 and <= 255) and not (>= 994 and <= 999);
 
+        /// <summary>
+        /// Who is told about an animation's events, as a number at 53 of its track: 13 the fighting code. Others wait for
+        /// events that are no blows: 0x18 a spell, 0x12 a conversation; 0 nobody.
+        /// </summary>
+        const int BlowListener = 13;
+
         /// <summary>One picture at 10 a second. Measured at 30 a second: a blow 30 ms ahead crashes the game, one 50 ms ahead does not.</summary>
         const int FirstPicture = 100;
 
@@ -60,7 +66,7 @@ namespace U9.Formats.Saves
             foreach (var tracks in Tracks())
                 foreach (var (at, number) in tracks)
                 {
-                    if (number < 0 || I32(at + 53) == 0) continue;          // nobody is told
+                    if (number < 0 || I32(at + 53) != BlowListener) continue;
                     int time = I32(at + 12), last = I32(at + 16);
                     var next = Animations(number)?.Events.Where(e => e.Kind == 2 && e.Ms >= last && e.Ms <= time + FirstPicture).OrderBy(e => e.Ms);
                     var hits = next?.TakeWhile(Strikes).ToList();           // not past an end somebody waits for

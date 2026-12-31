@@ -38,7 +38,7 @@ namespace U9Editor.Cli
             Console.WriteLine("story flags  " + string.Join(" ", Enumerable.Range(0, 1024).Where(n => g.GetFlag(n) != 0).Select(n => g.GetFlag(n) == 1 ? $"{n}" : $"{n}={g.GetFlag(n)}")));
             Console.WriteLine("maps         " + string.Join(" ", g.Maps));
             var faults = g.Faults();
-            Console.WriteLine(faults.Count == 0 ? "faults       none known" : "faults       " + string.Join(Environment.NewLine + "             ", faults.Select(f => $"{f}: {Describe(f)}")));
+            Console.WriteLine(faults.Count == 0 ? "faults       none known" : "faults       " + string.Join(Environment.NewLine + "             ", faults.Select(f => $"{f}: {Describe(g, f)}")));
             return 0;
         }
 
@@ -66,7 +66,7 @@ namespace U9Editor.Cli
             return g;
         }
 
-        static string Describe(SaveFault f) => f switch
+        static string Describe(SavedGame g, SaveFault f) => f switch
         {
             SaveFault.SerpentVenom => "saved while silver serpent venom worked: the game crashes when it loads this",
             SaveFault.ArmorFade => "saved just after a white potion (Infernal Armor): the game crashes when it loads this",
@@ -78,7 +78,8 @@ namespace U9Editor.Cli
             SaveFault.Invulnerable => "the Avatar takes no damage, for good (saved just after a purple potion, or a cheat)",
             SaveFault.Invisible => "the Avatar is invisible without a spell that would end it",
             SaveFault.CameraFlight => "saved while the camera flew by itself: may crash, or leave the interface hidden",
-            SaveFault.PoisonEdge => "saved while poisoned: about 1 in 300 of such saves cannot be loaded",
+            SaveFault.InvisibilityRunning => "saved while an invisibility spell worked: it may never end after loading",
+            SaveFault.PoisonEdge => g.PoisonStopsLoading ? "saved while poisoned: the game cannot load this" : "saved while poisoned: it loads, but the green edge of the screen is wrong",
             SaveFault.UsedDoor => "the door save-move put on another map is still there, and would take the Avatar away again",
             _ => f.ToString(),
         };
@@ -95,7 +96,7 @@ namespace U9Editor.Cli
                 faults = faults.Where(f => only.Contains(f.ToString(), StringComparer.OrdinalIgnoreCase)).ToList();
             }
             if (faults.Count == 0) { Console.WriteLine("No fault known to this program is in the saved game; nothing was written."); return 0; }
-            foreach (var f in faults) { g.Repair(f); Console.WriteLine("repaired: " + Describe(f)); }
+            foreach (var f in faults) { string what = Describe(g, f); g.Repair(f); Console.WriteLine("repaired: " + what); }
             if (faults.Contains(SaveFault.CameraFlight)) Console.WriteLine("The scene the camera was flying for is over; what it would have started at its end does not happen.");
             return Write(g, output);
         }
@@ -165,6 +166,8 @@ namespace U9Editor.Cli
             SavedGame.Read(bytes);              // what is written can be read again
             using (var f = new FileStream(output, FileMode.CreateNew)) f.Write(bytes);      // never over another file
             Console.WriteLine($"written: {output}");
+            // where a record lies in the file decides it, so a change elsewhere can bring it about
+            if (g.PoisonStopsLoading) Console.WriteLine("The game cannot load this file as it is: take out the fault PoisonEdge with save-repair.");
             return 0;
         }
     }

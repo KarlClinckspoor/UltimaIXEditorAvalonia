@@ -986,7 +986,20 @@ said not to load; that was not seen here.
 | on the way to a chair or bed | the height the Avatar can step over, 290 bytes into the own part of their movement, is 15 instead of 50, for good | set it to 50, and the marks as below |
 | in bed or on a chair | in the marks 4 bytes into that part 0x4000 is missing and 0x400 and 0x800 are set (0x0D39 for 0x4139 in bed); who sits or lies is not saved | set 0x4000, clear 0xE00 |
 | within 5 seconds of a purple potion | bit 0 of +0x48 in the Avatar's record: no damage, for good | clear it in both tables |
-| after invisibility went through a map change | bit 0x200 there, with no process of type 0x84 left to clear it | the same |
+| after invisibility went through a map change, or a load while it worked | bit 0x200 there: the spell made anew by loading (0x63E850) does not know that it has to clear it (0x63E910) | the same, and take out the process of type 0x84 |
+
+Read in the decompile only (2026-12-31); the repairs were tried on made-up files, not on real saved games:
+
+- The process of the poison (type 0xA3) is only the green edge. The poison is in the Avatar's records and goes on without it.
+  Loading writes the last 14 bytes of its record where it should read them (0x507DA0). That fails when one of the 4096-byte
+  pieces the file is read in ends in them, so the file does say which saved games cannot be loaded.
+- A chair or bed in use has flag 0x4000, a chair also property 0x58. Only getting up takes them back (0x5247F0), so after a
+  save on the seat nobody can use it again. The editor does not mend that.
+- Who is told about an animation's events is the number at 53 of its track: 13 the fighting code, 0x18 a spell, 0x12 a
+  conversation. Only 13 makes a blow.
+- In front of the common part, the movement of people (types 0x55, 0x60, 0x61) writes 10 bytes, of brutes (0x5F) 18 and of the
+  Avatar (0xA6) 45. The Avatar's own part is 1,394 bytes.
+- Not solved: a record of another process that ends in the number 135 or 151 looks like Time Stop or Armageddon.
 
 **High**: loaded and saved again in the original, the broken files kept the fault and the repaired ones were free of it. Things
 that are used (0x65D320) write 152 bytes between the common part of a process and their own.

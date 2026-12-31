@@ -26,9 +26,11 @@ namespace U9.Formats.Saves
         Invulnerable,
         /// <summary>The Avatar is invisible without a spell that would end it.</summary>
         Invisible,
+        /// <summary>Saved while an invisibility spell worked: loading loses the mark that it has to end, so the Avatar may stay invisible for good.</summary>
+        InvisibilityRunning,
         /// <summary>Saved while the camera flew by itself: can crash when the flight ends, or leaves the interface hidden.</summary>
         CameraFlight,
-        /// <summary>Saved while poisoned: about 1 in 300 of these cannot be loaded, and nothing in the file says which.</summary>
+        /// <summary>Saved while poisoned: loading writes over the process of the green edge. About 1 in 300 cannot be loaded (<see cref="SavedGame.PoisonStopsLoading"/>); in the others only the edge is wrong.</summary>
         PoisonEdge,
         /// <summary>A door this program put on another map to move the Avatar is still there, and would take them away again.</summary>
         UsedDoor,
@@ -82,6 +84,15 @@ namespace U9.Formats.Saves
         List<(int Start, int End)> FadeRecords() => Records(FadeType, 0, 36, (_, own) => I32(own) == 1 && I32(own + 12) == 0).ToList();
         List<(int Start, int End)> PoisonRecords() => Records(PoisonType, 4, 18, (at, _) => F32(at + 4) == 1.4f).ToList();
 
+        /// <summary>
+        /// Whether a saved game with <see cref="SaveFault.PoisonEdge"/> cannot be loaded. The game reads its file 4096 bytes at a
+        /// time and writes the last 14 bytes of the record where it should read them, which fails when such a piece ends in them.
+        /// </summary>
+        public bool PoisonStopsLoading => PoisonRecords().Any(r => (4096 - (r.End - 14) % 4096) % 4096 < 14);
+
+        /// <summary>An invisibility spell: the part of every spell (version 4, 60 bytes, the spell's number at 24), then version 1 and four zeros.</summary>
+        List<(int Start, int End)> InvisibilityRecords() => Records(InvisibilityType, 0, 80, (_, own) => I32(own) == 4 && I32(own + 24) == 0x1A && I32(own + 60) == 1).ToList();
+
         /// <summary>Things that are used write 152 bytes more (0x65D320); then come version 2, the angle and step of the doors, whether they open, and four zeros.</summary>
         List<(int Start, int End)> WardrobeRecords() => Records(WardrobeType, 0, 152 + 29, (_, own) => I32(own) == 0 && I32(own + 152) == 2 && I32(own + 156) == 110 && I32(own + 160) == 10).ToList();
 
@@ -97,11 +108,20 @@ namespace U9.Formats.Saves
                 if (I32(at) != type) continue;
                 int next = I32(at + 4);
                 bool end = next == -1 && at + 8 < characters2 && I32(at + 8) == 1;      // the end of the list, then the loaded chunks
-                bool record = next is > 0 and <= LastType && (IsProcessPart(at + 8) || IsProcessPart(at + 12));
+                bool record = next is > 0 and <= LastType && LeadsOf(next).Any(k => IsProcessPart(at + 8 + k));
                 if (end || record) l.Add((at, at + 4));
             }
             return l;
         }
+
+        /// <summary>How many bytes a type may write in front of the common part.</summary>
+        static int[] LeadsOf(int type) => type switch
+        {
+            0x55 or 0x60 or 0x61 => new[] { 10 },       // movement of people
+            0x5F => new[] { 18 },                       // of brutes
+            MovementType => new[] { 45 },               // of the Avatar
+            _ => new[] { 0, 4 },
+        };
 
         /// <summary>The own part of the Avatar's movement, or -1 when it is not as expected: marks at 4, the height they can step over at 290 (a float).</summary>
         int OwnMovement()
@@ -149,6 +169,7 @@ namespace U9.Formats.Saves
             if (HasSeatMarks) l.Add(SaveFault.Seat);
             if ((AvatarState & InvulnerableBit) != 0) l.Add(SaveFault.Invulnerable);
             if ((AvatarState & InvisibleBit) != 0 && !HasSpell(InvisibilityType)) l.Add(SaveFault.Invisible);
+            if (InvisibilityRecords().Count > 0) l.Add(SaveFault.InvisibilityRunning);
             if (PoisonRecords().Count > 0) l.Add(SaveFault.PoisonEdge);
             if (UsedDoors().Count > 0) l.Add(SaveFault.UsedDoor);
             return l;
@@ -174,6 +195,11 @@ namespace U9.Formats.Saves
                 case SaveFault.Seat: StandUp(); break;
                 case SaveFault.Invulnerable: ClearAvatarState(InvulnerableBit); break;
                 case SaveFault.Invisible: ClearAvatarState(InvisibleBit); break;
+                case SaveFault.InvisibilityRunning:
+                    if (InvisibilityRecords().Count == 0) return;
+                    CutAll(InvisibilityRecords);
+                    ClearAvatarState(InvisibleBit);
+                    break;
                 case SaveFault.Blow: SkipBlows(); break;
                 case SaveFault.PoisonEdge: CutAll(PoisonRecords); break;
                 case SaveFault.CameraFlight: EndFlight(); break;
