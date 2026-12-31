@@ -324,7 +324,7 @@ What the [manual](docs/MANUAL.md) leaves out: the rules behind the features, and
   after, padded to 4 bytes. It also reads each corner's +4 (signed distance in bytes from the corner to its vertex), a
   face's +0x74 to +0x79 (the corners with the lowest x, lowest y, highest x, highest y, lowest z, highest z), +0x7A (the
   root of the area) and flags 0x1000 to 0x8000 (area below 11, 110, 1100, or more). Models brought in with version 0.0.6
-  or older lack these and do not block: bring them in again. Materials: +0 texture, +8 first face,
+  or older lack these, and the game can end when the Avatar comes near one: bring them in again. Materials: +0 texture, +8 first face,
   +0xA count, +0xC 0xFFFF, +0xE / +0xF first and last frame.
 - Books: `BOOKS-EN.FLX` record n - 1 is book number n (titles start "n: "): a u32 length and the NUL-terminated
   title, a u32 length and the text, CR LF lines and `` `f1 `` / `` `f2 `` font codes. Record 160 holds an embedded

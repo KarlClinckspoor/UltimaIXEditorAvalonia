@@ -42,6 +42,7 @@ See in the picture which it is; correct the position in `checks.py`, or fix the 
 | `resized`, `slope` | An object at 400% size, and one on sloping ground, dragged in the 3D view, saved, taken back |
 | `links_game` | A map link given another target, undone, done again, saved, then taken in the game |
 | `model` | A model replaced through the menu and file dialog |
+| `model_walk` | A model from another program brought in and walked against in the game: its two pillars block, the gap lets the Avatar through; needs `--port` |
 | `viewer` | The object viewer: a type found, turned, and one placed from there |
 | `nearby` | The section Find's Nearby list: the nearest marker clicked and deleted |
 | `adventure` | From nothing to a player: new map, start and character made into a mod, installed on a clean copy, taken out again; with `--port` also played |

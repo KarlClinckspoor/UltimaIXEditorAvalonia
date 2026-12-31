@@ -91,7 +91,7 @@ def slope(c):
 def retarget(c, g, d):
     """Map 46, second link: to map 55 link 1135, undone and done again, saved."""
     e = Editor(d, g, "--map", 46, "--select", "58.19,6.13", section="Map links")
-    for x, text in ((1115, "55"), (1222, "1135"), (1349, "1134")):
+    for x, text in ((1146, "55"), (1320, "1135")):
         e.click(x, 794, times=2)
         e.key("ctrl+a")
         e.type(text)
@@ -138,6 +138,69 @@ def model(c):
     cli("model-export", g, 1178, c.work / "back.glb")       # the record this tree draws
     need(size(c.work / "back.glb") == size(other), f"the saved model is {size(c.work / 'back.glb')}, not {size(other)}")
     raise Look("1-before shows a tree in the middle, 2-replaced a goblin in its place")
+
+
+def pillars(path):
+    """Two pillars with a gap of 152 object units, as a modelling program writes them: a GLB without the editor's own marks."""
+    pos, nor, idx = [], [], []
+    for middle in (-102, 102):
+        for axis in range(3):
+            for s in (1, -1):
+                n, u, v = [0, 0, 0], [0, 0, 0], [0, 0, 0]
+                n[axis], u[(axis + 1) % 3], v[(axis + 2) % 3] = s, 1, s
+                first = len(pos)
+                for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                    q = [n[k] + a * u[k] + b * v[k] for k in range(3)]
+                    x, y, z = middle + q[0] * 26, q[1] * 40, (q[2] + 1) / 2 * 260
+                    pos.append((x / UNITS, z / UNITS, -y / UNITS))
+                    nor.append((n[0], n[2], -n[1]))
+                idx += [first + k for k in (0, 1, 2, 0, 2, 3)]
+    n = len(pos)
+    body = b"".join(struct.pack("<3f", *p) for p in pos + nor) + struct.pack(f"<{len(idx)}H", *idx)
+    accessor = lambda view, kind, count, shape, **more: dict(bufferView=view, componentType=kind, count=count, type=shape, **more)
+    view = lambda start, length: dict(buffer=0, byteOffset=start, byteLength=length)
+    head = json.dumps(dict(
+        asset=dict(version="2.0"), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(mesh=0)],
+        meshes=[dict(primitives=[dict(attributes=dict(POSITION=0, NORMAL=1), indices=2)])],
+        accessors=[accessor(0, 5126, n, "VEC3", min=[min(c) for c in zip(*pos)], max=[max(c) for c in zip(*pos)]),
+                   accessor(1, 5126, n, "VEC3"), accessor(2, 5123, len(idx), "SCALAR")],
+        bufferViews=[view(0, 12 * n), view(12 * n, 12 * n), view(24 * n, 2 * len(idx))], buffers=[dict(byteLength=len(body))])).encode()
+    head += b" " * (-len(head) % 4)
+    path.write_bytes(struct.pack("<4sII", b"glTF", 2, 28 + len(head) + len(body)) + struct.pack("<I4s", len(head), b"JSON") + head
+                     + struct.pack("<I4s", len(body), b"BIN\0") + body)
+
+
+@check("a model from another program walked against in the game: two pillars that block, and the gap between them", port=True)
+def model_walk(c):
+    g = c.game(models=True)
+    pillars(c.work / "pillars.glb")
+    cli("model-import", g, 155, c.work / "pillars.glb")                  # what wall type 666 draws; the game tests its triangles, not a cylinder
+    cli("new-map", g, 91, "Flat", "--size", 128)
+    cli("wall", g, 91, "--kit", 10, "--types", 666, "--z", 1024, "8704,8704", "8712,8704")
+    walls = [o for o in objects(g, 91, "fixed") if o["type"] == 666]
+    need(len(walls) == 1, f"not one wall: {walls}")
+    x, row = walls[0]["x"], walls[0]["row"]
+    # the first walk only wakes the Avatar; then each time from 5 points away, dr 1 from the south and -1 from the north
+    ways = [("awake", 3, 1), ("gap from the south", 0, 1), ("pillar from the south", 0.8, 1), ("gap from the north", 0, -1), ("pillar from the north", -0.8, -1)]
+    calls, keys = [], []
+    for i, (_, dx, dr) in enumerate(ways):
+        t, turn = 2 + 7 * i, -math.pi / 2 if dr > 0 else math.pi
+        put = at(t, 91, x + dx, row + 5 * dr, 1084)
+        put[1] = put[1].replace("(0.0,0.0,0.0,1.0)", "(0.0,0.0,%.4f,%.4f)" % (math.sin(turn / 2), math.cos(turn / 2)))
+        calls += put
+        keys += [((t + 2) * 30, "key 38 1"), ((t + 6) * 30, "key 38 0")]
+    ev, _ = play(c.port, g, c.work / "play", calls, keys, frames=38 * 30)
+    way = [(int(e[0]) / 30, int(e[4]) / UNITS - row) for e in ev if e[1] == "at" and e[2] == "0"]
+    said = []
+    for i, (name, _, dr) in list(enumerate(ways))[1:]:
+        seen = [r * dr for t, r in way if 2 + 7 * i + 1.8 <= t <= 2 + 7 * i + 6.5]
+        need(seen and seen[0] > 4.5, f"{name}: the Avatar did not start there: {seen[:3]}")
+        if name.startswith("gap"):
+            need(seen[-1] < -1, f"{name}: the Avatar came only to {seen[-1]:.2f} points before the middle")
+        else:
+            need(0.3 < seen[-1] < 0.7, f"{name}: the Avatar ended {seen[-1]:.2f} points before the middle, not at the pillar's face")
+        said.append(f"{name} {seen[-1]:+.2f}")
+    return ", ".join(said)
 
 
 @check("the script window: script 617 in words, a new line typed, applied, undone, done again, saved")

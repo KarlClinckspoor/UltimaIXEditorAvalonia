@@ -1053,3 +1053,18 @@ its column and row, from 1. **High**: cheese, wine and a chalice lay in a bag's 
 - **`TYPES.DAT` +0xC**: no reader was found in the machine code among the 236 places that take the table's address (54 of them pass
   it on or use it further away and were not followed). 5,106 of the 5,596 types that have it hold the last byte of their
   own number, so it looks like a leftover of the authors' tool. **Medium**.
+
+## 27. What a thing is bumped into with (read in the decompile, and tried in the Linux port, 2026-12-30)
+
+- A body is tested as one of three shapes (0x567350): a sphere (flag 8 at the body's +0x4C), an upright cylinder
+  (flag 4), or else the model's own triangles, limb by limb.
+- For triangles the contact code (0x56BDB0) walks the record's four sorted lists of faces and reads each face's corners
+  with the lowest and highest x and y; it reaches a vertex through the corner's +4, so all these have to be right in
+  `sappear.flx`. README describes the fields.
+- Tried with the same model of two pillars and a gap, brought in for the record a piece of wall draws, by editor
+  0.0.6 and by 0.0.7. With 0.0.6 the game ended at 0x56F19F as soon as the wall was there, also with a second
+  model of an odd number of faces. With 0.0.7 the Avatar stopped at both pillars and walked through the gap, from both sides.
+- The same model on a barrel (type 534) stopped the Avatar with either version, and also in the gap. So a barrel says
+  nothing about a model's collision fields; a wall does.
+- A map change with KEEP_OFFSET (0x80) and no marker for it ended the game at 0x4BE730: the door of map 46 led to map
+  55 with the flag left in its script. Without the flag the Avatar arrived.
