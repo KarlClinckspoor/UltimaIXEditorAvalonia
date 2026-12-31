@@ -14,7 +14,7 @@ namespace U9.Formats.Models
     /// +0x48 the LOD thresholds the shipped models use, +0x58 the centre once more; the limb table at +0x90, the limb
     /// header at 0x98 and the LOD block at 0xC8, as in every one-limb, one-LOD model. The LOD block: +0x04 flags,
     /// +0x0C centre, +0x18 radius, +0x1C box, counts, offsets; then the faces, vertices (shared corners merged),
-    /// materials (runs of faces with one texture and frame) and the four face lists.</para>
+    /// materials (runs of faces with one texture, frame and look) and the four face lists.</para>
     /// <para>What the game's collision test reads, and nothing repairs when it is wrong (the model then looks right but
     /// does not block): each corner's +4, the signed distance in bytes from the corner to its vertex; the face's plane
     /// at +0x5C (normal, always (c2 - c0) x (c1 - c0)) and +0x68 (distance, n·p + d = 0); the bytes +0x74 to +0x79, the
@@ -23,7 +23,7 @@ namespace U9.Formats.Models
     /// lowest y rising, highest x falling and highest y falling, with 0xFFFF before and after each, padded to 4 bytes.
     /// Every one of the 530,695 faces of the shipped models has its +4, plane, area and size class this way.</para>
     /// <para>Taken from <paramref name="template"/> when given (the model being replaced): the header's value at +0x64
-    /// and the LOD flags. The materials' +0x02..+0x07 are left 0.</para>
+    /// and the LOD flags but 0x400, which says that a material's texture moves. The materials' +0x02, +0x06 and +0x10 are left 0.</para>
     /// </summary>
     public static class SappearWriter
     {
@@ -37,7 +37,7 @@ namespace U9.Formats.Models
             bool haveTemplate = SappearModel.IsModel(template);
 
             // faces sorted into material runs; corners merged into shared vertices by position
-            var faces = InGameOrder(tris).Select((t, i) => (t, i)).OrderBy(x => x.t.Texture).ThenBy(x => x.t.Frame).ThenBy(x => x.i).Select(x => x.t).ToList();
+            var faces = InGameOrder(tris).Select((t, i) => (t, i)).OrderBy(x => x.t.Texture).ThenBy(x => x.t.Frame).ThenBy(x => LookOf(x.t)).ThenBy(x => x.i).Select(x => x.t).ToList();
             var verts = new List<Vector3>();
             var vertexOf = new Dictionary<Vector3, int>();
             int Vertex(Vector3 p)
@@ -46,11 +46,11 @@ namespace U9.Formats.Models
                 return k;
             }
             var corners = faces.Select(f => (Vertex(f.P0), Vertex(f.P1), Vertex(f.P2))).ToList();
-            var runs = new List<(int Texture, int Frame, int First, int Count)>();
+            var runs = new List<(int First, int Count)>();
             for (int i = 0; i < faces.Count; i++)
             {
-                if (runs.Count > 0 && runs[^1].Texture == faces[i].Texture && runs[^1].Frame == faces[i].Frame) { var r = runs[^1]; runs[^1] = (r.Texture, r.Frame, r.First, r.Count + 1); }
-                else runs.Add((faces[i].Texture, faces[i].Frame, i, 1));
+                if (runs.Count > 0 && faces[runs[^1].First] is var f && f.Texture == faces[i].Texture && f.Frame == faces[i].Frame && LookOf(f) == LookOf(faces[i])) runs[^1] = (runs[^1].First, runs[^1].Count + 1);
+                else runs.Add((i, 1));
             }
 
             var min = new Vector3(float.MaxValue); var max = new Vector3(float.MinValue);
@@ -91,6 +91,7 @@ namespace U9.Formats.Models
                 int tl = BinaryPrimitives.ReadInt32LittleEndian(template.AsSpan(0x90 + 4));
                 if (tl > 0 && tl + 8 <= template.Length) flags = BinaryPrimitives.ReadUInt32LittleEndian(template.AsSpan(tl + 4));
             }
+            flags = runs.Any(r => (faces[r.First].Material & Moving) != 0) ? flags | 0x400 : flags & ~0x400u;      // as in every shipped model; without it moving textures stand still
             U(L + 4, flags);
             V(L + 0x0C, centre); F(L + 0x18, radius); V(L + 0x1C, min); V(L + 0x28, max);
             int fo = 0x7C, vo = fo + faceBytes, mo = vo + vertBytes, lo = mo + matBytes;
@@ -137,12 +138,16 @@ namespace U9.Formats.Models
             for (int i = 0; i < runs.Count; i++)
             {
                 int m = B + mo + MaterialSize * i;
-                var (tex, frame, first, count) = runs[i];
+                var (first, count) = runs[i];
+                var look = faces[first];
+                int tex = look.Texture;
                 BinaryPrimitives.WriteUInt16LittleEndian(r8.AsSpan(m), (ushort)(tex < 0 ? 0xFFFF : tex));
+                BinaryPrimitives.WriteUInt16LittleEndian(r8.AsSpan(m + 4), (ushort)look.Material);
                 BinaryPrimitives.WriteUInt16LittleEndian(r8.AsSpan(m + 8), (ushort)first);
                 BinaryPrimitives.WriteUInt16LittleEndian(r8.AsSpan(m + 0xA), (ushort)count);
-                BinaryPrimitives.WriteUInt16LittleEndian(r8.AsSpan(m + 0xC), 0xFFFF);
-                r8[m + 0xE] = (byte)frame; r8[m + 0xF] = (byte)frame;
+                r8[m + 0xC] = 0xFF; r8[m + 0xD] = (byte)(255 - look.SeeThrough);
+                r8[m + 0xE] = (byte)look.Frame; r8[m + 0xF] = (byte)Math.Max(look.Frame, look.LastFrame);
+                r8[m + 0x11] = (byte)look.FrameRate; r8[m + 0x12] = (byte)look.FrameMode;
             }
             var lowest = faces.Select(t => Vector3.Min(t.P0, Vector3.Min(t.P1, t.P2))).ToArray();
             var highest4 = faces.Select(t => Vector3.Max(t.P0, Vector3.Max(t.P1, t.P2))).ToArray();
@@ -156,6 +161,10 @@ namespace U9.Formats.Models
             }
             return r8;
         }
+
+        /// <summary>Material flag: its texture is animated.</summary>
+        const int Moving = 0x10;
+        static (int, int, int, int, int) LookOf(ModelTriangle t) => (t.Material, t.LastFrame, t.FrameRate, t.FrameMode, t.SeeThrough);
 
         /// <summary>What the bytes +0x74 to +0x79 of a face name: the axis, and whether its highest or lowest corner.</summary>
         static readonly (int Axis, bool Highest)[] Extremes = { (0, false), (1, false), (0, true), (1, true), (2, false), (2, true) };

@@ -1079,3 +1079,16 @@ its column and row, from 1. **High**: cheese, wine and a chalice lay in a bag's 
   586 of the 603 map changes on the shipped maps arrive somewhere.
 - The Avatar's animations are saved like everybody's, but as type 0xD5 in place of 0x62 (0x416160). So a save made just
   before the Avatar's own blow lands has the same fault as one before a creature's. This was only read, not tried.
+
+## 29. Ground seen from far away, and what a model's material holds (read in the decompile, and held against the shipped files, 2026-12-30)
+
+- From 24 points (3,072 object units) away the game draws each block of 8 by 8 points of ground with a ready-made picture:
+  record x/8 + (width/8) * (y/8) of `static/texture8.N` or `texture16.N` (0x573800, 0x574AE0). Only maps 9 and 14 have
+  these files. For an empty record it draws the block with its own textures. Heights and holes are not in the pictures.
+- So the editor empties the records of blocks whose texture, frame, turn or diagonal changed when it saves the terrain, and
+  puts them back when the ground is as it was. How this looks in the game was not tried.
+- A model's material (0x585C90, 0x5624E0): +4 flags (1 no colour key, 0x10 moving texture, 0x408 drawn with the see-through
+  things, 0x800 added to what is behind it), +0xD opacity (255 solid), +0xE first and +0xF last frame, +0x11 frames a
+  second, +0x12 how they run. The level of detail has flag 0x400 when a material
+  has 0x10: so in all 418 shipped ones with a moving texture, and in none of the 11,209 others. The upper half of +4 is left
+  over from the tool's memory (0xCDCD, 0xBAAD), and nearly every opacity is 255 (24,471 of 24,476).

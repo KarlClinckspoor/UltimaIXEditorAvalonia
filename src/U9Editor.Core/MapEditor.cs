@@ -601,7 +601,14 @@ namespace U9Editor.Core
                 nonfixedSavedAt = NonfixedTop;
                 nonfixedRepair = null;
             }
-            if (TerrainChanged && Terrain != null && TerrainPath != null) { Terrain.ShareCopiedChunks(); Write(Terrain.ToBytes(), TerrainPath); written.Add(TerrainPath); terrainSavedAt = TerrainTop; }
+            if (TerrainChanged && Terrain != null && TerrainPath != null)
+            {
+                Terrain.ShareCopiedChunks();
+                written.AddRange(FarPictures.Match(Terrain, TerrainPath));
+                Write(Terrain.ToBytes(), TerrainPath);
+                written.Add(TerrainPath);
+                terrainSavedAt = TerrainTop;
+            }
             return written;
         }
 

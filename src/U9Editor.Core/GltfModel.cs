@@ -94,7 +94,7 @@ namespace U9Editor.Core
             }
 
             // one primitive per material: texture, frame, flags and (untextured) colour
-            foreach (var g in tris.GroupBy(t => (t.Texture, t.Frame, t.Flags, Colour: t.Texture < 0 ? t.Colour : 0u)).OrderBy(g => g.Key.Texture).ThenBy(g => g.Key.Frame))
+            foreach (var g in tris.GroupBy(t => (t.Texture, t.Frame, t.Flags, Colour: t.Texture < 0 ? t.Colour : 0u, Look: (t.Material, t.LastFrame, t.FrameRate, t.FrameMode, t.SeeThrough))).OrderBy(g => g.Key.Texture).ThenBy(g => g.Key.Frame))
             {
                 var list = g.ToList();
                 var pos = new float[list.Count * 9];
@@ -116,7 +116,7 @@ namespace U9Editor.Core
                         uv[(i * 3 + k) * 2] = ts[k].X; uv[(i * 3 + k) * 2 + 1] = ts[k].Y;
                     }
                 }
-                var (texture, frame, flags, colour) = g.Key;
+                var (texture, frame, flags, colour, look) = g.Key;
                 int tex = ImageFor(texture, frame, out bool transparent);
                 var pbr = new JsonObject { ["metallicFactor"] = 0, ["roughnessFactor"] = 1 };
                 if (tex >= 0) pbr["baseColorTexture"] = new JsonObject { ["index"] = tex };
@@ -130,7 +130,8 @@ namespace U9Editor.Core
                     ["name"] = (flags & 8) != 0 ? $"u9_invisible_{materials.Count}" : texture >= 0 ? $"u9_tex{texture}_f{frame}" : $"u9_colour_{list[0].Colour:X8}",
                     ["pbrMetallicRoughness"] = pbr,
                     ["doubleSided"] = true,
-                    ["extras"] = new JsonObject { ["u9_texture"] = texture, ["u9_frame"] = frame, ["u9_flags"] = flags, ["u9_colour"] = list[0].Colour },
+                    ["extras"] = new JsonObject { ["u9_texture"] = texture, ["u9_frame"] = frame, ["u9_flags"] = flags, ["u9_colour"] = list[0].Colour,
+                        ["u9_material"] = look.Material, ["u9_last_frame"] = look.LastFrame, ["u9_rate"] = look.FrameRate, ["u9_mode"] = look.FrameMode, ["u9_see_through"] = (int)look.SeeThrough },
                 };
                 if (transparent) { mat["alphaMode"] = "MASK"; mat["alphaCutoff"] = 0.5; }
                 materials.Add(mat);
@@ -230,13 +231,15 @@ namespace U9Editor.Core
                     var uv = attr["TEXCOORD_0"] is JsonNode u ? Floats(root, bin, u.GetValue<int>(), 2) : null;
                     int count = pos.Length / 3;
                     var idx = prim["indices"] is JsonNode ii ? Indices(root, bin, ii.GetValue<int>()) : Enumerable.Range(0, count).ToArray();
-                    int texture = -1, frame = 0; uint flags = 0, colour = 0xFFFFFFFF;
+                    int texture = -1, frame = 0, material = 0, lastFrame = 0, rate = 0, frameMode = 0, seeThrough = 0; uint flags = 0, colour = 0xFFFFFFFF;
                     if (prim["material"] is JsonNode matIndex && root["materials"]?[matIndex.GetValue<int>()] is JsonObject mat)
                     {
                         var ex = mat["extras"] as JsonObject;
                         if (Number(ex?["u9_texture"]) is long t) texture = (int)t;
                         if (Number(ex?["u9_frame"]) is long f) frame = (int)f;
                         if (Number(ex?["u9_flags"]) is long fl) flags = (uint)fl;
+                        int Small(string name, int most) => (int)Math.Clamp(Number(ex?[name]) ?? 0, 0, most);
+                        material = Small("u9_material", 0xFFFF); lastFrame = Small("u9_last_frame", 255); rate = Small("u9_rate", 255); frameMode = Small("u9_mode", 255); seeThrough = Small("u9_see_through", 255);
                         if (Number(ex?["u9_colour"]) is long co) colour = (uint)co;
                         else if (mat["pbrMetallicRoughness"]?["baseColorFactor"] is JsonArray bc && bc.Count >= 3)
                             colour = (uint)Math.Clamp(bc[0].GetValue<float>() * 255, 0, 255) | (uint)Math.Clamp(bc[1].GetValue<float>() * 255, 0, 255) << 8 |
@@ -252,6 +255,7 @@ namespace U9Editor.Core
                         {
                             P0 = P(a), P1 = P(b), P2 = P(c), N0 = N(a), N1 = N(b), N2 = N(c), T0 = T(a), T1 = T(b), T2 = T(c),
                             Texture = texture, Frame = frame, Flags = flags, Colour = colour,
+                            Material = material, LastFrame = lastFrame, FrameRate = rate, FrameMode = frameMode, SeeThrough = (byte)seeThrough,
                         };
                         if (nrm == null)
                         {

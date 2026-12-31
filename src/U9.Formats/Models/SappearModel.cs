@@ -20,6 +20,8 @@ namespace U9.Formats.Models
         public int LastFrame, FrameRate, FrameMode;
         /// <summary>Flags of the material (+4): 8 see-through by its texture, 0x800 added to what is behind it (fire, sparks).</summary>
         public int Material;
+        /// <summary>How see-through the material is: 255 less its opacity (+0xD), so that 0 is solid.</summary>
+        public byte SeeThrough;
         /// <summary>Face colour, RGBA. The game uses it only when bit 0 of <see cref="Flags"/> is set: see <see cref="DrawnColour"/>.</summary>
         public uint Colour;
         /// <summary>
@@ -198,7 +200,7 @@ namespace U9.Formats.Models
                     if (material[i] >= 0)
                     {
                         int mm = material[i];
-                        t.Material = U16(r, mm + 4); t.LastFrame = r[mm + 0xF]; t.FrameRate = r[mm + 0x11]; t.FrameMode = r[mm + 0x12];
+                        t.Material = U16(r, mm + 4); t.LastFrame = r[mm + 0xF]; t.FrameRate = r[mm + 0x11]; t.FrameMode = r[mm + 0x12]; t.SeeThrough = (byte)(255 - r[mm + 0xD]);
                     }
                     for (int k = 0; k < 3; k++)
                     {

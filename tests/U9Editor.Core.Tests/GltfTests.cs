@@ -21,7 +21,7 @@ namespace U9Editor.Core.Tests
         }
 
         static string Key(ModelTriangle t) =>
-            $"{t.Texture} {t.Frame} {t.Flags:X} {(t.Texture < 0 ? t.Colour : 0):X} " +
+            $"{t.Texture} {t.Frame} {t.Flags:X} {t.Material:X} {t.LastFrame} {t.FrameRate} {t.FrameMode} {t.SeeThrough} {(t.Texture < 0 ? t.Colour : 0):X} " +
             string.Join(" ", new[] { t.P0, t.P1, t.P2 }.Select(p => $"{MathF.Round(p.X, 1) + 0f},{MathF.Round(p.Y, 1) + 0f},{MathF.Round(p.Z, 1) + 0f}")) + " " +
             string.Join(" ", new[] { t.T0, t.T1, t.T2 }.Select(p => $"{MathF.Round(p.X, 3) + 0f},{MathF.Round(p.Y, 3) + 0f}"));
 
@@ -31,7 +31,7 @@ namespace U9Editor.Core.Tests
             var (sap, bmp) = Open();
             using (sap) using (bmp)
             {
-                int models = 0;
+                int models = 0, special = 0;
                 foreach (int i in sap.UsedIndices().Where(i => i % 7 == 0).Take(300))
                 {
                     var r = sap.Read(i);
@@ -42,6 +42,11 @@ namespace U9Editor.Core.Tests
                     var back = GltfModel.Import(glb);
                     Assert.Equal(tris.Count, back.Count);
                     Assert.Equal(tris.Select(Key).OrderBy(k => k, StringComparer.Ordinal), back.Select(Key).OrderBy(k => k, StringComparer.Ordinal));
+                    // and what the writer makes of it still looks and moves the same
+                    var built = SappearModel.Triangles(SappearWriter.Build(back));
+                    string Look(ModelTriangle t) => $"{t.Texture} {t.Frame} {t.Material:X} {Math.Max(t.Frame, t.LastFrame)} {t.FrameRate} {t.FrameMode} {t.SeeThrough}";
+                    Assert.Equal(tris.Select(Look).OrderBy(k => k, StringComparer.Ordinal), built.Select(Look).OrderBy(k => k, StringComparer.Ordinal));
+                    if (tris.Any(t => (t.Material & 0x410) != 0)) special++;
                     // normals survive too
                     var n0 = tris.Select(t => t.N0).Aggregate(Vector3.Zero, (a, b) => a + b);
                     var n1 = back.Select(t => t.N0).Aggregate(Vector3.Zero, (a, b) => a + b);
@@ -49,6 +54,7 @@ namespace U9Editor.Core.Tests
                     models++;
                 }
                 Assert.True(models > 100, $"{models} models");
+                Assert.True(special > 5, $"{special} with moving or see-through materials");
             }
         }
 

@@ -833,7 +833,7 @@ editor never changes. It keeps your changes in `u9.exe.patches.json`, and they r
 1. Select an object and choose File > Export selected object's model (glTF)… The `.glb` has its textures inside; one
    metre in Blender is one terrain point.
 2. Change it in Blender. Export it as glTF with Include > **Custom Properties** on, so each material keeps the game's
-   texture and colours.
+   texture and colours, and how see-through it is, glows and moves.
 3. File > Replace selected object's model from glTF… Every object with that model changes, on every map. This is one undo
    step.
 
