@@ -102,6 +102,7 @@ namespace U9Editor.Cli
                             "hp" => NpcField.Hp, "defence" => NpcField.Defence, "kind" => NpcField.Kind, "mana" => NpcField.Mana,
                             _ => throw new InvalidDataException("npc field: hp, defence, kind or mana"),
                         };
+                        if (f == NpcField.Kind && !ed.Npcs.KindFits(W(), (int)V())) Console.Error.WriteLine($"warning: {s}: {NpcTable.KindWarning}");
                         changed = ed.SetNpc(W(), f, (int)V());
                         break;
                     }

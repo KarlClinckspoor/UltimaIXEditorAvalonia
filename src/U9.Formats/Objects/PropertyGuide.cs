@@ -85,6 +85,9 @@ namespace U9.Formats.Objects
     /// </summary>
     public static class PropertyGuide
     {
+        /// <summary>Bolt of Flame: it works on the player's crosshair whoever casts it (0x64B6E0).</summary>
+        public const int AvatarOnlySpell = 23;
+
         static PropertyField A(string label, string tip = null, int bits = 16) => new(label, 0, bits, FieldKind.Number, tip);
         static PropertyField B(string label, string tip = null, int bits = 16) => new(label, 16, bits, FieldKind.Number, tip);
         static PropertyField Tick(string label, int bit, string tip = null) => new(label, bit, 1, FieldKind.Tick, tip);
@@ -161,7 +164,7 @@ namespace U9.Formats.Objects
             [0x61] = Hand("The colour of the fog.", new PropertyField("Colour", 0, 24, FieldKind.Colour)) with { On = "fog areas (5269)" },
             [0x62] = Hand("How far the fog reaches, in half points, and how much it tints. It is strongest in the middle.", A("Radius in half points", bits: 15), new PropertyField("Percent", 16, 8) { Most = 100 }) with { On = "fog areas (5269)" },
             [0x70] = Own("It hangs on the belt."), [0x71] = Own("Its place on the belt."), [0x74] = Own("It is worn, or in the purse or quiver."),
-            [0x72] = Hand("The spells it casts, by number.", new PropertyField("Spells", 0, 32, FieldKind.Spells)) with { On = "mages and slasher demons" },
+            [0x72] = Hand("The spells it casts, by number. Not 23, which only the Avatar can cast.", new PropertyField("Spells", 0, 32, FieldKind.Spells)) with { On = "mages and slasher demons" },
             [0x73] = Hand("More spells it casts, 32 to 45.", new PropertyField("Spells", 0, 14, FieldKind.Spells) { Plus = 32 }) with { On = "mages and slasher demons" },
             [0x75] = Hand("How long it stays shut down. 0 is 10 seconds.", A("Seconds")) with { On = "wyrmguards" },
             [0x76] = Hand("The damage of its blows, instead of its weapon's. 0 and 0 is as usual.", A("From"), B("To")) with { On = "people and creatures" },

@@ -21,8 +21,22 @@ namespace U9Editor.App
         string IConversationHost.TalkTool => TalkTool;
         string TalkTool => ConversationFiles.Tool(settings.LinuxPort, game?.Root);
         string IConversationHost.TalkMod { get => settings.TalkMod; set { settings.TalkMod = value; settings.Save(); } }
-        IReadOnlyList<(int Number, string Name)> IConversationHost.People =>
-            characters == null ? Array.Empty<(int, string)>() : Enumerable.Range(0, Math.Min(characters.Count, TalkFile.LastPerson + 1)).Where(n => !string.IsNullOrWhiteSpace(characters[n].Name)).Select(n => (n, characters[n].Name)).ToList();
+        IReadOnlyList<(int Number, string Name)> IConversationHost.People => characters == null ? Array.Empty<(int, string)>() : TalkPeople.CanSpeak(characters, PlacedPeople);
+        IReadOnlyList<TalkProblem> IConversationHost.PeopleProblems(TalkFile file, TalkFile original) =>
+            characters == null ? Array.Empty<TalkProblem>() : TalkPeople.Problems(file, original, characters, PlacedPeople);
+
+        (string Root, HashSet<int> Types) placedPeople;
+        /// <summary>The people and creatures on the maps of the game folder as saved, read once, and those placed since on the open map.</summary>
+        ICollection<int> PlacedPeople
+        {
+            get
+            {
+                if (placedPeople.Types == null || placedPeople.Root != game.Root)
+                    placedPeople = (game.Root, TalkPeople.PlacedIn(Path.GetDirectoryName(GamePaths.Find(game.Root, "runtime/npc.flx")) ?? ""));
+                foreach (var ed in editors.Values) if (ed.Nonfixed != null) foreach (var o in ed.Nonfixed.Objects) if (o.Type <= TalkFile.LastPerson) placedPeople.Types.Add(o.Type);
+                return placedPeople.Types;
+            }
+        }
 
         /// <summary>The folder of text mods chosen in the Play menu, if it is there. The example adventure keeps to its own conversations.</summary>
         string ChosenTextMods => settings.TextModsFolder != null && Directory.Exists(settings.TextModsFolder) && SampleGame.SourceOf(game?.Root) == null ? settings.TextModsFolder : null;

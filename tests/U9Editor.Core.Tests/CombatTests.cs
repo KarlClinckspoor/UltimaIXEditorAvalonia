@@ -108,6 +108,41 @@ namespace U9Editor.Core.Tests
         }
 
         [Fact]
+        public void A_kind_must_go_with_the_body()
+        {
+            using var g = new TempGame();
+            var t = CombatEditing.Open(g.Root).Npcs;
+            int hound = t.Records().First(n => n.Name == "Hellhound").Index, skeleton = t.Records().First(n => n.Name == "Skeleton").Index;
+            Assert.True(t.KindFits(hound, t[hound].Kind));                       // its own, always
+            Assert.False(t.KindFits(hound, t[skeleton].Kind));
+            Assert.False(t.KindFits(skeleton, t[hound].Kind));
+        }
+
+        [Fact]
+        public void Only_one_person_with_an_object_can_be_given_a_line()
+        {
+            string root = Environment.GetEnvironmentVariable("U9_GAMEDATA") is { Length: > 0 } env ? env : GameFolder.FindNear(AppContext.BaseDirectory)?.Root;
+            Assert.SkipWhen(root == null, "Ultima IX game data not found");
+            string npc = GamePaths.Find(root, "runtime/npc.flx");
+            var t = NpcTable.Load(npc);
+            var placed = TalkPeople.PlacedIn(Path.GetDirectoryName(npc));
+            var can = TalkPeople.CanSpeak(t, placed).Select(p => p.Number).ToHashSet();
+            int guard = t.Records().First(n => n.IsTemplate && n.Name.Length > 0).Index;
+            Assert.Contains(1, can);                                             // Lord British
+            Assert.DoesNotContain(guard, can);
+            Assert.InRange(can.Count, 180, 243);                                 // 352 records less 109 kinds
+
+            string Text(string who) => $"conversation X\nprogram 6ABCD0\nperson Him = {guard}\nperson British = 1\n\nstep 1\n    {who}: \"Hail.\"\n    end\n";
+            TalkFile bad = TalkFile.Read(Text("Him")), good = TalkFile.Read(Text("British"));
+            Assert.True(bad.Usable && good.Usable, string.Join("; ", bad.Problems.Concat(good.Problems)));
+            var p = Assert.Single(TalkPeople.Problems(bad, null, t, placed));
+            Assert.Contains("kind of person", p.Message);
+            Assert.Equal(7, p.Line);
+            Assert.Empty(TalkPeople.Problems(good, null, t, placed));            // named in the file, but silent
+            Assert.Empty(TalkPeople.Problems(bad, bad, t, placed));              // the game's own conversation has him speak
+        }
+
+        [Fact]
         public void Edits_undo_save_and_reopen()
         {
             using var g = new TempGame();

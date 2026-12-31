@@ -37,6 +37,8 @@ The names are only for the makers ("Sequence 1", "Loiter"). The lowest two bits 
   game goes back to 1.
 - The entries run in order. A trip and an activity take time; everything else happens at once, and the next entry follows.
   After the last, the first comes again.
+- **A jump back to a label must have something that takes time in between:** a trip, an activity or another schedule. The
+  game works through the other entries in one go (0x4043D0), so a round of only these never ends and the game freezes.
 - **An entry with a start time** runs from that minute of the day until the time of the next entry that has another one
   (after the last timed entry: the first one's). Reached outside that span, the NPC waits there and does its Default
   Activity (property 0x44). When a timed entry's span begins, the NPC breaks off what it does and goes on from that

@@ -160,7 +160,7 @@ There is no `else` and no block: the game's ops cannot express them. Every `if` 
 | `once` | 13 | after this run the trigger's link becomes 0, which silences it (types 0x200 and above, which covers zones) |
 | `options(SELF \| UNLOADED \| SKIPPED)` | 14 | which objects later ops reach: the trigger itself, objects that are not live, objects the game normally skips (flags 0x40100). A script without `options` reaches the trigger; `options(0)` leaves it out |
 | `pick(3, class == 640, link)` | 21 | gather up to 3 of the matches (1 to 1,023; random once there are more). The next statement that goes to objects works on them, whatever selection it names; the printer marks it with a comment |
-| `change_map(9)` `change_map(9, link + 2, flags: TELEPORT)` | 1F | go to map 9 (0: this map), arriving at the marker (class 1134) with the script's link, or the link written. The script ends here. `TELEPORT`: with the teleport effect; `KEEP_OFFSET`: as far from the marker as from the marker with link − 1 here; `KEEP_RUNNING`: on the same map, what runs goes on |
+| `change_map(9)` `change_map(9, link + 2, flags: TELEPORT)` | 1F | go to map 9 (0: this map), arriving at the marker (class 1134) with the script's link, or the link written. The script ends here. `TELEPORT`: with the teleport effect; `KEEP_OFFSET`: as far from the marker as from the marker (class 1134) with link − 1 here, without which the game crashes; `KEEP_RUNNING`: on the same map, what runs goes on |
 | `movie(MOVIE_AMBUSH)` | 37 | play a movie; the trigger's SF1 script runs when it ends (SF2 if it failed or was cut short) |
 | `global[MET_LORD_BRITISH] = 2` | 0D | a game global (0 to 511) set to 0 to 127 |
 | `clock = 6:00` `clock += 1:30` | 3F | the time of day |
@@ -214,7 +214,7 @@ Written as `each(selection).something`:
 | `.effect(21, style: 4, first: SIZE_20, second: SIZE_40)` `.stop_effects()` | 0F, 10 | an effect at the object, or from it to the marker with its link + 1; two sizes the effect uses in its own way; `OWN_MODEL` |
 | `.sound(51)` `.loop_sound(51)` `.stop_sound()` | 20, 26, 32 | a sound from the object |
 | `.use(100)` `.close_windows()` | 30 | uses the object or talks to it, with a number its usecode reads; closes its windows |
-| `.cast(8, marker: 21)` `.stop_casting(8)` | 49 | the object casts spell 8 at the marker with link 21, or at itself |
+| `.cast(8, marker: 21)` `.stop_casting(8)` | 49 | the object casts spell 8 at the marker with link 21, or at itself. Spells are 1 to 47; 0 and 48 up crash the game, 37 to 44 and 46 do nothing, 23 is for the Avatar only, 11 needs a person or creature as caster |
 | `.trigger_casts(26)` `.trigger_stops_casting(26)` | 59 | the **trigger** casts at the object |
 | `.damage(20, FIRE, NO_ATTACKER)` `.heal(20)` | 50 | kinds `SLASH BLUNT THRUST ARROW FIRE COLD MAGIC LIGHTNING` or a number; `ARMOR_HELPS`: armour and multipliers count. `heal`: NPCs |
 | `.fight_avatar()` `.fight_link(13)` `.fight_type(27)` | 55 | NPCs attack the Avatar, or the nearest one with that link or type |

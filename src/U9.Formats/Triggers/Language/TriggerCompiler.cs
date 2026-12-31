@@ -64,7 +64,7 @@ namespace U9.Formats.Triggers.Language
         sealed class Stmt
         {
             public int Cmd, A, Lf = 0x10, B;
-            public bool Interp, ASet, LfSet;
+            public bool Interp, ASet, LfSet, Raw;
             public Jump Jump;
             public Token LabelRef;          // null: end
             public int Line;
@@ -119,6 +119,7 @@ namespace U9.Formats.Triggers.Language
                 }
                 ResolveLabels();
                 CheckFlow();
+                CheckSpells();
                 if (stmts.Count > MaxOps) Error(t[0], $"a script holds at most {MaxOps} ops (the game reads 85 with the end); this one has {stmts.Count}");
                 if (r.Diagnostics.Any(d => !d.Warning)) return r;
                 var ops = new List<TriggerOp>();
@@ -130,6 +131,25 @@ namespace U9.Formats.Triggers.Language
                 if (!noEnd) { ops.Add(new TriggerOp(0x1000 | TriggerOp.End, 0, 0)); r.OpLines.Add(0); }
                 r.Ops = ops.ToArray();
                 return r;
+            }
+
+            /// <summary>The spells of cast (0x49) and trigger_casts (0x59): the game takes any number of 6 bits to its table of 47 without a test. Ending a spell is safe with every number.</summary>
+            void CheckSpells()
+            {
+                foreach (var s in stmts.Where(s => s.Cmd is 0x49 or 0x59 && (s.B & 0x40) == 0))
+                {
+                    int spell = s.B & 0x3F;
+                    var at = t.FirstOrDefault(x => x.Line == s.Line && x.Kind != TokenKind.Newline) ?? t[0];
+                    if (spell is 0 or > 47)
+                    {
+                        // raw(...) says exactly what a script holds already, so it only warns
+                        string says = $"the game knows spells 1 to 47; number {spell} crashes it";
+                        if (s.Raw) Warn(at, says); else Error(at, says);
+                    }
+                    else if (spell is >= 37 and <= 44 or 46) Warn(at, $"the game does nothing for spell {spell}");
+                    else if (spell == 23) Warn(at, "only the Avatar can cast spell 23: from anyone else it takes over the player's crosshair, and the game probably crashes");
+                    else if (spell == 11 && s.Cmd == 0x59) Warn(at, "spell 11 needs a body to put the armor on, which a trigger lacks: the game probably crashes");
+                }
             }
 
             // ---- statements
@@ -196,7 +216,7 @@ namespace U9.Formats.Triggers.Language
                     case "raw":
                         p++; Expect("(");
                         int op = Int(0, 0xFFFF); Expect(","); int a = Int(0, 0xFFFF); Expect(","); int b = Int(0, 0xFFFF); Expect(")");
-                        s = new Stmt { Cmd = op & 0xFF, Lf = op >> 8, A = a, B = b, Line = first.Line };
+                        s = new Stmt { Cmd = op & 0xFF, Lf = op >> 8, A = a, B = b, Line = first.Line, Raw = true };
                         Add(s);
                         return;
                     case "each": s = Each(); break;

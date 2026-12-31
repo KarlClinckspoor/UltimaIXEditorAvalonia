@@ -106,6 +106,23 @@ namespace U9Editor.Core.Tests
         }
 
         [Fact]
+        public void ARoundThatTakesNoTimeIsToldAndRefused()
+        {
+            static NpcSchedule Of(params (int Tag, int A)[] e) => new(1, "Round", e.Select(x => new ScheduleEntry(x.Tag, x.A, 0, 0, 0)).ToArray());
+            var endless = Of((11, 1), (9, 0), (12, 1));
+            Assert.Contains("the game freezes here", Assert.Single(ScheduleGuide.Problems(new[] { endless })));
+            Assert.Contains("may freeze", Assert.Single(ScheduleGuide.Problems(new[] { Of((11, 1), (9, 0), (8, 0), (12, 1)) }), p => p.Contains("freeze")));
+            Assert.Empty(ScheduleGuide.EndlessRounds(Of((11, 1), (4, 1), (12, 1))));
+            Assert.Empty(ScheduleGuide.EndlessRounds(Of((12, 1), (9, 0), (11, 1))));          // forward
+            Assert.Single(ScheduleGuide.EndlessRounds(Of((4, 1), (11, 1), (11, 2), (4, 1), (12, 2), (11, 3), (12, 3))));
+            var (ed, keep) = Open();
+            using var _ = keep;
+            Assert.Throws<InvalidOperationException>(() => ed.SetSchedules(91, new[] { endless }, "freeze"));
+            Assert.False(ed.HasChanges);
+            Assert.DoesNotContain(ed.Schedules.All.SelectMany(a => a.Value), s => ScheduleGuide.EndlessRounds(s).Count > 0);      // none is shipped
+        }
+
+        [Fact]
         public void TimesAndEntriesReadInWords()
         {
             Assert.True(ScheduleGuide.TryClock("6:30", out int m) && m == 390);

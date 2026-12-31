@@ -27,7 +27,10 @@ namespace U9Editor.App
         string TalkTool { get; }
         /// <summary>The mod that was open last; kept in the settings.</summary>
         string TalkMod { get; set; }
+        /// <summary>The characters who can speak without crashing the game.</summary>
         IReadOnlyList<(int Number, string Name)> People { get; }
+        /// <summary>The lines of people who cannot.</summary>
+        IReadOnlyList<TalkProblem> PeopleProblems(TalkFile file, TalkFile original);
     }
 
     /// <summary>
@@ -58,6 +61,7 @@ namespace U9Editor.App
         ConversationFiles.Entry entry;
         TalkFile file = TalkFile.Read("");
         HashSet<string> originalKeys = new();
+        TalkFile originalFile;  // the game's own conversation, null for none
         string was;             // the open conversation's text on disk in the mod, null for none
         string loaded = "";     // its text as opened
         ConversationRun run;
@@ -339,7 +343,8 @@ namespace U9Editor.App
             try
             {
                 string original = e.Original != null ? File.ReadAllText(e.Original) : null;
-                originalKeys = original != null ? TalkFile.Read(original).Keys().Select(k => k.Key).ToHashSet() : new();
+                originalFile = original != null ? TalkFile.Read(original) : null;
+                originalKeys = originalFile?.Keys().Select(k => k.Key).ToHashSet() ?? new();
                 was = e.Changed != null ? File.ReadAllText(e.Changed) : null;
                 loaded = was ?? original ?? "";
             }
@@ -378,6 +383,7 @@ namespace U9Editor.App
             var found = new List<ScriptProblem>();
             if (entry != null && file.Program != 0 && !host.Talks.IsConversation(file.Program))
                 file.Problems.Insert(0, new TalkProblem(Enumerable.Range(1, ed.Document.LineCount).First(n => LineText(n).StartsWith("program", StringComparison.Ordinal)), 0, "No conversation of the game has this address. Take it from an original one."));
+            if (entry != null) file.Problems.AddRange(host.PeopleProblems(file, originalFile));
             foreach (var p in entry == null ? new List<TalkProblem>() : file.Problems)
             {
                 var line = ed.Document.GetLineByNumber(Math.Clamp(p.Line, 1, ed.Document.LineCount));

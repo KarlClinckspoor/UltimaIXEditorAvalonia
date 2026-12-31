@@ -25,7 +25,7 @@ namespace U9Editor.Core
             new(7, "Do another schedule, then return", "Schedule", null, false, "Starts another schedule, whose Return comes back to this one and starts it again. At most seven deep."),
             new(8, "Return", null, null, false, "Goes back to the schedule that started this one, from its first entry."),
             new(11, "Label", "Number", null, false, "A place for Go to label. Does nothing itself."),
-            new(12, "Go to label", "Number", null, false, "Goes on after the label with this number in the same schedule."),
+            new(12, "Go to label", "Number", null, false, "Goes on after the label with this number in the same schedule. Between a label and a jump back to it something must take time, or the game freezes."),
             new(6, "Use nearest object", "Type", null, false, "Uses the nearest object of a type within 10 points, when the character is on the Avatar's map."),
             new(9, "Run own script", "Script", null, false, "Runs one of the character's own trigger scripts: 0 and 1 are OO Trigger A and B, 2 and 3 SF Trigger A and B."),
             new(5, "Use the character", "Code", null, false, "Uses the character itself with this trigger code, as code in the game may expect."),
@@ -83,6 +83,26 @@ namespace U9Editor.Core
             return (e.Minute > 0 ? $"at {Clock(e.Minute)}  " : "") + text;
         }
 
+        /// <summary>
+        /// The jumps back to a label with nothing in between that takes time: the game (0x4043D0) goes round these for good and
+        /// hangs. Only a trip, an activity and another schedule leave the round; a start time does so only while it does not
+        /// hold, and a Return only when another schedule started this one (Perhaps).
+        /// </summary>
+        public static List<(int Label, int Jump, bool Perhaps)> EndlessRounds(NpcSchedule s)
+        {
+            var found = new List<(int, int, bool)>();
+            for (int i = 0; i < s.Entries.Count; i++)
+            {
+                if (s.Entries[i].Tag != 12) continue;
+                int label = 0;
+                while (label < s.Entries.Count && !(s.Entries[label].Tag == 11 && s.Entries[label].A == s.Entries[i].A)) label++;
+                if (label >= i) continue;
+                var between = s.Entries.Skip(label).Take(i - label).ToList();
+                if (!between.Any(x => x.Tag is 1 or 2 or 4 or 7 or 10)) found.Add((label, i, between.Any(x => x.Tag == 8)));
+            }
+            return found;
+        }
+
         /// <summary>What will not work in the game, a line for each.</summary>
         public static List<string> Problems(IReadOnlyList<NpcSchedule> list, HighwayFile highways = null, HighwayPlaces places = null)
         {
@@ -91,6 +111,8 @@ namespace U9Editor.Core
             foreach (var s in list)
             {
                 void Say(int i, string what) => said.Add($"Schedule {s.Number}, entry {i + 1}: {what}");
+                foreach (var (_, jump, perhaps) in EndlessRounds(s))
+                    Say(jump, $"nothing between the label and this takes time: the game {(perhaps ? "may freeze" : "freezes")} here. Put an activity, a trip or another schedule between them.");
                 int last = 0;
                 for (int i = 0; i < s.Entries.Count; i++)
                 {
@@ -152,6 +174,10 @@ namespace U9Editor.Core
                 if (list.Count(x => x.Number == s.Number) > 1) throw new InvalidOperationException($"There is already a schedule {s.Number}.");
                 if (s.Entries.Count > NpcSchedules.MaxEntries && s.Entries.Count > (had.FirstOrDefault(x => x.Number == s.Number)?.Entries.Count ?? 0))
                     throw new InvalidOperationException($"A schedule holds at most {NpcSchedules.MaxEntries} entries. Switch to another schedule for more.");
+                // one the schedule has already may stay, so that it can still be edited
+                int Sure(NpcSchedule x) => x == null ? 0 : ScheduleGuide.EndlessRounds(x).Count(r => !r.Perhaps);
+                if (Sure(s) > Sure(had.FirstOrDefault(x => x.Number == s.Number)))
+                    throw new InvalidOperationException("Nothing between the label and Go to label takes time, so the game would freeze. Put an activity, a trip or another schedule between them first.");
                 foreach (var e in s.Entries)
                 {
                     if (e.A is < 0 or > 0xFFFF || e.B is < 0 or > 0xFFFF) throw new InvalidOperationException("The numbers of an entry are 0 to 65535.");

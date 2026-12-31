@@ -176,6 +176,25 @@ namespace U9.Formats.Tests
             Assert.Contains(r.Diagnostics, d => !d.Warning && d.Message.Contains("1 to 7"));
         }
 
+        [Theory]
+        [InlineData("cast(0)", "crashes it", false)]
+        [InlineData("cast(48)", "crashes it", false)]
+        [InlineData("trigger_casts(63)", "crashes it", false)]
+        [InlineData("cast(44)", "does nothing", true)]
+        [InlineData("cast(23)", "crosshair", true)]
+        [InlineData("trigger_casts(11)", "needs a body", true)]
+        [InlineData("cast(11)", null, true)]
+        [InlineData("trigger_casts(47)", null, true)]
+        [InlineData("stop_casting(0)", null, true)]
+        [InlineData("trigger_stops_casting(63)", null, true)]
+        public void SpellsOutsideTheGamesTableAreRefused(string call, string says, bool ok)
+        {
+            var r = C($"each(class == 640, link).{call}");
+            Assert.Equal(ok, r.Ok);
+            if (says == null) Assert.Empty(r.Diagnostics);
+            else Assert.Contains(says, Assert.Single(r.Diagnostics).Message);
+        }
+
         [Fact]
         public void AnyClassNeedsALink()
         {

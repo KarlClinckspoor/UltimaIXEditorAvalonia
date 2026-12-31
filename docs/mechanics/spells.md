@@ -258,7 +258,9 @@ that effect object is gone (its reference becomes null), then applies its result
 * **23 Bolt of Flame (class `SpellFlameThrower`).** Table 10-15 fire, 1.5 mana/s. The spell keeps casting while the
   Avatar holds the button (it reads the targeting object from the Avatar's controller). The per-hit damage is dealt by
   a helper class with the static flame-thrower trap (`StaticFlameThrower::vf004_0064BA30` also calls
-  `Spell_RollDamage_005F0B70`). **[M]**
+  `Spell_RollDamage_005F0B70`). **[M]** Only the Avatar can cast it: from any other caster it ends and reopens the
+  player's own target choice and takes what the player last aimed at; with nothing there it reads an empty object,
+  which probably crashes the game (0x64B6E0, read in the source, not tried).
 * **24 Full Heal (`SpellFullHeal`).** After **2250 ms** (constant at +0x110) plus the effect, sets the target's HP to
   its maximum. **[H]**
 

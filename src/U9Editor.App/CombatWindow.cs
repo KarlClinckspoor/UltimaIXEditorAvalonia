@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
@@ -158,6 +159,27 @@ namespace U9Editor.App
 
         /// <summary>Closes without asking: the main window has.</summary>
         public void CloseNow() { closeAnyway = true; Close(); }
+
+        async Task<bool> Confirm(string question)
+        {
+            var dlg = new Window { Title = "Combat balance", SizeToContent = SizeToContent.WidthAndHeight, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false };
+            bool answer = false;
+            var yes = new Button { Content = "Yes", MinWidth = 70 };
+            var no = new Button { Content = "No", MinWidth = 70, IsDefault = true, IsCancel = true };
+            yes.Click += (s, e) => { answer = true; dlg.Close(); };
+            no.Click += (s, e) => dlg.Close();
+            dlg.Content = new StackPanel
+            {
+                Margin = new Thickness(14), Spacing = 10, MaxWidth = 460,
+                Children =
+                {
+                    new TextBlock { Text = question, FontSize = 13, TextWrapping = TextWrapping.Wrap },
+                    new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right, Children = { yes, no } },
+                },
+            };
+            await dlg.ShowDialog(this);
+            return answer;
+        }
 
         async void OnClosing(object sender, WindowClosingEventArgs e)
         {
@@ -583,7 +605,21 @@ namespace U9Editor.App
             public string Name => Now.Name;
             public string Hp { get => Now.MaxHp.ToString(); set => Put(NpcField.Hp, value); }
             public string Defence { get => Now.Defence.ToString(); set => Put(NpcField.Defence, value); }
-            public string Kind { get => Now.Kind.ToString(); set => Put(NpcField.Kind, value); }
+            public string Kind { get => Now.Kind.ToString(); set => PutKind(value); }
+            bool asking;
+            async void PutKind(string v)
+            {
+                var (min, max) = NpcTable.RangeOf(NpcField.Kind);
+                if (int.TryParse(v?.Trim(), out int kind) && kind >= min && kind <= max && !W.ed.Npcs.KindFits(Index, kind))
+                {
+                    if (asking) return;             // Enter and leaving the field both end up here
+                    asking = true;
+                    bool yes = await W.Confirm($"{NpcTable.KindWarning}\n\nGive {Name} kind {kind} anyway? To change only what hurts it, use the Damage multipliers tab.");
+                    asking = false;
+                    if (!yes) { Refresh(); return; }
+                }
+                Put(NpcField.Kind, v);
+            }
             public string KindOf => Now.Kind < 0 ? "none (multipliers read from outside the table)" : W.KindName(Now.Kind);
             public string Flags
             {
@@ -622,7 +658,8 @@ namespace U9Editor.App
             var items = ed.Npcs.Records().Where(n => n.Name.Length > 0).Select(n => (Row)new CreatureRow { W = this, Index = n.Index }).ToList();
             var filter = new TextBox { PlaceholderText = "Filter by name", FontSize = 12, Margin = new Thickness(8, 4), Width = 260, HorizontalAlignment = HorizontalAlignment.Left };
             var table = Table("The characters and creature templates in NPC.FLX (a creature's type number is its record number). HP sets current, maximum and base maximum. " +
-                              "Defence: random(0, this) comes off each hit it takes. Kind: its row of damage multipliers (and AI class). Attack: what the Balance tab uses for its " +
+                              "Defence: random(0, this) comes off each hit it takes. Kind: which AI class the creature gets, and with it its movements, bones, weapons and row of damage multipliers. " +
+                              "Give it only the kind of a creature with the same body: another one may stop the game at its first blow. To change what hurts it, use the Damage multipliers tab. Attack: what the Balance tab uses for its " +
                               "hits on the Avatar (not stored in the game). Changes reach new games only: saved games keep their own copy.",
                 new[] { ("#", 40.0), ("Name", 190.0), ("HP", 64.0), ("Defence", 64.0), ("Kind", 50.0), ("Kind's creatures", 230.0), ("Flags", 170.0), ("Attack (for the balance)", 330.0) },
                 items, (r, i) => i switch

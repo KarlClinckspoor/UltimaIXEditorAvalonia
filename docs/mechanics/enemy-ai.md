@@ -465,7 +465,7 @@ read only in the natural, melee and bow paths).
 
 | What | Where | Changeable without patching the exe |
 |---|---|---|
-| Which AI class a creature gets | NPC record **+0x44 (kind)** in `runtime/NPC.FLX`, switch in `Npc_CreateAI_004F5DC0` | **Yes**: change the kind of a record to give it another class (the class set is fixed; kind -1 makes it inert, 16/18/35/37 give an idle base AI). New games only (saved games hold their own NPC records) |
+| Which AI class a creature gets | NPC record **+0x44 (kind)** in `runtime/NPC.FLX`, switch in `Npc_CreateAI_004F5DC0` | **Yes, with care**: change the kind of a record to give it another class, but only one that a creature with the same movement controller (+0xB0) and body has. The class calls on its own controller, animations and bones, and a missing one can crash the game at the first blow (the class set is fixed; kind -1 makes it inert, 16/18/35/37 give an idle base AI). New games only (saved games hold their own NPC records) |
 | Notice range, field of view, close zone | NPC record +0x54 (u16), +0x56 (u8), +0x57 (u8) | **Yes** |
 | Mana and Int of a caster | record +0x3A/+0x3C, +0x30 | **Yes** |
 | Immunity from being targeted | record flags +0x48 bit 0x20; +0xC4 bit 7; +0x48 bit 0x10000000 | **Yes** |

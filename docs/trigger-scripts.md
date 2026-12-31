@@ -198,7 +198,7 @@ Property names are the editor's (`ObjectProperties.cs`).
 | 42 | scale = | (B & 0xFFF) × 0.01; B & 0x1000 / 0x2000 / 0x4000 leave X / Y / Z out |
 | 44 | scale += | the same; B & 0x8000 subtracts |
 | 46 47 48 | if scale X / Y / Z | vs (B & 0xFFF) × 0.01 |
-| 49 | cast a spell † | the object casts spell B & 0x3F (`SpellManager_Cast` 0x5ED950) at the class 1134 marker with link (B >> 7) & 0x1FF within 0x500 units (else at itself); B & 0x40: stop that spell of the object instead. Live: 49(0xA88) heals Meranthon (spell 8, marker 21). What is seen: [exe-research.md](exe-research.md), section 13 |
+| 49 | cast a spell † | the object casts spell B & 0x3F (`SpellManager_Cast` 0x5ED950) at the class 1134 marker with link (B >> 7) & 0x1FF within 0x500 units (else at itself); B & 0x40: stop that spell of the object instead. The number is not tested: B & 0x3F must be 1 to 36, 45 or 47 (0 and 48 to 63 crash, 37 to 44 and 46 do nothing). 23 is made for the Avatar only; 11 needs a person or creature as caster. Live: 49(0xA88) heals Meranthon (spell 8, marker 21). What is seen: [exe-research.md](exe-research.md), section 13 |
 | 59 | cast a spell at it † | the reverse of 49: the trigger casts spell B & 0x3F at each object; B & 0x40: stop the trigger's spell B & 0x3F |
 | 4A | in every cell it reaches † | property 0x4C (Chunk Crossing) = 1, and the object is entered in each 1,024-unit cell its size reaches into, so a large one is handled from all of them. B unused |
 | 4E | Tint = | 5-5-5 colour, red highest; B & 0x8000: 10% of the way toward it |

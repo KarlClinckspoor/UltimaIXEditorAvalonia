@@ -17,7 +17,7 @@ are in [exe-research.md](exe-research.md); the mod package and manager in [mod-f
 | Whole conversations (Linux port only) | `mods/<mod>/dialogue/*.txt`, also inside a `.u9mod` | Conversations window |
 | Characters' names and homes | `runtime/NPC.FLX` | Characters and schedules window |
 | What characters do through the day | `static/activity.flx` | Characters and schedules window |
-| Which spells an NPC casts | properties 0x72 / 0x73 on the placed NPC | Properties panel |
+| Which spells an NPC casts (not 23, which works on the player's crosshair) | properties 0x72 / 0x73 on the placed NPC | Properties panel |
 | Dialogue text, books, item names, interface text | `static/text.flx`, `BOOKS-*.FLX`, `TYPENAME.FLX`, `misctext.flx` | Dialogue window, books in the section Properties, type names in Contents |
 | Voices | `sound/Speech.flx` | Dialogue window (WAV import) |
 | Models, textures, fonts | `static/sappear.flx`, `bitmap*.flx` | glTF round trip for models |

@@ -779,7 +779,8 @@ conversation. Amber ones are only warnings.
 and must stay. The character still speaks the original words. New lines have no voice
 and stay for 10 seconds; Enter goes on at once.
 
-**Insert** puts a line, reply, step, condition or action at the cursor. **Person…** lets one more character speak.
+**Insert** puts a line, reply, step, condition or action at the cursor. **Person…** lets one more character speak. It
+leaves out kinds of people, such as guards, and characters who are on no map: a line for one of these stops the game.
 
 **Steps** lists the steps with what leads to them. **Try it** plays the conversation without the game: press **Start**, then
 click the replies, which are in the order of the game. Below it is what the game knows, such as flags and items: tick or type what should be true. Set flags stay
@@ -806,7 +807,8 @@ Blocking, poison, spells, and damage or defence set on a single object are left 
 
 - **Weapons:** damage, reach and hit radius; for a shield, its block roll.
 - **Armour**.
-- **Creatures:** hit points, defence and kind. The attack chosen here is for the tables only; the game does not store it.
+- **Creatures:** hit points, defence and kind. The kind decides how a creature moves and fights, so give it only the kind of
+  one with the same body: another may stop the game at its first blow, and the editor asks first. The attack chosen here is for the tables only; the game does not store it.
 - **Natural attacks:** damage and damage types.
 - **Damage multipliers:** 64 kinds of creature by 11 types of damage.
 

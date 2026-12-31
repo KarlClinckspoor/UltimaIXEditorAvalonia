@@ -180,6 +180,13 @@ namespace U9Editor.App
                     {
                         int bit = i;
                         var tick = new CheckBox { Content = (bit + f.Plus).ToString(), FontSize = 11, MinWidth = 48 };
+                        if (bit + f.Plus == PropertyGuide.AvatarOnlySpell)
+                        {
+                            // it can be taken away where it is, not given
+                            ToolTip.SetTip(tick, "Only the Avatar can cast this. A creature that chooses it takes over the player's crosshair and probably crashes the game.");
+                            ToolTip.SetShowOnDisabled(tick, true);
+                            refresh.Add(() => { bool on = (f.Get(value) >> bit & 1) != 0; tick.IsEnabled = on; if (on) tick.Foreground = Brushes.OrangeRed; else tick.ClearValue(CheckBox.ForegroundProperty); });
+                        }
                         tick.IsCheckedChanged += (s, e) => Put(tick.IsChecked == true ? f.Get(value) | 1u << bit : f.Get(value) & ~(1u << bit), tick);
                         refresh.Add(() => tick.IsChecked = (f.Get(value) >> bit & 1) != 0);
                         wrap.Children.Add(tick);

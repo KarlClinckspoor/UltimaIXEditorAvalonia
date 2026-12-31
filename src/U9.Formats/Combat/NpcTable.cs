@@ -18,6 +18,8 @@ namespace U9.Formats.Combat
         public bool Invulnerable => (Flags48 & 1) != 0 || (FlagsC4 & 4) != 0;
         /// <summary>The hostile-creature templates seem to carry 0x08000000 in +0x48 (bandits, gargoyles, undead, beasts).</summary>
         public bool Fighter => (Flags48 & 0x08000000) != 0;
+        /// <summary>A kind of person or creature, of which the maps hold many, not one character (+0x48 bit 0x800).</summary>
+        public bool IsTemplate => (Flags48 & 0x800) != 0;
         /// <summary>Undead or demon: the Staff of the Dead and Gringolet add 10 (+0xC4 bit 0x200).</summary>
         public bool UndeadOrDemon => (FlagsC4 & 0x200) != 0;
         /// <summary>Its attacks do a tenth more (+0xC4 bit 0x400).</summary>
@@ -94,6 +96,13 @@ namespace U9.Formats.Combat
 
         /// <summary>The movement controller (+0xB0), which says what animations the character stands and walks with.</summary>
         public int ControllerOf(int i) => (uint)i < (uint)Count ? data[i * RecordSize + 0xB0] : -1;
+        /// <summary>
+        /// Whether another record has this kind together with record i's movement controller. The kind is the class of the
+        /// creature's brain, which calls on its own controller, animations and bones: with another body the creature may
+        /// stand still, or crash the game at its first blow.
+        /// </summary>
+        public bool KindFits(int i, int kind) => Get(i, NpcField.Kind) == kind || Enumerable.Range(0, Count).Any(k => k != i && Get(k, NpcField.Kind) == kind && ControllerOf(k) == ControllerOf(i));
+        public const string KindWarning = "No character in the game has this kind with this way of moving. It may stand still or stop the game.";
         public bool IsFemale(int i) => (uint)i < (uint)Count && data[i * RecordSize + 0x24] == 1;
         /// <summary>The size of the character in percent along its model's axes (+0x6C to +0x6E, 0 for 100); the object's Scale property comes on top.</summary>
         public (int X, int Y, int Z) ScaleOf(int i)
