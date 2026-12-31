@@ -1024,14 +1024,14 @@ Saved games and mods stay. If you have changed one of its files, the editor asks
 
 These are the words of the clang build's own README, for its version 1.0:
 
-> **Saved games.** Keep more than one, and an older one from a calm moment. These faults are in the original game too, and this version does not correct them:
+> **Saved games.** Keep several saved games, including an older one from a quiet moment. The original game has these faults too, and this version does not correct them:
 >
-> * **Near a ship under way** (Raven's ship, perhaps also pirate ships): do not save. After loading, the game may take you for the helmsman, and you can no longer walk. Load an older saved game.
-> * **During the voyage with Raven:** do not load another game. The game may crash at the next change of map. If you have to load, quit the game first and start it again.
-> * **Caught in a spider's web:** do not save until you can move again. After loading you may stay stuck. Load an older saved game.
-> * **While the spell Wizard Eye works:** a game saved then crashes when it is loaded. The journal does not open during the spell; we do not know whether there is another way to save then.
+> * **Near a moving ship** (Raven's ship, perhaps pirate ships too): do not save. After loading, the game may treat you as the helmsman, and you can no longer walk. If this happens, load an older saved game.
+> * **During the voyage with Raven:** do not load a saved game. The game may crash at the next change of map. If you need to load one, quit the game and start it again first.
+> * **Caught in a spider's web:** do not save until you can move again. After loading, you may stay stuck. If this happens, load an older saved game.
+> * **While the Wizard Eye spell is active:** do not save. A game saved then crashes when you load it. The journal does not open during the spell, and we do not know whether there is another way to save.
 >
-> We saw the first three only after setting up the situation by hand. We do not know how often they happen in normal play, or whether the game lets you save or load at those moments at all.
+> We saw the first three faults only in situations we set up by hand. We do not know how often they happen in normal play, or whether the game lets you save or load at those moments at all.
 
 ## Saved games
 
