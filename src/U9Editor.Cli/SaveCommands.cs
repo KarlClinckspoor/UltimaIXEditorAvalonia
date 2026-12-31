@@ -34,7 +34,7 @@ namespace U9Editor.Cli
             Console.WriteLine($"mana         {a.Mana} of {a.MaxMana}");
             Console.WriteLine($"attributes   strength {a.Strength}, dexterity {a.Dexterity}, intelligence {a.Intelligence}");
             Console.WriteLine("skills       " + string.Join(", ", Skills.Select(s => $"{s.Key} {a.Skill(s.Skill)}")));
-            Console.WriteLine("spells       " + string.Join(" ", Enumerable.Range(0, 64).Where(a.KnowsSpell)));
+            Console.WriteLine("spells       " + string.Join(", ", Enumerable.Range(1, 47).Where(a.KnowsSpell).Select(U9.Formats.Combat.Spells.Say)));
             Console.WriteLine("story flags  " + string.Join(" ", Enumerable.Range(0, 1024).Where(n => g.GetFlag(n) != 0).Select(n => g.GetFlag(n) == 1 ? $"{n}" : $"{n}={g.GetFlag(n)}")));
             Console.WriteLine("maps         " + string.Join(" ", g.Maps));
             var faults = g.Faults();
@@ -86,6 +86,8 @@ namespace U9Editor.Cli
             SaveFault.InvisibilityRunning => "saved while an invisibility spell worked: it may never end after loading",
             SaveFault.PoisonEdge => g.PoisonStopsLoading ? "saved while poisoned: the game cannot load this" : "saved while poisoned: it loads, but the green edge of the screen is wrong",
             SaveFault.UsedDoor => "the door save-move put on another map is still there, and would take the Avatar away again",
+            SaveFault.WizardEye => "saved while the Wizard Eye flew: the mouse does nothing in the world",
+            SaveFault.ShipUnderWay => "a ship is under way: loading hands it to the player. If the Avatar was steering it, leave this; else name ShipUnderWay to repair it",
             _ => f.ToString(),
         };
 
@@ -100,7 +102,12 @@ namespace U9Editor.Cli
                     if (!faults.Any(f => f.ToString().Equals(n, StringComparison.OrdinalIgnoreCase))) throw new ArgumentException($"The saved game has no fault named '{n}'; save-info lists them.");
                 faults = faults.Where(f => only.Contains(f.ToString(), StringComparer.OrdinalIgnoreCase)).ToList();
             }
-            if (faults.Count == 0) { Console.WriteLine("No fault known to this program is in the saved game; nothing was written."); return 0; }
+            else
+            {
+                foreach (var f in faults.Where(SavedGame.OnlyWhenNamed)) Console.WriteLine("not changed: " + Describe(g, f));
+                faults = faults.Where(f => !SavedGame.OnlyWhenNamed(f)).ToList();
+            }
+            if (faults.Count == 0) { Console.WriteLine("Nothing to repair; nothing was written."); return 0; }
             foreach (var f in faults) { string what = Describe(g, f); g.Repair(f); Console.WriteLine("repaired: " + what); }
             if (faults.Contains(SaveFault.Seat))
                 Console.WriteLine(g.SeatFreed ? "The chair or bed is free again." : "The chair or bed may stay marked as in use, which nobody can sit or lie on; use another one.");

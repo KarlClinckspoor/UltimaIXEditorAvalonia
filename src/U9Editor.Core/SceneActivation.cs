@@ -219,16 +219,34 @@ namespace U9Editor.Core
             (new[] { 0x84F }, 0x84F, 0x84F, 0xECE, 1, 100, new(255, 210, 50), 500),
             (new[] { 0x5F5, 0x691, 0x693, 0x6A5 }, 0x691, 0x5F5, 0xEAD, 1, 100, new(255, 200, 90), 650),
             (new[] { 0x66D }, 0x66D, 0x66D, 0, 0, 150, new(255, 180, 90), 700),
+            (new[] { 0x240 }, 0x240, 0x240, 0x130B, 1, 40, new(255, 240, 90), 400),
+            (new[] { 0x35D }, 0x35D, 0x35D, 0x130B, 1, 30, new(255, 240, 90), 400),        // its light is also 50 to the side
+            (new[] { 0x3B7 }, 0x3B7, 0x3B7, 0x130B, 1, 60, new(255, 240, 90), 400),
+            (new[] { 0x362 }, 0x362, 0x362, 0x130C, 1, 70, new(255, 160, 40), 300),
+            (new[] { 0x364 }, 0x364, 0x364, 0x130C, 1, 30, new(255, 190, 70), 300),
+            (new[] { 0xAFB }, 0xAFB, 0xAFB, 0x130C, 1, 200, new(255, 190, 70), 300),
+            (new[] { 0xB01 }, 0xB01, 0xB01, 0x130C, 3, 200, new(255, 225, 85), 350),
+            (new[] { 0xB60, 0x1566 }, 0xB60, 0xB60, 0x130C, 1, 50, new(255, 190, 70), 300),
+            (new[] { 0xB61 }, 0xB61, 0xB61, 0x130C, 3, 50, new(255, 225, 85), 350),
+            (new[] { 0xBF6 }, 0xBF6, 0xBF6, 0x130C, 8, 0, new(255, 250, 140), 800),
+            (new[] { 0xBFA }, 0xBFA, 0xBFA, 0x130C, 8, 0, new(255, 250, 140), 800),
+            (new[] { 0xBFB }, 0xBFB, 0xBFB, 0x130C, 12, 0, new(255, 250, 140), 800),
+            (new[] { 0xC38 }, 0xC38, 0xC38, 0x130C, 1, 30, new(200, 250, 255), 400),
+            (new[] { 0xC47 }, 0xC47, 0xC47, 0xE14, 1, 190, new(255, 210, 50), 500),
+            (new[] { 0xE36, 0xE37 }, 0xE37, 0xE36, 0, 0, 300, new(255, 180, 90), 800),
         };
 
         /// <summary>Order: 0 the other way than it is, 1 and 8 out, 2 lit. (4 flickers, 16 gives new fuel: not shown.)</summary>
+        /// <summary>How far a light reaches: its property Radius (0x22) when it has one, else as its type (0x626780).</summary>
+        static float Reach(SceneActor a, float usual) => a.Source?.Map.PropertiesOf(a.Source).Find(p => p.Id == 0x22) is { A: > 0 } p ? p.A : usual;
+
         bool SetLight(SceneActor a, int order)
         {
             var l = lights.FirstOrDefault(x => x.Types.Contains(a.Type));
             if (l.Types == null || order is not (0 or 1 or 2 or 8)) return false;
             bool lit = (a.Flags & On) != 0, to = order == 0 ? !lit : order == 2;
             var flame = Flames.Find(f => f.Actor == a);
-            if (flame == null) Flames.Add(flame = new SceneFlame(a, l.Flame, l.Count, l.Up, l.Colour / 255, l.Radius, new SceneTrack<bool>(lit)));
+            if (flame == null) Flames.Add(flame = new SceneFlame(a, l.Flame, l.Count, l.Up, l.Colour / 255, Reach(a, l.Radius), new SceneTrack<bool>(lit)));
             Touch(a);
             if (to == lit && order != 8) return true;           // one burnt out sounds and runs its script again
             flame.Lit.Set(now, to);

@@ -26,7 +26,7 @@ namespace U9Editor.App
             if (!on) return;
             var about = new ObjectAbout
             {
-                Nonfixed = editor.Nonfixed, Names = typeNames, Types = typeTable, Scripts = triggerScripts, Words = triggerNames, Highways = highways,
+                Nonfixed = editor.Nonfixed, KindOf = n => characters != null && n < characters.Count ? characters[n].Kind : -1, Names = typeNames, Types = typeTable, Scripts = triggerScripts, Words = triggerNames, Highways = highways,
                 Links = (LinksList.ItemsSource as List<LinkItem>)?.Select(l => l.Link).ToList() ?? new List<MapLink>(),
                 Scenes = sceneEntries, MapName = n => maps.FirstOrDefault(m => m.Number == n)?.Name,
             };

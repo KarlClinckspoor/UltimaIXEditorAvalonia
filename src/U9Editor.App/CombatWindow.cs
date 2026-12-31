@@ -610,6 +610,7 @@ namespace U9Editor.App
             public string Name => Now.Name;
             public string Hp { get => Now.MaxHp.ToString(); set => Put(NpcField.Hp, value); }
             public string Defence { get => Now.Defence.ToString(); set => Put(NpcField.Defence, value); }
+            public string Protection { get => W.ed.Npcs.Get(Index, NpcField.Protection).ToString(); set => Put(NpcField.Protection, value); }
             public string Kind { get => asked ?? Now.Kind.ToString(); set => PutKind(value); }
             /// <summary>The kind typed, while the question about it is open: the field takes the old number back only when it has seen another.</summary>
             string asked;
@@ -666,14 +667,14 @@ namespace U9Editor.App
             var items = ed.Npcs.Records().Where(n => n.Name.Length > 0).Select(n => (Row)new CreatureRow { W = this, Index = n.Index }).ToList();
             var filter = new TextBox { PlaceholderText = "Filter by name", FontSize = 12, Margin = new Thickness(8, 4), Width = 260, HorizontalAlignment = HorizontalAlignment.Left };
             var table = Table("The characters and creature templates in NPC.FLX (a creature's type number is its record number). HP sets current, maximum and base maximum. " +
-                              "Defence: random(0, this) comes off each hit it takes. Kind: which AI class the creature gets, and with it its movements, bones, weapons and row of damage multipliers. " +
+                              "Defence: random(0, this) comes off each hit it takes. Protected: so many milliseconds after a hit nothing hurts it (0 to 10000). Kind: which AI class the creature gets, and with it its movements, bones, weapons and row of damage multipliers. " +
                               "Give it only the kind of a creature with the same body: another one may stop the game at its first blow. To change what hurts it, use the Damage multipliers tab. Attack: what the Balance tab uses for its " +
                               "hits on the Avatar (not stored in the game). Changes reach new games only: saved games keep their own copy.",
-                new[] { ("#", 40.0), ("Name", 190.0), ("HP", 64.0), ("Defence", 64.0), ("Kind", 50.0), ("Kind's creatures", 230.0), ("Flags", 170.0), ("Attack (for the balance)", 330.0) },
+                new[] { ("#", 40.0), ("Name", 190.0), ("HP", 64.0), ("Defence", 64.0), ("Protected (ms)", 96.0), ("Kind", 50.0), ("Kind's creatures", 230.0), ("Flags", 170.0), ("Attack (for the balance)", 330.0) },
                 items, (r, i) => i switch
                 {
                     0 => Bound(nameof(CreatureRow.Number)), 1 => Bound(nameof(CreatureRow.Name)), 2 => Edit(nameof(CreatureRow.Hp)), 3 => Edit(nameof(CreatureRow.Defence)),
-                    4 => Edit(nameof(CreatureRow.Kind)), 5 => Bound(nameof(CreatureRow.KindOf)), 6 => Bound(nameof(CreatureRow.Flags)),
+                    4 => Edit(nameof(CreatureRow.Protection)), 5 => Edit(nameof(CreatureRow.Kind)), 6 => Bound(nameof(CreatureRow.KindOf)), 7 => Bound(nameof(CreatureRow.Flags)),
                     _ => ChoiceBox(),
                 });
             var lb = table.GetLogicalDescendants().OfType<ListBox>().First();

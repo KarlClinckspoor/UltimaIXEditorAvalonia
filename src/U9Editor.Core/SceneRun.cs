@@ -739,10 +739,12 @@ namespace U9Editor.Core
             Hear(SceneEventKind.Schedule, a, number);
             if (a == null) return;
             int run = ++a.ScheduleRun;
+            var below = new Stack<int>();
             void Go(int number, int from, int depth)
             {
                 var s = world.Schedules(npc).FirstOrDefault(x => x.Number == number);
                 if (s == null || depth > 8) return;
+                int jumps = 0;
                 for (int i = from; i < s.Entries.Count; i++)
                 {
                     var e = s.Entries[i];
@@ -757,7 +759,17 @@ namespace U9Editor.Core
                             return;
                         case 5: CutLine(a); StartTalk(a, npc, e.A); break;
                         case 9: RunScript(a, e.A & 3); if (run != a.ScheduleRun || a.Gone) return; break;
-                        case 7: case 10: Go(e.A, 0, depth + 1); return;
+                        case 7: below.Push(number); Go(e.A, 0, depth + 1); return;
+                        case 10: Go(e.A, 0, depth + 1); return;
+                        case 8 when below.Count > 0: Go(below.Pop(), 0, depth + 1); return;         // from its first entry
+                        case 12:
+                            int to = s.Entries.ToList().FindIndex(x => x.Tag == 11 && x.A == e.A);
+                            if (to < 0) break;
+                            if (++jumps > 32) return;       // nothing in the round takes time: the game would freeze
+                            i = to;
+                            break;
+                        case 3: Hear(SceneEventKind.Other, a, e.A, "is at once at the highway point"); break;
+                        case 6: Hear(SceneEventKind.Other, a, e.A, "uses the nearest object of the class"); break;
                         case 1: case 2: Hear(SceneEventKind.Other, a, e.A, "goes along the highway"); return;
                     }
                 }

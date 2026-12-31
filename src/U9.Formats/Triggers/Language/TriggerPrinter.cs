@@ -198,7 +198,6 @@ namespace U9.Formats.Triggers.Language
                 case 0x28: yield return e + $"run_script({TriggerNames.Groups["script"][B & 3].Name})"; break;
                 case 0x29: yield return $"if ({any}has_any_flags({p.Flags(B & 0x1FFF)})) {Tail(p, B >> 13)}"; break;
                 case 0x3B: yield return $"if ({any}has_all_flags({p.Flags(B & 0x1FFF)})) {Tail(p, B >> 13)}"; break;
-                case 0x3D: yield return e + $"special({B})"; break;
                 case 0x40: yield return e + $"activity({B & 0x7F}, {B >> 7})"; break;
                 case 0x41: yield return e + $"translucency = {B}"; break;
                 case 0x43: yield return e + ((B & 0x8000) != 0 ? $"translucency -= {B & 0xFF}" : $"translucency += {B & 0xFF}"); break;

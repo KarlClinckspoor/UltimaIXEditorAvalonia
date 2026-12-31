@@ -212,6 +212,9 @@ namespace U9Editor.App
             Select(line);
         }
 
+        /// <summary>The program turns this line's voice off unless the language is French or German (0x6175C0).</summary>
+        const int NeverHeard = 1891;
+
         void Select(int line)
         {
             current = line;
@@ -219,6 +222,7 @@ namespace U9Editor.App
             string voice = c is SpeechClip k
                 ? $"voice: {k.Name}, {ed.SecondsOf(line):0.0} s ({k.Rate} Hz, {(k.Channels == 1 ? "mono" : k.Channels + " channels")}, {(k.Codec == 2 ? "EA MicroTalk" : k.Codec == 0 ? "PCM" : "codec " + k.Codec)}, {k.DataLength:N0} bytes{(ed.ClipReplaced(line) ? ", replaced" : "")})"
                 : "no voice clip: shown as text only";
+            if (line == NeverHeard) voice += ". The English game never plays this voice";
             info.Text = $"Line {line} of {ed.ConversationOf(line)?.Name ?? "?"}. {voice}.";
             editor.Text = ed.Text[line] ?? "";
             Check();

@@ -38,6 +38,36 @@ namespace U9Editor.App
         readonly Dictionary<int, CheckBox> typeFlagBoxes = new Dictionary<int, CheckBox>();
         int typeShown = -1;
 
+        readonly List<(uint Bits, CheckBox Tick)> objectFlagBoxes = new List<(uint, CheckBox)>();
+        bool showingFlags;
+
+        /// <summary>A tick for each flag a person may want to change; a click changes all selected objects.</summary>
+        void ShowFlags(SceneObject o)
+        {
+            ObjectFlagPanel.IsVisible = o != null && editor != null;
+            if (!ObjectFlagPanel.IsVisible) return;
+            showingFlags = true;
+            if (objectFlagBoxes.Count == 0)
+                foreach (var (bits, name, tip) in MapEditor.ObjectFlags)
+                {
+                    var tick = new CheckBox { Content = name, FontSize = 11, Margin = new Avalonia.Thickness(0, 0, 8, 0) };
+                    ToolTip.SetTip(tick, tip);
+                    tick.IsCheckedChanged += (s, e) => { if (!showingFlags) SetFlags(bits, tick.IsChecked == true); };
+                    objectFlagBoxes.Add((bits, tick));
+                    ObjectFlagPanel.Children.Add(tick);
+                }
+            foreach (var (bits, tick) in objectFlagBoxes) tick.IsChecked = (o.Source.Flags & bits) == bits;
+            showingFlags = false;
+        }
+
+        void SetFlags(uint bits, bool on)
+        {
+            if (editor == null || selected == null) return;
+            var all = View.Selection.Count > 1 ? View.Selection.ToList() : new List<SceneObject> { selected };
+            Edit(() => { if (editor.SetFlags(all, bits, on)) StatusText.Text = $"{MapEditor.ObjectFlags.First(f => f.Bits == bits).Name}: {(on ? "on" : "off")}{(all.Count > 1 ? $" for {all.Count} objects" : "")}. Ctrl+Z undoes it."; });
+            if (selected != null) ShowFlags(selected);
+        }
+
         /// <summary>The object's link number, and the size of a trigger zone, in words the game's own two numbers do not have.</summary>
         void ShowLinkAndZone(SceneObject o)
         {

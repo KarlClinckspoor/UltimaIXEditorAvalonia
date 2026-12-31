@@ -243,6 +243,13 @@ namespace U9.Formats.Objects
             PutU32(o.FileOffset + 0x14, U32(o.FileOffset + 0x14) & ~flags);
         }
 
+        /// <summary>Sets flags of an object (undoable inside an edit).</summary>
+        public void AddFlags(MapObject o, uint flags)
+        {
+            if (byOffset.TryGetValue(o.FileOffset, out var listed) && listed == o) Touch(o);
+            PutU32(o.FileOffset + 0x14, U32(o.FileOffset + 0x14) | flags);
+        }
+
         void TakeOffProperty(MapObject o, ObjectProperty p)
         {
             int at = DataStart + p.SegmentOffset;

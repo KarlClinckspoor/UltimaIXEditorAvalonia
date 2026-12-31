@@ -58,6 +58,18 @@ namespace U9.Formats.Triggers.Language
         static TriggerForm When(int mask, int value, TriggerForm f) { f.FixedMask = mask; f.FixedValue = value; return f; }
 
         static readonly (string, int)[] Appear = { ("FADE_4S", 1), ("FADE_2S", 2), ("SIZE_4S", 4), ("SIZE_2S", 8), ("ANYWAY", 0x4000), ("WAIT", 0x8000) };
+        /// <summary>The missiles that only have a type number carry it in their name: the game has no other.</summary>
+        static readonly (string, int)[] Missiles =
+        {
+            ("GLOW", 0), ("GLOW_EXPLODES", 1), ("GLOW_SLOW", 2), ("GLOW_SLOW_EXPLODES", 3), ("FIREBALL", 4), ("ARROW", 5), ("ORB", 6), ("TYPE_5244", 7), ("TYPE_5239", 8),
+            ("ORB_2", 9), ("TYPE_5240", 10), ("TYPE_5241", 11), ("TYPE_5242", 12), ("TYPE_5243", 13), ("TYPE_5245", 14), ("TYPE_5246", 15), ("TYPE_5247", 16), ("TYPE_5248", 17),
+        };
+        static readonly (string, int)[] Specials =
+        {
+            ("CLEANSE_SHRINE", 0), ("LIGHTS_AGAIN", 1), ("CAMERA_UPSIDE_DOWN", 2), ("CAMERA_UPRIGHT", 3), ("RED_LIGHT", 4), ("WHITE_LIGHT", 5), ("BLUE_LIGHT", 6), ("NO_LIGHT", 7),
+            ("DRAW_WEAPON", 8), ("TAKE_INVENTORY", 12), ("GIVE_BACK_INVENTORY", 13), ("DELETE_INVENTORY", 14), ("LIE_DOWN", 15), ("GET_UP", 16), ("END_GAME", 17),
+            ("SCREEN_EFFECT", 18), ("END_CAMERA_MOVE", 19), ("START_VALUES", 20), ("END_SCRIPTS", 21), ("BOARD_SHIP", 22), ("RAVEN_SAILS", 23),
+        };
         static readonly (string, int)[] Steps =
         {
             ("X_PLUS", 1), ("X_MINUS", 2), ("Y_PLUS", 4), ("Y_MINUS", 8), ("Z_PLUS", 0x10), ("Z_MINUS", 0x20),
@@ -73,7 +85,7 @@ namespace U9.Formats.Triggers.Language
             new TriggerForm
             {
                 Command = 0x2A, Name = "fire_missile", Selects = true, Meaning = "the trigger shoots at the nearest matching object",
-                Fields = new[] { Choice(11, 5, null, ("FIREBALL", 4), ("ARROW", 5)), Choice(9, 2, "aim", ("DIRECTION", 0), ("NEAREST", 1), ("FORWARD", 2), ("AVATAR", 3)), Num(0, 9, "direction") },
+                Fields = new[] { Choice(11, 5, null, Missiles), Choice(9, 2, "aim", ("DIRECTION", 0), ("NEAREST", 1), ("FORWARD", 2), ("AVATAR", 3)), Num(0, 9, "direction") },
             },
             Form(0x33, "sound", "a sound heard everywhere, once", Num(0, 13), Num(13, 3, "channel")),
             Form(0x4C, "loop_sound", "a sound heard everywhere, again and again", Num(0, 13), Num(13, 3, "channel")),
@@ -123,6 +135,7 @@ namespace U9.Formats.Triggers.Language
             When(0xFFFF, 0, Form(0x30, "close_windows", "closes the object's windows")),
             Form(0x30, "use", "uses the object, or talks to it, with a number its usecode reads", Num(0, 16, min: 1)),
             Form(0x3C, "storm", "the storm moves to the object and changes by the difference between this strength (0 to 15) and what is felt at the camera; game seconds it takes", Num(12, 4), Num(0, 11, null, 1, "s"), Flags(("HALF_FOG", 0x800))),
+            Form(0x3D, "special", "one of the game's built-in special functions", Choice(0, 16, null, Specials)),
             When(0x40, 0x40, Form(0x49, "stop_casting", "ends this spell of the object", Num(0, 6))),
             Form(0x49, "cast", "the object casts a spell at the marker with this link (none: at itself)", Num(0, 6), Num(7, 9, "marker")),
             When(0x40, 0x40, Form(0x59, "trigger_stops_casting", "ends this spell of the trigger", Num(0, 6))),

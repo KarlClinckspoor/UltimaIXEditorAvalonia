@@ -246,6 +246,8 @@ namespace U9Editor.Core
     /// <param name="Missing">From where it ends to the aim, along the ground plan.</param>
     public sealed record JumpPlan(JumpEnd End, IReadOnlyList<Vector3> Path, IReadOnlyList<Vector3> Tested, bool Cut, bool Blocked, float Missing, float Rise, double Seconds, int Animation)
     {
+        /// <summary>How far the Avatar falls when the jump ends in a fall; 0 when nothing is below.</summary>
+        public float Fall { get; init; }
         /// <summary>It comes down where it was meant to, and stays there.</summary>
         public bool Arrives => End == JumpEnd.Lands && Missing <= AvatarMoves.Near && MathF.Abs(Rise) <= AvatarMoves.Near;
     }
@@ -257,7 +259,7 @@ namespace U9Editor.Core
     /// <param name="Flat">As the map shows it.</param>
     /// <param name="Rise">How far the aim is above where the run ends: a run stays on the ground, whatever is over it.</param>
     /// <param name="Troubles">What keeps the Avatar from running it as it is, from the start on.</param>
-    public sealed record RunPlan(IReadOnlyList<Vector3> Path, float Length, float Flat, double Seconds, IReadOnlyList<(WayTrouble What, Vector3 At)> Troubles, float Rise)
+    public sealed record RunPlan(IReadOnlyList<Vector3> Path, float Length, float Flat, double Seconds, IReadOnlyList<(WayTrouble What, Vector3 At, float Fall)> Troubles, float Rise)
     {
         public bool Arrives => Troubles.Count == 0 && MathF.Abs(Rise) <= AvatarMoves.Near;
     }
@@ -373,16 +375,17 @@ namespace U9Editor.Core
             if (z == StandingGround.None) z = last.Z;
             float swim = Water(last) - Wading * Scale;
             JumpEnd how;
+            float fall = 0;
             if (last.Z - z > Drop * Scale)
             {
                 if (swim > z && last.Z - swim <= Drop * Scale) { how = JumpEnd.Water; last.Z = swim; }
-                else { how = JumpEnd.Falls; last.Z -= Drop * Scale / 2; }
+                else { how = JumpEnd.Falls; if (swim <= z) fall = last.Z - z; last.Z -= Drop * Scale / 2; }
             }
             else if (swim > z) { how = JumpEnd.Water; last.Z = swim; }
             else { how = slope > Steep ? JumpEnd.Slides : JumpEnd.Lands; last.Z = z; }
 
             var (path, seconds, number) = Arc(start, last, how == JumpEnd.Lands);
-            return new JumpPlan(how, path, tested, cut, blocked, Vector2.Distance(new Vector2(last.X, last.Y), new Vector2(to.X, to.Y)), to.Z - last.Z, seconds, number);
+            return new JumpPlan(how, path, tested, cut, blocked, Vector2.Distance(new Vector2(last.X, last.Y), new Vector2(to.X, to.Y)), to.Z - last.Z, seconds, number) { Fall = fall };
         }
 
         /// <summary>One straight part of the way, tried every body's radius; false when it is not free, with the last free place.</summary>
@@ -443,7 +446,7 @@ namespace U9Editor.Core
             var ground = Ground(from, to);
             var at = Stand(ground, from);
             var path = new List<Vector3> { at };
-            var troubles = new List<(WayTrouble, Vector3)>();
+            var troubles = new List<(WayTrouble, Vector3, float)>();
             var way = new Vector2(to.X - from.X, to.Y - from.Y);
             float flat = way.Length(), step = Radius * Scale, length = 0;
             var dir = flat > 1e-3f ? way / flat : Vector2.Zero;
@@ -468,7 +471,7 @@ namespace U9Editor.Core
                 else if (began - z > Drop * Scale) now = WayTrouble.Fall;
                 else if (z <= began && slope > Steep) now = WayTrouble.Slide;
                 p.Z = z;
-                if (now is { } trouble && now != had) troubles.Add((trouble, p));
+                if (now is { } trouble && now != had) troubles.Add((trouble, p, trouble == WayTrouble.Fall ? began - z : 0));
                 had = now;
                 length += Vector3.Distance(at, p);
                 path.Add(at = p);

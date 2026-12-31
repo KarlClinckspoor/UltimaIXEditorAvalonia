@@ -26,6 +26,8 @@ namespace U9Editor.Core
         public IReadOnlyList<MapLink> Links { get; init; } = Array.Empty<MapLink>();
         public IReadOnlyList<SceneEntry> Scenes { get; init; } = Array.Empty<SceneEntry>();
         public Func<int, string> MapName { get; init; } = n => null;
+        /// <summary>The kind of a character or creature (NPC.FLX), -1 when not known.</summary>
+        public Func<int, int> KindOf { get; init; } = n => -1;
 
         const int Timer = 1094, Marker = 1134, Sound = 1255, FogArea = 5269, SunRemover = 5609;
         const int Reveal = 0x0A, Conceal = 0x09;
@@ -132,7 +134,10 @@ namespace U9Editor.Core
                     lines.Add($"Invisible. It keeps daylight out: none within {Points(dark / 2)} points of it, all again from {Points(dark)} points on. Only the nearest one counts.");
                     break;
                 default:
-                    if (o.Type <= TypeCatalog.LastCreature) lines.Add("A character or creature.");
+                    if (o.Type <= TypeCatalog.LastCreature) {
+                        lines.Add("A character or creature.");
+                        if ((o.Flags & 0x4000) != 0 && Held(KindOf(o.Type)) is string held) lines.Add(held + " (flag 0x4000).");
+                    }
                     else if (Types != null) lines.Add(Kind(o));
                     break;
             }
@@ -145,6 +150,8 @@ namespace U9Editor.Core
                 bool detector = Nonfixed?.Objects.Any(z => !z.Removed && z.Type == Spawns.DetectorType && o.Link != 0 && z.Link == o.Link) == true;
                 lines.Add(detector ? $"Hidden in the game until the Avatar enters the building (detector zone with link {o.Link})." : "Hidden in the game until a script shows it.");
             }
+            else if ((o.Flags & 0x40000) != 0 && TypeCatalog.HelperName(o.Type) == null)
+                lines.Add("It is not drawn, and scripts cannot show it: flag 0x100 is missing (tick Hidden until shown).");
             var inside = o.Map.ContentsOf(o);
             if (inside.Count > 0)
                 lines.Add($"Holds {string.Join(", ", inside.Take(4).Select(i => TypeName(i.Type)))}{(inside.Count > 4 ? $" and {inside.Count - 4} more" : "")}.");
@@ -164,6 +171,16 @@ namespace U9Editor.Core
             }
             return (Title(o), lines);
         }
+
+        /// <summary>What flag 0x4000 does to a creature of a kind (docs/mechanics/enemy-ai.md).</summary>
+        static string Held(int kind) => kind switch
+        {
+            38 or 39 or 56 => "It holds its place",
+            6 or 7 => "It stays quiet until it has an enemy",
+            10 => "It sits on the ground",
+            62 => "It can be shut down, for the seconds in its property 0x75",
+            _ => null,
+        };
 
         string Title(MapObject o)
         {

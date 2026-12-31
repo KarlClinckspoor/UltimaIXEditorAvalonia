@@ -35,6 +35,10 @@ namespace U9.Formats.Saves
         PoisonEdge,
         /// <summary>A door this program put on another map to move the Avatar is still there, and would take them away again.</summary>
         UsedDoor,
+        /// <summary>Saved while the Wizard Eye flew: its story flag stays set, and the mouse does nothing in the world until the spell is cast again and ends.</summary>
+        WizardEye,
+        /// <summary>A ship under way on the Avatar's map: after loading, the game hands it to the player, whoever steered it. As it should be when that was the Avatar.</summary>
+        ShipUnderWay,
     }
 
     public sealed partial class SavedGame
@@ -48,7 +52,9 @@ namespace U9.Formats.Saves
         const float WrongStep = 15, RightStep = 50;
         /// <summary>Marks of the Avatar's movement: 0x4000 is missing while they sit or lie, the others are set then.</summary>
         const int Standing = 0x4000, SeatMarks = 0xE00;
-        const int VenomFlag = 0x1E3, VenomMark = 0x400;
+        const int VenomFlag = 0x1E3, VenomMark = 0x400, WizardEyeFlag = 766;
+        /// <summary>The way of moving of ships, in a character's record.</summary>
+        const int Controller = 0xB0, ShipController = 19;
 
         /// <summary>Whether a process's own part can begin here: a name that ends inside its 100 bytes, version 0, at most ten objects.</summary>
         bool IsProcessPart(int at)
@@ -238,6 +244,23 @@ namespace U9.Formats.Saves
             SeatFreed = true;
         }
 
+        /// <summary>Whether a fault is taken out only when named: this one can be as it should be.</summary>
+        public static bool OnlyWhenNamed(SaveFault f) => f == SaveFault.ShipUnderWay;
+
+        /// <summary>The game takes a ship with this flag for the one the player steers when it loads it (0x622750).</summary>
+        List<MapObject> ShipsUnderWay(ObjectMap here) => here.Objects.Where(o => (o.Flags & InUse) != 0 && o.Type is > 0 and < CharacterCount && Raw2(o.Type)[Controller] == ShipController).ToList();
+        bool HasShipUnderWay => maps.TryGetValue(Map, out var bytes) && ShipsUnderWay(ObjectMap.Read(bytes, ObjectFileKind.Nonfixed)).Count > 0;
+
+        void StopShips()
+        {
+            if (!maps.TryGetValue(Map, out var bytes)) return;
+            var here = ObjectMap.Read((byte[])bytes.Clone(), ObjectFileKind.Nonfixed);
+            var ships = ShipsUnderWay(here);
+            if (ships.Count == 0) return;
+            foreach (var s in ships) here.ClearFlags(s, InUse);
+            maps[Map] = here.ToBytes();
+        }
+
         int AvatarState => System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(Raw2(0).Slice(State));
         void ClearAvatarState(int bit) => Character(0).PutInt(State, AvatarState & ~bit);
 
@@ -264,6 +287,8 @@ namespace U9.Formats.Saves
             if (InvisibilityRecords().Count > 0) l.Add(SaveFault.InvisibilityRunning);
             if (PoisonRecords().Count > 0) l.Add(SaveFault.PoisonEdge);
             if (UsedDoors().Count > 0) l.Add(SaveFault.UsedDoor);
+            if (GetFlag(WizardEyeFlag) != 0) l.Add(SaveFault.WizardEye);
+            if (HasShipUnderWay) l.Add(SaveFault.ShipUnderWay);
             return l;
         }
 
@@ -296,6 +321,8 @@ namespace U9.Formats.Saves
                 case SaveFault.PoisonEdge: CutAll(PoisonRecords); break;
                 case SaveFault.CameraFlight: EndFlight(); break;
                 case SaveFault.UsedDoor: RemoveUsedDoors(); break;
+                case SaveFault.WizardEye: SetFlag(WizardEyeFlag, 0); break;
+                case SaveFault.ShipUnderWay: StopShips(); break;
             }
         }
 

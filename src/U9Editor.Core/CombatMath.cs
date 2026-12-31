@@ -73,7 +73,7 @@ namespace U9Editor.Core
     }
 
     /// <summary>One attack: damage range, damage-type flags and special, and where it comes from.</summary>
-    public readonly record struct Attack(string Label, int Min, int Max, int Flags, int Special);
+    public readonly record struct Attack(string Label, int Min, int Max, int Flags, int Special, int Weapon = 0);
 
     /// <summary>The Avatar as the calculator sees them.</summary>
     public sealed class AvatarSetup
@@ -185,7 +185,7 @@ namespace U9Editor.Core
                 }
                 var row = t.AttackModeOf(w.Type, w.Class, mode);
                 if (row is not AttackMode m || m.Flags == 0) continue;
-                list.Add(new Attack($"{name}, attack {mode + 1} ({FlagNames(m.Flags)})", w.Min, w.Max, m.Flags, m.Special));
+                list.Add(new Attack($"{name}, attack {mode + 1} ({FlagNames(m.Flags)})", w.Min, w.Max, m.Flags, m.Special, w.IsBow ? 0 : w.Type));
             }
             return list;
         }
@@ -198,6 +198,9 @@ namespace U9Editor.Core
             return parts.Count == 0 ? "none" : string.Join(" + ", parts);
         }
 
+        /// <summary>The one character that a single weapon can hit (0x4F9BE0); blows of the body and arrows pass him by.</summary>
+        const int Lothar = 306, LotharsBane = 5217;
+
         /// <summary>The Avatar hitting a creature with an attack (melee adds the Avatar's bonus; a bow does not).</summary>
         public static HitsToKill AvatarHits(CombatTables t, AvatarSetup a, Attack attack, bool bow, NpcRecord target)
         {
@@ -205,11 +208,12 @@ namespace U9Editor.Core
             int bonus = bow ? 0 : AvatarBonus(t, a);
             var dmg = Odds.Uniform(attack.Min, attack.Max).Map(v => (int)(v * 1.0f * m) + bonus).Minus(CreatureDefence(target));
             int extra = attack.Special == 13 && target.UndeadOrDemon ? 10 : 0;
-            bool safe = target.Invulnerable || target.Kind < 0;      // kind -1 has no AI object, and all damage goes through that
+            bool other = target.Index == Lothar && attack.Weapon != LotharsBane;
+            bool safe = target.Invulnerable || target.Kind < 0 || other;      // kind -1 has no AI object, and all damage goes through that
             if (safe) dmg = Odds.Exactly(0);
-            if (extra != 0 && target.Kind >= 0) dmg = dmg.Map(v => v + extra);      // after the test, so it hurts the invulnerable too
+            if (extra != 0 && target.Kind >= 0 && !other) dmg = dmg.Map(v => v + extra);      // after the test, so it hurts the invulnerable too
             string how = $"{attack.Label}: {attack.Min}-{attack.Max} x{m:0.###}" + (bonus != 0 ? $" +{bonus}" : "") +
-                         $" - defence 0-{target.Defence}" + (extra != 0 ? " +10 (undead/demon)" : "") + (target.Invulnerable ? " (invulnerable)" : safe ? " (no fighter: cannot be hurt)" : "");
+                         $" - defence 0-{target.Defence}" + (extra != 0 ? " +10 (undead/demon)" : "") + (other ? " (only the sword of type 5217 can hurt him)" : target.Invulnerable ? " (invulnerable)" : safe ? " (no fighter: cannot be hurt)" : "");
             return Result(dmg, Math.Max(1, (int)target.MaxHp), how);
         }
 

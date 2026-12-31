@@ -8,8 +8,8 @@ using U9.Formats.Flx;
 
 namespace U9.Formats.Combat
 {
-    /// <summary>An editable field of an NPC.FLX record.</summary>
-    public enum NpcField { Hp, Defence, Kind, Mana }
+    /// <summary>An editable field of an NPC.FLX record. Protection: the milliseconds a character cannot be hurt again after a hit (0x43F410).</summary>
+    public enum NpcField { Hp, Defence, Kind, Mana, Protection }
 
     /// <summary>One NPC.FLX record: a character or creature template (its type number is the record number).</summary>
     public readonly record struct NpcRecord(int Index, string Name, int Hp, int MaxHp, int BaseHp, int Mana, int Defence, int Kind, uint Flags48, uint FlagsC4, int Strength = 0)
@@ -122,12 +122,13 @@ namespace U9.Formats.Combat
             NpcField.Mana => (new[] { 0x3A, 0x3C, 0x3E }, 2),
             NpcField.Defence => (new[] { 0x26 }, 1),
             NpcField.Kind => (new[] { 0x44 }, 4),
+            NpcField.Protection => (new[] { 0xAC }, 4),
             _ => throw new ArgumentOutOfRangeException(nameof(f)),
         };
 
         public static (int Min, int Max) RangeOf(NpcField f) => f switch
         {
-            NpcField.Hp or NpcField.Mana => (0, 0xFFFF), NpcField.Defence => (0, 255), NpcField.Kind => (-1, CombatTables.Kinds - 1), _ => (0, 0),
+            NpcField.Hp or NpcField.Mana => (0, 0xFFFF), NpcField.Defence => (0, 255), NpcField.Kind => (-1, CombatTables.Kinds - 1), NpcField.Protection => (0, 10000), _ => (0, 0),
         };
 
         public int Get(int i, NpcField f)

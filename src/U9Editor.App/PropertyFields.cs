@@ -179,7 +179,8 @@ namespace U9Editor.App
                     for (int i = f.Plus == 0 ? 1 : 0; i < f.Bits; i++)
                     {
                         int bit = i;
-                        var tick = new CheckBox { Content = (bit + f.Plus).ToString(), FontSize = 11, MinWidth = 48 };
+                        var tick = new CheckBox { Content = U9.Formats.Combat.Spells.Say(bit + f.Plus), FontSize = 11, MinWidth = 130 };
+                        if (U9.Formats.Combat.Spells.Of(bit + f.Plus) is { } spell) ToolTip.SetTip(tick, spell.Use);
                         if (bit + f.Plus == PropertyGuide.AvatarOnlySpell)
                         {
                             // it can be taken away where it is, not given

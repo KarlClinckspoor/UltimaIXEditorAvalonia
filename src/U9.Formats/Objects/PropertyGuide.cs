@@ -71,7 +71,7 @@ namespace U9.Formats.Objects
                     FieldKind.Colour => $"red {v >> 16 & 255}, green {v >> 8 & 255}, blue {v & 255}",
                     FieldKind.Tint => $"red {v >> 10 & 31}, green {v >> 5 & 31}, blue {v & 31} of 31",
                     FieldKind.Time => $"{f.Label.ToLowerInvariant()} {v / 60}:{v % 60:00}",
-                    FieldKind.Spells => "spells " + string.Join(", ", Enumerable.Range(0, f.Bits).Where(i => (v >> i & 1) != 0).Select(i => i + f.Plus)),
+                    FieldKind.Spells => "spells " + string.Join(", ", Enumerable.Range(0, f.Bits).Where(i => (v >> i & 1) != 0).Select(i => Combat.Spells.Say(i + f.Plus))),
                     FieldKind.Number => v != 0 || said.Count == 0 ? $"{f.Label.ToLowerInvariant()} {(v >= f.Plus ? v - f.Plus : v)}" : null,
                     _ => v == 0 ? null : $"{f.Label.ToLowerInvariant()}{(char.IsAsciiDigit(f.Label[^1]) ? ":" : "")} {nameOf?.Invoke(f, v) ?? v.ToString()}",
                 };

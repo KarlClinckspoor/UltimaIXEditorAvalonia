@@ -25,7 +25,7 @@ namespace U9Editor.Core
             string what = j.End switch
             {
                 JumpEnd.Slides => "slides back down, too steep to stand on",
-                JumpEnd.Falls => "falls",
+                JumpEnd.Falls => j.Fall > 0 ? $"falls {N(j.Fall)} units ({Harm(j.Fall)})," : "falls",
                 JumpEnd.Water => "lands in the water",
                 _ => "lands",
             };
@@ -36,6 +36,17 @@ namespace U9Editor.Core
             string why = j.Blocked ? "something is in the way: " : j.Cut ? "out of reach: " : "";
             return $"{why}{what} {near}";
         }
+
+        /// <summary>
+        /// The health a fall takes (0x419460): it begins at 160 units a second and gains 627.2 each second; 320 is harmless, 3136 takes 30.
+        /// </summary>
+        public static int FallDamage(float units)
+        {
+            double v = Math.Sqrt(160 * 160 + 1254.4 * Math.Max(0, units));
+            return (int)Math.Round(Math.Clamp(30 * (v - 320) / 2816, 0, 30));
+        }
+
+        static string Harm(float units) => FallDamage(units) is > 0 and var d ? $"about {d} damage" : "harmless";
 
         public static string Of(WayTrouble t) => t switch
         {
@@ -57,7 +68,7 @@ namespace U9Editor.Core
         /// <summary>What is in the way of a run, one line each, at most so many.</summary>
         public static List<string> Troubles(RunPlan r, int most)
         {
-            var lines = r.Troubles.Take(most).Select(t => $"{Of(t.What)} at {Where(t.At)}").ToList();
+            var lines = r.Troubles.Take(most).Select(t => $"{Of(t.What)}{(t.Fall > 0 ? $" {N(t.Fall)} units ({Harm(t.Fall)})" : "")} at {Where(t.At)}").ToList();
             if (r.Troubles.Count > most) lines.Add($"and {r.Troubles.Count - most} more");
             return lines;
         }

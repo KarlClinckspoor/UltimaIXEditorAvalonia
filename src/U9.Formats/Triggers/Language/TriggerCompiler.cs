@@ -514,7 +514,6 @@ namespace U9.Formats.Triggers.Language
                     case "clear_flags": s.Cmd = 0x07; Expect("("); s.B = Flags(0xFFFF); Expect(")"); break;
                     case "toggle_flags": s.Cmd = 0x08; Expect("("); s.B = Flags(0xFFFF); Expect(")"); break;
                     case "activity": s.Cmd = 0x40; Expect("("); s.B = Int(0, 0x7F); Expect(","); s.B |= Int(0, 0x1FF) << 7; Expect(")"); break;
-                    case "special": s.Cmd = 0x3D; Expect("("); s.B = Int(0, 0xFFFF); Expect(")"); break;
                     default:
                         if (ScaleAxes(m.Text) is int ex)
                         {
@@ -1053,7 +1052,7 @@ namespace U9.Formats.Triggers.Language
         {
             "activate", "move", "run_script", "link", "type", "model", "variable", "translucency", "scale", "scale_x", "scale_y", "scale_z",
             "scale_xy", "scale_xz", "scale_yz", "hit_points", "quantity", "owner", "hint_level", "tint", "fade_tint", "set_flags",
-            "clear_flags", "toggle_flags", "activity", "special",
+            "clear_flags", "toggle_flags", "activity",
         }.Concat(TriggerForm.Actions).ToArray();
 
         public static readonly string[] Tests =

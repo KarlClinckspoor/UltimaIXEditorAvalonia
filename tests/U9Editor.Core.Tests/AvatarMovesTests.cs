@@ -126,6 +126,7 @@ namespace U9Editor.Core.Tests
                 Assert.InRange(r.Seconds, 4.95, 5.15);
             }
             Assert.Contains(m.Run(P(65, 36), P(65, 39.5f)).Troubles[0].What, new[] { WayTrouble.StepTooHigh, WayTrouble.TooSteep });
+            Assert.Equal((0, 1, 5, 9, 30), (MoveReport.FallDamage(50), MoveReport.FallDamage(120), MoveReport.FallDamage(500), MoveReport.FallDamage(1000), MoveReport.FallDamage(9000)));
             Assert.Contains(m.Run(P(85, 36), P(85, 42)).Troubles, t => t.What is WayTrouble.Fall or WayTrouble.Slide);
         }
 

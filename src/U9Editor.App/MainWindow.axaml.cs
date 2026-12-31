@@ -254,11 +254,12 @@ namespace U9Editor.App
 
         void ShowMapInfo()
         {
+            crowds = editor == null ? Array.Empty<string>() : Crowding.Of(new[] { editor.Fixed, editor.Nonfixed }.Where(m => m != null).SelectMany(m => m.Objects), characters);
             MapInfo.Text = $"{terrain.Width}x{terrain.Height} points, {terrain.Chunks.Count} chunks, water at height {terrain.WaterHeight}, " +
                            $"waves {terrain.WaveAmplitude}, flags 0x{terrain.Flags:X}, " +
                            $"{textures?.Layers.Count ?? 0} texture frames, " +
                            $"{View.Objects?.All.Count(o => o.Kind == ObjectFileKind.Fixed) ?? 0} fixed and {View.Objects?.All.Count(o => o.Kind == ObjectFileKind.Nonfixed) ?? 0} nonfixed objects, " +
-                           $"{modelScene?.Batches.Count ?? 0} models ({modelScene?.Triangles ?? 0} triangles)" + (textures?.Missing.Count > 0 ? $" ({textures.Missing.Count} missing)" : "");
+                           $"{modelScene?.Batches.Count ?? 0} models ({modelScene?.Triangles ?? 0} triangles)" + (textures?.Missing.Count > 0 ? $" ({textures.Missing.Count} missing)" : "") + string.Concat(crowds.Select(c => "\nToo much in one place: " + c));
         }
 
         ObjectMap LoadObjectFile(string folder, string name, int number, ObjectFileKind kind)
@@ -340,13 +341,25 @@ namespace U9Editor.App
             // camera points make the scenes
             if (current != null && touched.Any(o => o.Kind == ObjectFileKind.Nonfixed && o.Source.Type == CameraPoint.Type) && sceneTimer == null) ShowScenes();
             if (HighwayLines.IsVisible && (structural || touched.Any(o => o.IsArrival))) ShowHighwayLines();
+            if (structural) WarnOfCrowds();
             View.PruneSelection();
             if (selected != null && selected.Source.Removed) { View.SelectObject(null); }
             else Select(selected);
             UpdateTitle();
         }
 
-        /// <summary>Runs an edit, showing why if the files do not allow it.</summary>
+        IReadOnlyList<string> crowds = Array.Empty<string>();
+
+        /// <summary>Says once, behind what the edit itself says, where the map now holds more than the game has room for.</summary>
+        void WarnOfCrowds()
+        {
+            if (editor == null) return;
+            var now = Crowding.Of(new[] { editor.Fixed, editor.Nonfixed }.Where(m => m != null).SelectMany(m => m.Objects), characters);
+            bool more = now.Count > crowds.Count;
+            crowds = now;
+            if (more) Dispatcher.UIThread.Post(() => StatusText.Text = $"{StatusText.Text} Too much in one place: {now[^1]}.");
+        }
+
         /// <summary>Runs an edit; false, with the reason in the status bar, when it could not be done.</summary>
         bool Edit(Action a)
         {
@@ -395,6 +408,7 @@ namespace U9Editor.App
             EditRow.Text = (s.MapY / 128.0).ToString("0.###", ci);
             EditZ.Text = s.Z.ToString(ci);
             EditYaw.Text = (Math.Round(MapEditor.Yaw(s.Rotation), 1) + 0.0).ToString("0.#", ci);     // + 0.0: no "-0"
+            ShowFlags(o);
             ObjectDetails.Text = $"flags 0x{s.Flags:X}" + (o.Kind == ObjectFileKind.Nonfixed ? $", link {s.Link}, model {s.Model}" : "") +
                                  (o.Model >= 0 ? $", draws model {o.Model}" : ", no model") + (o.IsLinkZone ? ", map link zone" : "") +
                                  $"\nchunk ({s.ChunkX / 4096}, {s.ChunkY / 4096}), file offset 0x{s.FileOffset:X}" +
@@ -1102,7 +1116,7 @@ namespace U9Editor.App
             int tile = h.X / 16 + h.Row / 16 * terrain.TilesX;
             return $"{prefix}point ({h.X}, {h.Row})  height {p.Height}{SlopeOf(h)}  texture {p.Texture}{StepsOn(p.Texture)}  frame {p.Frame}" +
                    $"{(p.Hole ? "  hole" : "")}  turn {p.Rotation}{(p.Bit15 ? "  bit15" : "")}" +
-                   $"   tile {h.X / 16},{h.Row / 16}  chunk {terrain.TileChunks[tile]}   raw 0x{p.Raw:X8}";
+                   $"   tile {h.X / 16},{h.Row / 16}  chunk {terrain.TileChunks[tile]}   raw 0x{p.Raw:X8}{(DeepSea.At(current?.Number ?? 0, terrain.WaterLevel, p.Height) is string deep ? "   " + deep : "")}";
         }
 
         void ShowBox(Avalonia.Rect? r)

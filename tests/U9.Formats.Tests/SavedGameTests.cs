@@ -335,6 +335,40 @@ namespace U9.Formats.Tests
         }
 
         [Fact]
+        public void The_mark_of_the_wizard_eye_is_cleared()
+        {
+            var g = SavedGame.Read(Game());
+            var healthy = g.ToBytes();
+            g.SetFlag(766, 1);
+            Assert.Equal(new[] { SaveFault.WizardEye }, g.Faults());
+            g.Repair(SaveFault.WizardEye);
+            Assert.Equal(healthy, g.ToBytes());
+            Assert.True(SavedGame.OnlyWhenNamed(SaveFault.ShipUnderWay));
+        }
+
+        [Theory]
+        [InlineData(19, true)]
+        [InlineData(3, false)]              // not a ship
+        public void A_ship_under_way_is_found_and_stopped(byte controller, bool found)
+        {
+            const int Ship = 185;
+            var map = ObjectMap.Load(GameData.PathOf(Path.Combine("runtime", "nonfixed.9")), ObjectFileKind.Nonfixed);
+            var o = map.Objects.First(x => x.Type >= 512 && map.CanLeaveChunk(x));
+            BitConverter.TryWriteBytes(map.Data.AsSpan(o.FileOffset + 0x0A), (ushort)Ship);
+            Assert.Equal(Ship, o.Type);
+            map.ClearFlags(o, 0x4000);
+            var still = map.ToBytes();
+            map.AddFlags(o, 0x4000);
+            var g = SavedGame.Read(Game(objects: map.ToBytes()));
+            g.Raw2(Ship)[0xB0] = controller;
+            Assert.Equal(found, g.Faults().Contains(SaveFault.ShipUnderWay));
+            if (!found) return;
+            g.Repair(SaveFault.ShipUnderWay);
+            Assert.DoesNotContain(SaveFault.ShipUnderWay, g.Faults());
+            Assert.True(g.ToBytes().AsSpan().IndexOf(still) > 0);
+        }
+
+        [Fact]
         public void What_should_have_ended_is_ended()
         {
             var g = SavedGame.Read(Game());

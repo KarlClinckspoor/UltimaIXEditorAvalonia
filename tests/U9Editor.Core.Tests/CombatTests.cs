@@ -119,6 +119,9 @@ namespace U9Editor.Core.Tests
             Assert.True(CombatMath.AvatarHits(t, a, longsword, "Longsword", ghost).Never);
             var flaming = t.WeaponOf(4773).Value;                                // slash + fire: the 0 is skipped
             Assert.False(CombatMath.AvatarHits(t, a, flaming, "Flaming Sword", ghost).Never);
+            var bane = t.Weapons().First(w => w.Type == 5217);
+            Assert.True(CombatMath.AvatarHits(t, a, longsword, "Longsword", ed.Npcs[306]).Never);
+            Assert.False(CombatMath.AvatarHits(t, a, bane, "his bane", ed.Npcs[306]).Never);
             Assert.True(CombatMath.AvatarHits(t, a, longsword, "Longsword", ed.Npcs[1]).Never);   // Lord British: invulnerable
         }
 

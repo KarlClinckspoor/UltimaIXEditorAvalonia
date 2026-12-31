@@ -127,7 +127,11 @@ namespace U9.Formats.Tests
             Assert.True(npcs[1].Invulnerable);                                // Lord British
             npcs.Set(hound.Index, NpcField.Hp, 150);
             npcs.Set(hound.Index, NpcField.Defence, 300);                     // clamped to a byte
+            int protection = npcs.Get(hound.Index, NpcField.Protection);
+            npcs.Set(hound.Index, NpcField.Protection, 750);
             var back = NpcTable.Read(npcs.ToBytes());
+            Assert.Equal(750, back.Get(hound.Index, NpcField.Protection));
+            npcs.Set(hound.Index, NpcField.Protection, protection);
             Assert.Equal((150, 150, 150, 255), (back[hound.Index].Hp, back[hound.Index].MaxHp, back[hound.Index].BaseHp, back[hound.Index].Defence));
             npcs.Set(hound.Index, NpcField.Hp, 99);
             npcs.Set(hound.Index, NpcField.Defence, 40);

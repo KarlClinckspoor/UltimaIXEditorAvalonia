@@ -41,7 +41,7 @@ namespace U9.Formats.Tests
         [InlineData(0x21, 0, 255, "red 255, green 0, blue 0")]
         [InlineData(0x56, 1080, 360, "from 18:00, until 6:00")]
         [InlineData(0x92, 12, 0, "sound 11")]
-        [InlineData(0x72, 0b1010, 0, "spells 1, 3")]
+        [InlineData(0x72, 0b1010, 0, "spells 1 Stone, 3 Ignite")]
         [InlineData(0x13, 7, 0, "no effect")]
         [InlineData(0x40, 0x0A05, 0x0302, "The Avatar only, unit 1, width 10, depth 2, height 3")]
         public void ValuesAreSaidInWords(int id, int a, int b, string words) =>

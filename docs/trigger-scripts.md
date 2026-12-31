@@ -131,7 +131,7 @@ of the way each run and snaps within 0.05.
 | 17 | goto | label B (0 ends) |
 | 1F | change map | map B & 0xFF (0: this one); arrival: the class 1134 object with the current link (+ offset), map-wide; ends the script. B & 0x300 = 0x100: the teleport effect 0x3EB on the Avatar before and after; 0x8000: the Avatar arrives as far from the marker as from the marker with link − 1 here, and keeps the direction; 0x4000: on the same map, running processes go on |
 | 21 | pick | B from 1 to 1023 (else nothing): gather up to B matching objects (random replacement once full, random(B+1), not uniform). The next **dispatched** op (label and no-op commands included) works on them, ignoring its own A, link and range. Interpreter ops and gotos do not take the list. An empty pick still swallows the next op |
-| 2A | fire a missile † | a `FireMissleProcess` (0x657DA0) from the trigger. B >> 11 the kind (4 fireball, 5 arrow; 0 to 3 one family, 1 and 3 explode; the others not looked at); B & 0x600: 0x200 at the nearest object of class A with the op's link within 0x800 units, 0x600 at the Avatar, 0x400 straight ahead, 0 along the direction in B's low 9 bits (three signed 3-bit numbers x, y, z). Live: script 2499 (B 0x2600, at the Avatar) killed the Avatar within 2 s |
+| 2A | fire a missile † | a `FireMissleProcess` (0x657DA0) from the trigger. B >> 11 the kind (4 fireball, 5 arrow; 0 to 3 one family, 1 and 3 explode; the others below); B & 0x600: 0x200 at the nearest object of class A with the op's link within 0x800 units, 0x600 at the Avatar, 0x400 straight ahead, 0 along the direction in B's low 9 bits (three signed 3-bit numbers x, y, z). Live: script 2499 (B 0x2600, at the Avatar) killed the Avatar within 2 s |
 | 2C | range | B × 128 units, or B & 0x7FFF with the top bit; 0 = 0x500 |
 | 2F | if link | compare as 0x15 |
 | 30 | A = 0xD7: use the trigger | needs the trigger's flag 0x10. B 0 silences what it is saying (0x4BDC60); B ≠ 0 starts Hawkwind's conversation in state B, with the trigger as the one who speaks: global 0x837BA4 = B, the trigger retyped to 0xD7 for a moment and used (0x4BEE70). Other A: sent to objects |
@@ -251,6 +251,12 @@ A trigger zone runs OO A once when somebody comes in and OO B once when they lea
 The kinds of damage of command 50 (table 0x7931A8), 0 to 10: 0x1, 0x2, 0x4, 0x8, 0x10, 0x20, 0x40, 0x80, 0x100, 0x200, 0x400.
 The sizes of an effect (0F, table 0x793188), 0 to 7: 1, 8, 20, 40, 90, 170, 300, 500; each effect uses its two in its own way.
 
-## Open
+The missiles of 2A: 0 to 3 are type 2149 with a glow (4252), 1 and 3 explode, 2 and 3 fly at half the speed; 4 fire (4252), 10 to 49 damage;
+5 arrow (1298), 5 to 19 damage; 6 and 9 type 2131 at two speeds; 7 type 5244; 8 type 5239; 10 to 13 types 5240 to 5243; 14 to 17 types 5245
+to 5248; 18 to 31 nothing. Only 4 and 5 do damage by themselves (0x6569B0).
 
-- The missile kinds (2A) above 5.
+The special functions of 3D (0x548900): 0 starts a shrine's cleansing scene; 1 marks all lights for new work; 2 camera upside down, 3
+upright; 4, 5, 6 a red, white, blue light on the object, 7 takes it away; 8 draws the weapon; 9 to 11 nothing; 12 Raven takes the Avatar's
+things (story flag 378), 13 gives them back; 14 deletes everything carried except types 4881 and 5737; 15 lies down in the nearest bed (512
+units), 16 gets up; 17 opens the journal and sets the health to 0; 18 a screen effect on the running camera move; 19 ends the camera move; 20
+start values from flag 480; 21 ends the scripts; 22 puts the Avatar on the ship; 23 Raven's voyage begins.

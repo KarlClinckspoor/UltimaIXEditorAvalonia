@@ -6,6 +6,15 @@ namespace U9.Formats.Triggers.Language
     public static class TriggerMeanings
     {
         /// <summary>The meaning of an action or a property after each(...). ; null when there is none.</summary>
+        /// <summary>What to know before using a constant; null for nothing special.</summary>
+        public static string OfConstant(string name) => name switch
+        {
+            "DELETE_INVENTORY" => "deletes what the Avatar carries: cannot be undone",
+            "END_GAME" => "opens the journal and takes all health: the Avatar dies",
+            "END_SCRIPTS" => "ends this script and those that called it, while the Avatar or Raven talks",
+            _ => null,
+        };
+
         public static string OfAction(string word) => TriggerForm.Find(word, false)?.Meaning ?? Actions.GetValueOrDefault(word);
 
         /// <summary>The meaning of a property after any(...). in a test.</summary>
@@ -42,7 +51,6 @@ namespace U9.Formats.Triggers.Language
             ["clear_flags"] = "clears object flags, by name or number",
             ["toggle_flags"] = "flips object flags, by name or number",
             ["activity"] = "NPCs: what they do, and with what",
-            ["special"] = "one of the game's built-in special functions",
         };
 
         static readonly Dictionary<string, string> Tests = new()

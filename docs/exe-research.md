@@ -1026,6 +1026,10 @@ are not blows. **High** for the crash and what helps; each of the four was loade
 flight did not crash in the tries but had the interface in a state that made no sense. Of those saved while poisoned a few are
 said not to load; that was not seen here.
 
+**Two that stay after loading** (read, not tried: **medium**). The Wizard Eye sets story flag 766 and only its end clears it (0x64EAF0,
+0x64EC10); the spell is not loaded again, and with the flag set clicks in the world do nothing. A ship whose object has flag 0x4000 is
+taken for the one the player steers (0x622750), whoever steered it.
+
 **Six more**, found by the decompile project with an outside review, and tried here on its files, broken and repaired:
 
 | Saved | What stays | What helps |

@@ -183,7 +183,7 @@ There is no `else` and no block: the game's ops cannot express them. Every `if` 
 | `screen_black()` `screen_clear()` `fade_out(3ms, 5ms)` `fade_in(20ms, 10ms)` | 63 | black over the screen: at once, or in 255 steps of so many ms, in the middle and in the corners (`fade_out` goes to black) |
 | `camera_keeps(NPCS_ACTIVE \| OBJECTS_SHOWN)` | 5C | what stays awake far from the Avatar while a camera scene runs; `camera_keeps(0)` neither |
 | `npcs_to_combat()` | 34 | every NPC that is not fighting gets the combat activity |
-| `fire_missile(FIREBALL, aim: AVATAR, class == Markers, link)` | 2A | the trigger shoots. Kinds `FIREBALL`, `ARROW` or a number; aims `NEAREST` (the nearest matching object), `AVATAR`, `FORWARD`, `DIRECTION` (with `direction: n`) |
+| `fire_missile(FIREBALL, aim: AVATAR, class == Markers, link)` | 2A | the trigger shoots. Kinds `FIREBALL`, `ARROW`, `ORB`, `GLOW`, `TYPE_5239` and so on, or a number: only `FIREBALL` (10 to 49) and `ARROW` (5 to 19) hurt by themselves; aims `NEAREST` (the nearest matching object), `AVATAR`, `FORWARD`, `DIRECTION` (with `direction: n`) |
 | `avatar.attribute[2] += 1` `-= 1` `= 3` | 62 | one of eight numbers from 0 to 3: 0 strength, 1 dexterity, 2 intelligence, 3 fists, 4 one-handed, 5 two-handed, 6 staff, 7 ranged. Changing 0 sets the largest health to 30 a point (30 at 0) and heals; changing 2 sets the largest mana to 10 a point (10 at 0) and fills it |
 
 ### Actions on objects
@@ -233,7 +233,7 @@ and `cast` goes to the object itself. `fight_...` and `face_...` look 11 points 
 | `.npc_state(PEACEFUL \| INVULNERABLE)` | 5D | `PEACEFUL`: neither fights nor is attacked; `INVULNERABLE`: cannot be hurt. What is not named is taken back; `npc_state(0)` both |
 | `.storm(15, 8s)` | 3C | the storm moves to the object in so many seconds of the game clock, and gets stronger or weaker by the difference between the strength (0 to 15) and what is felt at the camera. So `storm(0, 10s)` ends a storm only when the Avatar stands in it. Not on map 61. `HALF_FOG` halves a second value |
 | `.belongs_to_all_cells()` | 4A | a large object counts in every part of the map it reaches into |
-| `.special(n)` | 3D | one of the game's built-in special functions (0 to 23 in the shipped scripts; 21 ends the script and every script that called it, but only while the Avatar or Raven is talking) |
+| `.special(n)` | 3D | one of the game's built-in special functions, by name or number: `CLEANSE_SHRINE`, `TAKE_INVENTORY`, `LIE_DOWN` and so on. `DELETE_INVENTORY` cannot be undone, `END_GAME` takes all health (0 to 23 in the shipped scripts; 21 ends the script and every script that called it, but only while the Avatar or Raven is talking) |
 
 ### Tests
 

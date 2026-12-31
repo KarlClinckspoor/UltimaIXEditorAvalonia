@@ -59,6 +59,7 @@ namespace U9Editor.Core
             Object = o;
             DistanceUnits = o.Map.PropertiesOf(o).Where(p => p.Id == PropertySegment.MiscUsecode1).Select(p => p.A).FirstOrDefault();
             var (yaw, pitch) = Angles(o.Rotation);
+            (yaw, pitch) = (MathF.Round(yaw) % 360, MathF.Round(pitch));      // the game turns by whole degrees (0x500820)
             var target = new Vector3((float)o.PointX, MapSpace.WorldYFromObject(o.Z - PivotDrop), space.WorldZ((float)o.PointRow));
             Pose = new CameraPose(target, yaw, pitch, DistanceUnits / MapSpace.ObjectUnitsPerPoint);
         }

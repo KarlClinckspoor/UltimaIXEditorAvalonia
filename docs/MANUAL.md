@@ -450,6 +450,13 @@ left. The ground's texture alone decides it, so painting another texture changes
 Nothing else follows from the ground's texture. Lava and swamp hurt because of the liquid in them, which comes from Water
 objects, not because of the ground painted there.
 
+**The deep sea of Britannia.** On map 9 only, water more than 800 units deep takes the breath of a swimmer even at the surface: slowly down
+to 1410 units, in 30 seconds at 1500, in 5 at 2000, and then 20 health at every picture. It makes a border that needs no wall. The bar at the
+bottom says "deep sea" where the mouse is over such water.
+
+**Too much in one place.** The editor warns when 8 x 8 points hold more than 1,800 objects or when more than 159 creatures and generators are
+close together: the game has no room for more.
+
 ## Measuring jumps and runs
 
 The Measure tool answers two questions about two places, A and B: can the Avatar jump from A to B, and how long does
@@ -832,6 +839,7 @@ each creature needs to kill you in each armour set. Hold the mouse over a cell t
 Damage is a random number between the weapon's lowest and highest, times the defender's multiplier for the damage type,
 plus the Avatar's strength bonus (0, 2, 4 or 8) and 5 for the Gauntlets of Fury, less the defence. A creature's defence is
 random from 0 to its value. A character of kind -1 has no fighting AI: nothing hurts them and they never attack.
+Of the Avatar's weapons only one, type 5217, hurts Lothar.
 On map 14, where a new game starts, nothing hurts the Avatar. After a hit a character cannot be hurt again for a moment. The Avatar's is the sum of a roll for each armour piece and a tenth of the shield's roll.
 Blocking, poison, spells, and damage or defence set on a single object are left out. Attack 4 of a one-handed weapon is a
 bash with the shield, by the shield's numbers, so without a shield there is none. Attack 2 of a staff is a kick.
@@ -843,7 +851,8 @@ its version there with the first blow that lands on a creature that bleeds, unti
 
 - **Weapons:** damage, reach and hit radius; for a shield, its block roll.
 - **Armour**.
-- **Creatures:** hit points, defence and kind. The kind decides how a creature moves and fights, so give it only the kind of
+- **Creatures:** hit points, defence, protection and kind. Protection is how many milliseconds a character cannot be hurt again
+  after a hit: more of it weakens fast weapons and groups of enemies more than defence does. The kind decides how a creature moves and fights, so give it only the kind of
   one with the same body: another may stop the game at its first blow, and the editor asks first. The attack chosen here is for the tables only; the game does not store it.
 - **Natural attacks:** damage and damage types.
 - **Damage multipliers:** 64 kinds of creature by 11 types of damage.
@@ -932,6 +941,8 @@ takes it out:
 | `InvisibilityRunning` | while an invisibility spell worked | the spell is over; without the repair it may never end |
 | `PoisonEdge` | while poisoned; `save-info` says whether the game can load it | the green edge of the screen is gone; the poison itself goes on (1 health every 8 seconds) until it is used up or cured |
 | `UsedDoor` | after `save-move` to another map | the door it made is gone |
+| `WizardEye` | while the Wizard Eye flew | the mouse works in the world again |
+| `ShipUnderWay` | while a ship was under way | the ship lies still and does not take the controls. Only repaired when you name it: leave it when the Avatar was steering |
 
 Name faults behind the files to repair only those; a scene that loads well is better left alone. For `Blow` the program needs the
 game's `static/anim.flx`. It finds it when the file is in the game's `savegame` folder; otherwise add `--game <gamedata>`.

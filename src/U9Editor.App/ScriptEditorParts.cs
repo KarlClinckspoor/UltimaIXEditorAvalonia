@@ -177,7 +177,7 @@ namespace U9Editor.App
                 foreach (var f in form.Fields)
                 {
                     if (f.Key != null) list.Add(new ScriptCompletion(f.Key + ": ", "argument of " + form.Name));
-                    foreach (var (name, _) in f.Names) list.Add(new ScriptCompletion(name, f.Key == null ? form.Name : f.Key + ": of " + form.Name));
+                    foreach (var (name, _) in f.Names) list.Add(new ScriptCompletion(name, TriggerMeanings.OfConstant(name) ?? (f.Key == null ? form.Name : f.Key + ": of " + form.Name)));
                 }
                 if (form.Selects) list.Add(new ScriptCompletion("class", "selection"));
             }

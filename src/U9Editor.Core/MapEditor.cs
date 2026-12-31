@@ -261,6 +261,28 @@ namespace U9Editor.Core
             return true;
         }
 
+        /// <summary>The flags of an object that can be set by hand. What 0x4000 and 0x8000 do depends on the type.</summary>
+        public static readonly IReadOnlyList<(uint Bits, string Name, string Tip)> ObjectFlags = new (uint, string, string)[]
+        {
+            (0x2, "Solid", "Flag 0x2: people and things collide with it"),
+            (0x40, "Not pointed at", "Flag 0x40: the crosshair passes through it. A lamp with this gives no light"),
+            (0x1000, "Translucent", "Flag 0x1000: its See-through property works"),
+            (0x4000, "On or open", "Flag 0x4000: a thing is on, open or in use. A generator, fog area or trigger zone (when entered) is switched off by it"),
+            (0x8000, "Locked", "Flag 0x8000: a chest or door is locked. A trigger zone does nothing when left"),
+            (0x40000, "Not drawn", "Flag 0x40000: it is there but not seen"),
+            (0x40100, "Hidden until shown", "Flags 0x100 and 0x40000: not there until a script shows it"),
+        };
+
+        /// <summary>Sets or clears flags of objects, as one step; false when nothing changes.</summary>
+        public bool SetFlags(IReadOnlyList<SceneObject> objects, uint bits, bool on)
+        {
+            var list = objects.Where(o => !o.Source.Removed && (on ? (o.Source.Flags & bits) != bits : (o.Source.Flags & bits) != 0)).ToList();
+            if (list.Count == 0) return false;
+            foreach (var map in list.GroupBy(o => o.Source.Map).ToList())
+                Apply(map.Key, "change flags", () => { foreach (var o in map) if (on) map.Key.AddFlags(o.Source, bits); else map.Key.ClearFlags(o.Source, bits); return 0; });
+            return true;
+        }
+
         public void Remove(SceneObject o) => Apply(o.Source.Map, "delete", () => { o.Source.Map.Remove(o.Source); return 0; });
 
         /// <summary>
