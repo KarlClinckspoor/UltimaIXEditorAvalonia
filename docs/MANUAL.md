@@ -983,7 +983,7 @@ The menu also sets how the game starts:
   game's `mods` folder. The status bar reports problems in the mods. With text mods on, the port keeps its saved games in a folder of their own,
   `savegame_NAME` ([mod-format.md](mod-format.md#text-mods)).
 
-If the game does not start, or stops at once, a window says why.
+If the game does not start, or stops at once, a window says so, with the reason if the game gave one.
 
 In the game, Ctrl+H passes an hour and Ctrl+Y switches flying on and off.
 

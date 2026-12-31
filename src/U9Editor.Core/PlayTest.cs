@@ -211,6 +211,7 @@ namespace U9Editor.Core
                 if (o.With == PlayWith.LinuxPortRebuilt && RebuiltOf(o) is string patch && IsPatch(patch))
                     File.WriteAllBytes(Path.Combine(folder, RebuiltName), ClangPatch.Apply(original, File.ReadAllBytes(patch)));
                 if (o.With is PlayWith.LinuxPort or PlayWith.LinuxPortRebuilt) WriteMods(folder, o, original, program);
+                if (o.With == PlayWith.LinuxPortRebuilt && NewGameStart.In(original) is { } own) AddMap(gameRoot, folder, own.Map);
                 WriteSettings(gameRoot, folder, o);
                 if (o.With == PlayWith.U9gl) WriteU9gl(folder, spot, o);
                 else if (o.With != PlayWith.Wine) File.WriteAllText(Path.Combine(folder, CallsName), spot is { } to ? Calls(to, o) : o.With == PlayWith.LinuxPortRebuilt && MovedStart(original, program) is { } start ? StartCalls(start) + ItemCalls(program) : o.With == PlayWith.LinuxPortRebuilt ? ItemCalls(program) : "");
@@ -254,6 +255,33 @@ namespace U9Editor.Core
                 if (load != null) load = load.TrimEnd() + $"\n{CombatMod}\n";
             }
             if (load != null) File.WriteAllText(Path.Combine(mods, "load.txt"), load);
+        }
+
+        /// <summary>
+        /// The rebuilt program always begins on the map the game itself begins on, before the loader sends the Avatar elsewhere,
+        /// and ends without a word when that map is not there. The example adventure has only its own maps, so its run borrows
+        /// this one from the game the example was made from.
+        /// </summary>
+        static void AddMap(string gameRoot, string folder, int map)
+        {
+            var missing = new[] { $"static/terrain.{map}", $"static/fixed.{map}", $"runtime/nonfixed.{map}" }.Where(f => GamePaths.Find(gameRoot, f) == null).ToList();
+            if (missing.Count == 0) return;
+            string source = SampleGame.SourceOf(gameRoot);
+            var found = missing.Select(f => source == null ? null : GamePaths.Find(source, f)).ToList();
+            if (found.Contains(null))
+                throw new InvalidOperationException($"The rebuilt program always begins on map {map}, and this game folder does not have it ({string.Join(", ", missing)})." +
+                    (source == null ? "" : $" It is not in {source} either, the game this example was made from.") + " Choose Play > In the Linux port instead.");
+            string shared = Directory.EnumerateDirectories(folder).First(d => Path.GetFileName(d).Equals("static", StringComparison.OrdinalIgnoreCase));
+            if (new DirectoryInfo(shared).LinkTarget is string to)      // a folder of links instead of one link, so nothing is added to the game's own
+            {
+                Directory.Delete(shared);
+                Directory.CreateDirectory(shared);
+                foreach (var f in Directory.EnumerateFiles(to)) File.CreateSymbolicLink(Path.Combine(shared, Path.GetFileName(f)), f);
+            }
+            string runtime = Directory.EnumerateDirectories(folder).First(d => Path.GetFileName(d).Equals("runtime", StringComparison.OrdinalIgnoreCase));
+            foreach (var (name, from) in missing.Zip(found))
+                if (name.StartsWith("static", StringComparison.Ordinal)) File.CreateSymbolicLink(Path.Combine(shared, Path.GetFileName(name)), from);
+                else File.Copy(from, Path.Combine(runtime, Path.GetFileName(name)));
         }
 
         static bool CombatTablesFit(byte[] exe) => U9.Formats.Combat.CombatTables.Check(exe) == null;

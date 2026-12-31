@@ -229,6 +229,35 @@ namespace U9Editor.Core.Tests
         }
 
         [Fact]
+        public void The_rebuilt_program_gets_the_map_it_begins_on_also_in_the_example_that_lacks_it()
+        {
+            if (!OperatingSystem.IsLinux()) return;
+            string exe = U9.Mods.GamePaths.FindExe(GameFolder.FindNear(AppContext.BaseDirectory).Root), source = Path.Combine(top, "source");
+            File.Copy(exe, Path.Combine(Game, "u9.exe"), true);
+            string loader = Path.Combine(top, "u9linux");
+            File.WriteAllBytes(loader, new byte[] { 0x7F, (byte)'E', (byte)'L', (byte)'F' });
+            File.WriteAllText(Path.Combine(top, "u9_clang.exe"), "MZ");
+            var o = new PlayOptions { Loader = loader, With = PlayWith.LinuxPortRebuilt };
+            Assert.Contains("map 14", Assert.Throws<InvalidOperationException>(() => PlayTest.Prepare(Game, Play, Spot, o)).Message);
+            Assert.Empty(Directory.GetDirectories(Play));
+            foreach (var f in new[] { "static/terrain.14", "static/fixed.14", "runtime/NONFIXED.14" })
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(source, f)));
+                File.WriteAllText(Path.Combine(source, f), "of the source");
+            }
+            Put("u9editor-sample.txt", source);
+            string run = PlayTest.Prepare(Game, Play, Spot, o);
+            foreach (var f in new[] { "static/terrain.14", "static/fixed.14", "runtime/nonfixed.14" }) Assert.Equal("of the source", Read(run, f));
+            Assert.Equal("fixed", Read(run, "static/fixed.9"));
+            File.WriteAllText(Path.Combine(run, "runtime/nonfixed.14"), "written by the game");
+            Assert.Equal("of the source", Read(source, "runtime/NONFIXED.14"));
+            Assert.False(File.Exists(Path.Combine(Game, "static", "fixed.14")));
+            // the original program begins where the example says, and needs no other map
+            o.With = PlayWith.LinuxPort;
+            Assert.False(File.Exists(Path.Combine(PlayTest.Prepare(Game, Play, Spot, o), "static", "fixed.14")));
+        }
+
+        [Fact]
         public void A_start_script_with_a_game_folder_of_its_own_is_refused_and_the_program_near_it_found()
         {
             string script = Path.Combine(top, "record.sh"), program = Path.Combine(top, "port", "out", "bin", "linux", "u9linux");

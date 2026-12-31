@@ -180,7 +180,7 @@ namespace U9Editor.App
         async Task PlayFrom(Point? at, string where)
         {
             if (game == null || current == null || startingPlay) return;
-            if (playing is { HasExited: false }) { StatusText.Text = "The game started from here is still running: close it first."; return; }
+            if (playing is { HasExited: false }) { await NotStarted("The game started from here before is still running. Close it first."); return; }
             DropKitTemporaries();       // a ghost or wall preview is nothing to stand on
             PlaySpot? spot = null;
             string begins = "as set in Where a new game starts";
@@ -263,15 +263,18 @@ namespace U9Editor.App
         /// <summary>Under Wine a game that fails ends as quietly as one that was closed, only sooner.</summary>
         static readonly TimeSpan TooSoon = TimeSpan.FromSeconds(8);
 
+        /// <summary>The rebuilt program can end by itself with code 0; nobody closes a game before its first picture.</summary>
+        static readonly TimeSpan BeforeThePicture = TimeSpan.FromSeconds(3);
+
         async void PlayEnded(Process p, string folder, PlayWith with, TimeSpan ran)
         {
             int code = p.ExitCode;
             if (playing == p) playing = null;
             p.Dispose();
             bool wine = with is PlayWith.U9gl or PlayWith.Wine;
-            if (wine ? ran > TooSoon : code == 0) { StatusText.Text = "The game was closed."; return; }
-            string said = PlayTest.Complaint(folder) is string c ? ": " + c : wine ? ", without a message." : "";
-            await NotStarted($"It ended after {ran.TotalSeconds:0} seconds (code {code}){said}\n\nLog: {PlayTest.LogIn(folder)}", "The game stopped");
+            if (wine ? ran > TooSoon : code == 0 && ran > BeforeThePicture) { StatusText.Text = "The game was closed."; return; }
+            string said = PlayTest.Complaint(folder) is string c ? ": " + c : ", without a message.";
+            await NotStarted($"It ended after {ran.TotalSeconds:0.#} seconds (code {code}){said}\n\nLog: {PlayTest.LogIn(folder)}", "The game stopped");
         }
 
         /// <summary>The game reads the saved files, so unsaved work is saved first, or left out if so wished. False: do not start.</summary>
