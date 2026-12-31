@@ -98,7 +98,12 @@ namespace U9Editor.App
             var o = propOwner;
             Edit(() =>
             {
-                if (editor.SetObjectLink(o, link)) StatusText.Text = $"The link number is now {link}. {(MapEditor.LinkWarning(link) is string w && !(o.Source.Type == 3030 && link is >= 32768 and <= 65000) ? w + " " : "")}Ctrl+Z undoes it.";
+                if (Many is { } all && propTarget == o.Source)
+                {
+                    int n = editor.SetObjectLinks(all, link);
+                    StatusText.Text = n == 0 ? "They have that link number already." : $"The link number of {n} objects is now {link}. {(MapEditor.LinkWarning(link) is string lw ? lw + " " : "")}Ctrl+Z undoes it.";
+                }
+                else if (editor.SetObjectLink(o, link)) StatusText.Text = $"The link number is now {link}. {(MapEditor.LinkWarning(link) is string w && !(o.Source.Type == 3030 && link is >= 32768 and <= 65000) ? w + " " : "")}Ctrl+Z undoes it.";
             });
             ShowContents(o, sameObject: true);
         }
@@ -186,8 +191,9 @@ namespace U9Editor.App
             var target = propTarget;
             Edit(() =>
             {
-                editor.AddProperty(owner, target, c.Id, a, b);
-                StatusText.Text = $"Added {PropertyNames.NameOf(c.Id)}: {MeaningOf(c.Id, target.Type).Describe(value, NameInProperty)}. Ctrl+Z undoes it.{LightProblem(target)}";
+                int n = 1;
+                if (AllOf(target) is { } all) n = editor.PutProperty(all, c.Id, a, b); else editor.AddProperty(owner, target, c.Id, a, b);
+                StatusText.Text = $"Added{(n > 1 ? $" to {n} objects" : "")} {PropertyNames.NameOf(c.Id)}: {MeaningOf(c.Id, target.Type).Describe(value, NameInProperty)}. Ctrl+Z undoes it.{LightProblem(target)}";
             });
             editors[editor.MapNumber] = editor;
             ShowContents(owner, sameObject: true);
@@ -206,6 +212,9 @@ namespace U9Editor.App
                 : !range && flicker ? " It flickers but has no Light Range, so it has no limit: set a range and a colour too." : "";
         }
 
+        /// <summary>The selected objects when several are and the properties shown are those of one of them: a change goes to all. Else null.</summary>
+        List<SceneObject> AllOf(MapObject target) => Many is { } all && target == propOwner?.Source ? all : null;
+
         static bool ParseValue(string text, out int v)
         {
             v = 0;
@@ -220,8 +229,9 @@ namespace U9Editor.App
             var target = propTarget;
             Edit(() =>
             {
-                editor.RemoveProperty(owner, target, pi.Property);
-                StatusText.Text = $"Removed {pi.Property.Name}. Ctrl+Z puts it back.";
+                int n = 1;
+                if (AllOf(target) is { } all) n = editor.TakeProperty(all, pi.Property.Id); else editor.RemoveProperty(owner, target, pi.Property);
+                StatusText.Text = $"Removed {pi.Property.Name}{(n > 1 ? $" from {n} objects" : "")}. Ctrl+Z puts it back.";
             });
             editors[editor.MapNumber] = editor;
             ShowContents(owner, sameObject: true);

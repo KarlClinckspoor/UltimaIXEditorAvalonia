@@ -33,7 +33,7 @@ namespace U9Editor.App
     /// The 3D view, after the UW editor's LevelView: hosts <see cref="TerrainRenderer"/> in Avalonia's OpenGL
     /// control and turns mouse and keys into camera moves and picks. It draws only when something changed.
     /// Mouse: left click selects, Ctrl+click adds or takes away an object, Ctrl+left drag selects the objects in a box;
-    /// in Move mode a left drag on the selection moves it, in Rotate mode turns it; other left or right drags orbit
+    /// in Move mode a left drag on the selection moves it, in Rotate mode turns it, and the arrows and rings on it do so along one axis; other left or right drags orbit
     /// (or look round, flying), middle or Shift+left drag pans, wheel zooms (flying: moves forward).
     /// Keys: W/A/S/D or arrows move, Q/E turn, R/F raise and lower, +/- zoom, Home frames the map.
     /// </summary>
@@ -71,7 +71,7 @@ namespace U9Editor.App
 
         public bool HitTest(Point point) => new Rect(Bounds.Size).Contains(point);
 
-        public void Redraw() => RequestNextFrameRendering();
+        public void Redraw() { RequestNextFrameRendering(); Drawing?.Invoke(); }
 
         // ---- GL
 
@@ -165,15 +165,24 @@ namespace U9Editor.App
         /// The object under a screen point, if any is in front of the terrain: the first model the ray meets, or a
         /// marker within a few pixels (markers are drawn for every object with models off, else for map-change zones).
         /// </summary>
-        public SceneObject PickObjectAt(Point p, TerrainHit terrainHit) => PickObjectAt(p, terrainHit, out _);
+        public SceneObject PickObjectAt(Point p) => PickObjectAt(p, out _);
+
+        /// <summary>The ground as it is drawn under a screen point: through its holes, and from below where the eye is under it.</summary>
+        TerrainHit GroundSeenAt(Point p)
+        {
+            if (raster == null || !State.ShowTerrain) return TerrainHit.None;
+            Camera.Ray((float)p.X, (float)p.Y, (float)Bounds.Width, (float)Bounds.Height, out var o, out var d);
+            return TerrainPicker.Pick(raster, space, o, d, throughHoles: !State.ShowHoles);
+        }
 
         /// <param name="nearest">How far along the ray it is, or the ground when there is none.</param>
-        SceneObject PickObjectAt(Point p, TerrainHit terrainHit, out float nearest)
+        SceneObject PickObjectAt(Point p, out float nearest)
         {
+            var terrainHit = GroundSeenAt(p);
             nearest = float.PositiveInfinity;
             if (objects == null) return null;
             Camera.Ray((float)p.X, (float)p.Y, (float)Bounds.Width, (float)Bounds.Height, out var origin, out var dir);
-            float terrainT = terrainHit.Hit && State.ShowTerrain ? Vector3.Dot(terrainHit.World - origin, dir) : float.PositiveInfinity;
+            float terrainT = terrainHit.Hit ? Vector3.Dot(terrainHit.World - origin, dir) : float.PositiveInfinity;
             SceneObject model = null;
             float modelT = terrainT;
             if (ModelsDrawn) model = objects.PickModel(models, space, origin, dir, terrainT, KindShown, out modelT);
@@ -226,7 +235,19 @@ namespace U9Editor.App
             FlyChanged?.Invoke();
             CameraMoved();
         }
-        public event Action<TerrainHit> PlaceAt;
+        /// <summary>Place mode: a click, at this place of the view.</summary>
+        public event Action<Point> PlaceAt;
+
+        /// <summary>Where a new object goes for a screen point: on a level plane at a height (object units) when one is given, else on what is seen there, or on the ground only.</summary>
+        public (float MapX, float MapY, float Z)? PlacePointAt(Point p, bool groundOnly, float? height)
+        {
+            if (space == null) return null;
+            if (height is { } h)
+                return RayToHeight(p, MapSpace.WorldYFromObject(h), out var w) ? (w.X * MapSpace.ObjectUnitsPerPoint, space.Row(w.Z) * MapSpace.ObjectUnitsPerPoint, h) : null;
+            if (!groundOnly && PointAt(p, null, _ => true) is { } on) return (on.MapX, on.MapY, on.Z);
+            var g = PickAt(p);
+            return g.Hit ? (g.World.X * MapSpace.ObjectUnitsPerPoint, space.Row(g.World.Z) * MapSpace.ObjectUnitsPerPoint, MapSpace.ObjectZFromWorld(g.World.Y)) : null;
+        }
         /// <summary>Asked first about each click in the view; true when it took the click for itself.</summary>
         public Func<Point, bool> ClickTaken { get; set; }
 
@@ -262,8 +283,8 @@ namespace U9Editor.App
         {
             if (space == null || objects == null) return null;
             Camera.Ray((float)p.X, (float)p.Y, (float)Bounds.Width, (float)Bounds.Height, out var origin, out var dir);
-            var th = PickAt(p);
-            float best = th.Hit && State.ShowTerrain ? Vector3.Dot(th.World - origin, dir) : float.PositiveInfinity;
+            var th = GroundSeenAt(p);
+            float best = th.Hit ? Vector3.Dot(th.World - origin, dir) : float.PositiveInfinity;
             Vector3? at = best < float.PositiveInfinity ? th.World : null;
             if (height is { } wh && RayToHeight(p, MapSpace.WorldYFromObject(wh), out var onPlane))
             {
@@ -392,7 +413,7 @@ namespace U9Editor.App
 
         /// <summary>The map's editing session (null: nothing can be moved).</summary>
         public MapEditor Editor { get; set; }
-        /// <summary>A dragged object keeps its height above the ground; off, it keeps its height.</summary>
+        /// <summary>A dragged object that stands on the ground stays on it; off, or when it does not stand there, it keeps its height.</summary>
         public bool FollowTerrain { get; set; } = true;
         /// <summary>An object was dragged and let go: object, new position across the map and height (object units).</summary>
         public event Action<SceneObject, int, int, int> ObjectDragged;
@@ -404,8 +425,9 @@ namespace U9Editor.App
         int dragX, dragY, dragZ, dragGroundOffset;
         // a drag of a selection of several objects: all move by the grabbed one's offset
         List<SceneObject> dragGroup;
-        /// <summary>A selection of several objects was dragged and let go: how far, in object units east and north.</summary>
-        public event Action<IReadOnlyList<SceneObject>, int, int> GroupDragged;
+        Vector3 dragShift;
+        /// <summary>A selection of several objects was dragged and let go: how far, in object units east, north and up.</summary>
+        public event Action<IReadOnlyList<SceneObject>, Vector3> GroupDragged;
 
         /// <summary>Objects changed in the editor: move their markers and models, or send all again.</summary>
         public void RefreshEdited(IReadOnlyList<SceneObject> touched, bool structural)
@@ -507,8 +529,7 @@ namespace U9Editor.App
         {
             dragObject = null;
             if (Editor == null || objects == null || State.SelectedObject < 0) return;
-            var hit = PickAt(p);
-            var ob = PickObjectAt(p, hit);
+            var ob = PickObjectAt(p);
             if (ob != null && selection.Count > 1 && selection.Contains(ob)) { }      // any of the selection can be grabbed
             else if (ob == null || ob.Id != State.SelectedObject)
             {
@@ -521,7 +542,6 @@ namespace U9Editor.App
             dragGroup = selection.Count > 1 && selection.Contains(ob) ? new List<SceneObject>(selection) : null;
             dragStartWorld = ob.World;
             dragX = ob.Source.MapX; dragY = ob.Source.MapY; dragZ = ob.Source.Z;
-            dragGroundOffset = ob.Source.Z - Editor.GroundZ(dragX, dragY);
             DragRotation = null;
         }
 
@@ -555,7 +575,9 @@ namespace U9Editor.App
             var w = dragStartWorld + new Vector3(at.X - dragGrab.X, 0, at.Z - dragGrab.Z);
             int mx = Math.Clamp((int)MathF.Round(w.X * MapSpace.ObjectUnitsPerPoint), 0, space.Width * (int)MapSpace.ObjectUnitsPerPoint - 1);
             int my = Math.Clamp((int)MathF.Round(space.Row(w.Z) * MapSpace.ObjectUnitsPerPoint), 0, space.Height * (int)MapSpace.ObjectUnitsPerPoint - 1);
-            int z = FollowTerrain ? Math.Clamp(Editor.GroundZ(mx, my) + dragGroundOffset, U9.Formats.Objects.MapObject.MinZ, U9.Formats.Objects.MapObject.MaxZ) : dragObject.Source.Z;
+            var dragged = dragGroup ?? new List<SceneObject> { dragObject };
+            int dx = mx - dragObject.Source.MapX, dy = my - dragObject.Source.MapY, dz = FollowTerrain ? Editor.GroundShift(dragged, dx, dy) : 0;
+            int z = Math.Clamp(dragObject.Source.Z + dz, U9.Formats.Objects.MapObject.MinZ, U9.Formats.Objects.MapObject.MaxZ);
             var rotation = dragObject.Source.Rotation;
             DragRotation = null;
             if (dragGroup == null && DragSnap?.Invoke(dragObject, mx, my, z) is { } s)
@@ -566,8 +588,8 @@ namespace U9Editor.App
             dragX = mx; dragY = my; dragZ = z;
             if (dragGroup != null)
             {
-                foreach (var (o, x, y, gz) in Editor.GroupMoveTargets(dragGroup, mx - dragObject.Source.MapX, my - dragObject.Source.MapY, 0, FollowTerrain))
-                    Preview(o, x, y, gz, o.Source.Rotation);
+                dragShift = new Vector3(dx, dy, dz);
+                foreach (var (o, x, y, gz, q) in Editor.RigidTargets(dragGroup, dragShift, null, default)) Preview(o, x, y, gz, q);
             }
             else Preview(dragObject, mx, my, z, rotation);
             ObjectDragging?.Invoke(dragObject, mx, my, z);
@@ -576,6 +598,7 @@ namespace U9Editor.App
         /// <summary>Stops a drag and puts the object back where it was.</summary>
         public void CancelDrag()
         {
+            if (EndAxisDrag(keep: false)) { anyDown = dragging = false; return; }
             if (dragObject == null) return;
             var o = dragObject;
             var g = dragGroup;
@@ -585,13 +608,17 @@ namespace U9Editor.App
             RefreshEdited(g ?? (IReadOnlyList<SceneObject>)new[] { o }, false);
         }
 
-        public bool IsDraggingObject => dragObject != null && dragging;
+        public bool IsDraggingObject => (dragObject != null || axisHeld >= 0) && dragging;
 
-        /// <summary>Points a second the fly camera moves: brisk over open land, slower near the ground.</summary>
-        float FlySpeed()
+        /// <summary>Points a second the fly camera moves, everywhere the same; Shift makes it three times that.</summary>
+        public float FlySpeed { get; set; } = 12;
+        public const float SlowestFly = 1, FastestFly = 100;
+        /// <summary>+ or - changed the speed of the fly camera.</summary>
+        public event Action FlySpeedChanged;
+        public void ChangeFlySpeed(bool faster)
         {
-            float above = raster != null ? Camera.Eye.Y - MapSpace.WorldY(raster.HeightAt(Math.Clamp((int)Camera.Eye.X, 0, space.Width - 1), Math.Clamp((int)space.Row(Camera.Eye.Z), 0, space.Height - 1))) : 10;
-            return Math.Clamp(above * 1.5f, 3f, 60f);
+            FlySpeed = Math.Clamp(FlySpeed * (faster ? 1.5f : 1 / 1.5f), SlowestFly, FastestFly);
+            FlySpeedChanged?.Invoke();
         }
 
         // ---- Rotate mode: a sideways drag turns the selection
@@ -703,8 +730,24 @@ namespace U9Editor.App
             Redraw();
         }
 
+        /// <summary>
+        /// Selects an object as a click does: all of its group; when that is selected already, only the object itself, so that a second
+        /// click reaches one piece.
+        /// </summary>
+        void PickWithGroup(SceneObject o)
+        {
+            var g = Editor?.GroupOf(o);
+            if (g != null && !(selection.Count == g.Count && g.All(selection.Contains))) SetSelection(g, o); else SelectObject(o);
+        }
+
         void ToggleInSelection(SceneObject o)
         {
+            if (Editor?.GroupOf(o) is { } g)
+            {
+                bool off = selection.Contains(o);
+                SetSelection(off ? selection.Except(g).ToList() : selection.Union(g).ToList(), off ? null : o);
+                return;
+            }
             if (selection.Remove(o))
             {
                 var primary = o.Id == State.SelectedObject ? (selection.Count > 0 ? selection[^1] : null) : selection.Find(s => s.Id == State.SelectedObject);
@@ -796,6 +839,13 @@ namespace U9Editor.App
                 return;
             }
             boxing = false;
+            if (leftDown && StartAxisDrag(pressAt))
+            {
+                panning = false;
+                e.Pointer.Capture(this);
+                e.Handled = true;
+                return;
+            }
             if (leftDown && !panning && brush != null) StartStroke(pressAt);
             else if (leftDown && !panning && !Placing && (e.KeyModifiers & KeyModifiers.Control) != 0) boxing = true;
             else if (leftDown && !panning && paste != null) { }        // a click pastes; a drag orbits
@@ -823,6 +873,7 @@ namespace U9Editor.App
                     StrokeTo(p);
                     return;
                 }
+                if (axisHeld >= 0) { if (dragging) DragAxisTo(p, (e.KeyModifiers & KeyModifiers.Shift) != 0); return; }
                 if (dragging && dragPerson != null) { DragPersonTo(p); return; }
                 if (dragging && dragObject != null)
                 {
@@ -844,6 +895,7 @@ namespace U9Editor.App
                 }
                 return;
             }
+            LightAxis(p);
             var hit = PickAt(p);
             if (brush != null)
             {
@@ -861,7 +913,7 @@ namespace U9Editor.App
                 return;
             }
             if (Placing && KitMode) KitHover?.Invoke(KitPointAt(p));
-            var (ob, who) = PickEither(p, hit);
+            var (ob, who) = PickEither(p);
             int hid = who != null ? PersonId + who.Npc : ob?.Id ?? -1;
             if (hid != State.HoverObject) { State.HoverObject = hid; Redraw(); }
             ObjectHovered?.Invoke(ob);
@@ -882,6 +934,14 @@ namespace U9Editor.App
             {
                 EndStroke();
                 anyDown = dragging = panning = leftDown = false;
+                e.Pointer.Capture(null);
+                return;
+            }
+            if (axisHeld >= 0)
+            {
+                bool keep = dragging;
+                anyDown = dragging = leftDown = false;
+                EndAxisDrag(keep);
                 e.Pointer.Capture(null);
                 return;
             }
@@ -908,7 +968,7 @@ namespace U9Editor.App
                 BoxChanged?.Invoke(null);
                 var inBox = ObjectsInBox(BoxRect(pressAt, at));
                 var keepPrimary = selection.Find(s => s.Id == State.SelectedObject);
-                foreach (var o in inBox) if (!selection.Contains(o)) selection.Add(o);
+                foreach (var o in Editor?.WithGroups(inBox) ?? inBox) if (!selection.Contains(o)) selection.Add(o);
                 var primary = keepPrimary ?? (selection.Count > 0 ? selection[^1] : null);
                 SelectionUpdated(primary);
                 ObjectPicked?.Invoke(primary);
@@ -916,7 +976,7 @@ namespace U9Editor.App
             }
             if (ctrlClick)
             {
-                var ob = PickObjectAt(at, PickAt(at));
+                var ob = PickObjectAt(at);
                 if (ob != null) ToggleInSelection(ob);
                 return;
             }
@@ -927,7 +987,7 @@ namespace U9Editor.App
             }
             if (dropped != null)
             {
-                if (droppedGroup != null) GroupDragged?.Invoke(droppedGroup, dragX - dropped.Source.MapX, dragY - dropped.Source.MapY);
+                if (droppedGroup != null) GroupDragged?.Invoke(droppedGroup, dragShift);
                 else ObjectDragged?.Invoke(dropped, dragX, dragY, dragZ);
                 return;
             }
@@ -945,17 +1005,16 @@ namespace U9Editor.App
             }
             if (click && Placing)
             {
-                var ph = PickAt(at);
-                if (ph.Hit) PlaceAt?.Invoke(ph);       // the mode stays: click again to place another
+                PlaceAt?.Invoke(at);       // the mode stays: click again to place another
                 return;
             }
             if (click)
             {
                 var hit = PickAt(at);
-                var (ob, who) = PickEither(at, hit);
+                var (ob, who) = PickEither(at);
                 State.SelectedX = hit.Hit ? hit.X : -1;
                 State.SelectedRow = hit.Hit ? hit.Row : -1;
-                if (who != null) SelectPerson(who); else SelectObject(ob);
+                if (who != null) SelectPerson(who); else PickWithGroup(ob);
                 Picked?.Invoke(hit);
             }
         }
@@ -965,6 +1024,7 @@ namespace U9Editor.App
             base.OnPointerCaptureLost(e);
             EndStroke();
             EndPersonDrag(keep: false);
+            EndAxisDrag(keep: false);
             if (dragObject != null && dragging) CancelDrag();
             dragObject = null;
             dragGroup = null;
@@ -997,7 +1057,7 @@ namespace U9Editor.App
                 if (!stroking) BrushWheel?.Invoke(!strength, e.Delta.Y != 0 ? e.Delta.Y : e.Delta.X);
                 return;
             }
-            if (Camera.Fly) Camera.FlyMove((float)e.Delta.Y * FlySpeed() * 0.25f, 0, 0);
+            if (Camera.Fly) Camera.FlyMove((float)e.Delta.Y * FlySpeed * 0.25f, 0, 0);
             else Camera.Zoom((float)Math.Pow(0.88, e.Delta.Y));
             CameraMoved();
         }
@@ -1025,8 +1085,8 @@ namespace U9Editor.App
             }
             switch (e.Key)
             {
-                // the fly camera has no distance to zoom
-                case Key.Add or Key.OemPlus or Key.Subtract or Key.OemMinus when Flying: return;
+                // the fly camera has no distance to zoom, but a speed
+                case Key.Add or Key.OemPlus or Key.Subtract or Key.OemMinus when Flying: ChangeFlySpeed(e.Key is Key.Add or Key.OemPlus); e.Handled = true; return;
                 case Key.Add: case Key.OemPlus: Camera.Zoom(0.8f); break;
                 case Key.Subtract: case Key.OemMinus: Camera.Zoom(1.25f); break;
                 case Key.Home: FrameMap(); break;
@@ -1074,7 +1134,7 @@ namespace U9Editor.App
             if (held.Contains(Key.F)) up -= 1;
             if (Camera.Fly)
             {
-                float fs = FlySpeed() * (shiftHeld ? 3f : 1f) * dt;
+                float fs = FlySpeed * (shiftHeld ? 3f : 1f) * dt;
                 Camera.FlyMove(fwd * fs, right * fs, up * fs);
                 if (turn != 0) Camera.Orbit(turn * 110f * dt, 0);
                 CameraMoved();

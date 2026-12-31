@@ -71,16 +71,16 @@ namespace U9Editor.App
             View.Picked += h => HoverText.Text = objectStatus ?? Describe(h, "selected ");
             View.ObjectHovered += o => objectStatus = o == null ? null : o + StepsOn(o);
             View.ObjectPicked += o => { objectStatus = o != null ? "selected " + o : null; Select(o); };
-            View.ObjectDragging += (o, x, y, z) => StatusText.Text = $"moving {o.Name ?? "type " + o.Source.Type} to ({x / 128.0:F2}, {y / 128.0:F2}) z {z}   (Esc puts it back)";
+            View.ObjectDragging += (o, x, y, z) => StatusText.Text = $"moving {o.Called ?? "type " + o.Source.Type} to ({x / 128.0:F2}, {y / 128.0:F2}) z {z}   (Esc puts it back)";
             View.ObjectDragged += (o, x, y, z) => Edit(() => { editor.Move(o, x, y, z, View.DragRotation); StatusText.Text = Moved(o); });
-            View.GroupDragged += (g, dx, dy) => Edit(() =>
+            View.GroupDragged += (g, d) => Edit(() =>
             {
-                editor.MoveGroup(g, dx, dy, 0, View.FollowTerrain);
-                StatusText.Text = $"Moved {g.Count} objects by ({dx / 128.0:0.##}, {dy / 128.0:0.##}) points. Ctrl+Z undoes it.";
+                editor.MoveRigid(g, d, null, default);
+                StatusText.Text = $"Moved {g.Count} objects by ({d.X / 128.0:0.##}, {d.Y / 128.0:0.##}) points. Ctrl+Z undoes it.";
             });
             View.BoxChanged += ShowBox;
             View.SelectionChanged += () => { if (View.Selection.Count > 1) Select(selected); };
-            View.FollowTerrain = true;
+            InitObjectPanel();
             View.PlaceAt += OnPlaceAt;
             View.PasteAt += OnPasteAt;
             InitLayout();
@@ -287,7 +287,7 @@ namespace U9Editor.App
                 var nf = LoadObjectFile("runtime", "nonfixed", number, ObjectFileKind.Nonfixed);
                 editor = new MapEditor(number, fx, nf, SceneObjects.Build(fx, nf, space, typeNames), space, raster);
                 if (number != 9 && britannia is { } known) editor.OtherTransitions = () => known.Value;
-                try { repairedOnLoad = editor.PrepareFiles(game.Root); }
+                try { repairedOnLoad = editor.PrepareFiles(game.Root); editor.LoadGroups(game.Root); }
                 catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException) { repairProblem = ex.Message; }
             }
             editor.Scripts = triggerScripts;
@@ -376,6 +376,7 @@ namespace U9Editor.App
 
         void Select(SceneObject o)
         {
+            if (o != selected) stepped = null;
             selected = o;
             bool on = o != null && editor != null;
             ObjectFields.IsEnabled = ObjectButtons.IsEnabled = on;
@@ -388,26 +389,29 @@ namespace U9Editor.App
             if (!on)
             {
                 ObjectTitle.Text = "Click an object to select it; the Move tool (2) drags it.";
-                EditX.Text = EditRow.Text = EditZ.Text = EditYaw.Text = "";
+                foreach (var b in ObjectBoxes) b.Show(null);
+                GroupButtons.IsVisible = false;
                 ObjectDetails.Text = "";
                 return;
             }
             var s = o.Source;
-            var ci = System.Globalization.CultureInfo.InvariantCulture;
             // a zone picked in the view picks its link in the list too
             if (o.IsLinkZone && LinksList.ItemsSource is List<LinkItem> links && links.FirstOrDefault(l => l.Link.Zone == s) is LinkItem li && LinksList.SelectedItem != li)
             {
                 LinksList.SelectedItem = li;
                 LinksList.ScrollIntoView(li);
             }
-            ObjectTitle.Text = $"{(o.Kind == ObjectFileKind.Fixed ? "Fixed" : "Nonfixed")} #{o.Id}: {o.Name ?? TypeCatalog.HelperName(s.Type) ?? "(no name)"}, type {s.Type}";
+            ObjectTitle.Text = $"{(o.Kind == ObjectFileKind.Fixed ? "Fixed" : "Nonfixed")} #{o.Id}: {o.Called ?? "(no name)"}, type {s.Type}";
             if (View.Selection.Count > 1)
                 ObjectTitle.Text = $"{View.Selection.Count} objects selected ({View.Selection.Count(x => x.Kind == ObjectFileKind.Fixed)} fixed). " +
-                                   "The buttons, keys and tools act on all of them; the fields are those of " + ObjectTitle.Text;
-            EditX.Text = (s.MapX / 128.0).ToString("0.###", ci);
-            EditRow.Text = (s.MapY / 128.0).ToString("0.###", ci);
-            EditZ.Text = s.Z.ToString(ci);
-            EditYaw.Text = (Math.Round(MapEditor.Yaw(s.Rotation), 1) + 0.0).ToString("0.#", ci);     // + 0.0: no "-0"
+                                   (editor.GroupOf(o)?.Count == View.Selection.Count ? "They are a group; click one again to pick it alone. " : "") +
+                                   "Fields, buttons, keys and tools act on all of them as one; the numbers are those of " + ObjectTitle.Text;
+            ShowPlace(s.MapX, s.MapY, s.Z);
+            ShowTurns(MapEditor.Angles(s.Rotation));
+            bool grouped = editor.GroupOf(o) != null;
+            GroupButtons.IsVisible = View.Selection.Count > 1 || grouped;
+            GroupButton.IsEnabled = View.Selection.Count > 1 && editor.GroupOf(o)?.Count != View.Selection.Count;
+            UngroupButton.IsEnabled = grouped;
             ShowFlags(o);
             ObjectDetails.Text = $"flags 0x{s.Flags:X}" + (o.Kind == ObjectFileKind.Nonfixed ? $", link {s.Link}, model {s.Model}" : "") +
                                  (o.Model >= 0 ? $", draws model {o.Model}" : ", no model") + (o.IsLinkZone ? ", map link zone" : "") +
@@ -430,27 +434,8 @@ namespace U9Editor.App
             if (e.Key == Key.Enter && e.Source is TextBox) { OnApplyObject(null, null); e.Handled = true; }
         }
 
-        void OnApplyObject(object sender, RoutedEventArgs e)
-        {
-            if (selected == null && View.SelectedPerson == null || editor == null) return;
-            var ci = System.Globalization.CultureInfo.InvariantCulture;
-            var st = System.Globalization.NumberStyles.Float;
-            if (!double.TryParse(EditX.Text, st, ci, out double x) || !double.TryParse(EditRow.Text, st, ci, out double row) ||
-                !int.TryParse(EditZ.Text, System.Globalization.NumberStyles.Integer, ci, out int z) || !float.TryParse(EditYaw.Text, st, ci, out float yaw))
-            {
-                StatusText.Text = "Not done: X and Row are points (such as 502.25), Z is a whole number and Turn is in degrees.";
-                return;
-            }
-            if (View.SelectedPerson != null) { MovePersonTo((int)Math.Round(x * 128), (int)Math.Round(row * 128), Math.Clamp(z, 0, 0xFFFF)); return; }
-            var s = selected.Source;
-            float turn = yaw - MapEditor.Yaw(s.Rotation);
-            System.Numerics.Quaternion? q = Math.Abs(turn) > 0.05f ? MapEditor.Turned(s.Rotation, turn) : null;
-            var o = selected;
-            Edit(() => { editor.Move(o, (int)Math.Round(x * 128), (int)Math.Round(row * 128), z, q); StatusText.Text = Moved(o); });
-        }
-
         static string Moved(SceneObject o) =>
-            $"Moved {o.Name ?? "type " + o.Source.Type} to ({o.Source.MapX / 128.0:F2}, {o.Source.MapY / 128.0:F2}) z {o.Source.Z}. Ctrl+Z undoes it.";
+            $"Moved {o.Called ?? "type " + o.Source.Type} to ({o.Source.MapX / 128.0:F2}, {o.Source.MapY / 128.0:F2}) z {o.Source.Z}. Ctrl+Z undoes it.";
 
         // with several objects selected, the edit buttons and keys act on all of them
         List<SceneObject> Many => View.Selection.Count > 1 ? View.Selection.ToList() : null;
@@ -493,13 +478,13 @@ namespace U9Editor.App
             }
             if (selected == null) return;
             var o = selected;
-            string name = o.Name ?? "type " + o.Source.Type;       // a deleted record has the type of a free one
+            string name = o.Called ?? "type " + o.Source.Type;       // a deleted record has the type of a free one
             Edit(() => { editor.Remove(o); StatusText.Text = $"Deleted {name}. Ctrl+Z brings it back."; });
         }
 
         void Turn(float degrees)
         {
-            if (Many is { } g) { Edit(() => { editor.TurnGroup(g, degrees); StatusText.Text = $"Turned {g.Count} objects {degrees:0.#}° about their middle. Ctrl+Z undoes it."; }); return; }
+            if (Many is { } g) { Edit(() => { editor.MoveRigid(g, default, About(Gizmo.Axes[2], degrees), MapEditor.TurningPoint(g)); StatusText.Text = $"Turned {g.Count} objects {degrees:0.#}° about their middle. Ctrl+Z undoes it."; }); return; }
             if (selected == null) return;
             var o = selected;
             Edit(() => editor.Rotate(o, MapEditor.Turned(o.Source.Rotation, degrees)));
@@ -519,7 +504,6 @@ namespace U9Editor.App
         void OnTurnRight(object sender, RoutedEventArgs e) => Turn(Fine ? -1 : -15);
         void OnRaise(object sender, RoutedEventArgs e) => Raise(Fine ? 2 : 16);
         void OnLower(object sender, RoutedEventArgs e) => Raise(Fine ? -2 : -16);
-        void OnToggleFollow(object sender, RoutedEventArgs e) => View.FollowTerrain = FollowItem.IsChecked;
 
         void OnUndo(object sender, RoutedEventArgs e)
         {
@@ -666,6 +650,7 @@ namespace U9Editor.App
             var props = editor.PropertiesOf(propTarget);
             string name = propTarget == o.Source ? (o.Name ?? $"type {o.Source.Type}") : (typeNames?[propTarget.Type] ?? $"type {propTarget.Type}");
             PropHeader.Text = props.Count == 0 ? $"{name}: no properties." : $"{name}{(propTarget == o.Source ? "" : $" (inside {o.Name ?? "the object"})")}: {(props.Count == 1 ? "1 property" : props.Count + " properties")}. Pick one to change it.";
+            if (AllOf(propTarget) is { } every) PropHeader.Text += $" Changes go to all {every.Count(x => x.Kind == ObjectFileKind.Nonfixed)} nonfixed objects selected.";
             PropList.ItemsSource = props.Where(p => p.Id != PropertyNames.Contents).Select(p => new PropItem { Property = p, Text = PropertyInWords(p) }).ToList();
             ShowInside(o);
             var book = props.FirstOrDefault(p => p.Id == PropertyNames.BookNumber);
@@ -705,8 +690,9 @@ namespace U9Editor.App
             var target = propTarget;
             Edit(() =>
             {
-                editor.SetProperty(owner, target, pi.Property, a, b);
-                StatusText.Text = $"{pi.Property.Name} set to {a}, {b}. Ctrl+Z undoes it.";
+                int n = 1;
+                if (AllOf(target) is { } all) n = editor.PutProperty(all, pi.Property.Id, a, b); else editor.SetProperty(owner, target, pi.Property, a, b);
+                StatusText.Text = $"{pi.Property.Name} set to {a}, {b}{(n > 1 ? $" for {n} objects" : "")}. Ctrl+Z undoes it.";
             });
             ShowContents(owner, sameObject: true);
         }
@@ -832,7 +818,7 @@ namespace U9Editor.App
             var ci = System.Globalization.CultureInfo.InvariantCulture;
             var parts = (GotoText.Text ?? "").Split(new[] { ',', ' ', ';' }, StringSplitOptions.RemoveEmptyEntries);
             var v = parts.Select(p => float.TryParse(p, System.Globalization.NumberStyles.Float, ci, out float f) ? f : float.NaN).ToArray();
-            if ((v.Length != 2 && v.Length != 3) || v.Any(float.IsNaN)) { StatusText.Text = "Go to: x, row (points), or map, x, row."; return; }
+            if ((v.Length != 2 && v.Length != 3) || v.Any(float.IsNaN)) { StatusText.Text = "Go to: x, y (points), or map, x, y."; return; }
             int map = v.Length == 3 ? (int)v[0] : current?.Number ?? 9;
             float x = v[^2], row = v[^1];
             GoTo(map, x, row, null);
@@ -912,7 +898,7 @@ namespace U9Editor.App
             if (editor == null) return;
             if (PlaceList.SelectedItem is not TypeItem t) { StatusText.Text = "Pick a type in the list first."; return; }
             View.Placing = true;
-            StatusText.Text = $"Click the ground to place {t.Name ?? "type " + t.Type}. Esc cancels.";
+            StatusText.Text = $"Click in the view to place {t.Called ?? "type " + t.Type}. Esc cancels.";
             View.Focus();
         }
 
@@ -953,9 +939,9 @@ namespace U9Editor.App
             StatusText.Text = m switch
             {
                 ViewMode.Select => "Select: click to select, Ctrl+drag to select a box. Other drags only move the camera.",
-                ViewMode.Move => "Move: drag the selection to move it.",
-                ViewMode.Rotate => "Rotate: drag sideways on the selection to turn it.",
-                ViewMode.Place => PlaceList.SelectedItem is TypeItem t ? $"Place: click the ground to place {t.Name ?? "type " + t.Type}; again for another. Esc stops." : "Place: pick a type in the section Place, then click the ground.",
+                ViewMode.Move => "Move: drag the selection to move it, or one of its arrows to move it along that line only (Shift: steps of 1/8 point).",
+                ViewMode.Rotate => "Rotate: drag a ring to turn the selection about that line (Shift: steps of 15°), or sideways on the selection to turn it about the upright.",
+                ViewMode.Place => PlaceList.SelectedItem is TypeItem t ? $"Place: click in the view to place {t.Called ?? "type " + t.Type}; again for another. Esc stops." : "Place: pick a type in the section Place, then click in the view.",
                 _ => StatusText.Text,
             };
             if (m == ViewMode.Place && !KitSection.IsOpen) ShowSection(PlaceSection);
@@ -985,7 +971,7 @@ namespace U9Editor.App
         {
             CamOrbit.IsChecked = !View.Flying;
             CamFly.IsChecked = FlyItem.IsChecked = View.Flying;
-            StatusText.Text = View.Flying ? "Fly camera: drag to look round, W/A/S/D fly where you look, R/F go up and down. V goes back to the orbit camera."
+            StatusText.Text = View.Flying ? "Fly camera: drag to look round, W/A/S/D fly where you look, R/F go up and down, + and - change the speed. V goes back to the orbit camera."
                                           : "Orbit camera: a drag turns round the point looked at, the wheel zooms.";
         }
 
@@ -994,23 +980,26 @@ namespace U9Editor.App
             if (degrees == 0) { View.RefreshEdited(list, false); return; }
             Edit(() =>
             {
-                if (list.Count > 1) editor.TurnGroup(list, degrees);
+                if (list.Count > 1) editor.MoveRigid(list, default, About(Gizmo.Axes[2], degrees), MapEditor.TurningPoint(list));
                 else editor.Rotate(list[0], MapEditor.Turned(list[0].Source.Rotation, degrees));
-                StatusText.Text = $"Turned {(list.Count > 1 ? list.Count + " objects" : list[0].Name ?? "type " + list[0].Source.Type)} {degrees:0}°. Ctrl+Z undoes it.";
+                StatusText.Text = $"Turned {(list.Count > 1 ? list.Count + " objects" : list[0].Called ?? "type " + list[0].Source.Type)} {degrees:0}°. Ctrl+Z undoes it.";
             });
         }
 
-        void OnPlaceAt(TerrainHit hit)
+        void OnPlaceAt(Avalonia.Point where)
         {
             if (editor == null || PlaceList.SelectedItem is not TypeItem t) return;
+            bool level = PlaceHeight.SelectedIndex == 2;
+            if (level && PlaceZ.Value == null) { StatusText.Text = "Not done: type the height Z for new objects, in object units (128 to a point)."; return; }
+            if (View.PlacePointAt(where, PlaceHeight.SelectedIndex == 1, level ? (float)PlaceZ.Value : null) is not { } at) { StatusText.Text = level ? "Not done: from here the view does not reach that height there." : "Not done: there is nothing to put it on."; return; }
             var kind = PlaceKind.SelectedIndex switch { 1 => ObjectFileKind.Fixed, 2 => ObjectFileKind.Nonfixed, _ => editor.KindFor(t.Type) };
-            int mx = (int)Math.Round(hit.World.X * 128), my = (int)Math.Round(View.Space.Row(hit.World.Z) * 128);
+            int mx = (int)Math.Round(at.MapX), my = (int)Math.Round(at.MapY);
             SceneObject placed = null;
-            Edit(() => placed = editor.Place(kind, t.Type, mx, my, editor.GroundZ(mx, my)));
+            Edit(() => placed = editor.Place(kind, t.Type, mx, my, (int)Math.Round(at.Z)));
             if (placed == null) return;
             View.SelectObject(placed);
             RefreshTypeList();
-            StatusText.Text = $"Placed {t.Name ?? "type " + t.Type} ({(kind == ObjectFileKind.Fixed ? "fixed" : "nonfixed")}) at ({mx / 128.0:F2}, {my / 128.0:F2}). Ctrl+Z undoes it.";
+            StatusText.Text = $"Placed {t.Called ?? "type " + t.Type} ({(kind == ObjectFileKind.Fixed ? "fixed" : "nonfixed")}) at ({mx / 128.0:F2}, {my / 128.0:F2}) z {placed.Source.Z}. Ctrl+Z undoes it.";
         }
 
         // ---- editing map links
@@ -1224,6 +1213,7 @@ namespace U9Editor.App
                 case Key.D4: SetMode(ViewMode.Place); return true;
                 case Key.D5: SetMode(ViewMode.Terrain); return true;
                 case Key.V: View.SetFlying(!View.Flying); return true;
+                case Key.G: if (e.KeyModifiers.HasFlag(KeyModifiers.Shift)) OnUngroup(null, null); else OnGroup(null, null); return true;
                 case Key.F5: PlayAtMouse(); return true;
                 case Key.M: OnMeasure(null, null); return true;
                 case Key.F3: OnOpenViewer(null, null); return true;

@@ -35,7 +35,7 @@ namespace U9Editor.Core
 
         static string Points(double units) => (units / MapSpace.ObjectUnitsPerPoint).ToString("0.#", CultureInfo.InvariantCulture);
         static string Count(int n, string one, string many = null) => n == 1 ? "1 " + one : $"{n} {many ?? one + "s"}";
-        string TypeName(int type) => TypeCatalog.HelperName(type) ?? Names?[type] ?? "type " + type;
+        string TypeName(int type) => TypeCatalog.HelperName(type) ?? TypeCatalog.Called(type, Names?[type]) ?? "type " + type;
 
         /// <summary>The title (what it is) and the lines below it; never null.</summary>
         public (string Title, IReadOnlyList<string> Lines) Of(MapObject o, ObjectFileKind kind)

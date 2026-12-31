@@ -18,11 +18,13 @@ namespace U9Editor.Core
 
     /// <summary>
     /// Finds where a ray meets the terrain: marches along the ray in steps smaller than a point spacing, then
-    /// narrows the crossing down by halving. Holes are not skipped yet (the game drops them only at full detail).
+    /// narrows the crossing down by halving. The ground is a surface, seen from below too: an eye under it meets it where the
+    /// ray comes out, and nothing on the way there is hidden.
     /// </summary>
     public static class TerrainPicker
     {
-        public static TerrainHit Pick(TerrainRaster raster, MapSpace space, Vector3 origin, Vector3 dir)
+        /// <param name="throughHoles">Looks through the holes cut into the ground, as they are drawn; else they count as ground.</param>
+        public static TerrainHit Pick(TerrainRaster raster, MapSpace space, Vector3 origin, Vector3 dir, bool throughHoles = false)
         {
             if (raster == null || raster.Width == 0) return TerrainHit.None;
             float top = MapSpace.WorldY(raster.MaxHeight) + 1;
@@ -36,20 +38,21 @@ namespace U9Editor.Core
             const float step = 0.25f;
             float prevT = t0;
             bool prevAbove = Above(raster, space, origin + dir * t0);
-            if (!prevAbove) return Make(raster, space, origin + dir * t0);
             for (float t = t0 + step; t <= t1 + step; t += step)
             {
                 float tc = Math.Min(t, t1);
                 bool above = Above(raster, space, origin + dir * tc);
-                if (!above)
+                if (above != prevAbove)
                 {
                     float lo = prevT, hi = tc;
                     for (int i = 0; i < 12; i++)
                     {
                         float mid = (lo + hi) / 2;
-                        if (Above(raster, space, origin + dir * mid)) lo = mid; else hi = mid;
+                        if (Above(raster, space, origin + dir * mid) == prevAbove) lo = mid; else hi = mid;
                     }
-                    return Make(raster, space, origin + dir * hi);
+                    var hit = Make(raster, space, origin + dir * hi);
+                    if (!throughHoles || !raster[hit.X, hit.Row].Hole) return hit;
+                    prevAbove = above;
                 }
                 prevT = tc;
                 if (tc >= t1) break;

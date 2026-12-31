@@ -31,6 +31,10 @@ namespace U9Editor.App
             {
                 Add(items, $"{View.Selection.Count} objects selected", null);
                 Line();
+                bool one = editor.GroupOf(o)?.Count == View.Selection.Count;
+                if (!one) Add(items, "Group", () => OnGroup(null, null), "They are then picked, moved and changed as one", "Ctrl+G");
+                if (editor.GroupOf(o) != null) Add(items, "Take the group apart", () => OnUngroup(null, null), key: "Ctrl+Shift+G");
+                Line();
                 Add(items, "Copy with the ground", () => OnPrefabCopy(null, null), key: "Ctrl+C");
                 Add(items, "Duplicate", () => OnDuplicate(null, null), key: "Ctrl+D");
                 Add(items, "Put on the ground", () => OnDropToGround(null, null), key: "End");
@@ -62,7 +66,7 @@ namespace U9Editor.App
                 }
                 else { Add(items, $"Ground at ({mx / 128.0:0.##}, {my / 128.0:0.##})", null); Line(); }
                 Add(ground, "Play from here", () => _ = PlayFrom(at, "where you clicked"), "Starts a new game with the Avatar here", "F5");
-                if (PlaceList.SelectedItem is TypeItem t) Add(ground, $"Place {t.Called ?? "type " + t.Type}", () => OnPlaceAt(hit), "The type picked in the section Place");
+                if (PlaceList.SelectedItem is TypeItem t) Add(ground, $"Place {t.Called ?? "type " + t.Type}", () => OnPlaceAt(at), "The type picked in the section Place");
                 else Add(ground, "Place an object…", () => { ShowSection(PlaceSection); StatusText.Text = "Pick a type in the list, then right-click again or press Place."; });
                 if (prefabClip != null) Add(ground, "Paste…", () => OnPrefabPaste(null, null), "The outline follows the mouse: click to paste", "Ctrl+V");
                 if (characters != null) Add(ground, "Bring a character here…", () => { OpenSchedules(); StatusText.Text = "Pick the character, then Home here."; },
@@ -85,7 +89,7 @@ namespace U9Editor.App
         {
             var s = o.Source;
             void Contents(Action then = null) { ShowSection(PropertiesSection); if (InsidePanel.IsVisible) ShowSection(InsideSection); then?.Invoke(); }
-            add(items, $"{o.Name ?? TypeCatalog.HelperName(s.Type) ?? "(no name)"}, type {s.Type}", null, null, null);
+            add(items, $"{o.Called ?? "(no name)"}, type {s.Type}", null, null, null);
             line();
 
             if (Containers.CanHold(s, typeTable, typeNames))

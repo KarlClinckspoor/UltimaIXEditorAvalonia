@@ -152,7 +152,7 @@ namespace U9Editor.Core
             return true;
         }
 
-        public bool Matches(SceneObject o, SearchData data = null) => Matches(o.Source, o.Id, o.Name ?? TypeCatalog.HelperName(o.Source.Type), data);
+        public bool Matches(SceneObject o, SearchData data = null) => Matches(o.Source, o.Id, o.Called, data);
     }
 
     /// <summary>An object found on some map.</summary>
@@ -174,7 +174,7 @@ namespace U9Editor.Core
 
         public override string ToString() =>
             $"{(Distance is float d ? d.ToString("0.0", CultureInfo.InvariantCulture) + "  " : Object == null ? $"map {Map} " : "")}" +
-            $"{Name ?? TypeCatalog.HelperName(Type) ?? "type " + Type} ({Type}{(Kind == ObjectFileKind.Nonfixed ? ", nonfixed" : "")})" +
+            $"{TypeCatalog.Called(Type, Name) ?? "type " + Type} ({Type}{(Kind == ObjectFileKind.Nonfixed ? ", nonfixed" : "")})" +
             (Distance == null ? $" at {X:0.#}, {Row:0.#}" : "");
     }
 
@@ -236,7 +236,7 @@ namespace U9Editor.Core
                 foreach (var ob in m.Objects)
                 {
                     string name = data.Names?[ob.Type];
-                    if (!q.Matches(ob, -1, name ?? TypeCatalog.HelperName(ob.Type), data)) continue;
+                    if (!q.Matches(ob, -1, TypeCatalog.Called(ob.Type, name), data)) continue;
                     found.Add(new FoundObject
                     {
                         Map = map, MapName = mapName, Kind = m.Kind, Type = ob.Type, Name = name,

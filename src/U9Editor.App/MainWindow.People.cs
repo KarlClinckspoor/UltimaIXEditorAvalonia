@@ -75,33 +75,31 @@ namespace U9Editor.App
             MarkPerson(c);
             if (c == null) return;
             ObjectFields.IsEnabled = true;
-            EditYaw.IsEnabled = false;
+            TurnX.IsEnabled = TurnY.IsEnabled = TurnZ.IsEnabled = false;
+            GroupButtons.IsVisible = false;
             ObjectButtons.IsVisible = false;
             PersonButtons.IsVisible = true;
             ObjectTitle.Text = $"{c.Name}, character {c.Npc}";
-            var ci = CultureInfo.InvariantCulture;
-            EditX.Text = (c.MapX / 128.0).ToString("0.###", ci);
-            EditRow.Text = (c.MapY / 128.0).ToString("0.###", ci);
-            EditZ.Text = c.Z.ToString(ci);
-            EditYaw.Text = (Math.Round(MapEditor.Yaw(c.Rotation), 1) + 0.0).ToString("0.#", ci);
+            ShowPlace(c.MapX, c.MapY, c.Z);
+            ShowTurns(MapEditor.Angles(c.Rotation));
             ObjectDetails.Text = $"This is where a new game puts them; their schedule takes them from there. Draws model {c.Model}.";
         }
 
         /// <summary>The selected object's panel for an object again.</summary>
         void PanelForObjects()
         {
-            EditYaw.IsEnabled = true;
+            TurnX.IsEnabled = TurnY.IsEnabled = TurnZ.IsEnabled = true;
             ObjectButtons.IsVisible = true;
             PersonButtons.IsVisible = false;
         }
 
-        void MovePersonTo(int x, int y, int z)
+        void MovePersonTo(int x, int y, int z, long last = 0)
         {
             if (View.SelectedPerson is not { } c) return;
             if (x < 0 || y < 0 || x >= View.Space.Width * 128 || y >= View.Space.Height * 128) { StatusText.Text = "Not done: that is outside the map."; return; }
             Edit(() =>
             {
-                if (editor.MoveCharacter(c.Npc, editor.MapNumber, x, y, z)) StatusText.Text = $"A new game now puts {c.Name} at ({x / 128.0:0.##}, {y / 128.0:0.##}). Ctrl+Z undoes it.";
+                stepRun = editor.Instead(last, () => { if (editor.MoveCharacter(c.Npc, editor.MapNumber, x, y, z)) StatusText.Text = $"A new game now puts {c.Name} at ({x / 128.0:0.##}, {y / 128.0:0.##}). Ctrl+Z undoes it."; });
             });
         }
 

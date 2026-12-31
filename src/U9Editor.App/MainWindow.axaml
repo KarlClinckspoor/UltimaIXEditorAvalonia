@@ -28,6 +28,8 @@
         <MenuItem Header="_Copy the selected object" InputGesture="Ctrl+D" Click="OnDuplicate" />
         <MenuItem Header="Copy as _prefab (objects and ground)" InputGesture="Ctrl+C" Click="OnPrefabCopy" ToolTip.Tip="Copies the selected objects and the ground under them, to paste here or on another map" />
         <MenuItem Header="Pa_ste prefab…" InputGesture="Ctrl+V" Click="OnPrefabPaste" ToolTip.Tip="The outline follows the mouse: click to paste, [ and ] turn it, Esc stops" />
+        <MenuItem Header="Gr_oup the selected objects" InputGesture="G" Click="OnGroup" ToolTip.Tip="They are then picked, moved, turned and changed as one" />
+        <MenuItem Header="_Take the group apart" InputGesture="Shift+G" Click="OnUngroup" />
         <MenuItem Header="_Delete the selected object" InputGesture="Delete" Click="OnDelete" />
         <MenuItem Header="Put it on the _ground" InputGesture="End" Click="OnDropToGround" />
         <MenuItem Header="Turn it _left (15°, Shift 1°)" InputGesture="OemOpenBrackets" Click="OnTurnLeft" />
@@ -54,6 +56,10 @@
         <MenuItem x:Name="HighwaysItem" Header="H_ighways" ToggleType="CheckBox" Click="OnToggleHighways" ToolTip.Tip="The routes characters travel, shown even when the section Highways is folded" />
         <Separator />
         <MenuItem x:Name="FlyItem" Header="_Fly camera" ToggleType="CheckBox" InputGesture="V" Click="OnToggleFly" />
+        <MenuItem Header="Fl_y speed">
+          <MenuItem Header="_Faster" InputGesture="OemPlus" Click="OnFlyFaster" ToolTip.Tip="The + key does this while flying. Shift flies three times as fast for as long as it is held" />
+          <MenuItem Header="_Slower" InputGesture="OemMinus" Click="OnFlySlower" ToolTip.Tip="The - key does this while flying" />
+        </MenuItem>
         <MenuItem x:Name="TopDownItem" Header="Top-down ma_p" ToggleType="CheckBox" InputGesture="Tab" Click="OnToggleTopDown" />
         <Separator />
         <MenuItem Header="T_heme">
@@ -78,7 +84,7 @@
         <MenuItem Header="Frame the whole _map" InputGesture="Home" Click="OnFrame" />
         <MenuItem Header="_Water height…" Click="OnWaterMenu" ToolTip.Tip="The map's sea level, in the section Terrain" />
         <Separator />
-        <MenuItem x:Name="FollowItem" Header="Dragged objects _follow the terrain" ToggleType="CheckBox" IsChecked="True" Click="OnToggleFollow" />
+        <MenuItem x:Name="FollowItem" Header="What stands on the ground _follows it when dragged" ToggleType="CheckBox" IsChecked="True" Click="OnToggleFollow" />
       </MenuItem>
       <MenuItem Header="_Game">
         <MenuItem Header="_Characters and schedules…" InputGesture="Ctrl+N" Click="OnOpenSchedules" ToolTip.Tip="Characters' names and homes, and what each does through the day. Opens at the selected character." />
@@ -148,15 +154,19 @@
         <local:Section x:Name="ObjectSection" Title="Selected object"><ScrollViewer>
         <StackPanel x:Name="ObjectPanel" Spacing="4" Margin="6,4" KeyDown="OnObjectPanelKey">
           <TextBlock x:Name="ObjectTitle" FontSize="12" TextWrapping="Wrap" Text="Click an object to select it; the Move tool (2) drags it." />
-          <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto" x:Name="ObjectFields" IsEnabled="False">
-            <TextBlock Text="X" VerticalAlignment="Center" Margin="0,0,6,0" />
-            <TextBox x:Name="EditX" Grid.Column="1" FontSize="12" Margin="0,0,8,4" ToolTip.Tip="Points east (1/128 steps)" />
-            <TextBlock Text="Row" Grid.Column="2" VerticalAlignment="Center" Margin="0,0,6,0" />
-            <TextBox x:Name="EditRow" Grid.Column="3" FontSize="12" Margin="0,0,0,4" ToolTip.Tip="Points north (1/128 steps)" />
-            <TextBlock Text="Z" Grid.Row="1" VerticalAlignment="Center" Margin="0,0,6,0" />
-            <TextBox x:Name="EditZ" Grid.Row="1" Grid.Column="1" FontSize="12" Margin="0,0,8,0" ToolTip.Tip="Height in object units (4 per terrain height step)" />
-            <TextBlock Text="Turn °" Grid.Row="1" Grid.Column="2" VerticalAlignment="Center" Margin="0,0,6,0" />
-            <TextBox x:Name="EditYaw" Grid.Row="1" Grid.Column="3" FontSize="12" ToolTip.Tip="Degrees counter-clockwise seen from above" />
+          <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto" x:Name="ObjectFields" IsEnabled="False">
+            <TextBlock Text="X" Grid.Row="0" VerticalAlignment="Center" Margin="0,0,6,4" />
+            <local:StepBox x:Name="EditX" Grid.Row="0" Grid.Column="1" Margin="0,0,8,4" Step="0.125" SmallStep="0.0078125" LargeStep="1" ToolTip.Tip="Points east. Wheel, arrows or up and down keys: 1/8 point; with Shift 1/128, with Ctrl 1" />
+            <TextBlock Text="Turn X°" Grid.Row="0" Grid.Column="2" VerticalAlignment="Center" Margin="0,0,6,4" />
+            <local:StepBox x:Name="TurnX" Grid.Row="0" Grid.Column="3" Margin="0,0,0,4" Step="5" SmallStep="1" LargeStep="45" Around="360" Format="0.#" ToolTip.Tip="Degrees about the line east: leans it north or south. Wheel, arrows or up and down keys: 5; with Shift 1, with Ctrl 45" />
+            <TextBlock Text="Y" Grid.Row="1" VerticalAlignment="Center" Margin="0,0,6,4" />
+            <local:StepBox x:Name="EditY" Grid.Row="1" Grid.Column="1" Margin="0,0,8,4" Step="0.125" SmallStep="0.0078125" LargeStep="1" ToolTip.Tip="Points north. Wheel, arrows or up and down keys: 1/8 point; with Shift 1/128, with Ctrl 1" />
+            <TextBlock Text="Turn Y°" Grid.Row="1" Grid.Column="2" VerticalAlignment="Center" Margin="0,0,6,4" />
+            <local:StepBox x:Name="TurnY" Grid.Row="1" Grid.Column="3" Margin="0,0,0,4" Step="5" SmallStep="1" LargeStep="45" Around="360" Format="0.#" ToolTip.Tip="Degrees about the line north: leans it east or west. Wheel, arrows or up and down keys: 5; with Shift 1, with Ctrl 45" />
+            <TextBlock Text="Z" Grid.Row="2" VerticalAlignment="Center" Margin="0,0,6,4" />
+            <local:StepBox x:Name="EditZ" Grid.Row="2" Grid.Column="1" Margin="0,0,8,4" Step="16" SmallStep="1" LargeStep="128" ToolTip.Tip="Height in object units, 128 to a point (4 per terrain height step). Wheel, arrows or up and down keys: 16; with Shift 1, with Ctrl 128" />
+            <TextBlock Text="Turn Z°" Grid.Row="2" Grid.Column="2" VerticalAlignment="Center" Margin="0,0,6,4" />
+            <local:StepBox x:Name="TurnZ" Grid.Row="2" Grid.Column="3" Margin="0,0,0,4" Step="5" SmallStep="1" LargeStep="45" Around="360" Format="0.#" ToolTip.Tip="Degrees about the upright: counter-clockwise seen from above. Wheel, arrows or up and down keys: 5; with Shift 1, with Ctrl 45" />
           </Grid>
           <StackPanel Orientation="Horizontal" Spacing="6" x:Name="ObjectButtons" IsEnabled="False">
             <Button Content="Apply" Click="OnApplyObject" ToolTip.Tip="Enter in a field does the same" />
@@ -167,6 +177,12 @@
               <Button.Flyout><Flyout Placement="BottomEdgeAlignedRight"><StackPanel x:Name="ObjectFlagPanel" /></Flyout></Button.Flyout>
             </Button>
           </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="6" x:Name="GroupButtons" IsVisible="False">
+            <Button x:Name="GroupButton" Content="Group" Click="OnGroup" ToolTip.Tip="Makes the selected objects one group (G): a click then picks all of it" />
+            <Button x:Name="UngroupButton" Content="Take apart" Click="OnUngroup" ToolTip.Tip="Takes the group apart (Shift+G); the objects stay where they are" />
+          </StackPanel>
+          <CheckBox x:Name="FollowTick" Content="What stands on the ground follows it" FontSize="12" IsChecked="True" Click="OnFollowTick"
+                    ToolTip.Tip="While dragging: an object on the ground goes up and down with it. One that hangs, lies on something or is sunk in keeps its height, and so does everything with this off. The arrows (Move) and rings (Rotate) never follow the ground." />
           <StackPanel Orientation="Horizontal" Spacing="6" x:Name="PersonButtons" IsVisible="False">
             <Button Content="Apply" Click="OnApplyObject" ToolTip.Tip="Enter in a field does the same" />
             <Button Content="To ground" Click="OnPersonToGround" />
@@ -213,8 +229,17 @@
                   <Button x:Name="PlaceButton" Content="Place" Click="OnPlace" />
                   <Button Content="View…" Click="OnViewPlaced" ToolTip.Tip="Shows the type in the object viewer (F3)" />
                 </StackPanel>
+                <Grid ColumnDefinitions="Auto,*,80">
+                  <TextBlock Text="Height" VerticalAlignment="Center" FontSize="12" Margin="0,0,6,0" />
+                  <ComboBox x:Name="PlaceHeight" Grid.Column="1" SelectedIndex="0" FontSize="12" HorizontalAlignment="Stretch" SelectionChanged="OnPlaceHeight">
+                    <ComboBoxItem Content="on what you click" />
+                    <ComboBoxItem Content="on the ground" />
+                    <ComboBoxItem Content="at the height Z:" />
+                  </ComboBox>
+                  <local:StepBox x:Name="PlaceZ" Grid.Column="2" Margin="6,0,0,0" IsVisible="False" Step="16" SmallStep="1" LargeStep="128" ToolTip.Tip="Height in object units, 128 to a point: new objects go to this level, wherever the ground is" />
+                </Grid>
                 <TextBlock Opacity="0.6" FontSize="11" TextWrapping="Wrap"
-                           Text="Pick a type, press Place, then click the ground. Esc stops. The new object copies its flags from one of its type on this map, or else on another map." />
+                           Text="Pick a type, press Place, then click in the view. Esc stops. The new object copies its flags from one of its type on this map, or else on another map." />
               </StackPanel>
               <ListBox x:Name="PlaceList" FontSize="12" DoubleTapped="OnPlace" />
             </DockPanel>
@@ -412,7 +437,7 @@
                 <Button Content="Select all found here" Click="OnSelectFound" FontSize="12" ToolTip.Tip="Selects every result on this map, to move, turn, copy or delete them together" />
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <TextBlock Text="Go to" VerticalAlignment="Center" FontSize="12" />
-                  <TextBox x:Name="GotoText" Width="150" FontSize="12" Watermark="x, row" KeyDown="OnGotoKey" ToolTip.Tip="A point of this map, as the status bar shows it, or map, x, row" />
+                  <TextBox x:Name="GotoText" Width="150" FontSize="12" Watermark="x, y" KeyDown="OnGotoKey" ToolTip.Tip="A point of this map, as the status bar shows it, or map, x, y" />
                   <Button Content="Go" Click="OnGoto" FontSize="12" />
                 </StackPanel>
                 <TextBlock Text="Bookmarks" FontWeight="SemiBold" Margin="0,4,0,0" />
@@ -769,6 +794,7 @@
       <local:MapView x:Name="View" />
       <local:HighwayOverlay x:Name="HighwayLines" IsVisible="False" />
       <local:MeasureOverlay x:Name="MeasureLines" IsVisible="False" />
+      <local:GizmoOverlay x:Name="GizmoLines" />
       <Canvas IsHitTestVisible="False" ClipToBounds="True">
         <Rectangle x:Name="SelectBox" IsVisible="False" Stroke="#FFFF33E6" StrokeThickness="1.5" Fill="#22FF33E6" StrokeDashArray="4,3" />
       </Canvas>

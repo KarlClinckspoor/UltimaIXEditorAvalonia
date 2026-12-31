@@ -58,6 +58,7 @@ their own Save, undo and redo.
 | NPC schedules | `static/activity.flx` |
 | Characters' names and homes | `runtime/NPC.FLX` |
 | Types' names | `static/TYPENAME.FLX` |
+| Groups of objects | `u9editor-groups.json`, which only the editor reads |
 | New maps | `static/terrain.N`, `static/fixed.N`, `runtime/nonfixed.N` |
 | Where a new game starts | `u9.exe.patches.json`, never `u9.exe` itself |
 | Conversations (Linux port) | `mods/<mod>/dialogue/*.txt` |
@@ -95,12 +96,12 @@ It holds `settings.json` (with the bookmarks), `prefabs/`, `trigger-names.txt` (
 | Tool | Key | A left drag or click |
 |---|---|---|
 | Select | 1 | A click selects. Drags only move the camera, so nothing is edited. The editor starts with this tool. |
-| Move | 2 | Dragging the selection moves it. |
-| Rotate | 3 | Dragging sideways on the selection turns it, half a degree a pixel. |
-| Place | 4 | Each click on the ground places the type picked in the section Place. |
+| Move | 2 | Dragging the selection moves it; dragging one of its arrows moves it along that line only. |
+| Rotate | 3 | Dragging a ring turns the selection about that line. Dragging sideways on it turns it about the upright, half a degree a pixel. |
+| Place | 4 | Each click in the view places the type picked in the section Place. |
 | Terrain | 5 or B | Drags edit the ground with the brush set in the section Terrain. |
 
-**Units.** X and Row are terrain points: X runs east, Row north, and row 0 is the south edge. Z is in object units: 128
+**Units.** X and Y are terrain points: X runs east, Y north, and Y 0 is the south edge. (Y is what older versions called Row.) Z is the height, in object units: 128
 of them are one point sideways, and 4 are one step of terrain height.
 
 **The menus.** Map is about the map that is open (a new one, its water), Game about what holds for all maps: characters,
@@ -134,11 +135,12 @@ the schedule and conversation, on the ground to placing, pasting, the brush and 
 | W A S D or the arrows | move over the ground | fly where you look |
 | Q / E | turn | turn |
 | R / F | up and down | up and down |
-| + / - | zoom | |
+| + / - | zoom | flies faster, slower |
 | Shift with W A S D, the arrows, R or F | three times faster | three times faster |
 
-- **V** switches between the two cameras, as do the buttons below the tools. The fly camera is faster the higher it is
-  above the ground.
+- **V** switches between the two cameras, as do the buttons below the tools. The fly camera has the same speed
+  everywhere: 12 points a second at first. **+** and **-**, or View > Fly speed, change it, and it is remembered.
+- The fly camera can go under the ground. Seen from there, what is under the ground can be picked and moved as usual.
 - **Tab** switches the top-down map on and off. There a drag slides the map.
 - **Home** shows the whole map.
 - With any tool but Select, a left drag may move, turn or edit something; a right drag always turns the view.
@@ -166,14 +168,22 @@ File > Save picture of the view… saves what the view shows as a PNG picture.
 
 ## Selecting and moving objects
 
-Click an object (its model, or its marker) to select it. To move it by hand, use the Move tool (2) and drag. It keeps
-its height above the ground unless Map > Dragged objects follow the terrain is off. Esc during a drag puts it back.
+Click an object (its model, or its marker) to select it. To move it by hand, use the Move tool (2) and drag.
+Esc during a drag puts it back.
+
+- **The arrows** at its middle move it along one line only: red X east and west, green Y north and south, blue Z up and down. The status bar
+  says how far. Hold Shift for steps of 1/8 point.
+- **The rings** of the Rotate tool (3) turn it about one of the same three lines, by whole degrees; with Shift in steps of 15°.
+- **Dragging the object itself** moves it across the map. If it stands on the ground it follows the ground, up and down. If it hangs, lies on
+  something or is sunk into the ground, it keeps its height. With **What stands on the ground follows it** off, everything keeps its height.
+  The arrows and rings never follow the ground.
 
 Characters with a home on this map stand there as they look in the game, and can be selected and dragged like objects; that
 changes their home. The section **Characters here** lists them, and a click on one goes there.
 
-The section Selected object takes exact numbers: X and Row (points), Z (object units) and Turn (degrees, counter-clockwise
-seen from above). Enter or Apply writes them. Its buttons put the object on the ground, copy it and delete it.
+The section Selected object takes exact numbers: X and Y (points), Z (object units), and Turn X, Turn Y and Turn Z (degrees about each line; Turn Z is
+counter-clockwise seen from above). Type a number and press Enter or Apply, or change it with the arrows beside it, the up and down keys, or
+**the mouse wheel over it**. Shift makes small steps, Ctrl large ones. A run of steps in one field is one undo step. Its buttons put the object on the ground, copy it and delete it.
 
 | Key | Does |
 |---|---|
@@ -205,17 +215,35 @@ A tick changes all selected objects and is one undo step.
 ### Several objects
 
 - Ctrl+click adds an object to the selection or removes it. Ctrl+drag adds every object drawn inside the box.
-- Moving, turning, raising, copying and deleting work on all of them, as one undo step. Each keeps its own height above
-  the ground, and a turn goes round the middle of the group.
-- The panel's fields show and change the object picked last.
+- Moving, turning, raising, copying and deleting work on all of them as if they were one piece, as one undo step. A turn goes round their middle.
+  Only End puts each on the ground by itself.
+- The panel's fields show the object picked last. Changing one moves or turns all of them.
+- Flags, the link number and properties you set, add or remove go to all of them, except that scenery (fixed) has no link number and no properties.
+
+**Groups** keep objects together. Select them and press **G**, or **Group** in the section Selected object. From then on:
+
+- A click picks the whole group. Click again on one piece to pick it alone.
+- Grouping a group with more objects makes one larger group. **Shift+G** or **Take apart** ends it; the objects stay where they are.
+- A copy of a whole group is a group too.
+
+Groups are only for the editor; the game does not know them. Ctrl+S saves them in `u9editor-groups.json` in the game folder. Making a group
+and taking it apart cannot be undone with Ctrl+Z.
+
 - The section Find can [select everything it found](#finding-things).
 
 ## Placing objects
 
 1. Open the section Place. It lists every type with its picture, those already on the map first, with how many there are.
    Type a name or the start of a number to shorten the list, or pick a kind: weapons, containers, doors and so on.
+   See [Types without a name](#types-without-a-name) for the groups below them.
 2. Double-click a type, or pick it and press Place. **View…** shows it in [the object viewer](#the-object-viewer).
-3. Click the ground, once for each object. Esc stops.
+3. Click in the view, once for each object. Esc stops.
+
+**Height** says how high the new object goes:
+
+- **on what you click**: on a table, a roof or a cave floor as well as on the ground;
+- **on the ground**, whatever stands there;
+- **at the height Z:** always at the height you give, in object units.
 
 People who exist once, such as Iolo, are not in the list, and cannot be copied or pasted: the game puts them on the map
 itself, and a second body would mix up saved games. Move their home in **Characters here** instead. Kinds of creature are fine.
@@ -224,6 +252,16 @@ The new object copies its flags and model from one of the same type on this map,
 which file it goes into: as the map has it, fixed (scenery) or nonfixed (items, characters).
 
 To place walls and floors that fit together, use [Kit building](#kit-building).
+
+### Types without a name
+
+The game's files have no name for some 3,700 of its types, most of them parts of buildings and dungeons, statues, plants and effects. The editor has
+its own names for the 3,188 of them that have a model, given by looking at each: `cave wall, straight, with floor`, `statue, standing man, red clay`.
+
+They are in groups, at the end of the list of kinds: **Hythloth parts**, **Cave parts**, **Prison parts**, **Castle parts**, **Statues**, **Flowers** and more. Many dungeons share their
+pieces, so a piece is in the group of every dungeon that has at least three of it. Typing part of a group's name finds it too: `hythloth tunnel`.
+
+The names are only in the editor. Similar pieces can share a name; the picture and the number tell them apart.
 
 ## What objects carry
 
@@ -288,7 +326,7 @@ The **By** menu types the words with a colon for you. Put a name with a space in
   selected. Words in the field narrow the list; **Within** sets the distance. The list follows the selection.
 - Click a result to select it, or double-click to go there, opening its map if needed.
 - **Select all found here** selects the results on this map, to move or delete together.
-- **Go to** takes `x, row`, or `map, x, row`.
+- **Go to** takes `x, y`, or `map, x, y`.
 - **Bookmarks** keep a map, a place and the camera angle. **Add** stores the current view, and a double-click goes back to
   it. The list starts with a few.
 
@@ -846,7 +884,7 @@ step 4
 - The game shows the replies in reverse: **the one written last is at the top**. Write the farewell first.
 - Do not renumber steps: saved games remember the number. New steps get new numbers.
 - Keep the `program` line: it says which conversation of the game is replaced.
-- The words in square brackets are gestures. The port's `FORMAT_dialogue.md` lists them, and all conditions and actions.
+- The words in square brackets are gestures: see [Emotes](#emotes). The port's `FORMAT_dialogue.md` lists all conditions and actions.
 
 **Mistakes** are underlined as you type and listed below the text. With a mistake in it, the game keeps the original
 conversation. Amber ones are only warnings.
@@ -870,6 +908,26 @@ take … item takes the whole heap.
 - Characters who have no conversation in the original game cannot get one yet. The port needs an addition for that.
 - To pass them on, export a `.u9mod` ([Making a mod](#making-a-mod)): it takes the game's own longer lines from the player's game, so
   they are not in the file. Do not pass on the text files themselves if they still hold original lines.
+
+### Emotes
+
+The word in square brackets before a line is what the speaker does while saying it: `Pip [cringe]: "…"`. A number after it lets the
+gesture start later, in thousandths of a second: `[greet 1500]`.
+
+**Emotes…** (Ctrl+E) lists all of them. Pick one and it plays on the person who speaks at the cursor; **Put it on the line**,
+a double-click or Enter writes it on that line or reply, in place of the one it had. For the Avatar a townsperson stands in.
+
+| Who | Words |
+|---|---|
+| Somebody who stands | `accuse`, `admonish`, `anger` (`_a`, `_b`), `apology`, `boast`, `bobhead`, `bow` (`_a`, `_b`), `chant`, `cheer`, `conspire`, `cough`, `cringe`, `cry`, `divination`, `excited`, `flirt`, `giggle`, `give`, `greet` (`_a`, `_b`), `gusto`, `herald`, `insist` (`_a`, `_b`, `_c`), `introduce`, `large`, `laugh` (`_a`, `_b`), `lecture`, `listen`, `medium`, `negate` (`_a`, `_b`, `_c`), `nod` (`_a`, `_b`, `_c`), `plead`, `pleased` (`_a`, `_b`), `point`, `pray`, `proffer`, `regret`, `relief`, `remember`, `rubhands`, `salute` (`_a`, `_b`), `sarcasm`, `shhh`, `shiver`, `shrug`, `sigh`, `small`, `spit`, `sulk`, `sway`, `take`, `tapfoot`, `wave` (`_a`, `_b`), `worry` |
+| Somebody who sits | `sit_back`, `sit_chant`, `sit_forward`, `sit_greet`, `sit_negate`, `sit_nod`, `sit_offer`, `sit_question` |
+| Somebody who lies in bed | `squirm` |
+| Dragons | `dragon_a`, `dragon_b`, `dragon_c` |
+| Winged gargoyles | `fly` |
+
+Where `_a`, `_b` or `_c` stand behind a word, there are several movements: `greet` is one of them by chance, `greet_a` always the first.
+`large`, `medium` and `small` show a size with the hands. A person in another posture than the gesture's jumps into it: somebody who stands and gets `squirm`
+is suddenly on their back.
 
 ## Combat balance
 
@@ -1090,7 +1148,7 @@ strength gives 30 health and one of intelligence 10 mana; here only what you nam
 intelligence by the story sets the largest health to 30 for each point and mana to 10 again. A story flag you set does not make
 the game do what usually goes with it.
 
-**Moving the Avatar.** Give the map, x, row and height as the editor shows them, the height a little above the ground: far below it they
+**Moving the Avatar.** Give the map, X, Y and height as the editor shows them, the height a little above the ground: far below it they
 fall to height 0 of the world and stay there, unharmed. Two things to know:
 
 - A place is refused when somebody stands in the same square of 8 by 8 points, because the game would crash. Take one a little
@@ -1156,6 +1214,7 @@ F1 opens this manual, in the main window and in the script, dialogue, combat and
 | Right click | the menu for what is under the mouse |
 | Alt and a letter | open a menu |
 | Page Up, Page Down, End | raise, lower, put on the ground |
+| G, Shift+G | group the selected objects, take the group apart |
 | Ctrl+D, Delete | copy, delete |
 | Ctrl+C, Ctrl+V | copy as prefab, paste prefab |
 | Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z | undo, redo |

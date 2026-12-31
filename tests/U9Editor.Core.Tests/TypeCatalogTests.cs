@@ -135,5 +135,39 @@ namespace U9Editor.Core.Tests
                 SappearModel.Triangles(sap.Read(m)).Any(x => !x.Invisible && x.Texture >= 0 && Bits(x.Texture) is { } r && Bitmap16.FrameCount(r) > 2));
             Assert.NotEqual(ModelThumbnail.Render(sap.Read(animated), Bits, 64, frame: 0), ModelThumbnail.Render(sap.Read(animated), Bits, 64, frame: 1));
         }
+
+        [Fact]
+        public void TypesWithoutANameHaveOneOfTheEditorsAndTheirGroups()
+        {
+            Assert.Equal("Oil Flask", TypeCatalog.Called(968, "Oil Flask"));
+            Assert.Equal("camera point", TypeCatalog.Called(2218, null));
+            Assert.Contains("cave", TypeCatalog.Called(4330, null));
+            Assert.Equal("Cave parts", TypeCatalog.GroupsOf(4330, null)[0]);
+            Assert.Contains("Flowers", TypeCatalog.GroupsOf(900, "Red Poppies"));
+            Assert.Equal(TypeCategory.Named, TypeCatalog.OfGroup(4330));
+            foreach (var g in new[] { "Hythloth parts", "Cave parts", "Prison parts", "Statues", "Flowers" }) Assert.Contains(g, TypeCatalog.Groups);
+            Assert.Equal(TypeCatalog.Groups.Count, TypeCatalog.Groups.Distinct().Count());
+        }
+
+        [Fact]
+        public void EveryGestureHasAnAnimation()
+        {
+            foreach (var w in TalkWords.Gestures.Keys) Assert.NotEmpty(TalkWords.AnimationsOf(w));
+            Assert.Equal(new[] { 279, 280 }, TalkWords.AnimationsOf("greet"));
+            Assert.Equal("lying down", TalkWords.PostureOf("squirm"));
+            Assert.Equal("standing", TalkWords.PostureOf("cringe"));
+        }
+
+        [Theory]
+        [InlineData("    Pip: \"Hm.\"", "    Pip [nod]: \"Hm.\"")]
+        [InlineData("    Pip [squirm]: \"Hm: [so].\"", "    Pip [nod]: \"Hm: [so].\"")]
+        [InlineData("    Pip [greet 1500]: \"Hm.\"", "    Pip [nod 1500]: \"Hm.\"")]
+        [InlineData("    Pip [first bow] [greet]: \"Hm.\"", "    Pip [first bow] [nod]: \"Hm.\"")]
+        [InlineData("    reply \"I will.\" -> 2", "    reply [nod] \"I will.\" -> 2")]
+        [InlineData("    reply [bow] \"I will.\" -> 2", "    reply [nod] \"I will.\" -> 2")]
+        [InlineData("    journal: \"I promised.\"", null)]
+        [InlineData("    set flag 7", null)]
+        [InlineData("", null)]
+        public void AGestureIsPutOnALine(string line, string with) => Assert.Equal(with, TalkWords.WithGesture(line, "nod"));
     }
 }

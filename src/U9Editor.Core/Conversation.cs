@@ -244,6 +244,53 @@ namespace U9Editor.Core
             "shiver 99 shrug 100 sigh 101 spit 103 squirm 104 sulk 105 sway 106 tapfoot 107 wave 109 wave_a 110 wave_b 111 worry 112 dragon_a 113 dragon_b 114 dragon_c 115 " +
             "fly 116 sit_back 117 sit_chant 118 sit_forward 119 sit_offer 120 sit_nod 121 sit_question 122 sit_negate 123 sit_greet 124 take 125 give 126");
 
+        // by number (0x616E30); a word whose name others extend with _a, _b, _c has none of its own
+        static readonly IReadOnlyDictionary<int, int> animations = Pairs(
+            "0 258 1 259 3 260 4 261 5 262 9 263 10 264 12 266 13 265 14 268 15 267 16 270 17 271 23 273 24 274 25 275 26 276 27 277 28 278 30 279 31 280 " +
+            "32 281 33 282 38 283 39 284 40 285 41 286 43 287 44 288 45 289 46 290 54 291 55 292 56 293 58 294 59 295 60 296 61 297 62 298 63 299 64 506 " +
+            "66 302 67 301 70 303 88 340 89 304 90 305 91 306 92 307 93 308 95 309 96 310 97 311 98 312 99 313 100 314 101 315 103 317 104 318 105 319 " +
+            "106 320 107 321 110 324 111 325 112 326 113 850 114 851 115 852 116 899 117 327 118 328 119 329 120 334 121 333 122 335 123 332 124 331 125 " +
+            "555 126 579");
+
+        static Dictionary<int, int> Pairs(string s)
+        {
+            var p = s.Split(' ').Select(x => int.Parse(x, CultureInfo.InvariantCulture)).ToArray();
+            return Enumerable.Range(0, p.Length / 2).ToDictionary(i => p[2 * i], i => p[2 * i + 1]);
+        }
+
+        /// <summary>The animations (records of anim.flx) of a gesture word; several when the game picks one of them by chance.</summary>
+        public static IReadOnlyList<int> AnimationsOf(string word)
+        {
+            if (!Gestures.TryGetValue(word, out int n)) return Array.Empty<int>();
+            if (animations.TryGetValue(n, out int a)) return new[] { a };
+            return new[] { "_a", "_b", "_c" }.Where(x => Gestures.ContainsKey(word + x)).Select(x => animations[Gestures[word + x]]).ToArray();
+        }
+
+        /// <summary>Who can make a gesture: a word for how the body is while it goes on.</summary>
+        public static string PostureOf(string word) => word switch
+        {
+            "squirm" => "lying down",
+            "fly" => "winged gargoyle",
+            _ when word.StartsWith("sit_", StringComparison.Ordinal) => "sitting",
+            _ when word.StartsWith("dragon_", StringComparison.Ordinal) => "dragon",
+            _ => "standing",
+        };
+
+        static readonly System.Text.RegularExpressions.Regex said = new(@"^(?<who>\s*(?:reply|[^\s\[\]"":#][^\[\]"":#]*?))(?<acts>(?:\s*\[[^\]]*\])*)(?<rest>\s*:?\s*"".*)$");
+
+        /// <summary>A line of a conversation or a reply with this gesture, in place of the last one it has; null for any other kind of line.</summary>
+        public static string WithGesture(string line, string word)
+        {
+            var m = said.Match(line);
+            if (!m.Success || m.Groups["who"].Value.TrimStart() is var who && (who == "reply") == m.Groups["rest"].Value.TrimStart().StartsWith(':') || who.StartsWith("journal", StringComparison.Ordinal)) return null;
+            string acts = m.Groups["acts"].Value;
+            int last = acts.LastIndexOf('[');
+            // how long it waits stays
+            var had = last < 0 ? Array.Empty<string>() : acts[(last + 1)..].TrimEnd(']', ' ').Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            string wait = had.Length > 1 && had[^1].All(char.IsAsciiDigit) ? " " + had[^1] : "", first = had.Length > 1 && had[0] == "first" ? "first " : "";
+            return m.Groups["who"].Value + (last < 0 ? " " : acts[..last]) + $"[{first}{word}{wait}]" + m.Groups["rest"].Value;
+        }
+
         static Dictionary<string, int> Parse(string s)
         {
             var p = s.Split(' ');

@@ -108,7 +108,7 @@ namespace U9Editor.Core
         public bool FixedChanged => FixedTop != fixedSavedAt;
         public bool NonfixedChanged => NonfixedTop != nonfixedSavedAt;
         public bool ScriptsChanged => ScriptsTop != scriptsSavedAt;
-        public bool HasChanges => FixedChanged || NonfixedChanged || ScriptsChanged || TerrainChanged || BooksChanged || TypesChanged || ModelsChanged || HighwaysChanged || SchedulesChanged || CharactersChanged || TypeNamesChanged;
+        public bool HasChanges => FixedChanged || NonfixedChanged || ScriptsChanged || TerrainChanged || BooksChanged || TypesChanged || ModelsChanged || HighwaysChanged || SchedulesChanged || CharactersChanged || TypeNamesChanged || GroupsChanged;
         public string UndoDescription => undo.Count > 0 ? undo[^1].Description : null;
         public string RedoDescription => redo.Count > 0 ? redo[^1].Description : null;
 
@@ -685,6 +685,7 @@ namespace U9Editor.Core
                 written.Add(TerrainPath);
                 terrainSavedAt = TerrainTop;
             }
+            if (SaveGroups() is string g) written.Add(g);
             return written;
         }
 

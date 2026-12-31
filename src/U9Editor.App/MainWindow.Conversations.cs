@@ -25,6 +25,12 @@ namespace U9Editor.App
         IReadOnlyList<TalkProblem> IConversationHost.PeopleProblems(TalkFile file, TalkFile original) =>
             characters == null ? Array.Empty<TalkProblem>() : TalkPeople.Problems(file, original, characters, PlacedPeople);
 
+        // the Avatar's own model is a dummy the game puts skin and clothes on: a townsperson stands in
+        const int StandIn = 311;
+        byte[] IConversationHost.BodyOf(int person) => typeTable != null && models != null && typeTable[person == 0 ? StandIn : person].DefaultModel is > 0 and var m ? models.Read(m) : null;
+        byte[] IConversationHost.ReadBitmap(int number) => ReadBitmap(number);
+        U9.Formats.Models.ModelAnimation IConversationHost.AnimationOf(int number) => AnimationOf(number);
+
         (string Root, HashSet<int> Types) placedPeople;
         /// <summary>The people and creatures on the maps of the game folder as saved, read once, and those placed since on the open map.</summary>
         ICollection<int> PlacedPeople

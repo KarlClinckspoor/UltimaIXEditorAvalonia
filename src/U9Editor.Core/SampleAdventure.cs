@@ -27,7 +27,7 @@ public static class SampleAdventure
     const int Beacon = 200, Beam = 201, Shore = 210, Boulder = 220, Aside = 222, Outside = 225, Inside = 226, Stones = 230;
     const int Size = 128, Sea = 256;
     const int SeaFloor = 24, Grass = 8, Dirt = 11, Rock = 11;
-    const int Lever = 1022, BoulderType = 5303, Stone = 679, Tunnel = 1317, Oil = 968;
+    const int Lever = 1022, BoulderType = 5303, Stone = 679, CavePiece = 1545, Oil = 968;
     const int Orla = 261, Bram = 311, Pip = 275;
     // where things are, in points
     static readonly Vector2 Tower = new(62, 43), Mouth = new(45, 56), House = new(74, 62), Fire = new(47, 66), Start = new(61, 88);
@@ -87,6 +87,7 @@ public static class SampleAdventure
         Lighthouse(britannia, ed, like, scripts, say);
         CaveMouth(ed, like, scripts);
         Landing(ed, like, scripts);
+        ed.SetFlags(ed.Objects.All.Where(o => o.IsArrival).ToList(), 0x40000, true);
         foreach (var f in ed.Save(fixedPath, nonfixedPath)) say(f);
         Cave(game, like, say);          // after the isle is saved: both write the scripts
 
@@ -214,7 +215,8 @@ public static class SampleAdventure
             ed.SetSchedules(npc, new[] { new NpcSchedule(1, "Isle", entries) }, "the day of " + name);
         }
         Person(Orla, "Orla", 71, 69, (2, 0, "6:00"), (13, 0, "20:00"));
-        Person(Bram, "Bram", 56, 87, (35, Shore, "5:00"), (13, 0, "21:00"));
+        Person(Bram, "Bram", 60.9f, 86.9f, (35, Shore, "5:00"), (13, 0, "21:00"));
+        ed.MoveCharacter(Bram, Map, 7796, 11126, 1161);
         Person(Pip, "Pip", 48.5f, 67.5f, (3, 0, "7:00"), (33, 0, "18:00"));
         // the markers Bram walks between
         foreach (var (x, i) in new[] { 55f, 58, 64 }.Select((x, i) => (x, i)))
@@ -327,35 +329,39 @@ public static class SampleAdventure
         return ((int)(r * MathF.Cos(a)), (int)(r * MathF.Sin(a)), 105 + 107 * i);
     }
 
-    /// <summary>A tunnel in the rock south of the fire, two boulders before it and the lever that moves them.</summary>
+    /// <summary>A cave in the rock south of the fire, two boulders before it and the lever that moves them.</summary>
     static void CaveMouth(MapEditor ed, ZoneLike like, Scripts scripts)
     {
         int mx = (int)Mouth.X * 128, my = (int)Mouth.Y * 128, z = ed.GroundZ(mx, my + 64);
-        // the cliff is one square deep: without ground there the tunnel behind it can be seen
+        // the cliff is one square deep: without ground there the cave behind it can be seen
         ed.BeginStroke(new TerrainBrush { Tool = TerrainTool.Hole, Radius = 0.4f });
         foreach (int x in new[] { -1, 0 }) ed.Dab(Mouth.X + x, Mouth.Y - 1);
         ed.EndStroke();
-        ed.Place(ObjectFileKind.Fixed, Tunnel, mx, my - 2 * 128, z);
-        void Put(int type, float x, float y, int up, float turn) => ed.Rotate(ed.Place(ObjectFileKind.Fixed, type, mx + (int)(x * 128), my + (int)(y * 128), z + up), KitBuilding.Upright(turn));
-        Put(5297, 0, -5, -20, 30);              // the end of the tunnel
-        foreach (int side in new[] { -1, 1 })   // rocks round the opening, and beside the tunnel where the ground is cut away
+        void Put(int type, int x, int y, int up, float turn) => ed.Rotate(ed.Place(ObjectFileKind.Fixed, type, mx + x, my + y, z + up), KitBuilding.Upright(turn));
+        Put(CavePiece, 0, -243, -264, -2);      // it reaches down below the ground before it
+        Put(647, -192, -25, -30, 20);           // rocks round the opening
+        Put(647, 192, -38, -30, 200);
+        foreach (int side in new[] { -1, 1 })   // and beside it, where the ground is cut away
         {
-            Put(647, side * 1.5f, -0.3f, -30, 110 + side * 90);
-            Put(BoulderType, side * 1.9f, -1.1f, 0, 90 + side * 90);
-            Put(BoulderType, side * 1.95f, -2.6f, 0, 270 + side * 90);
+            Put(BoulderType, (int)(side * 1.9f * 128), (int)(-1.1f * 128), 0, 90 + side * 90);
+            Put(BoulderType, (int)(side * 1.95f * 128), (int)(-2.6f * 128), 0, 270 + side * 90);
         }
-        Put(645, -0.5f, -0.6f, 290, 80);
-        Put(646, 0.6f, -0.7f, 285, 10);
+        Put(BoulderType, -142, -64, 127, 0);    // the arch over it
+        Put(BoulderType, 32, -85, 206, 0);
+        Put(BoulderType, 142, -128, 116, 0);
+        Put(2874, 9, 13, 216, -132);
 
         for (int i = 0; i < 2; i++)
         {
             int side = i == 0 ? -1 : 1;
-            var b = ed.Place(ObjectFileKind.Nonfixed, BoulderType, mx + side * 112, my + 110, z);
+            var b = ed.Place(ObjectFileKind.Nonfixed, BoulderType, mx + (i == 0 ? -122 : 72), my + (i == 0 ? 98 : 83), z);
             ed.Rotate(b, KitBuilding.Upright(i * 180));
             ed.SetObjectLink(b, Boulder + i);
             ed.NewArrival(Aside + i, mx + side * 340, my + 130, z);
         }
-        ed.SetObjectLink(Runs(ed, ed.Place(ObjectFileKind.Nonfixed, Lever, mx + 4 * 128, my + 180, ed.GroundZ(mx + 4 * 128, my + 180)), scripts.Lever), Boulder);
+        var lever = ed.Place(ObjectFileKind.Nonfixed, Lever, mx + 4 * 128, my + 180, ed.GroundZ(mx + 4 * 128, my + 180));
+        ed.Rotate(lever, KitBuilding.Upright(13));
+        ed.SetObjectLink(Runs(ed, lever, scripts.Lever), Boulder);
 
         ed.SetZoneSize(ed.NewLink(like.Record, MapEditor.WithUsualZone(like.Segment), mx, my - 230, z, CaveMap, Inside), 240, 128, 200);
         ed.NewArrival(Outside, mx, my + 330, ed.GroundZ(mx, my + 330));
@@ -392,7 +398,7 @@ public static class SampleAdventure
         }
         Put(ObjectFileKind.Fixed, 5297, 112.6, 82, Floor - 20, 40);         // the way on
         Put(ObjectFileKind.Nonfixed, 1681, 106.9, 84.9, Floor);             // Pip's other fire
-        var oil = Put(ObjectFileKind.Nonfixed, Oil, 108.6, 84.2, Floor + 2);
+        var oil = Put(ObjectFileKind.Nonfixed, Oil, 108.958, 84.19, Floor + 2);
         ed.AddProperty(oil, oil.Source, PropertyNames.Quantity, 1, 0);      // the script at the beacon counts it (without this it would count 1 too)
         int note = ed.Books.FreeNumber();
         ed.SetBook(note, note + ": The oil", "You got the oil!\r\n\r\nEnough for one long night. Now to the lighthouse, on the hill in the south.");
@@ -402,6 +408,7 @@ public static class SampleAdventure
         ed.NewArrival(Inside, ax, ay, 1971 + 110);
         var (zx, zy) = At(99.9, 82);
         ed.SetZoneSize(ed.NewLink(like.Record, MapEditor.WithUsualZone(like.Segment), zx, zy, 1971 + 200, Map, Outside), 128, 256, 250);
+        ed.SetFlags(ed.Objects.All.Where(o => o.IsArrival).ToList(), 0x40000, true);
         foreach (var f in ed.Save(fixedPath, nonfixedPath)) say(f);
     }
 }

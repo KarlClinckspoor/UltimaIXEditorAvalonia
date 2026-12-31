@@ -87,9 +87,9 @@ namespace U9Editor.App
         }
 
         /// <summary>What is under a screen point: a character or an object, whichever is nearer.</summary>
-        (SceneObject Object, MapCharacter Person) PickEither(Point p, TerrainHit hit)
+        (SceneObject Object, MapCharacter Person) PickEither(Point p)
         {
-            var ob = PickObjectAt(p, hit, out float t);
+            var ob = PickObjectAt(p, out float t);
             var who = PickPersonAt(p, t);
             return who != null ? (null, who) : (ob, null);
         }
@@ -106,7 +106,7 @@ namespace U9Editor.App
         bool StartPersonDrag(Point p)
         {
             dragPerson = null;
-            if (SelectedPerson == null || Editor == null || PickEither(p, PickAt(p)).Person != SelectedPerson) return false;
+            if (SelectedPerson == null || Editor == null || PickEither(p).Person != SelectedPerson) return false;
             var at = SelectedPerson.World(space);
             if (!RayToHeight(p, at.Y, out dragGrab)) return false;
             dragPerson = SelectedPerson;
@@ -123,7 +123,7 @@ namespace U9Editor.App
             int unit = (int)MapSpace.ObjectUnitsPerPoint;
             dragX = Math.Clamp((int)MathF.Round(w.X * unit), 0, space.Width * unit - 1);
             dragY = Math.Clamp((int)MathF.Round(space.Row(w.Z) * unit), 0, space.Height * unit - 1);
-            dragZ = FollowTerrain ? Math.Clamp(Editor.GroundZ(dragX, dragY) + dragGroundOffset, 0, 0xFFFF) : dragPerson.Z;
+            dragZ = FollowTerrain && Math.Abs(dragGroundOffset) <= 16 ? Math.Clamp(Editor.GroundZ(dragX, dragY) + dragGroundOffset, 0, 0xFFFF) : dragPerson.Z;
             DrawPeople((dragX, dragY, dragZ));
         }
 
@@ -140,9 +140,9 @@ namespace U9Editor.App
         void AskMenu(Point at)
         {
             var hit = PickAt(at);
-            var (ob, who) = PickEither(at, hit);
+            var (ob, who) = PickEither(at);
             if (who != null) SelectPerson(who);
-            else if (ob == null || selection.Count < 2 || !selection.Contains(ob)) SelectObject(ob);
+            else if (ob == null || !selection.Contains(ob)) PickWithGroup(ob);
             State.SelectedX = hit.Hit ? hit.X : -1;
             State.SelectedRow = hit.Hit ? hit.Row : -1;
             Redraw();

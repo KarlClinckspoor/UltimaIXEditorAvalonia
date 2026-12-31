@@ -31,6 +31,10 @@ namespace U9Editor.App
         IReadOnlyList<(int Number, string Name)> People { get; }
         /// <summary>The lines of people who cannot.</summary>
         IReadOnlyList<TalkProblem> PeopleProblems(TalkFile file, TalkFile original);
+        /// <summary>The model of a character (0 the Avatar), its pictures and the game's animations, to show a gesture with; null where a file is missing.</summary>
+        byte[] BodyOf(int person);
+        byte[] ReadBitmap(int number);
+        U9.Formats.Models.ModelAnimation AnimationOf(int number);
     }
 
     /// <summary>
@@ -135,6 +139,7 @@ namespace U9Editor.App
                     B("Save", "Writes the changed conversations into the mod (Ctrl+S)", async () => await Save()),
                     B("Original", "The conversation as the game has it: drops your text, and takes its file out of the mod", async () => await Restore()),
                     insert,
+                    B("Emotes…", "All gestures a line can have: watch one, then put it on the line at the cursor (Ctrl+E)", OpenEmotes),
                     B("Reword", "Other words for the original line at the cursor, which keeps its voice (Ctrl+R)", Reword),
                     B("Find", "Find in the text (Ctrl+F; F3 next)", () => ed.SearchPanel?.Open()),
                     B("Try from here", "Plays the conversation from the step at the cursor (Ctrl+Enter)", TryHere),
@@ -188,9 +193,9 @@ namespace U9Editor.App
             KeyDown += async (o, e) =>
             {
                 if (e.KeyModifiers != KeyModifiers.Control) return;
-                if (e.Key is not (Key.S or Key.R or Key.Enter)) return;
+                if (e.Key is not (Key.S or Key.R or Key.E or Key.Enter)) return;
                 e.Handled = true;
-                if (e.Key == Key.S) await Save(); else if (e.Key == Key.R) Reword(); else TryHere();
+                if (e.Key == Key.S) await Save(); else if (e.Key == Key.R) Reword(); else if (e.Key == Key.E) OpenEmotes(); else TryHere();
             };
             Closing += async (o, e) =>
             {
@@ -530,6 +535,34 @@ namespace U9Editor.App
             ed.Document.Insert(offset, last ? block + "\n" : "\n" + block);
             int found = ed.Document.Text.IndexOf(select, offset, StringComparison.Ordinal);
             if (found >= 0) { GoTo(found + select.Length); ed.Select(found, select.Length); }
+        }
+
+        EmoteWindow emotes;
+
+        /// <summary>The gestures, shown on the person who speaks at the cursor.</summary>
+        void OpenEmotes()
+        {
+            string line = LineText(ed.TextArea.Caret.Line), who = line.TrimStart().StartsWith("reply", StringComparison.Ordinal) ? "Avatar" : line.Split(':', '[')[0].Trim();
+            int person = who == "Avatar" ? 0 : file.Persons.Where(p => p.Name == who).Select(p => (int?)p.Number).FirstOrDefault() ?? entry?.Person ?? 0;
+            string had = System.Text.RegularExpressions.Regex.Matches(line, @"\[(?:first )?(\w+)").Select(m => m.Groups[1].Value).LastOrDefault(TalkWords.Gestures.ContainsKey);
+            if (emotes == null)
+            {
+                emotes = new EmoteWindow(host, PutEmote);
+                emotes.Closed += (o, e) => emotes = null;
+                emotes.Show(this);
+            }
+            emotes.Show(person, had);
+            emotes.Activate();
+        }
+
+        void PutEmote(string word)
+        {
+            var at = ed.Document.GetLineByNumber(ed.TextArea.Caret.Line);
+            string l = ed.Document.GetText(at);
+            if (TalkWords.WithGesture(l, word) is not string changed) { status.Text = "Put the cursor on a line somebody says, or on a reply, first."; return; }
+            ed.Document.Replace(at, changed);
+            ed.TextArea.Caret.Offset = at.EndOffset;
+            status.Text = $"[{word}] is on the line now.";
         }
 
         int FreeStep()

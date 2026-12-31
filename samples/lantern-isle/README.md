@@ -9,7 +9,7 @@ It has one of each thing an adventure needs:
 |---|---|
 | A map | an empty one, an island raised from the sea, painted, with a house and a lighthouse copied from Britannia |
 | A second map | a cave: one chamber of a dungeon and the slope down to it, copied into an empty underground map |
-| A way between maps | two squares of ground cut away, a tunnel piece behind them, a zone in it and one in the cave |
+| A way between maps | two squares of ground cut away, a piece of a cave behind them, a zone in it and one in the cave |
 | A secret door | two boulders and a [lever](scripts/lever.txt) that sends each to a marker of its own |
 | A thing to find | the oil, with a text that opens when it is picked up (its property "Ribbon Text Override", a book number) |
 | A climb | seven stones round the tower. One timer runs [two](scripts/stones-1.txt) [scripts](scripts/stones-2.txt) in turn: one half of the stones comes while the other fades |

@@ -23,6 +23,12 @@ namespace U9Editor.App
         public string U9glFolder { get; set; }
         /// <summary>The rebuilt program, when it is not beside the port.</summary>
         public string RebuiltProgram { get; set; }
+        /// <summary>Points a second the fly camera moves.</summary>
+        public float FlySpeed { get; set; } = 12;
+        /// <summary>Whether what stands on the ground follows it when dragged.</summary>
+        public bool FollowGround { get; set; } = true;
+        /// <summary>Where new objects go: 0 on what is clicked, 1 on the ground, 2 at a height.</summary>
+        public int PlaceHeight { get; set; }
         /// <summary>Whether the Linux port gets text mods, and from which folder (null: the game's own mods/).</summary>
         public bool PlayTextMods { get; set; } = true;
         public string TextModsFolder { get; set; }

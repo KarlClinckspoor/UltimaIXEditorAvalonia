@@ -205,7 +205,7 @@ namespace U9Editor.App
                 var g = ed.Game;
                 var (x, y, z) = g.Place;
                 title.Text = SaveFiles.TitleOf(g) is { Length: > 0 } t ? t : "(no title)";
-                where.Text = string.Create(Inv, $"{Map(g.Map)}, x {x / 128.0:0.0}, row {y / 128.0:0.0}, z {z}") + (ed.Bound != null ? $"\nAt the first step to {ed.Bound}" : "");
+                where.Text = string.Create(Inv, $"{Map(g.Map)}, x {x / 128.0:0.0}, y {y / 128.0:0.0}, z {z}") + (ed.Bound != null ? $"\nAt the first step to {ed.Bound}" : "");
                 file.Text = Path.GetFileName(ed.Path);
                 ToolTip.SetTip(file, ed.Path);
                 picture.Source = Decode();
@@ -395,14 +395,14 @@ namespace U9Editor.App
                 int Whole(TextBox b, string what) => int.TryParse(b.Text, NumberStyles.Integer, Inv, out int v) ? v : throw new FormatException($"{what} is a whole number.");
                 double Any(TextBox b, string what) => double.TryParse(b.Text, NumberStyles.Float, Inv, out double v) && Math.Abs(v) < 100000 ? v : throw new FormatException($"{what} is a number.");
                 int map = Whole(toMap, "The map");
-                return ed.Move(map, Any(toX, "X"), Any(toRow, "The row"), map == ed.Game.Map ? Whole(toZ, "The height") : 0);
+                return ed.Move(map, Any(toX, "X"), Any(toRow, "Y"), map == ed.Game.Map ? Whole(toZ, "The height") : 0);
             });
             toMap.TextChanged += (s, e) => toName.Text = int.TryParse(toMap.Text, NumberStyles.Integer, Inv, out int n) ? host.MapName(n) ?? "no such map" : "";
             var hint = T("On the same map the height should be a little above the ground: the Avatar falls onto it. A place in the same square of 8 by 8 points as somebody is refused, because the game would crash.\n\n" +
                 "On another map the Avatar comes to the arrival of a door, the nearest to this place. Load the saved game and take a step, and the game changes the map. Save there and repair that saved game here, since the door on the old map would take the Avatar away again. A few maps have no door that can be used.", 12);
             hint.MaxWidth = 620;
             hint.HorizontalAlignment = HorizontalAlignment.Left;
-            return new StackPanel { Margin = new Thickness(10), Spacing = 10, Children = { Row(T("Map"), toMap, toName), Row(T("X"), toX, T("Row"), toRow, T("Height"), toZ, view), Row(move), hint } };
+            return new StackPanel { Margin = new Thickness(10), Spacing = 10, Children = { Row(T("Map"), toMap, toName), Row(T("X"), toX, T("Y"), toRow, T("Height"), toZ, view), Row(move), hint } };
         }
 
         // ---- saving and leaving

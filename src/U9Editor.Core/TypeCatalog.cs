@@ -43,6 +43,49 @@ namespace U9Editor.Core
         /// <summary>What an invisible helper type is, or null for every other type.</summary>
         public static string HelperName(int type) => helpers.GetValueOrDefault(type);
 
+        // ---- names of the editor's own (names/type-names.txt)
+
+        static readonly Lazy<Dictionary<int, (string Name, string[] Groups)>> own = new(() =>
+        {
+            using var s = new System.IO.StreamReader(typeof(TypeCatalog).Assembly.GetManifestResourceStream("type-names.txt"));
+            return s.ReadToEnd().Split('\n').Where(l => l.Length > 0 && l[0] != '#').Select(l => l.TrimEnd('\r').Split('\t'))
+                .ToDictionary(p => int.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), p => (p[2], p[1].Split(", ")));
+        });
+
+        /// <summary>What a type is called: its name in the game, what an invisible helper is, or the name the editor gives it; null for none.</summary>
+        public static string Called(int type, string name) =>
+            !string.IsNullOrWhiteSpace(name) ? name : HelperName(type) ?? (own.Value.TryGetValue(type, out var o) ? o.Name : null);
+
+        /// <summary>Groups of the types the game does not name, such as "Cave parts" and "Statues", in the order they are listed.</summary>
+        public static IReadOnlyList<string> Groups => groups.Value;
+        static readonly Lazy<List<string>> groups = new(() => own.Value.Values.SelectMany(o => o.Groups).Distinct()
+            .OrderBy(g => g is "Test pieces" or "Unclear" ? 3 : g.StartsWith("Other", StringComparison.Ordinal) ? 1 : g.EndsWith(" parts", StringComparison.Ordinal) ? 0 : 2).ThenBy(g => g, StringComparer.Ordinal).ToList());
+
+        // named types that belong to a group as well
+        static readonly Dictionary<string, string[]> groupWords = new()
+        {
+            ["Statues"] = new[] { "statue", "statues", "bust" }, ["Flowers"] = new[] { "flower", "flowers", "lily", "campions", "poppy", "poppies", "rosemary", "snowdrops", "foxglove" },
+            ["Trees"] = new[] { "tree", "stump" }, ["Mushrooms"] = new[] { "mushroom", "mushrooms", "fungus" },
+        };
+
+        /// <summary>The groups a type is in; a piece used in several dungeons is in the group of each.</summary>
+        public static IReadOnlyList<string> GroupsOf(int type, string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return own.Value.TryGetValue(type, out var o) ? o.Groups : Array.Empty<string>();
+            var said = name.ToLowerInvariant().Split(new[] { ' ', ':', ',', '-' }, StringSplitOptions.RemoveEmptyEntries);
+            return groupWords.Where(g => said.Any(w => Array.IndexOf(g.Value, w) >= 0)).Select(g => g.Key).ToList();
+        }
+
+        /// <summary>The kind to list a type under when the game gives it no name, by its group.</summary>
+        public static TypeCategory OfGroup(int type) => GroupsOf(type, null).FirstOrDefault() switch
+        {
+            null or "Unclear" => TypeCategory.Unnamed,
+            "Flowers" or "Trees" or "Bushes and grass" or "Mushrooms" => TypeCategory.Plants,
+            "Lights and fire" => TypeCategory.Lights, "Furniture" => TypeCategory.Furniture, "Containers" => TypeCategory.Containers, "Food" => TypeCategory.Food,
+            "Signs" => TypeCategory.Reading, "Machines" => TypeCategory.Switches, "Magic and effects" => TypeCategory.Magic,
+            _ => TypeCategory.Named,
+        };
+
         /// <summary>The classes whose "use" handler is the eating one (0x5E8D40).</summary>
         static readonly int[] FoodClasses = 
         {

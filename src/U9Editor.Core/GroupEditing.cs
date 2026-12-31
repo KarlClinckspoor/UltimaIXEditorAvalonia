@@ -149,14 +149,16 @@ namespace U9Editor.Core
             });
         }
 
-        /// <summary>Copies a group, moved by (dx, dy) object units (keeping heights above the ground); returns the copies.</summary>
+        /// <summary>Copies a group, moved by (dx, dy) object units (on the ground when it stands there, all by the same height); returns the copies.</summary>
         public List<SceneObject> DuplicateGroup(IEnumerable<SceneObject> objects, int dx, int dy)
         {
-            var targets = GroupMoveTargets(objects, dx, dy, 0, keepAboveGround: true);
+            var list = Live(objects);
+            var targets = RigidTargets(list, new Vector3(dx, dy, GroundShift(list, dx, dy)), null, default);
             if (targets.Count == 0) return new List<SceneObject>();
             foreach (var t in targets) if (t.Object.Kind == ObjectFileKind.Nonfixed) CheckOneBody(t.Object.Source.Type);
             var copies = ApplyGroup($"copy {Count(targets.Count)}", () =>
                 targets.Select(t => t.Object.Source.Map.Duplicate(t.Object.Source, t.X, t.Y, t.Z)).ToList());
+            GroupCopies(targets.Select(t => t.Object.Source).ToList(), copies);
             return copies.Select(c => Objects.Of(c)).Where(c => c != null).ToList();
         }
 

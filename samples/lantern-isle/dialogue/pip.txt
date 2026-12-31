@@ -29,7 +29,7 @@ step 4              # from 1: Bram told
     ask
 
 step 5              # from 1
-    Pip [squirm]: "I am good at fires. That is all."
+    Pip [cringe]: "I am good at fires. That is all."
     end
 
 step 6              # from 1

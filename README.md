@@ -39,6 +39,9 @@ It reads and writes the game's own files, so changes show up in the real game.
   completion, find and replace, renaming, and lists of globals and symbols. The story flags have names: the game's own,
   read from its `u9.exe`, and the editor's for the rest. What each script command does:
   [docs/trigger-scripts.md](docs/trigger-scripts.md).
+- **Exact work on objects**: arrows and rings move and turn along each of the three axes, number fields take the mouse wheel, objects can be
+  grouped, and a new object goes on what you click or at a height you give. Some 3,200 types the game has no name for are named and grouped
+  (Cave parts, Hythloth parts, Statues, Flowers).
 - **Prefabs**: copy a group of objects with the ground under it and paste it elsewhere, on the same map or another,
   turned in quarter turns, its edge blended into the ground there. Objects come whole (properties, chained
   properties, what containers hold), with new link numbers and copies of the scripts they run. Prefabs can be saved

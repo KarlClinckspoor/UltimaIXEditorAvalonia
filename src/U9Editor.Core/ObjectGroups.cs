@@ -1,0 +1,114 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using U9.Formats.Objects;
+
+namespace U9Editor.Core
+{
+    /// <summary>
+    /// Objects grouped by the user, which are picked, moved and changed as one. The game knows no groups: they are kept in a file of
+    /// the editor's own in the game's folder, by map, each object as its kind, type and place. An object changed by another program is
+    /// no longer found there and leaves its group.
+    /// </summary>
+    public sealed partial class MapEditor
+    {
+        public const string GroupsFile = "u9editor-groups.json";
+        readonly List<List<MapObject>> groups = new();
+        string groupsPath;
+        /// <summary>Groups were made or taken apart since the last save.</summary>
+        public bool GroupsChanged { get; private set; }
+
+        static string Mark(MapObject o) => string.Create(CultureInfo.InvariantCulture, $"{(o.Map.Kind == ObjectFileKind.Fixed ? "fixed" : "nonfixed")} {o.Type} {o.MapX} {o.MapY} {o.Z}");
+
+        static Dictionary<string, string[][]> ReadGroups(string path)
+        {
+            try { return File.Exists(path) ? JsonSerializer.Deserialize<Dictionary<string, string[][]>>(File.ReadAllText(path)) ?? new() : new(); }
+            catch (JsonException) { return new(); }
+        }
+
+        /// <summary>Reads this map's groups from the game's folder, and saves them there from now on.</summary>
+        public void LoadGroups(string gameRoot)
+        {
+            groupsPath = Path.Combine(gameRoot, GroupsFile);
+            groups.Clear();
+            GroupsChanged = false;
+            if (!ReadGroups(groupsPath).TryGetValue(MapNumber.ToString(CultureInfo.InvariantCulture), out var saved) || saved == null) return;
+            var here = new Dictionary<string, Queue<MapObject>>();
+            foreach (var o in Objects.All)
+            {
+                if (o.Source.Removed) continue;
+                string m = Mark(o.Source);
+                if (!here.TryGetValue(m, out var q)) here[m] = q = new();
+                q.Enqueue(o.Source);
+            }
+            foreach (var g in saved)
+            {
+                var found = (g ?? Array.Empty<string>()).Select(m => m != null && here.TryGetValue(m, out var q) && q.Count > 0 ? q.Dequeue() : null).Where(o => o != null).ToList();
+                if (found.Count > 1) groups.Add(found);
+            }
+        }
+
+        /// <summary>Writes the groups when they, or the places of what is in them, are not what the file says; the path, or null.</summary>
+        string SaveGroups()
+        {
+            GroupsChanged = false;
+            if (groupsPath == null) return null;
+            var all = ReadGroups(groupsPath);
+            string key = MapNumber.ToString(CultureInfo.InvariantCulture);
+            var now = groups.Select(g => g.Where(o => !o.Removed).Select(Mark).ToArray()).Where(g => g.Length > 1).ToArray();
+            string Text() => JsonSerializer.Serialize(all, new JsonSerializerOptions { WriteIndented = true });
+            string before = Text();
+            if (now.Length > 0) all[key] = now; else all.Remove(key);
+            string after = Text();
+            if (after == before) return null;
+            SafeFiles.WriteText(groupsPath, after);
+            return groupsPath;
+        }
+
+        /// <summary>What is grouped with an object, itself included; null when it is in no group.</summary>
+        public IReadOnlyList<SceneObject> GroupOf(SceneObject o)
+        {
+            var g = o == null ? null : groups.Find(x => x.Contains(o.Source));
+            var live = g?.Where(m => !m.Removed).Select(m => Objects.Of(m)).Where(m => m != null).ToList();
+            return live?.Count > 1 ? live : null;
+        }
+
+        /// <summary>The objects, and all that is grouped with any of them.</summary>
+        public List<SceneObject> WithGroups(IEnumerable<SceneObject> objects) => objects.SelectMany(o => GroupOf(o) ?? new[] { o }).Distinct().ToList();
+
+        /// <summary>Makes one group of the objects; the groups they were in become part of it. Returns what is in it.</summary>
+        public List<SceneObject> MakeGroup(IEnumerable<SceneObject> objects)
+        {
+            var all = WithGroups(Live(objects));
+            if (all.Count < 2) throw new InvalidOperationException("A group needs at least two objects. Pick more with Ctrl+click, or with Ctrl+drag round them.");
+            TakeApart(all);
+            groups.Add(all.Select(o => o.Source).ToList());
+            GroupsChanged = true;
+            return all;
+        }
+
+        /// <summary>Takes the groups of these objects apart; returns how many there were.</summary>
+        public int TakeApart(IEnumerable<SceneObject> objects)
+        {
+            var set = objects.Select(o => o.Source).ToHashSet();
+            int n = groups.RemoveAll(g => g.Any(set.Contains));
+            if (n > 0) GroupsChanged = true;
+            return n;
+        }
+
+        /// <summary>Copies of whole groups are groups of their own.</summary>
+        void GroupCopies(IReadOnlyList<MapObject> from, IReadOnlyList<MapObject> copies)
+        {
+            foreach (var g in groups.ToList())
+            {
+                var its = Enumerable.Range(0, from.Count).Where(i => g.Contains(from[i])).ToList();
+                if (its.Count < 2 || its.Count < g.Count(o => !o.Removed)) continue;
+                groups.Add(its.Select(i => copies[i]).ToList());
+                GroupsChanged = true;
+            }
+        }
+    }
+}

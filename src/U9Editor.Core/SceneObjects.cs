@@ -14,6 +14,8 @@ namespace U9Editor.Core
         public Vector3 World { get; set; }
         /// <summary>The type's name; changes with it.</summary>
         public string Name { get; set; }
+        /// <summary>The type's name, or what the editor calls it; null when neither is known.</summary>
+        public string Called => TypeCatalog.Called(Source.Type, Name);
         /// <summary>A trigger zone that changes map (see <see cref="MapLinks"/>).</summary>
         public bool IsLinkZone { get; set; }
         /// <summary>An arrival marker (nonfixed type 1134), where map changes land.</summary>
@@ -26,7 +28,7 @@ namespace U9Editor.Core
         public Vector3 BoundCentre { get; set; }
         public float BoundRadius { get; set; }
         public override string ToString() =>
-            $"{(Kind == ObjectFileKind.Fixed ? "fixed" : "nonfixed")} #{Id}: type {Source.Type}{((Name ?? TypeCatalog.HelperName(Source.Type)) is string n ? " \"" + n + "\"" : "")}  " +
+            $"{(Kind == ObjectFileKind.Fixed ? "fixed" : "nonfixed")} #{Id}: type {Source.Type}{(Called is string n ? " \"" + n + "\"" : "")}  " +
             $"at point ({Source.PointX:F2}, {Source.PointRow:F2}) height {Source.TerrainHeight:F1}  flags 0x{Source.Flags:X}" +
             (Kind == ObjectFileKind.Nonfixed ? $"  link {Source.Link}  model {Source.Model}" : "") + (IsLinkZone ? "  [map change]" : "");
     }

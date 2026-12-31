@@ -1,0 +1,3190 @@
+# Names of the editor's own for object types that the game's files leave without one, made by looking at their models.
+# type <tab> groups, the first one its own; for pieces of dungeons then each dungeon with three or more of it <tab> name
+512	Lights and fire	fireball, large
+514	Lights and fire	fireball, small
+515	Other dungeon parts, Terfin parts, Destard parts, Shame parts, Abyss parts, Stonegate parts, Deceit parts	corridor, brown brick, wide bend
+516	Other dungeon parts, Destard parts, Deceit parts, Abyss parts, Shame parts, Terfin parts	corridor, brown brick, bend
+517	Other dungeon parts, Shame parts, Abyss parts, Destard parts, Deceit parts, Terfin parts, Wrong parts, Despise parts, Stonegate parts, Covetous parts	corridor side, brick, small doorway
+518	Other dungeon parts, Shame parts, Destard parts	corridor, brown brick, long straight
+519	Town parts	wooden platform, round, with railing
+520	Trees	tree, round crown, bare trunk
+521	Other dungeon parts, Wrong parts, Terfin parts	wall, brown brick, with doorway
+522	Other dungeon parts, Wrong parts, Stonegate parts, Terfin parts, Despise parts, Abyss parts	wall, brown brick, wide, sloped top
+523	Town parts	stone bridge, small, arched
+526	Bushes and grass	bush, green, leafy
+527	Bushes and grass	bush, green, leafy
+528	Bushes and grass	bush, green, leafy
+530	Bushes and grass	low plant, green, yellow blossoms
+531	Bushes and grass	bush, dry, brown
+532	Furniture	throne, dark, glowing red
+533	Bushes and grass	hedge bush, clipped, round
+581	Small things	wooden beam, sloped sides
+594	Town parts	wooden ramp, steep, with railings
+595	Town parts	wooden platform, round, with walkway
+596	Tools and weapons	spatula
+597	Tools and weapons	fork, two-pronged
+599	Tools and weapons	spoon
+600	House parts	house walls, wooden, with fence
+606	House parts	house walls, wooden, with fence, open
+616	Lights and fire	explosion, small
+618	Ruins	ruined floor and wall, mossy
+619	Test pieces	placeholder tile, "default"
+620	Test pieces	blank tile, grey
+621	Test pieces	blank tile, grey
+623	Test pieces	blank tile, grey
+625	Lights and fire	flame, yellow
+628	Banners and pictures	banner, bearded old man
+630	Magic and effects	blood drops
+631	Unclear	mossy ramp with railing
+632	Statues	relief slab, lying figure
+633	People and animals	woman in blue dress
+634	Statues	giant hand, stone, palm forward
+635	Lights and fire	fireball, tiny
+636	Lights and fire	explosion, small
+638	Rocks	standing stone, pointed
+639	Rocks	rock, grey, pointed
+640	Rocks	standing stone, spire on base
+641	Rocks	rock, grey, tall, blunt
+642	Rocks	standing stone, narrow pillar
+643	Rocks	boulder, grey, low
+644	Rocks	boulder, grey, flat
+645	Rocks	rock, brown, tall, bent
+646	Rocks	rock, brown, tall
+647	Rocks	rock, brown, tall, pointed
+648	Cave parts	mine entrance, rock with wooden porch
+649	Rocks	rock, tan, flat
+650	House parts	small house shell, shingle roof
+651	House parts	small house shell, stone base, dormer
+653	Other dungeon parts, Covetous parts	wooden post, square
+654	Other dungeon parts, Covetous parts	wooden post, square
+655	Rocks	rock cube, brown
+656	Other dungeon parts, Despise parts	wall, brown brick, wide archway
+657	Other dungeon parts, Shame parts, Despise parts, Abyss parts	corridor side, brick, wide archway
+658	Other dungeon parts, Destard parts	wall, brown brick, narrow archway
+659	Other dungeon parts, Shame parts, Covetous parts, Abyss parts, Terfin parts, Destard parts	corridor side, brick, narrow archway
+660	Other dungeon parts, Stonegate parts, Wrong parts, Despise parts, Destard parts, Terfin parts, Shame parts, Abyss parts	wall, brown brick, narrow doorway
+661	Other dungeon parts, Destard parts, Despise parts	corridor side, brick, low opening
+662	Other dungeon parts, Abyss parts, Terfin parts	wall, brown brick, sloped top
+663	Other dungeon parts, Shame parts, Destard parts, Covetous parts, Abyss parts, Terfin parts, Deceit parts, Despise parts, Stonegate parts	corridor floor and ceiling, brick
+664	Other dungeon parts, Shame parts, Destard parts, Abyss parts, Terfin parts, Covetous parts, Deceit parts, Despise parts, Stonegate parts, Wrong parts	corridor corner pillar, brick, pointed
+665	Other dungeon parts, Destard parts, Shame parts, Abyss parts	corridor inner corner, brick
+666	Other dungeon parts, Shame parts, Covetous parts, Destard parts, Abyss parts, Terfin parts, Deceit parts, Despise parts, Stonegate parts, Wrong parts	corridor side, brick, plain wall
+667	Other dungeon parts, Wrong parts, Terfin parts, Destard parts	corridor, brick, with side arch
+668	Other dungeon parts	corridor, brick, narrow, side alcove
+669	Other dungeon parts, Terfin parts	corridor crossing, brick, wide
+670	Other dungeon parts, Destard parts	corridor, brick, narrow, two alcoves
+671	Other dungeon parts, Destard parts, Terfin parts, Despise parts, Stonegate parts	corridor frame, brick, wide, short
+672	Other dungeon parts, Destard parts, Shame parts	corridor frame, brick, narrow, short
+673	Other dungeon parts, Stonegate parts, Terfin parts, Despise parts, Wrong parts, Deceit parts, Destard parts, Covetous parts, Shame parts	corridor, brick, ceiling hole
+674	Other dungeon parts	corridor, brick, narrow, straight
+675	Other dungeon parts, Terfin parts, Abyss parts, Shame parts, Despise parts, Destard parts, Stonegate parts	corridor, brick, wide, straight
+676	Other dungeon parts, Destard parts, Shame parts, Abyss parts	corridor, brick, narrow, long
+677	Other dungeon parts, Destard parts, Stonegate parts, Wrong parts, Terfin parts	corridor, brick, wide, long
+678	Other dungeon parts, Destard parts, Wrong parts, Terfin parts, Covetous parts, Despise parts, Shame parts, Stonegate parts, Abyss parts, Deceit parts	stone block, flagstone top, low
+679	Other dungeon parts, Destard parts, Despise parts, Stonegate parts, Shame parts, Wrong parts, Sewer parts, Hythloth parts	stone block, flagstone top, medium
+680	Other dungeon parts, Destard parts, Abyss parts, Despise parts, Shame parts, Terfin parts, Deceit parts, Wrong parts	stone block, flagstone top, high
+681	Trees	branch, gnarled, few leaves
+682	Furniture	pendulum clock, wooden
+683	Town parts	wooden walkway, curved, with railings
+684	House parts	thatched roof, round, with porch
+685	House parts	wooden posts and beams, frame
+686	Unclear	spiny shell with bone spikes
+687	House parts	round room, brick, wooden floor
+688	Trees	tree trunk arch, mossy top
+689	Other dungeon parts	shaft, brick, through floor and ceiling
+690	Other dungeon parts	shaft walls, brick, square
+691	Other dungeon parts, Destard parts, Stonegate parts, Terfin parts, Wrong parts	corridor end, brick, vaulted, narrow
+692	Other dungeon parts, Terfin parts, Destard parts, Stonegate parts	room, brick, vaulted roof, door
+693	Other dungeon parts, Terfin parts, Destard parts, Covetous parts	room, brick, vaulted roof, wide
+694	Other dungeon parts, Terfin parts, Destard parts	room, brick, vaulted roof, low
+695	Other dungeon parts, Shame parts, Destard parts, Abyss parts, Stonegate parts, Wrong parts, Terfin parts, Despise parts	corridor passage, brick, widening
+696	Other dungeon parts, Abyss parts, Destard parts, Shame parts	corridor end wall, brick, wide
+698	Other dungeon parts	floor tile, brown flagstone
+699	Other dungeon parts, Destard parts, Stonegate parts	corridor arch frame, brick, narrow
+700	Other dungeon parts	ceiling shaft, brick, with floor
+701	Other dungeon parts	floor pit, brick, with ceiling
+702	Trees	small tree, gnarled, sparse leaves
+703	Other dungeon parts, Despise parts, Destard parts	stairs, stone, low
+704	Other dungeon parts, Destard parts, Abyss parts, Wrong parts	stairs, stone, steep
+705	Other dungeon parts, Destard parts, Despise parts, Stonegate parts	stairs, stone, medium
+706	Other dungeon parts	corridor junction, brick, wide, open sides
+707	Other dungeon parts	corridor junction, brick, narrow, open sides
+708	Other dungeon parts, Stonegate parts, Wrong parts, Shame parts, Terfin parts, Despise parts	corridor T-junction, brick, wide
+709	Other dungeon parts, Destard parts, Abyss parts	corridor T-junction, brick, narrow
+710	Other dungeon parts, Terfin parts	corridor corner, brick, wide, short
+711	Other dungeon parts, Stonegate parts, Abyss parts	corridor corner, brick, narrow, short
+712	Other dungeon parts, Wrong parts, Despise parts, Stonegate parts, Terfin parts, Shame parts	corridor corner, brick, wide
+713	Other dungeon parts, Destard parts, Wrong parts, Shame parts, Despise parts	corridor corner, brick, narrow
+714	Other dungeon parts, Destard parts, Stonegate parts, Despise parts, Terfin parts, Deceit parts, Wrong parts	wall, brown brick, plain
+715	Other dungeon parts	corridor crossing, brick, wide, short
+716	Other dungeon parts	corridor crossing, brick, narrow, short
+717	Other dungeon parts, Wrong parts, Stonegate parts, Terfin parts	corridor crossing, brick, wide, arms
+718	Other dungeon parts	corridor crossing, brick, narrow, arms
+719	People and animals	woman, purple dress, white collar
+721	Test pieces	placeholder panel, "default", bent
+728	Other dungeon parts	room, mossy brick, domed roof
+729	Flowers	white flowers with leaves
+730	Other dungeon parts	wall, mossy brick, narrow
+756	Other dungeon parts	tunnel, black, brick mouth
+757	Bones and remains	giant skull
+764	Town parts	wooden platform, round, on beams
+765	Other dungeon parts, Covetous parts	wooden platform, planks
+766	Other dungeon parts	wooden platform, planks, black cube
+767	House parts	thatched roof, round, with porch
+769	Other dungeon parts	wooden hatch, planks
+780	Magic and effects	flat ring mark, jagged, grey
+790	Town parts	stone bridge, small, flat, parapets
+791	Town parts	crow's nest on post, mossy
+792	People and animals	pig, spotted
+793	People and animals	swan
+794	Containers	bottle, green, square
+800	Test pieces	block, speckled brown stone
+812	Clothes and armour	chain mail hood
+814	People and animals	ghost, robed, pale green
+825	Unclear	black bent shape
+828	Test pieces	placeholder block, "default"
+831	House parts	carved door, half, left
+832	House parts	carved door, half, right
+844	Town parts	fountain basin, octagonal, patterned rim
+845	Bushes and grass	bush, orange blossoms
+849	Bushes and grass	grass tuft, grey-green
+850	Bushes and grass	bush, small lilac blossoms
+855	Unclear	two tiny white dots
+858	Rocks	boulder, grey, broad
+891	Bushes and grass	grass tuft, dark green
+892	Flowers	white and pink flowers, leaves
+898	Rocks	standing stone, brown, rough
+899	Clothes and armour	trousers, blue patterned
+900	Lights and fire	fire pit, round brick, embers
+901	Town parts	wooden ramp, steep, curved
+904	Town parts	field stone wall, sloping top
+921	Small things	open book
+924	Test pieces	test figure, man, plain colours
+943	People and animals	woman, hooded red robe
+944	Test pieces	test figure, man, plain colours
+947	Bushes and grass	hedge, clipped, end piece
+948	Bushes and grass	hedge, clipped, corner
+949	Bushes and grass	hedge, clipped, long
+950	Bushes and grass	hedge, clipped, short
+953	House parts	house walls, wooden, with fence
+954	House parts	house walls, wooden, with fence, open
+955	Tools and weapons	bow
+956	Tools and weapons	bow
+957	Unclear	slab, sloped, speckled pink stone
+958	House parts	thatched roof, round, with entrance
+959	House parts	tent canopy, round, with pegs
+960	House parts	tent poles, black
+961	Ruins	column piece, short, pink stone
+962	House parts	tent, open top, patterned border
+963	House parts	stained glass windows, two
+964	House parts	column, slender, pink stone
+965	House parts	stained glass window, one
+966	House parts	floor, octagonal, brick, with path
+975	Statues	carved wooden stump, face
+976	House parts	wooden gate, arched, planks
+978	Ground and water	waterfall, narrow, wide foam
+979	Unclear	thin black strip
+980	Ground and water	water, dark green, wave crest
+981	Test pieces	placeholder strip, "default"
+982	Ground and water	water, dark green, narrow strip
+985	Ground and water	water, dark green, wave crest
+986	Ground and water	water, blue-green, wave crest
+987	Ground and water	water, dark green, checkered
+989	Containers	barrel, three crosses
+990	House parts	thatched roof, round
+991	Flowers	water lily with pad
+992	Ruins	broken wall piece, pink stone
+993	House parts	plank floor
+994	House parts	plank floor, notched edge
+995	Ruins	column piece, taller, pink stone
+996	Houses	hut on earth mound, thatched edge
+997	Banners and pictures	hide banner on pole
+998	Ships and boats	ship hull frame, dark wood
+999	Ruins	ruined wall, sandstone, broken top
+1000	Ruins	ruined wall, sandstone, stepped top
+1001	Ruins	fallen sandstone blocks
+1002	Ruins	sandstone block, carved
+1003	Ruins	golden pyramid on brick rubble
+1004	Ruins	ruined house walls, stone
+1011	Ground and water	water, dark green, square
+1012	Ground and water	water, dark green, L-shaped
+1013	Ground and water	water, dark green, square
+1014	Ground and water	water, dark green, square
+1025	Trees	conifer, small, olive green
+1026	Trees	conifer, small, slender
+1027	Bushes and grass	bush, sparse, yellow-green
+1028	People and animals	old man, green robe, red shawl
+1029	Machines	telescope on a stand
+1030	Trees	dead tree, bare branches
+1031	Trees	fallen branch, reddish bark
+1032	Trees	fallen branch, forked, bare
+1037	Trees	fallen log, branch stub
+1044	Rocks	rock, base in lava
+1052	Clothes and armour	leggings, green and brown
+1053	Clothes and armour	red armour piece
+1054	Clothes and armour	bracers, dark red, white lacing
+1055	Clothes and armour	crown, gold, red gems
+1056	Clothes and armour	trousers, red striped
+1057	Clothes and armour	amulet, gold chain, pink gem
+1058	Clothes and armour	amulet, gold chain, pink gem
+1059	Test pieces	magenta cross block
+1060	Unclear	nothing to see
+1061	House parts	door, red, wooden frame
+1062	House parts	door, red, wooden frame
+1063	Unclear	nothing to see
+1064	Ships and boats	ship hull with sail, dark
+1065	Ships and boats	ship deck, green edge
+1066	Unclear	nothing to see
+1067	House parts	door, red, wooden frame
+1068	House parts	door, red, wooden frame
+1069	Unclear	nothing to see
+1070	Test pieces	building model, blue and magenta
+1071	Unclear	dark post with short arm
+1072	House parts	house walls, wooden, with fence, open
+1073	House parts	shingle roof with awning
+1074	Town parts	windmill, dark wood
+1079	House parts	wooden braces, two pairs
+1080	House parts	house walls, plaster, wooden floor
+1081	House parts	house walls, plaster, wooden floor
+1082	House parts	blue slate roof with turret
+1083	House parts	roof, blue slate, pointed, spire
+1084	Town parts	wooden walkway, ring, with stairs
+1085	Small things	two round lenses, black rims
+1087	Town parts	wooden ramp, curved
+1088	Ruins	stepped stone platform, sunken top
+1093	Test pieces	cube, "place holdr"
+1095	Rocks	rock, base in lava
+1096	House parts	door, wooden, planks
+1097	House parts	door, wooden, planks
+1098	House parts	trapdoor, wooden, planks
+1099	Other dungeon parts, Destard parts, Abyss parts	corridor frame, brick, wide, thin
+1100	Other dungeon parts, Destard parts, Wrong parts	corridor frame, brick, narrow, thin
+1101	Other dungeon parts, Terfin parts, Wrong parts	corridor frame, brick, wide, short
+1102	Other dungeon parts, Destard parts, Wrong parts	corridor frame, brick, narrow, short
+1112	Prison parts, Wrong parts, Stonegate parts, Destard parts, Shame parts	cell door, iron bars
+1126	House parts	spiral stairs, wooden
+1127	Bones and remains	two small bone pieces
+1128	House parts	chute, pink stone, sloping
+1129	Ruins	stepped stone base, open top
+1131	Ruins	stepped stone pyramid, flat top
+1132	Ruins	two stepped stone pillars, gate
+1133	Ruins	stepped stone block, white spikes
+1136	Ruins	pyramid, plain sandstone
+1137	Ruins	ruined house, stone, timber frame
+1141	Town parts	wooden ramp with landing
+1151	House parts	shed, corrugated grey roof
+1152	Rocks	rock, base in lava
+1153	House parts	house walls, stone, with terrace
+1154	House parts	thatched roof, square, flat
+1155	House parts	thatched roof, square, stone turret
+1156	Small things	metal tube, brass ends
+1157	Ships and boats	ship hull, dark wood
+1158	Town parts	stone walkway, pentagon, with ramp
+1164	Town parts	wooden scaffold platform with crane
+1165	Castle parts	tower ring, stone, octagonal, low
+1166	Castle parts	tower, stone, octagonal, flared base
+1167	Castle parts	tower shaft, stone, octagonal
+1168	Trees	small tree, gnarled, sparse leaves
+1169	People and animals	red flying creature, spread wings
+1170	Sewer parts	room, mossy brick, placeholder pipe
+1171	Sewer parts, Stonegate parts	pipe, mossy brick, thin, long
+1172	Sewer parts, Stonegate parts	tunnel, round, one side pipe
+1173	Sewer parts	tunnel, round, two side pipes
+1174	Sewer parts	corner pillar, mossy brick, narrow
+1175	Sewer parts, Hythloth parts	corridor side, mossy brick, archway
+1176	Sewer parts, Wrong parts	corridor floor and ceiling, grey tiles
+1177	Sewer parts, Hythloth parts, Stonegate parts, Wrong parts	corner pillar, mossy brick, wide
+1178	Sewer parts	corridor inner corner, mossy brick
+1179	Sewer parts, Hythloth parts, Wrong parts	corridor side, mossy brick, plain wall
+1180	Sewer parts, Hythloth parts, Wrong parts, Stonegate parts, Terfin parts	tunnel, round, long
+1181	Sewer parts	pipe, mossy brick, medium width
+1182	Sewer parts	room, mossy brick, peaked roof, door
+1183	Sewer parts	room, mossy brick, vaulted roof, door
+1184	Sewer parts, Hythloth parts, Stonegate parts, Wrong parts	tunnel ring, round, short
+1185	Sewer parts, Hythloth parts, Stonegate parts	tunnel T-junction, round
+1186	Sewer parts, Hythloth parts, Wrong parts, Terfin parts, Stonegate parts	tunnel corner, round
+1187	Sewer parts, Hythloth parts	wall, mossy brick, plain
+1188	Sewer parts, Hythloth parts	tunnel crossing, round
+1189	Sewer parts	pipe T-junction, mossy brick
+1190	Sewer parts, Stonegate parts, Wrong parts	pipe corner, mossy brick
+1191	Sewer parts	pipe crossing, mossy brick
+1192	Sewer parts	corridor side, mossy brick, doorway
+1193	Sewer parts, Hythloth parts	tunnel end cap, mossy brick
+1194	Sewer parts	tunnel end cap, grey brick
+1195	Sewer parts	tunnel, round, long
+1196	House parts	stained glass windows, two, yellow
+1197	Magic and effects	dark red disc, yellow centre
+1198	Town parts	plank walkway, narrow, mossy ends
+1200	Containers	crate, wooden, diagonal brace
+1201	Containers	crate, wooden, plain planks
+1202	Banners and pictures	hide banner on tall pole
+1204	Town parts	plank walkway with mossy step
+1205	Town parts	plank walkway, wide, mossy ends
+1206	Town parts	two wooden posts
+1207	Ships and boats	ship rigging, rope net
+1208	House parts	door, wooden, iron bands, wide
+1209	House parts	awning, thatch, hanging poles
+1211	Small things	wooden platform, octagonal, two posts
+1212	Small things	wooden board, broken edge
+1218	Unclear	thin black strip
+1222	Magic and effects	ring of fire
+1223	Sewer parts, Hythloth parts, Wrong parts, Stonegate parts	corridor side, mossy, narrow, plain
+1224	Sewer parts, Hythloth parts, Wrong parts, Stonegate parts	corner pillar, mossy brick, pointed
+1225	Sewer parts, Wrong parts, Stonegate parts, Hythloth parts	corridor floor and ceiling, brown floor
+1226	Sewer parts, Hythloth parts	corridor inner corner, mossy, narrow
+1227	Sewer parts	corridor side, mossy, narrow, window
+1228	House parts	pavilion tent, grey, gold finials
+1229	Ground and water	water, blue-green, square
+1230	House parts	hanging turret, octagonal, timbered
+1231	Sewer parts, Wrong parts	tunnel, round, short
+1233	House parts	wooden panel, carved ridges
+1234	House parts	plank floor, light wood, with edge
+1235	Small things	wooden board, broken edge
+1236	House parts	wooden post, tapered
+1239	Small things	wooden beam with end block
+1240	Furniture	wooden pedestal with round dial
+1241	House parts	roof, blue slate, pointed, spire
+1242	Trees	small tree, gnarled, sparse leaves
+1254	Trees	conifer, small, snowy
+1262	Small things	wooden platform, dark, one post
+1263	Small things	wooden platform, dark, two posts
+1265	Small things	wooden board, dark, broken edge
+1266	Lights and fire	fire, flames
+1267	House parts	wooden post, dark, whole
+1268	House parts	wooden post, dark, broken top
+1269	Small things	broken wood pieces, dark
+1271	Unclear	spiny shell with bone spikes
+1273	Magic and effects	ice dome, pale blue
+1274	Lights and fire	fire, flames
+1275	Machines	round button, turquoise
+1284	House parts	wooden pole, square
+1290	Containers	clay pot, folded rim
+1294	Containers	broken jug, patterned
+1295	Small things	broken pottery shards
+1297	Sewer parts	shaft, mossy brick, brown rim
+1302	House parts	door, wooden, dark, planks
+1303	House parts	door, wooden, mossy, planks
+1310	Shrines and temples	stepped stone temple, gold trim
+1313	Tools and weapons	bow, bone grip
+1316	Signs	shop sign, mortar and pestle
+1317	Cave parts, Stonegate parts, Destard parts	cave tunnel, narrow, kinked
+1318	Cave parts, Shame parts, Despise parts, Stonegate parts	cavern side with small tunnel opening
+1319	Cave parts, Abyss parts, Destard parts	cavern side with medium tunnel opening
+1320	Cave parts, Destard parts	cavern side with large tunnel opening
+1321	Cave parts, Destard parts, Abyss parts, Stonegate parts	cavern side, rock wall
+1327	Small things	broken glass shards, colourful
+1332	Castle parts	stone gate arch, battlements
+1333	Sewer parts	tunnel, round, opening on top
+1334	People and animals	hooded monk, brown robe
+1335	Ruins	stone ring, round, reddish
+1338	House parts	tent walls, round, red carpet
+1340	House parts	tent roof, round, brown pattern
+1341	House parts	tent walls, round, grey carpet
+1342	House parts	tent roof, round, green top
+1343	Small things	spider web
+1346	House parts	wrought iron gate, arched
+1348	Ground and water	lava pool, round, rock rim
+1350	Sewer parts	room, mossy brick, narrow, vaulted
+1351	Sewer parts	room, mossy brick, wide, vaulted
+1352	Sewer parts	room, mossy brick, vaulted, side pipe
+1355	Town parts	wooden deck, pointed, with railing
+1356	Ruins	broken column, pink stone
+1362	Ground and water	water, blue-green, square
+1364	Ships and boats	sailing ship, two sails
+1383	Ground and water	lava pool, round, rock rim
+1390	Cave parts	cave tunnel, narrow, twisting, light rock
+1394	Rocks	stalagmite, grey-brown, wide base
+1397	Rocks	stalagmite, grey-green, wide base
+1398	Rocks	stalagmite, reddish, thin
+1399	Lights and fire	torch, unlit
+1405	Magic and effects	red spark star
+1409	Cave parts, Abyss parts, Stonegate parts, Terfin parts, Destard parts	cave tunnel, straight
+1410	Cave parts	cave tunnel, wide, straight
+1411	Cave parts	cave tunnel crossing, narrow
+1413	Cave parts	cave tunnel crossing, medium
+1414	Cave parts	cave tunnel crossing, wide
+1417	Cave parts	cave tunnel T-junction, narrow
+1419	Cave parts	cave tunnel T-junction, medium
+1421	Cave parts	cave tunnel T-junction, wide
+1422	Cave parts	cave tunnel bend, wide
+1423	Cave parts, Terfin parts, Stonegate parts, Despise parts, Abyss parts	cave tunnel bend, medium
+1424	Cave parts, Wrong parts, Stonegate parts, Shame parts, Destard parts	cave tunnel bend, narrow
+1425	Cave parts, Destard parts, Abyss parts	cavern side, rock wall
+1426	Cave parts, Abyss parts, Destard parts, Despise parts	cavern side, rock wall
+1427	Cave parts, Destard parts, Abyss parts	cavern side, rock wall
+1428	Cave parts, Destard parts	cavern side, rock wall
+1429	Cave parts, Destard parts	cavern side, rock wall
+1430	Cave parts, Destard parts	cavern side, rock wall
+1431	Cave parts, Destard parts, Shame parts, Abyss parts	cavern inner corner, thick rock
+1432	Cave parts, Destard parts, Shame parts	cavern inner corner, medium rock
+1433	Cave parts, Destard parts	cavern inner corner, thin rock
+1434	Cave parts, Destard parts, Shame parts, Despise parts, Abyss parts, Stonegate parts	cavern outer corner, small
+1435	Cave parts, Abyss parts, Shame parts, Destard parts	cavern outer corner, large
+1436	Cave parts, Destard parts, Abyss parts	cavern outer corner, wide
+1437	Cave parts, Stonegate parts	cave tunnel, narrowing, small
+1438	Cave parts	cave tunnel, narrowing, wide mouth
+1439	Cave parts	cave tunnel, narrowing slightly, wide
+1440	Cave parts	cave tunnel end, narrow
+1441	Cave parts, Terfin parts	cave tunnel end, medium
+1442	Cave parts	cave tunnel end, wide
+1444	Cave parts, Wrong parts, Destard parts, Shame parts	cave tunnel, very narrow
+1447	Cave parts, Stonegate parts	cave tunnel, narrow
+1448	Cave parts, Destard parts	cave tunnel, wide
+1449	Cave parts, Wrong parts	cave chamber, small, one opening
+1450	Cave parts, Stonegate parts	cave chamber, medium, one opening
+1451	Cave parts, Destard parts, Shame parts	cavern floor, ledge corner, with ceiling
+1452	Cave parts	rock pillar, flat top, tapering down
+1453	Test pieces	test figure, man, plain colours
+1455	Cave parts, Destard parts, Stonegate parts	cavern side, wall with ledge slope
+1456	Cave parts, Destard parts, Stonegate parts	cavern outer corner, with ledge drop
+1457	Cave parts, Destard parts	cavern floor, ledge drop, with ceiling
+1458	Cave parts, Destard parts	cavern inner corner, raised floor edges
+1459	Cave parts, Destard parts	cavern floor, raised corner, with ceiling
+1460	Cave parts, Destard parts, Deceit parts	cavern floor and ceiling
+1461	Cave parts, Stonegate parts	cavern side, tunnel opening, floor slope
+1462	Cave parts	cavern side, ledge slope, left
+1463	Cave parts	cavern side, ledge slope, right
+1464	Cave parts, Deceit parts, Destard parts, Shame parts	rock mound, flat top, long
+1466	Cave parts, Deceit parts, Destard parts	rock mound, flat top, round
+1469	Cave parts, Abyss parts, Destard parts, Despise parts, Shame parts	cavern floor and ceiling
+1470	Cave parts, Stonegate parts, Sewer parts	cavern side, wall with ledge slope
+1471	Cave parts, Deceit parts, Stonegate parts, Sewer parts, Destard parts	cavern side, wall with ledge slope
+1472	Cave parts, Stonegate parts, Sewer parts	cavern side, wall with ledge slope
+1473	Cave parts	cavern side, tunnel opening, floor slope
+1474	Cave parts, Deceit parts, Destard parts, Sewer parts	cavern outer corner, sloping floor
+1475	Cave parts, Deceit parts, Destard parts	cavern inner corner, sloping floor
+1477	Rocks	stalagmites, tall and short
+1480	Cave parts, Despise parts, Destard parts	rock column, wide top, thick
+1481	Cave parts, Destard parts, Despise parts	rock column, wide top, thin
+1482	Cave parts	stalactites, hanging rock edge, large
+1483	Cave parts	stalactites, hanging rock edge, small
+1484	Cave parts	cavern side, tunnel opening, floor slope
+1485	Cave parts	cavern side, wall with slope, left
+1486	Cave parts	cavern side, wall with slope, right
+1487	Cave parts	cavern side, rock wall, floor slope
+1488	Cave parts	cavern outer corner, floor drop
+1489	Cave parts, Destard parts	cavern inner corner, floor slope
+1490	Cave parts, Destard parts, Deceit parts, Despise parts	rock mound, flat top, long, low
+1491	Cave parts, Destard parts, Deceit parts, Despise parts	rock mound, flat top, round, low
+1492	Magic and effects	light blue spark star
+1493	Ground and water	lava pool, round, rock rim
+1496	Cave parts, Covetous parts, Destard parts	cave tunnel, light rock, straight
+1497	Cave parts, Covetous parts	cave tunnel, light rock, wide
+1498	Magic and effects	yellow spark star
+1500	Cave parts, Covetous parts	cave crossing, light rock, wide
+1501	Cave parts, Covetous parts	cave crossing, light rock, medium
+1502	Cave parts, Covetous parts	cave crossing, light rock, narrow
+1503	Cave parts	cave T-junction, light rock, wide
+1504	Cave parts, Covetous parts	cave T-junction, light rock, medium
+1505	Cave parts	cave T-junction, light rock, narrow
+1506	Magic and effects	dark blue spark star
+1507	Shrines and temples	stepped pyramid, red patterns, white ramp
+1509	People and animals	grey-green zombie-like man
+1510	Lights and fire	light source (not drawn itself)
+1511	Cave parts, Covetous parts	cave tunnel, light rock, narrowing
+1512	Cave parts, Covetous parts	cave tunnel bend, light rock, medium
+1513	Cave parts, Covetous parts	cave tunnel bend, light rock, narrow
+1514	Cave parts, Covetous parts	cave tunnel bend, light rock, wide
+1516	Cave parts	cave tunnel, light rock, narrowing, wide
+1517	Cave parts	cave tunnel, light rock, funnel-shaped
+1518	Cave parts, Covetous parts	cavern floor and ceiling, light rock
+1520	House parts	metal strip, grey, crossed pattern
+1521	Cave parts, Covetous parts	cavern side, light rock, wall
+1527	Magic and effects	purple spark star
+1528	Magic and effects	magenta spark star
+1530	Magic and effects	grey spark star
+1531	People and animals	zombie, bony, bloody
+1532	Test pieces	magenta walls, hollow cross
+1533	Test pieces	magenta walls, hollow L
+1534	Cave parts	cavern floor, ceiling, light rock, shaft
+1535	Cave parts, Covetous parts, Destard parts	cavern side, light rock, narrow passage
+1536	Unclear	two thin lines, ropes or rods
+1537	Machines	round stone disc on axle
+1538	Machines	wooden cogwheel on axle
+1539	House parts	house walls, shingled, with beams
+1540	House parts	roof, red tiles, with lower eave
+1541	Cave parts	cavern floor, ceiling, light rock, hole
+1542	Cave parts, Covetous parts	cave chamber, light rock, wide opening
+1543	Cave parts, Covetous parts	cave chamber, light rock, small opening
+1544	Cave parts, Covetous parts	cave tunnel, light rock, twisting, wide
+1545	Cave parts, Covetous parts	cave tunnel, light rock, twisting, medium
+1546	Cave parts	cave tunnel, light rock, twisting, narrow
+1547	Cave parts, Covetous parts	cave tunnel end, light rock, wide
+1548	Cave parts, Covetous parts	cave tunnel end, light rock, medium
+1549	Cave parts, Covetous parts	cave tunnel end, light rock, narrow
+1550	Cave parts, Covetous parts	cavern side, light rock, large opening
+1551	Cave parts, Covetous parts	cavern side, light rock, medium opening
+1552	Cave parts, Covetous parts	cavern side, light rock, small opening
+1553	Cave parts, Covetous parts, Destard parts	cavern outer corner, light rock, wide
+1554	Statues	stone head, long face, dark
+1555	Cave parts, Covetous parts, Destard parts	cavern outer corner, light rock, narrow
+1556	Cave parts, Covetous parts	cavern inner corner, light rock, thin
+1557	House parts	house walls, brick, wooden floor
+1558	Cave parts, Covetous parts, Destard parts	cavern inner corner, light rock, thick
+1559	Lights and fire	hanging brazier on chains
+1560	Cave parts, Covetous parts	cavern side, light rock, narrow edge
+1561	House parts	roof, brown shingles, timbered gable
+1562	House parts	house walls, dark, with battlements
+1563	Cave parts, Covetous parts	cavern side, light rock, wide edge
+1564	Cave parts	cavern floor, light rock, ledge, ceiling
+1565	House parts	roof, brown shingles, valley, two gables
+1566	House parts	wooden frame, heavy beams, doorway
+1567	House parts	wooden frame, leaning posts, doorway
+1568	Small things	virtue plaque, hexagon, yellow heart
+1569	Small things	virtue plaque, hexagon, blue hand
+1570	Small things	virtue plaque, hexagon, purple chalice
+1571	Small things	virtue plaque, hexagon, shepherd's crook
+1572	Small things	virtue plaque, hexagon, green scales
+1573	Small things	virtue plaque, hexagon, brown tear
+1574	Small things	virtue plaque, hexagon, ankh
+1575	Small things	virtue plaque, hexagon, red sword
+1576	Castle parts	tower top, brick, wooden floor, battlements
+1577	Cave parts	cavern floor, ceiling, light rock, edge
+1578	House parts	house walls, timbered plaster, wooden floor
+1579	House parts	roof, brown shingles, with side gable
+1580	House parts	house walls, brick, placeholder strip
+1581	House parts	house walls, wooden, wooden floor
+1582	House parts	roof, brown shingles, low, small gable
+1583	Cave parts	cavern floor, light rock, step, ceiling
+1584	Cave parts	cavern floor, light rock, slope, ceiling
+1585	Test pieces	blue crystal shape, cut
+1586	Test pieces	blue crossed panels
+1587	Town parts	slender tower, brick base, pointed
+1588	Lights and fire	campfire, flat flames
+1589	People and animals	woman, purple armour, horns
+1590	Town parts	round stone tower with ramps
+1591	Magic and effects	green spark burst
+1592	Cave parts, Destard parts	cavern floor slab, bent edges
+1593	Cave parts	cavern floor slab, corner down
+1594	Cave parts, Destard parts	cavern floor slab, edge down
+1610	House parts	house walls, dark brick, doorway
+1611	House parts	low wall, pink stone, red top
+1612	Bones and remains	zombie legs
+1613	House parts	round wooden room on beams
+1614	House parts	thatched roof, round
+1615	Town parts	wooden platform, gold filigree sides
+1616	People and animals	man, straw hat, white shirt
+1617	Cave parts	cavern side, light rock, low wall
+1622	Magic and effects	water splash, small, pale
+1623	Town parts	plank walkway, corner, fan-shaped
+1624	People and animals	woman, purple dress, green winged collar
+1625	Town parts	plank walkway, straight
+1626	Small things	split log, light wood
+1627	Machines	round golden disc on brick base
+1628	Ground and water	water stream, curved, golden trough
+1629	People and animals	child, purple robe
+1630	House parts	floor, brick pattern, L-shaped
+1631	House parts	floor, brick pattern, round step
+1632	House parts	floor, brick pattern, square
+1633	Clothes and armour	chain mail coif, face opening
+1634	Containers	sack, tied, flap to side
+1635	People and animals	child, purple robe
+1636	Containers	sack, tied, flap up
+1637	Other dungeon parts	floor tile, dark flagstone, long
+1638	Small things	hollowed log, wooden trough
+1639	People and animals	man, chain mail, blue tunic
+1640	Unclear	ground strip, half blank white
+1641	Magic and effects	smoke ring, white
+1642	Bushes and grass	vine, thin, flat
+1643	Ground and water	water stream, curved, falling
+1647	House parts	window shutters, wooden, panelled
+1648	Containers	wine bottle, green, red label
+1649	Magic and effects	egg, large, orange
+1651	Magic and effects	egg, large, yellow
+1652	Magic and effects	egg, hatched, yellow
+1653	Magic and effects	egg, hatched, green
+1675	Bones and remains	zombie upper body
+1679	Test pieces	red cube
+1680	Magic and effects	tiny red dot
+1682	Magic and effects	red glow, blood splash
+1684	Unclear	nothing to see
+1686	Magic and effects	red glow, small
+1687	Magic and effects	glass pane, blood splashes
+1691	Magic and effects	blood drops, small trail
+1692	Containers	backpack, leather, olive
+1693	House parts	door, wooden, iron bands, narrow
+1698	Unclear	thin line, rope or wire
+1699	Unclear	thin curved line, rope
+1702	Test pieces	placeholder curved panel, "default"
+1705	Test pieces	placeholder curved panel, "default"
+1706	Bones and remains	skull and crossbones, red eyes
+1707	Small things	torn spider web, dark
+1708	Containers	bottle, brown, dusty
+1709	Test pieces	black disc
+1711	Unclear	nothing to see
+1712	Test pieces	placeholder goblin figure, magenta
+1713	Machines	black cylinder, hollow top
+1714	Small things	open book
+1715	People and animals	crab-like creature, silver shell
+1716	People and animals	zombie, bloated, green skin
+1718	Test pieces	placeholder statuette, magenta
+1719	Food	fish
+1720	House parts	door, wooden, iron bands
+1721	Magic and effects	egg, hatched, orange
+1723	Other dungeon parts, Stonegate parts, Terfin parts, Destard parts, Despise parts	floor patch, dark flagstone, ragged edge
+1724	Unclear	dark brown disc
+1725	Rocks	crystal shard, pale green, long
+1727	Test pieces	placeholder gem shape, "default"
+1728	Test pieces	placeholder long hexagon, "default"
+1729	Test pieces	placeholder hexagon, "default", folded
+1730	Test pieces	placeholder hexagon, "default"
+1731	Test pieces	placeholder open box, "default"
+1732	Test pieces	placeholder open box, "default"
+1733	Test pieces	placeholder spider-like creature, magenta
+1735	People and animals	blacksmith, bald, leather apron
+1736	Magic and effects	flat ring of dark streaks
+1737	People and animals	sea serpent, blue-green
+1738	Town parts	wooden deck, pentagon, railing, open middle
+1739	People and animals	winged dragon-like creature, brown
+1740	Magic and effects	blood splash, round
+1741	Magic and effects	blood streak, thin
+1742	Magic and effects	blood splash, dark red
+1744	Test pieces	green cross block
+1745	Magic and effects	blood streak, short
+1746	Food	cabbage
+1747	Machines	black forge or chimney hood
+1748	Test pieces	white triangle
+1749	People and animals	goat, long horns
+1754	House parts	house walls, plaster, wooden floors
+1755	House parts	roof, blue slate, around wooden floor
+1756	House parts	wooden frame, posts and rails
+1758	Test pieces	white axis cross
+1759	Test pieces	white axis cross, one long arm
+1760	Magic and effects	moon, gibbous, reddish
+1761	People and animals	bald man, white shirt, brown apron
+1762	House parts	roof, blue slate, pointed, gold top
+1763	House parts	house walls, stone, chimney, wooden floor
+1764	Magic and effects	moon, full, reddish
+1765	House parts	gilded roof ribs, pointed
+1766	House parts	hanging turret, octagonal, open top
+1767	House parts	thatched roof, square, low
+1770	Lights and fire	small lamps, ten, in rows
+1771	Magic and effects	moon, half, reddish
+1772	Lights and fire	campfire, flat flames
+1773	Magic and effects	moon, crescent, reddish
+1774	Rocks	rock, black, tall
+1775	Magic and effects	flat ring of small dashes
+1776	Magic and effects	moon, new, dark grey
+1777	Test pieces	white triangle
+1779	Trees	tree stump, wide
+1780	Magic and effects	moon, crescent, bluish
+1782	Test pieces	black triangle
+1784	Lights and fire	torch on tall pole
+1785	Banners and pictures	stained glass panel, red and blue
+1786	Test pieces	blue cube
+1787	Test pieces	green cube
+1788	Test pieces	orange cube
+1789	Lights and fire	torch on tall pole
+1794	House parts	chimney with fireplace, stone, tall
+1795	House parts	thatched roof, square, with arm
+1796	House parts	stone basement walls, with roof frame
+1797	House parts	chimney with fireplace, stone, tall
+1798	House parts	floor, pale stone tiles, with railing
+1799	Rocks	rock, black, tall
+1800	House parts	house walls, stone, tiled floor, terrace
+1801	House parts	house walls, stone, arched windows
+1802	Castle parts	stone tower, square, with balcony
+1803	Prison parts	hanging cage, golden bars
+1804	Furniture	torture rack, wooden
+1805	House parts	shed, dark, shingle roof, open sides
+1806	Unclear	two thin upright lines, ropes
+1814	Small things	scattered straw or leaves
+1815	Town parts	stone aqueduct, pillars, golden trim
+1818	Bones and remains	arm bones with hand, left
+1819	Bones and remains	upper arm bone
+1820	Bones and remains	leg bones with foot, left
+1821	Bones and remains	thigh bone
+1822	Bones and remains	skull, lying
+1823	Bones and remains	arm bones with hand, right
+1824	Bones and remains	upper arm bone
+1825	Bones and remains	leg bones with foot, right
+1826	Bones and remains	thigh bone
+1827	Bones and remains	rib cage and spine
+1828	Unclear	crumpled shape, brown and purple
+1829	Test pieces	placeholder open pyramid, "default"
+1830	Test pieces	placeholder open pyramid, "default", narrow
+1831	People and animals	ghostly woman, teal gown
+1832	Magic and effects	moon, half, grey
+1849	Test pieces	white axis cross
+1850	Bushes and grass	fern, bright green
+1851	Magic and effects	moon, gibbous, grey
+1852	Cave parts	cavern floor, ledge corner, with ceiling
+1854	Magic and effects	moon, full, grey
+1856	Test pieces	placeholder faceted ball, "default"
+1857	Tools and weapons	bow, bone grip
+1858	House parts	house walls, octagonal, timbered, slate porch
+1860	House parts	wooden strip, orange, carved
+1862	Ground and water	waterfall, narrow, round foam
+1863	Ground and water	water, dark blue-green, round pool
+1864	Magic and effects	moon, gibbous, grey, shadow left
+1865	Magic and effects	moon, half, grey, shadow left
+1866	People and animals	woman, green blouse, brown skirt
+1871	House parts	lookout turret, hexagonal, stone roof
+1872	Statues	giant head, stone, headscarf
+1873	Houses	small hut on wedge-shaped base
+1874	House parts	chimney with fireplace, stone, tall
+1875	House parts	plank floor with square hole
+1876	House parts	house walls, wooden, with long fence
+1878	Ground and water	water, dark blue-green, half round
+1880	Containers	crate, wooden, diagonal brace
+1890	House parts	roof, blue slate, wide, spire
+1891	Magic and effects	flat ring of thin dashes
+1892	Flowers	flower bed, square stone planter
+1894	Flowers	flower bed, long, stone edge
+1895	Flowers	flower bed, round stone planter
+1898	Magic and effects	red splash, small
+1900	Test pieces	placeholder tile, "default"
+1901	Test pieces	placeholder tile, "default"
+1903	Test pieces	placeholder tile, "default"
+1904	Test pieces	placeholder tile, "default", mirrored
+1906	Small things	wooden plank, dark
+1907	Machines	wooden lift cage with pulley
+1908	Town parts	pier piece, narrow, two posts
+1909	House parts	plank floor, square
+1910	House parts	house walls, dark timber, shingle porch
+1911	People and animals	man, red tunic, mail sleeves
+1912	House parts	awning, tan cloth, on ropes
+1914	Trees	tree, thick trunk, small crown
+1915	Trees	tree, thick forked trunk
+1916	Town parts	wooden stairs, steep, with railings
+1918	Shrines and temples	golden stepped pyramid, thatched base
+1919	Trees	tree, thick trunk, small crown
+1920	Lights and fire	fire dome, orange glow
+1921	Lights and fire	fire ring, small
+1922	Town parts	pier piece, square, four posts
+1923	Castle parts	stone tower top, square, with balcony
+1924	Town parts	stone aqueduct, two pillars
+1925	People and animals	knight, dark plate armour
+1926	Lights and fire	hanging brazier on chains
+1927	People and animals	man, red tunic, black hair
+1930	Statues	horned robed figure, teal
+1931	Town parts	round tower, mossy stone, narrow
+1932	Rocks	cliff piece, grassy top, wide
+1933	Rocks	cliff piece, grassy top, overhanging
+1934	Lights and fire	hanging brazier on chains
+1935	People and animals	man, black vest, bare arms
+1937	Small things	rope, thin, yellow
+1938	Magic and effects	moon, crescent, grey
+1941	People and animals	man, chain mail, blue tunic
+1942	Magic and effects	flat ring of small dashes
+1943	Magic and effects	moon, new, dark grey
+1944	Magic and effects	tiny dark blue ring
+1961	Rocks	cliff pillar, grassy top
+1962	Rocks	rock pillar, brown, leaning
+1965	Magic and effects	green crystal dome
+1966	Rocks	rock pillar, brown, wide top
+1967	Rocks	rock pillar, grassy overhanging top
+1968	Furniture	carpet, dark green and red
+1971	Rocks	rock, brown, large, pointed
+1972	Lights and fire	lamp stand, dark, petal base
+1974	Furniture	carpet, cream, round centre pattern
+1976	Town parts	wooden pole, round, with rings
+1978	Furniture	carpet, dark floral, pale border
+1979	Furniture	carpet, dark floral, pale border
+1982	Furniture	carpet, red, cream border
+1984	Furniture	carpet, cream, small flowers
+1990	House parts	door, wooden, iron bands
+1993	House parts	house walls, plaster, wooden floors
+1996	Test pieces	placeholder panel, "default", twice
+1997	Furniture	carpet, orange, zigzag pattern
+1998	House parts	window frame, wooden, open pane
+1999	Town parts	plank platform with one support
+2000	Town parts	plank platform, square
+2001	Town parts	lighthouse, stone base with rooms
+2002	Town parts	lighthouse, striped tower, slate roof
+2003	Town parts	wooden poles, four, different heights
+2004	Tools and weapons	ladder, wooden, short
+2005	Town parts	lighthouse, round deck with posts
+2006	Statues	stone head, long face, sandstone
+2007	Trees	palm tree, round crown
+2008	Trees	palm tree, tall, slightly bent
+2009	Trees	palm tree, curved, full crown
+2010	Bushes and grass	jungle plant, broad leaves
+2011	Bushes and grass	fern, large, yellow-green
+2012	Trees	palm tree, leaning far over
+2013	Bushes and grass	ground cover, leafy, green
+2014	Trees	tree, slender trunk, clipped crown
+2015	Bushes and grass	low leafy plant, green
+2016	Bushes and grass	ground cover, flat green patch
+2018	Rocks	rock, black, tall
+2019	Bushes and grass	small dark plants, ring
+2020	Bushes and grass	fern, small, long leaves
+2021	House parts	house walls, octagonal, plaster, ground floor
+2022	House parts	roof, blue slate, pointed, moon
+2023	House parts	roof, blue slate, around octagonal floor
+2024	House parts	scaffold frame, octagonal, tapering
+2025	House parts	house walls, octagonal, timbered, upper floor
+2026	House parts	roof, blue slate, pointed, moon
+2027	Furniture	carpet, cream, floral border
+2028	Machines	golden disc, eight-pointed star
+2029	Machines	golden disc, eight-pointed star
+2030	Furniture	carpet, dark green, cream border
+2031	Trees	conifer, tall, sparse, dark
+2033	Town parts	wooden arch, dark
+2034	Town parts	stone pedestal, round, brick
+2035	Houses	small hut on wedge-shaped base
+2036	House parts	chimney with fireplace, stone, tall
+2037	House parts	house walls, plaster, octagonal rooms
+2038	House parts	house walls, plaster, octagonal, terraces
+2039	House parts	octagonal tower with blue slate skirt
+2040	House parts	roof, blue slate, pointed, star
+2041	House parts	house walls, stone, terrace, trellis
+2042	House parts	house walls, stone, tiled terrace
+2043	Small things	metal ring, four spikes, one long
+2045	Ships and boats	sailing ship, mossy, tattered sails
+2046	Trees	conifer, tall, brownish
+2047	House parts	lookout turret, hexagonal, stone roof
+2048	Statues	giant head, stone, headscarf
+2049	House parts	plank floor with square hole
+2050	House parts	house walls, wooden, with long fence
+2051	House parts	shingle roof, chimney, cloth awning
+2052	Bushes and grass	small dark plants, ring
+2053	Bushes and grass	fern, small, long leaves
+2054	Small things	gold ornament, long base
+2055	Ruins	stepped pyramid, lava on top
+2056	Furniture	rug, dark red pattern
+2057	Furniture	rug, green and red pattern
+2058	Furniture	rug, blue and brown pattern
+2059	Furniture	rug, yellow and green pattern
+2060	Furniture	rug, cream with flowers
+2061	Small things	books, row of five
+2062	Small things	books, long row
+2063	Small things	books, row, thick
+2065	Furniture	table, dark planks
+2066	Small things	books, two or three
+2067	Ruins	pyramid, plain sandstone
+2068	Furniture	mirror, round, ornate frame
+2069	Unclear	flat strip, green, diamond pattern
+2070	Banners and pictures	tapestry, crowd scene, wide
+2071	Banners and pictures	tapestry, figures in garden
+2072	Banners and pictures	tapestry, dark, wide border
+2073	Banners and pictures	tapestry, riders on horses
+2074	Tools and weapons	sword, long thin blade
+2075	People and animals	guard in plate armour
+2076	People and animals	guard in plate armour
+2083	Banners and pictures	banner, red and white
+2084	House parts	round stone tower room, broken open
+2087	Town parts	aqueduct end, small tiled roof
+2088	People and animals	troll, green, armoured
+2089	People and animals	troll, green, armoured
+2090	People and animals	man in armour, blue-green
+2091	People and animals	woman, green dress, white apron
+2093	Small things	gold horseshoe shape
+2094	People and animals	woman, green dress, white apron
+2095	People and animals	guard in chain mail
+2096	People and animals	guard in chain mail
+2097	Town parts	aqueduct piece, small tiled roof
+2098	Banners and pictures	tapestry, ships at sea
+2099	Bushes and grass	ivy, yellow-green leaves
+2100	Magic and effects	flat disc, magenta
+2101	Houses	round stone building, stepped roof
+2102	House parts	stone house shell, three rooms
+2103	House parts	stone house walls, no roof
+2104	House parts	door, wooden, arched
+2105	People and animals	man, white shirt, brown hat
+2106	Small things	gold ornament, square base
+2107	Small things	gold ornament, long base
+2108	Small things	tiny red-brown object
+2109	Ruins	pyramid, upside down, patterned stone
+2110	Ruins	pyramid, plain pink stone
+2111	Test pieces	crossed planes, blue
+2112	Ruins	pyramid middle section, hollow
+2113	Ruins	stepped pyramid, temple on top
+2114	Ruins	pyramid with walls and stairs
+2115	Town parts	brick walkway, corner
+2116	Town parts	brick walkway, straight
+2117	People and animals	man, green and brown clothes
+2118	Rocks	boulder, dark, tall
+2119	Small things	four-pointed star frame, metal
+2120	Small things	giant egg, broken, red-brown
+2123	Magic and effects	moon, reddish, half lit
+2125	Magic and effects	moon, grey, mostly lit
+2126	Magic and effects	moon, grey, full
+2129	Containers	chest with clawed legs
+2132	Banners and pictures	tapestry, ships at sea
+2133	Containers	first aid box, red cross
+2135	Small things	ankh, grey stone
+2136	Banners and pictures	tapestry, white unicorn
+2137	Banners and pictures	tapestry, figures in hall
+2138	Bushes and grass	grass tuft, long blades
+2139	Magic and effects	fire ball, yellow
+2141	Small things	tiny blue-green shards
+2142	Small things	scroll, open, blank
+2143	Ruins	mossy stone floor, broken wall
+2144	Test pieces	flat square, "default" texture
+2145	Test pieces	flat square, plain grey
+2146	Test pieces	flat square, plain grey
+2148	Test pieces	flat square, plain grey
+2149	Magic and effects	lightning bolt, yellow
+2151	Banners and pictures	banner, white-bearded face
+2153	Banners and pictures	picture, anvil, wooden frame
+2154	Cave parts, Covetous parts	cave wall, carved stone doorway, steps
+2155	Covetous parts	door half, carved stone, right
+2156	Covetous parts	door half, carved stone, left
+2157	Other dungeon parts	tall dark tower, spiked, arched top
+2161	Ground and water	water, blue-green, corner
+2164	Trees	firewood, sticks stacked upright
+2168	House parts	roof, round, grey shingles
+2201	Lights and fire	fire pit, ring of rocks
+2202	Furniture	cupboard, dark wood
+2203	Furniture	cupboard, dark wood, double doors
+2205	Furniture	cupboard, dark wood, arched panels
+2206	Furniture	wardrobe, grey-brown wood
+2210	Flowers	scattered small flowers, yellow
+2219	People and animals	old man, green clothes
+2220	Other dungeon parts, Deceit parts, Sewer parts, Abyss parts, Hythloth parts, Stonegate parts	pillar, square, rough stone
+2222	House parts	house walls, one doorway, no roof
+2225	Stonegate parts, Terfin parts, Abyss parts	stone slab, brown, dark edges
+2226	Houses	stone house, roofless
+2227	House parts	floor pieces, broken
+2228	House parts	wooden scaffold frame
+2229	House parts	roof beams on posts
+2230	House parts	roof beams on posts
+2232	House parts	round wooden platform on beams
+2233	House parts	roof, thatched, round
+2235	Rocks	rock, dark, many-sided
+2236	House parts	trapdoor, wooden planks
+2237	Houses	wooden hut, tiered roof
+2238	Ruins	column, pink stone
+2239	Ground and water	puddle ring, blue-grey
+2240	Machines	loom frame with cloth
+2241	People and animals	ghost, pale, in robe
+2242	Unclear	black post, forked top
+2243	Unclear	thin black post
+2244	Clothes and armour	cloth, blue and white stripes
+2245	Clothes and armour	cloth roll, green and brown
+2246	Clothes and armour	crumpled cloth, red
+2247	Clothes and armour	cloth strip, dark red pattern
+2248	Clothes and armour	crown, gold with jewels
+2249	Clothes and armour	scarf, red and orange
+2250	Clothes and armour	necklace, gold, red gem
+2251	Clothes and armour	necklace, gold, red gem
+2252	Test pieces	cross block, purple
+2253	Unclear	nothing to see
+2254	House parts	door, dark red, wooden frame
+2255	House parts	door, dark red, wooden frame
+2256	Unclear	nothing to see
+2257	Ships and boats	ship hull with loose sail
+2258	Ships and boats	boat deck, green edge
+2259	Unclear	nothing to see
+2260	House parts	door, dark red, wooden frame
+2261	House parts	door, dark red, wooden frame
+2262	Unclear	nothing to see
+2265	House parts	low stone walls, partly broken
+2266	House parts	roof, grey shingles, with sail
+2267	Houses	windmill, tattered sails
+2272	House parts	wooden braces, two
+2273	House parts	house walls and floor, bay front
+2274	House parts	house walls and floor, one door
+2275	House parts	roof, blue slate, brick chimney
+2276	House parts	tower roof, blue, gold spire
+2277	House parts	round brick wall ring, broken
+2278	Small things	two round lenses, black rims
+2280	Town parts	curved ramp, brick, steep
+2281	Ruins	stepped pyramid base, square opening
+2287	House parts	spiral stairs, wooden
+2288	Statues	horned gargoyle heads, two
+2289	Town parts	sloped channel, brick
+2290	Ruins	stepped pyramid base, broken top
+2292	Ruins	stepped pyramid with ramp
+2293	Ruins	two broken stone arch pillars
+2294	Ruins	pyramid base, flat star foot
+2295	Ruins	pyramid, plain sandstone
+2296	Houses	building under construction, wooden arches
+2300	House parts	stairs, wooden, curved
+2301	Small things	book, open, with drawings
+2302	Town parts	wall, brick coping, pyramid top
+2303	Statues	ring of eight stands, dark tops
+2304	House parts	dome lattice, thin metal
+2305	People and animals	woman, blue dress, red hair
+2306	Shrines and temples	dark stone tomb, gold bowls
+2307	Ground and water	water, blue-green, square
+2308	House parts	tower room, blue spikes, pointed base
+2309	Ground and water	water, blue-green, square
+2310	House parts	iron grille, arched, curled bars
+2311	Lights and fire	fire pit, ring of rocks
+2313	Ground and water	water, blue-green, square
+2314	Ships and boats	sailing ship, two sails
+2315	Lights and fire	fire pit, ring of rocks
+2316	Lights and fire	fire pit, ring of rocks
+2317	Test pieces	crossed planes, blue, broken top
+2318	Test pieces	crossed planes, blue
+2319	House parts	tower, slim, brick base
+2320	Lights and fire	small flames, red and yellow
+2321	People and animals	man, purple armour, horned helmet
+2322	Houses	round stone tower, stairs, walkway
+2323	Magic and effects	green splash, spiky
+2324	Town parts	wall, brick coping
+2325	Bones and remains	pair of legs, bloody
+2326	House parts	tower, slim, broken arm
+2327	Tools and weapons	thin white rod
+2328	Town parts	bridge piece, wooden, iron railings
+2329	People and animals	man, white shirt, brown hat
+2330	People and animals	small white bird, flying
+2331	Town parts	wooden platform, wedge
+2332	People and animals	woman, purple gown, horned headdress
+2333	Town parts	wooden platform, straight
+2334	Trees	log, sawn
+2335	Machines	round gold platform, brick base
+2336	Magic and effects	crescent moon, with walkway frame
+2337	People and animals	girl, purple dress, blonde
+2338	Town parts	brick walkway, corner
+2339	Town parts	brick walkway, square, rounded end
+2340	Town parts	brick walkway, square
+2341	Rocks	hollow rock shell, dark
+2343	People and animals	girl, purple dress, blonde
+2344	Other dungeon parts	floor, dark cobblestone
+2345	Tools and weapons	trident, gold
+2346	Magic and effects	cloud ring, white
+2347	Bushes and grass	sparse leaves, long thin strip
+2348	Magic and effects	crescent shapes, pale blue
+2349	Ruins	stepped pyramid base, square opening
+2350	Small things	giant egg, broken, red-brown
+2354	Houses	castle, small, four towers
+2355	Town parts	brick walkway, bend
+2359	Trees	fir tree
+2360	House parts	low blue brick wall, wooden deck
+2361	House parts	tower, blue spikes, tapered
+2362	House parts	tower room, blue spikes, door
+2363	House parts	tower roof, blue, gold top
+2364	Castle parts	stone keep, open, dark floor
+2365	House parts	gold ribs, umbrella frame
+2366	House parts	tower room, blue spikes, pointed base
+2367	Small things	gold ornament, square base
+2368	Rocks	boulder, dark, tall
+2369	Magic and effects	moon, grey, thin crescent
+2370	People and animals	woman, green hooded robe
+2371	People and animals	old woman, blue-green robe
+2372	Magic and effects	moon, grey, half lit
+2373	House parts	tower ground floor, blue spikes, porch
+2374	House parts	tower roof, blue, gold spire
+2375	Magic and effects	red blob, small
+2376	House parts	wooden beam, dark
+2377	Machines	lift platform, wooden, rope sides
+2378	Tools and weapons	rope, thin, hanging
+2379	House parts	floor, wooden planks
+2380	House parts	house walls, blue shingle porch roof
+2381	Town parts	tent awning, cream cloth
+2383	Ruins	gold stepped pyramid
+2384	Castle parts	square stone tower, open side
+2385	Town parts	aqueduct, straight, two pillars
+2386	Containers	chest with clawed legs
+2387	People and animals	man, bare chest, dark trousers
+2389	House parts	wooden deck on tree branches
+2390	Town parts	curved ramp, brick, steep
+2391	Rocks	rock cone, hollow top
+2392	Ships and boats	ship hull with loose sail
+2393	Ships and boats	boat deck, green edge
+2399	Small things	gold stepped ornament, long arm
+2400	House parts	square pit and floor opening
+2402	House parts	floor, cream tiles, stepped
+2403	Rocks	boulder, dark, tall
+2404	House parts	stone house, open roof, tiled edges
+2405	House parts	stone house walls, arched windows
+2406	Castle parts	square stone tower, side ledge
+2408	Furniture	torture rack, blood-stained
+2409	House parts	barn, wooden, open sides
+2410	Unclear	two thin black poles
+2411	People and animals	man, grey robe, horned headdress
+2416	Ships and boats	rowing boat, wooden
+2417	Ships and boats	boat frame, unfinished
+2418	Town parts	aqueduct, long, small tiled roofs
+2419	Town parts	aqueduct, junction
+2420	Small things	gold ornament, square base
+2421	House parts	four pillars with white braces
+2422	Tools and weapons	rope, thin, sagging
+2423	Magic and effects	moon, grey, thin crescent
+2424	Magic and effects	red blob, large
+2427	Small things	tiny blue ring
+2428	House parts	stone hut, wooden roof
+2430	House parts	stone hut walls, no roof
+2431	Tools and weapons	pair of dividers, open
+2432	People and animals	man, green and brown clothes
+2433	People and animals	man, blue-green clothes
+2434	People and animals	man, blue-green clothes
+2435	House parts	four-legged arch frame, stone
+2437	Town parts	aqueduct, straight, three pillars
+2438	People and animals	guard in chain mail, blue-green
+2445	Lights and fire	bundle of sticks, upright
+2450	Tools and weapons	set square, wood and brass
+2451	Statues	statue, standing man, red clay
+2455	House parts	stone archway, wooden roof
+2467	Houses	building under construction, wooden arches
+2479	Furniture	shallow tray, long, wooden rim
+2480	Rocks	boulder, dark, tall
+2481	House parts	small shelter, thatched, open ends
+2482	Rocks	boulder, lava at foot
+2483	House parts	stone house walls with terrace
+2484	Small things	gold ornament, square base
+2485	Small things	gold base with small stone tower
+2486	Tools and weapons	metal bar, brass ends
+2487	House parts	stone block, pink-brown
+2488	House parts	door, wooden, carved panels
+2489	Trees	gnarled tree, wide crown
+2490	Trees	gnarled tree, low crown
+2491	Trees	gnarled tree, sparse crown
+2492	People and animals	winged creature, red, flying
+2493	Small things	book, open, with drawings
+2494	House parts	stained glass windows, two
+2495	Magic and effects	round disc, dark red
+2496	House parts	plank panel, wooden
+2497	Rocks	rock, brown, hollow face
+2498	Containers	crate, cross-braced
+2499	Containers	crate, plain planks
+2500	Ships and boats	mast with sail, crow's nest
+2501	Containers	crate, long, green-brown
+2502	Containers	crate, long, lid off
+2503	Containers	crate lid, green-brown
+2504	Ships and boats	two wooden poles
+2505	Ships and boats	rigging, rope net
+2506	House parts	door, wooden, iron bands
+2507	Town parts	pier, wooden, on posts
+2517	House parts	tower roof, blue, gold spire
+2518	Trees	gnarled tree, small, bare trunk
+2524	Lights and fire	flames
+2528	Unclear	spiny stone half-shell
+2529	Magic and effects	dome lattice, sparkling blue
+2530	Ground and water	ice dome
+2531	Lights and fire	flames
+2532	Furniture	round cushion seat, blue
+2541	Town parts	stairway with sides, brick
+2542	House parts	round wooden room, low walls
+2549	House parts	iron grille, arched, curled bars
+2551	People and animals	woman, blue dress, red hair
+2552	People and animals	man, purple armour, horned helmet
+2553	Bones and remains	pair of legs, bloody
+2554	Tools and weapons	thin white rod
+2555	People and animals	small white bird, flying
+2556	Town parts	wooden platform, wedge
+2557	Town parts	wooden platform, straight
+2561	Bushes and grass	reeds, tall
+2564	Test pieces	flat square, "default" texture
+2565	Furniture	rug, orange and red, geometric
+2568	Furniture	rug, dark red pattern
+2569	Furniture	rug, green and red pattern
+2570	Furniture	rug, blue and brown pattern
+2571	Furniture	rug, yellow and green pattern
+2572	Furniture	rug, cream with flowers
+2573	Furniture	rug, dark, cream flower border
+2578	Stonegate parts, Wrong parts, Despise parts	wall, grey brick, with doorway
+2579	Ruins	pyramid, plain sandstone
+2581	Ships and boats	sailing ship, two sails
+2582	Statues	black stone plinth, flared arm
+2583	Other dungeon parts, Destard parts	stone archway, vaulted ceiling
+2585	Other dungeon parts, Covetous parts	arch, grey brick, free-standing
+2599	House parts	door, wooden, carved panels
+2600	Ruins	stepped pyramid, red patterns, ramp
+2605	House parts	wooden tree house, two round rooms
+2606	Trees	gnarled tree, leaning
+2608	Town parts	curved wooden walkway, railings
+2609	House parts	roof, thatched, round
+2610	Town parts	wooden posts and rails, loose
+2611	Unclear	spiny stone half-shell
+2612	House parts	round brick room, wooden floor
+2613	Trees	tree arch, mossy trunk
+2614	Other dungeon parts	shaft, brick, through both floors
+2615	Wrong parts	shaft walls, dark brick
+2616	Abyss parts, Destard parts	floor, brown cracked flagstones
+2617	Other dungeon parts	shaft in ceiling, brick, floor below
+2618	Other dungeon parts	pit in floor, brick, ceiling above
+2619	Trees	gnarled tree, forked
+2620	Rocks	boulder, lava at foot
+2634	Bushes and grass	grass tuft, long blades
+2641	House parts	house walls and floor, brown brick
+2649	House parts	house walls and floor, brown brick
+2650	Bones and remains	skull
+2655	House parts	doorway frame, stone
+2656	House parts	doorway frame, timber and plaster
+2659	Prison parts	cell door, iron bars
+2681	House parts	upper floor walls, timber-framed, L-shaped
+2682	House parts	upper floor walls, timber-framed, rooms
+2683	House parts	roof, brown shingles, two gables
+2684	House parts	roof edge strip, brown
+2693	Town parts	arch, grey stone, free-standing
+2700	Town parts	aqueduct, sloped, one pillar
+2702	Rocks	rock, tall, grey-brown
+2703	Rocks	rock, tall, with moss
+2704	Bones and remains	skeleton, standing
+2709	House parts	house walls and floor, brown brick
+2710	House parts	upper floor walls, timber, open middle
+2711	House parts	roof, brown shingles, gabled
+2712	House parts	porch with end walls and post
+2713	House parts	lean-to roof, brown shingles, braces
+2720	Prison parts	iron bars, four
+2721	People and animals	man, green coat, stout
+2722	People and animals	tusked beast, brown, standing
+2723	House parts	upper floor walls, timber-framed, stepped
+2729	House parts	wooden post
+2730	Cave parts	cave tunnel, bend
+2738	House parts	house walls, brick, with porch frame
+2739	House parts	upper floor walls, timber-framed, long
+2740	House parts	roof, brown and red shingles, L-shaped
+2741	Cave parts, Covetous parts	cave shaft, open above and below
+2742	Cave parts, Covetous parts	cave ceiling, with pit in floor
+2743	Cave parts, Covetous parts	cave shaft walls, square
+2744	Cave parts	cave pit, open ceiling
+2754	People and animals	winged demon, red
+2757	House parts	house walls and floor, brick, U-shaped
+2758	House parts	upper floor walls, timber-framed, U-shaped
+2767	House parts	dome roof, mottled, green tip
+2768	People and animals	winged demon, red
+2772	House parts	house walls and floor, brown brick
+2773	House parts	roof, thatched, straight
+2775	Town parts	city wall, black stone, ribbed
+2778	Cave parts	cave floor, open ceiling
+2779	Cave parts, Covetous parts	cave chamber walls, tunnel opening
+2783	Covetous parts	wooden chutes around brick pillar
+2784	Covetous parts	wooden chutes around brick pillar
+2785	Covetous parts	wooden chute end, brick pillar
+2786	Covetous parts	brick pillar, tiled floor with hole
+2788	Rocks	boulder, brown-grey, broad
+2789	Rocks	boulder, brown-grey, pointed below
+2791	Rocks	mound of rubble, brown
+2792	Rocks	boulder, light brown, broad
+2793	Rocks	boulder, light brown, pointed below
+2794	Rocks	mound of rubble, brown, long
+2795	Rocks	low mound of earth, brown
+2796	Rocks	low mound of earth, brown
+2800	Test pieces	colour chart
+2802	Cave parts	cave wall, step up, with ceiling
+2803	People and animals	tusked beast, red-brown, standing
+2804	Cave parts, Covetous parts	cave wall, sloped, ledge
+2805	Cave parts, Covetous parts	cave wall, sloped, narrow
+2806	Cave parts	cave wall, sloped, narrow
+2807	Cave parts	cave wall, sloped, narrow
+2808	Cave parts, Covetous parts	cave wall, sloped, narrow
+2809	Cave parts	cave wall, sloped, wedge
+2810	Cave parts	cave wall, sloped, ledge
+2814	Cave parts, Covetous parts	cave floor and ceiling, round holes
+2815	Cave parts, Covetous parts	cave floor with round hole, ceiling
+2816	Cave parts, Covetous parts	cave ceiling with round hole, floor
+2818	Cave parts, Covetous parts	rock column, round
+2819	Lights and fire	brazier, black stone pillar
+2821	Statues	black stone cone, blunt top
+2822	Cave parts	cave tunnel, steep, bend
+2823	Cave parts	cave floor, holes, tunnel below
+2825	House parts	house walls and floor, brown brick
+2826	House parts	roof, brown shingles, gabled, timber-framed
+2827	Lights and fire	flames
+2828	Cave parts	cave wall, step up, with ceiling
+2829	Cave parts	cave wall, step up, with ceiling
+2830	Cave parts	cave wall, ledge, with ceiling
+2831	Cave parts	cave shaft in ceiling, floor
+2833	Cave parts	cave wall, sloped, ledge, ceiling
+2834	Cave parts	cave wall, sloped, with ceiling
+2835	Cave parts	cave shaft in ceiling, floor
+2836	Rocks	stone slab, grey, long
+2837	Rocks	boulder, black, pointed below
+2838	House parts	house walls and floor, brown brick
+2839	House parts	upper floor walls, timber-framed
+2841	Tools and weapons	ladder, wooden
+2842	House parts	small porch roof, two posts
+2847	Rocks	stone block, grey
+2848	Rocks	stone slab, grey, rough
+2849	Rocks	stone block, grey, rough, sloped
+2850	House parts	house walls and floor, brown brick
+2851	House parts	roof, brown shingles, cross gables
+2852	House parts	upper floor walls, with side roof
+2853	Cave parts	cave end, red rock
+2866	House parts	roof, red shingles, gabled
+2867	Banners and pictures	banner, purple and red
+2868	Cave parts	cave tunnel, sloped, winding
+2874	Rocks	boulder, brown, tall
+2875	Signs	sign post, placeholder board
+2876	Rocks	low mound, black rubble
+2878	House parts	house walls, brick, round front
+2879	Cave parts, Covetous parts	cave floor with pit, ceiling
+2882	Rocks	pile of rubble behind planks
+2883	Cave parts	cave roof, red-brown rock, open
+2885	Cave parts, Covetous parts	cave wall with floor and ceiling
+2886	Cave parts, Covetous parts	cave tunnel, sloped, winding
+2888	Rocks	boulder, brown, round
+2889	Rocks	boulder, brown, broad
+2890	Rocks	boulder, brown, pointed below
+2891	House parts	house walls and floor, brown brick
+2892	House parts	upper floor walls, timber-framed, rooms
+2893	House parts	roof, brown shingles, L-shaped
+2897	People and animals	person, purple robe, red shoulder armour
+2898	Rocks	low mound of earth, flat
+2899	House parts	door, dark, studded
+2900	House parts	roof, brown and red shingles, U-shaped
+2901	House parts	doorway frame, dark wood
+2908	Rocks	coal seam, black, narrow
+2910	House parts	four wooden posts
+2911	House parts	roof frame, timber, on posts
+2914	Furniture	rug, pale green, cream border
+2915	Lights and fire	brazier, dark brick pillar
+2916	Rocks	boulder, red-brown, tall
+2917	Rocks	boulder, red-brown, round
+2918	Rocks	boulder, red-brown, broad
+2919	Rocks	boulder, red-brown, pointed below
+2920	Rocks	rock pillar, red-brown
+2921	Cave parts	stalactites, red rock, set
+2923	Cave parts	cave tunnel, bend
+2924	House parts	house walls and floor, L-shaped
+2925	House parts	roof, brown shingles, thatched wing
+2926	House parts	roof frame, timber trusses
+2927	House parts	house walls and floor, L-shaped
+2928	House parts	roof, red shingles, side porch
+2929	Cave parts	cave floor with small crack, ceiling
+2930	Machines	millstone on shaft with gear
+2931	Machines	water wheel, wooden, with axle
+2932	House parts	house walls and floor, brown brick
+2933	House parts	house walls and floor, stone, damaged
+2934	Food	roast animal hanging on chains
+2935	House parts	roof, brown shingles, steep gable
+2936	House parts	house walls and floor, brown brick
+2937	House parts	roof, brown shingles, thatched wing
+2948	House parts	house walls and floor, brown brick
+2949	House parts	upper floor walls, timber-framed
+2950	House parts	roof, brown shingles, side gables
+2951	House parts	house walls and floor, brick, wing
+2952	House parts	house walls and floor, dark wood
+2953	House parts	roof, brown shingles, L-shaped
+2954	Cave parts	cave floor, low step, ceiling
+2955	Cave parts	cave floor, step up, ceiling
+2956	Cave parts	cave floor, corner step, ceiling
+2957	Cave parts, Covetous parts	cave tunnel, sloped, winding
+2958	Cave parts, Covetous parts	cave tunnel end, closed
+2959	Cave parts, Covetous parts	cave tunnel, bend
+2960	Cave parts	cave floor and ceiling, round holes
+2961	Cave parts, Destard parts	cave floor, high step, ceiling
+2962	Cave parts	cave floor, corner cliff, ceiling
+2963	Cave parts, Covetous parts	cave floor, cliff up, ceiling
+2964	Cave parts, Covetous parts	cave floor, cliff, ledge, ceiling
+2965	Cave parts	cave floor, corner cliff, ceiling
+2966	Cave parts, Covetous parts	cave ledge, straight cliff edge
+2967	Cave parts, Covetous parts, Destard parts	cave ledge, corner, narrow
+2968	Cave parts, Destard parts, Covetous parts	cave ledge, corner, wide
+2969	Cave parts, Covetous parts	cave ledge, inner corner
+2970	Rocks	standing stone, swirl carvings, tapered
+2971	Rocks	boulder, swirl carvings, flat round
+2972	Rocks	boulder, swirl carvings, flat
+2973	Rocks	boulder, swirl carvings, chunky
+2974	Rocks	stone slab, swirl carvings, flat
+2975	Rocks	standing stone, swirl carvings, blunt
+2976	Rocks	boulder, swirl carvings, broad
+2977	Rocks	boulder, swirl carvings, low
+2978	House parts	house walls and floor, brown brick
+2979	Ships and boats	sailing ship hull, no masts
+2980	House parts	upper floor walls, timber-framed, L-shaped
+2981	House parts	roof, brown shingles, red side roof
+2982	Test pieces	two cubes, red and white
+2983	House parts	floor, brown planks, notched corner
+2984	Statues	stone pedestal, swirl carvings, broad
+2985	Statues	stone pedestal, swirl carvings, narrow
+2986	House parts	upper floor walls, timber-framed, round front
+2987	House parts	roof, red shingles, round front
+2989	House parts	roof, brown shingles, single slope
+2990	House parts	house walls and floor, brown brick
+2991	House parts	upper floor walls, timber-framed
+2992	House parts	roof, brown shingles, cross gables
+2993	House parts	house walls and floor, brown brick
+2994	House parts	house walls and floor, ruined
+2995	House parts	door, wooden, pointed, iron hinges
+2997	Lights and fire	lantern, hanging, lit
+2998	Signs	arrow board, wooden
+2999	Lights and fire	wall torch holder, wooden
+3000	House parts	large house walls, green-white marble floor
+3001	House parts	roof, brown shingles, broken
+3002	House parts	roof, brown shingles, broken
+3004	Bushes and grass	reeds, tall
+3008	Furniture	table, small, tall, rough wood
+3009	Shrines and temples	doorway, marble columns, pediment
+3010	Shrines and temples	stairs, marble, mossy sides
+3011	House parts	wooden platform, dark planks, square
+3012	House parts	door, light wood, two panels
+3013	House parts	door, light wood, two panels
+3014	Shrines and temples	doorway, marble columns, wide
+3015	Bones and remains	head on a spike
+3016	House parts	low marble walls, rooms
+3017	House parts	roof, red shingles, hipped
+3018	Bones and remains	head on a spike
+3019	Castle parts	gate arch, brown stone, battlements
+3020	House parts	house walls and floor, brown brick
+3021	Ships and boats	sailing ship hull, no masts
+3022	House parts	house walls and floor, brick, U-shaped
+3023	House parts	upper floor walls, timber-framed, U-shaped
+3024	House parts	stairs, wooden, curved railings
+3025	Ruins	ruined tunnel, wooden ribs, half open
+3026	House parts	roof, brown shingles, U-shaped
+3027	Bushes and grass	dead bush, twisted trunks
+3028	Flowers	giant flower, closed bud, striped leaves
+3029	House parts	house walls, placeholder floor
+3031	Magic and effects	slime pile, green
+3032	Town parts	stairs, wooden, rope railings
+3033	Statues	stone head, bearded, horned
+3034	Statues	stone head, bearded, horned
+3035	House parts	platform, pink marble, odd shape
+3036	Ships and boats	ship's wheel with compass
+3037	Rocks	boulder, dark, orange-green streaks
+3038	House parts	roof, thatched, straight
+3039	Town parts	gate arch, brown stone, shingle roof
+3040	Castle parts	wall, brown stone, battlements
+3041	House parts	chimney, stone, with fireplace
+3042	House parts	fireplace, stone, wide hearth
+3043	House parts	chimney, stone, straight
+3044	House parts	chimney, stone, tapered
+3045	Rocks	boulder, dark, orange-green streaks
+3046	Test pieces	flat square, green stripes
+3047	Castle parts	wall corner, brown stone, battlements
+3048	Castle parts	wall pillar, brown stone, battlement
+3049	Unclear	nothing to see
+3050	Castle parts	throne dais, steps, red carpet
+3051	House parts	stained glass window, long
+3052	Ground and water	dark lava rock, large, ragged
+3053	Rocks	lava boulder, black-red, pointed below
+3054	Rocks	lava boulder, black-red, tall
+3055	Rocks	lava boulder, black-red, broad
+3056	Castle parts	wall, brown stone, stepped, broken
+3057	Rocks	mound of rock, brown
+3058	Castle parts	arch buttress with hanging ankh
+3059	Rocks	rubble, broken stone blocks
+3060	Rocks	stone block, brown
+3061	House parts	roof, brown shingles, T-shaped
+3063	House parts	house walls and floor, brown brick
+3064	House parts	wooden beams, L-shaped
+3065	House parts	doorway frame, brown wood
+3068	Magic and effects	cloud ring, white
+3069	Sewer parts	walkway, mossy stone, on supports
+3070	Rocks	floating rock, tall, flat top
+3071	Magic and effects	cloud ring, white
+3072	Magic and effects	round swirl, dark green
+3073	People and animals	woman, red gown, black hood
+3074	Banners and pictures	banner, purple, gold serpent
+3076	Magic and effects	water splash, small
+3077	Banners and pictures	banner, purple, gold ankh
+3078	People and animals	woman, blue gown, blue hood
+3079	Magic and effects	thin pillar, white, fading
+3080	Rocks	floating rock platform, two levels
+3081	Rocks	floating rock, half round, flat top
+3082	Tools and weapons	wooden pole, brown
+3083	Unclear	black silhouette, torch shape
+3084	Town parts	well ring, grey stone, double
+3085	Castle parts	fortress, round, eight towers
+3086	Stonegate parts	tower section, brown stone
+3087	Stonegate parts	tower section, ladder inside
+3088	Stonegate parts	floor, flagstones, with stair housing
+3089	Stonegate parts	room walls, hexagonal, brown stone
+3090	Stonegate parts	vaulted room, dark brick, hexagonal
+3091	Stonegate parts	tower top, spiked rim
+3092	Magic and effects	crystal, pointed, pearly
+3093	Castle parts	doorway and arched window, grey stone
+3094	House parts	wooden platform, planks, square
+3095	House parts	metal door, rusty, with handle
+3096	House parts	small porch roof, two posts
+3097	Shrines and temples	gate, carved pillars, gold roof
+3098	House parts	wooden pergola, open roof, four posts
+3099	Magic and effects	sky dome, dark green
+3101	Bushes and grass	bush, brown-green, thin leaves
+3102	Furniture	stone throne, orange-black, veined
+3103	Other dungeon parts	long dark tunnel, stone mouth
+3104	Bushes and grass	bush, brown-green, thin leaves
+3105	Small things	giant egg, orange
+3106	Small things	giant egg, yellow
+3107	Small things	giant egg, broken, yellow-brown
+3108	Small things	giant egg, broken, green
+3109	Magic and effects	crystal, pointed, pearly
+3111	Small things	gold goblet, wide bowl
+3112	Tools and weapons	walking stick, crooked top
+3113	Small things	feather, white and red
+3114	Bones and remains	dragon head, cut off
+3115	Rocks	boulder, grey-brown, pointed below
+3116	Rocks	boulder, grey-brown, chunky
+3117	Clothes and armour	necklace, silver, blue gem
+3118	People and animals	stone golem
+3119	Banners and pictures	flag, purple, gold serpent
+3120	Small things	gold vase, two handles
+3127	Castle parts	arch, round, grey stone, ankh emblem
+3129	Castle parts	castle walls, two side wings
+3138	House parts	broken door, upper corner piece
+3139	House parts	broken door, edge piece
+3140	House parts	broken door, piece with handle
+3141	House parts	broken door, splinter
+3142	House parts	broken door, splinter, wide
+3151	Ships and boats	rowing boat, wooden
+3161	Lights and fire	flames
+3168	Magic and effects	blue shiny block, six-sided
+3169	Magic and effects	red gem, flat, six-sided
+3170	Magic and effects	dark red shiny ball
+3171	Ground and water	waterfall, narrow, with splash
+3172	Magic and effects	green splash, small
+3173	Magic and effects	green light beam, thin
+3179	Town parts	street wall, grey brick, straight
+3180	Town parts	street wall, grey brick, corner
+3181	Town parts	street wall, grey brick, inner corner
+3182	Town parts	pavement, grey stone, square
+3185	Shrines and temples	pedestal, carved grey stone, six-sided
+3187	House parts	stairs, brick sides, wooden steps
+3191	Ground and water	water, blue-green, six-sided
+3194	Magic and effects	flat ring, white
+3195	House parts	round house walls, plaster, eight-sided
+3196	Sewer parts	walkway, mossy stone, gutter, low
+3197	Sewer parts, Hythloth parts	walkway, mossy stone, square block
+3198	Sewer parts	walkway, mossy stone, corner
+3199	Sewer parts	walkway, mossy stone, straight
+3200	Sewer parts	walkway, mossy stone, gutter, supports
+3211	Ground and water	waterfall, wide, foaming
+3214	Bones and remains	gravestone, cracked, broken top
+3215	Sewer parts	support beam, dark wood, curved
+3216	Tools and weapons	weapon rack with three maces
+3226	Ground and water	water, blue-green, six-sided
+3227	House parts	round tower, brick, wooden floor
+3228	House parts	round tower walls, brick, windows
+3229	House parts	tower roof, brown shingles, cone
+3230	Magic and effects	swirl of thin dark lines
+3231	House parts	stone step, quarter round, mossy
+3232	House parts	windmill sails on axle
+3233	Machines	upright post on round base
+3234	Other dungeon parts, Destard parts, Stonegate parts, Wrong parts	column, brown stone, ringed, slim
+3235	Other dungeon parts, Terfin parts, Destard parts, Deceit parts	column, brown stone, ringed, thick
+3236	Statues	stone face, wall panel
+3237	Bushes and grass	hedge, trimmed, two balls
+3238	Town parts	bridge section, sloped, round pier
+3247	Bones and remains	gravestone, small obelisk
+3252	Furniture	armchair, wide, brown leather
+3253	People and animals	guard in chain mail, blue-green
+3254	Magic and effects	thin ring outline
+3255	People and animals	man, peg leg, cane, hat
+3261	Sewer parts	wall, mossy brick, small opening
+3263	Sewer parts	walkway, mossy stone, on supports
+3264	Sewer parts, Hythloth parts	tunnel, mossy brick, side pipe
+3265	Bushes and grass	reeds, tall
+3266	Bones and remains	gravestone, wide, pale, mossy
+3269	Bones and remains	gravestone, cracked, broken top
+3271	House parts	stone step, quarter round, mossy
+3272	Bones and remains	gravestone, small obelisk
+3273	Bones and remains	gravestone, slanted block, shield emblem
+3274	Bones and remains	gravestone, wide, pale, mossy
+3275	Bones and remains	gravestone, rounded, carved arches
+3282	Town parts	bridge section, level, round pier
+3285	Sewer parts, Hythloth parts, Wrong parts	tunnel ribs, ring, dark
+3286	Sewer parts	wall, mossy brick, window opening
+3287	Sewer parts	tunnel end wall, mossy brick
+3295	Sewer parts, Stonegate parts, Hythloth parts, Wrong parts	walkway, mossy stone, gutter, supports
+3296	Sewer parts	walkway, mossy stone, corner, supports
+3297	Sewer parts, Deceit parts	walkway, mossy stone, on supports
+3298	Sewer parts	walkway, mossy stone, corner
+3299	Sewer parts	round shaft, brick, with ladder
+3300	Town parts	well ring, grey stone, double
+3301	Sewer parts	round shaft, brick, tall, ladder
+3307	Ships and boats	ghost ship wreck, yellow-green
+3309	Sewer parts	walkway, mossy stone, gutter, block
+3312	Sewer parts	floor with round shaft, ceiling
+3313	Sewer parts	ceiling with round shaft, floor
+3314	Furniture	rug, cream and gold
+3315	Sewer parts	floor with round shaft, ceiling
+3316	Furniture	rug, pale green, cream border
+3317	Sewer parts	ceiling with round shaft, floor
+3320	Sewer parts, Wrong parts	wall, mossy brick, drain pipe
+3322	Tools and weapons	wooden pole, brown
+3323	Shrines and temples	round rock altar, knot carving
+3326	Ruins	broken wall, brown stone, two peaks
+3327	Ruins	broken wall, brown stone, low
+3329	Ruins	stone block, brown
+3339	Trees	fir tree, slim
+3340	Shrines and temples	column, twisted, grey, whole
+3341	Ruins	column stump, twisted, grey, with base
+3344	Ruins	column stump, short, with base
+3345	Ruins	column stump, twisted, grey, medium
+3347	Ruins	column stump, twisted, grey, tall
+3364	Ruins	column, twisted, grey, broken top
+3368	Ground and water	flat dirt ring, red-brown
+3369	Sewer parts	tunnel mouth into cave wall
+3372	Trees	palm tree
+3373	Ruins	column section, twisted, grey, capital
+3374	Town parts	two gate posts, brown stone
+3376	House parts	wooden pergola, small, four posts
+3385	Bushes and grass	reeds, tall
+3392	Ruins	column fragment, twisted, grey
+3401	Sewer parts	walkway, mossy stone, narrow
+3402	Sewer parts	walkway, mossy stone, wide
+3408	Sewer parts	walkway, mossy stone, slanted end
+3409	Sewer parts	walkway, mossy stone, slanted end
+3410	Tools and weapons	chain, hanging, thin
+3411	Despise parts	stone block room, brown, closed
+3427	Ground and water	waterfall, narrow, murky
+3433	Other dungeon parts, Terfin parts, Despise parts	corridor, dark brick, vaulted, half wall
+3437	Other dungeon parts, Wrong parts	corridor, dark brick, side doorway
+3439	Despise parts	stone slab, dark cobblestone
+3440	Other dungeon parts	stone slab, dark cobblestone
+3442	Sewer parts	tunnel, round shaft above
+3445	Statues	statue, woman archer, bow raised
+3452	Other dungeon parts, Terfin parts, Despise parts	corridor, wide, broken into cave
+3453	Other dungeon parts, Destard parts	corridor, narrow, broken into cave
+3464	Trees	palm tree, leaning
+3473	Bushes and grass	coral-like plant, red
+3479	Trees	leafy tree, round crown, pale trunk
+3480	Trees	leafy tree, spreading crown
+3482	Sewer parts	wall, mossy brick, low doorway
+3483	Magic and effects	sky dome, blue with clouds
+3485	Trees	fir tree, bare branches, brown
+3487	Small things	book, open, with picture
+3488	Other dungeon parts, Destard parts	corridor, dark brick, side passage
+3489	Unclear	black upright panel
+3490	Trees	fir forest, clump
+3491	Bushes and grass	ground cover, leafy patch
+3492	Small things	book, large, ornate cover
+3493	Test pieces	arrow, magenta
+3494	Bushes and grass	ground cover, leafy patch
+3495	Small things	book, large, ornate cover
+3496	Test pieces	arrow, magenta
+3497	Other dungeon parts, Stonegate parts, Destard parts, Deceit parts	door, dark, curved horn handles
+3498	Test pieces	arrow, red
+3499	Rocks	mountain peak, snow cap
+3503	Other dungeon parts, Stonegate parts, Deceit parts	corridor, wide, side passage
+3504	Other dungeon parts, Destard parts	corridor wall and ceiling, side passage
+3505	Other dungeon parts, Terfin parts	door, dark, curved horn handles
+3508	Despise parts	stone block room, brown, closed
+3510	Hythloth parts	wall, mossy green brick, narrow
+3511	Hythloth parts	room, mossy brick, vaulted, doorways
+3512	House parts	wooden arch brace, curved ends
+3513	Rocks	boulder, grey-brown, tall, grooved
+3515	Other dungeon parts, Destard parts	pedestal, brick, carved top, round hole
+3516	Small things	gold coin or medallion, large
+3517	Test pieces	curved wall, "default" texture
+3519	Small things	metal bar, blue-grey
+3520	Small things	metal bar, brown
+3531	Test pieces	curved wall, "default" texture
+3532	Magic and effects	mist patch, long, grey
+3533	Rocks	ring of eight dark stones
+3534	People and animals	wolf
+3537	Rocks	rock pillar, leaning, grassy top
+3538	Cave parts	cave wall, carved stone doorway, steps
+3541	House parts	tower, blue spikes, wide blue roof
+3548	Ground and water	raised earth platform, layered sides
+3549	House parts	chimney, stone, with fireplace
+3550	Ground and water	raised earth platform, wavy sides
+3551	Unclear	nothing to see
+3553	Castle parts	door, dark metal, dragon emblem
+3564	Banners and pictures	banner, yellow, red rose
+3569	Castle parts	doorway, grey stone, carved lintel
+3570	Castle parts	throne dais, steps, red carpet
+3571	House parts	roof, brown shingles, T-shaped
+3572	Castle parts	door half, arched, gold emblem, left
+3573	Castle parts	castle walls, two side wings
+3574	Castle parts	door half, arched, gold emblem, right
+3575	Ground and water	water, blue, long strip
+3576	Castle parts	doorway, grey stone, carved lintel
+3579	People and animals	horned beast, brown, red claws
+3580	House parts	double door, wooden, panelled
+3581	Rocks	ring of eight dark stones
+3582	Test pieces	flat wall, "default" texture
+3583	Test pieces	flat wall, "default" texture
+3584	Test pieces	flat wall, "default" texture
+3585	Test pieces	curved wall, "default" texture
+3586	Test pieces	curved wall, "default" texture
+3587	Test pieces	curved wall, "default" texture
+3588	Magic and effects	mist patch, long, grey
+3589	Ground and water	waterfall, narrow, straight
+3590	People and animals	bat, brown, wings spread
+3592	House parts	house walls, placeholder floor
+3594	People and animals	bird, black wings, placeholder body
+3595	Statues	statue, coiled serpent
+3596	Test pieces	placeholder block, pink
+3597	Lights and fire	fire, small flames
+3598	People and animals	bird, wings spread
+3604	Lights and fire	fire, ring of flames
+3605	Small things	boards, nailed crosswise
+3606	Lights and fire	fire, ring of flames
+3607	Lights and fire	fire, small flames
+3608	Ground and water	water foam, long strip
+3609	Trees	tree, green, pale trunk
+3610	Trees	tree, green, dark trunk
+3611	People and animals	crab, grey
+3612	People and animals	rat, blue, untextured
+3613	Ground and water	waterfall, narrow strip
+3614	Rocks	boulder, tall, brown
+3615	Ground and water	water foam, thin strip
+3616	Ground and water	water spray, faint
+3617	Ground and water	water spray, faint, round
+3618	Ground and water	water spray, faint, split
+3619	Ground and water	water spray, faint, wide
+3621	Ground and water	water spray, faint, narrow
+3622	Ground and water	water spray, faint, half
+3623	Ground and water	water spray, faint, half
+3624	Ground and water	water spray, faint, half
+3626	Ground and water	water spray, white
+3627	Ground and water	water spray, white, round
+3628	Ground and water	water spray, white, split
+3629	People and animals	winged creature, grey, long tail
+3636	People and animals	crab, grey
+3637	People and animals	hell hound, fiery mane
+3641	Unclear	nothing to see
+3642	Rocks	boulder, tall, brown
+3643	Rocks	rock overhang, grass on top
+3644	People and animals	rat, blue, untextured
+3645	House parts	door, dark wood
+3646	Unclear	nothing to see
+3647	Trees	tree, bare twigs, round crown
+3648	Trees	tree, bare twigs, wide crown
+3649	Banners and pictures	banner, yellow with red rose
+3650	Small things	scattered bits, dark blue
+3651	Unclear	unclear, few tiny specks
+3653	Unclear	pointed ring, brown, upright
+3654	Small things	scattered bits, green
+3655	Magic and effects	light beam, rainbow stripes
+3658	Rocks	boulder, snow on top
+3661	Trees	tree, slender, pale trunk
+3662	Trees	tree, slender, dark trunk
+3663	Rocks	rock overhang, snow on top
+3664	House parts	roof, blue slate, golden finial
+3666	Test pieces	red cross marker
+3668	Small things	scattered bits, red
+3674	Bushes and grass	leafy plant, low, yellow green
+3675	Test pieces	cylinder, black
+3676	Ground and water	water ripple ring
+3678	Rocks	rock, angular, light brown
+3679	Rocks	rock, angular, brown
+3680	Unclear	nothing to see
+3681	House parts	door frame, dark wood
+3684	House parts	roof, blue slate, golden finial
+3685	House parts	balcony floor, octagonal, railing
+3686	Small things	small oval, pale yellow
+3687	Unclear	nothing to see
+3688	Tools and weapons	compass in wooden box
+3689	Small things	small oval, orange yellow
+3690	Unclear	nothing to see
+3691	Small things	small oval, green
+3693	Test pieces	colour chart, greys
+3694	Test pieces	cube, yellow
+3695	Test pieces	cylinder, orange and purple
+3696	Banners and pictures	banner, yellow with red rose
+3697	Unclear	nothing to see
+3698	Small things	scattered bits, red
+3699	Unclear	nothing to see
+3700	Unclear	nothing to see
+3701	Small things	small oval, pale yellow
+3702	Unclear	nothing to see
+3703	Tools and weapons	compass in wooden box
+3704	Small things	small oval, orange yellow
+3705	Unclear	nothing to see
+3706	Small things	small oval, green
+3707	Test pieces	colour chart, greys
+3708	Test pieces	colour chart, all colours
+3709	Unclear	nothing to see
+3710	Test pieces	cylinder, beige with sky top
+3711	House parts	door half, wood, iron hinges, left
+3712	House parts	door half, wood, iron hinges, right
+3713	Unclear	unclear, tiny speck
+3714	Trees	tree, green, pale trunk
+3715	People and animals	dragon, flying
+3716	Trees	tree, green, brown trunk, wide crown
+3717	Small things	wooden stake, pointed
+3718	Small things	small oval, red
+3720	Unclear	nothing to see
+3721	Rocks	boulder, snow on top
+3722	Rocks	rock overhang, snow on top
+3723	People and animals	pirate, bare chest, red trousers
+3724	Small things	boards, nailed crosswise
+3725	Unclear	nothing to see
+3726	Small things	scattered bits, red
+3727	Small things	small oval, pale yellow
+3728	Unclear	nothing to see
+3729	Tools and weapons	compass in wooden box
+3730	Small things	small oval, orange yellow
+3731	Small things	small oval, green
+3732	Small things	small oval, pink
+3733	Small things	small oval, red
+3734	Rocks	rock overhang, grass on top
+3735	Castle parts	tower top, stone, floor with hole
+3736	Castle parts	tower top, stone, battlements, floor hole
+3737	Unclear	nothing to see
+3738	House parts	door, dark wood
+3739	Unclear	unclear, few tiny specks
+3740	Unclear	nothing to see
+3741	Test pieces	cylinder, black
+3749	Bushes and grass	leafy plant, low, yellow green
+3750	Bushes and grass	leaf, single, green
+3751	Ground and water	water splash, white
+3752	Test pieces	cylinder, orange and purple
+3753	Unclear	nothing to see
+3754	Unclear	nothing to see
+3757	Lights and fire	fire, ring of flames
+3758	House parts	door frame, dark wood
+3760	Rocks	boulder, pointed, brown
+3761	Banners and pictures	banner, blue with open hand
+3762	Lights and fire	fire, ring of tall flames
+3763	Lights and fire	fire, flat glowing ring
+3766	Magic and effects	spark, white
+3770	Unclear	nothing to see
+3771	Magic and effects	smoke puffs, small
+3774	People and animals	man, ragged clothes, barefoot
+3775	Magic and effects	stone disc with pentagram
+3776	Magic and effects	pentagram, purple lines
+3777	People and animals	robed figure, tall horns
+3778	Small things	beam, pale, metal ends
+3779	Magic and effects	smoke puffs, tiny
+3783	Magic and effects	red specks, spray
+3784	Magic and effects	cloud ring, white
+3786	Town parts	plank, wood, straight
+3787	Town parts	plank, wood, straight
+3788	Town parts	plank, wood, broken end
+3789	Banners and pictures	banner, purple with gold chalice
+3790	Lights and fire	fire, ring of flames
+3792	Ground and water	coral reef piece
+3793	Test pieces	placeholder triangle, pink
+3794	Bushes and grass	thin fringe strip, grey green
+3795	House parts	door half, arched, gold ornament
+3796	Banners and pictures	banner, grey with shepherd's crook
+3797	Unclear	nothing to see
+3798	Unclear	nothing to see
+3799	Unclear	nothing to see
+3800	Unclear	nothing to see
+3801	Banners and pictures	banner, blue with open hand
+3802	Ground and water	coral reef piece
+3804	Bushes and grass	thin fringe strip, grey green
+3805	House parts	door half, arched, gold ornament
+3810	Castle parts	tower wall ring, octagonal, low
+3811	Castle parts	tower floor, octagonal, with stairs
+3812	Castle parts	tower roof, octagonal, flat
+3813	Unclear	nothing to see
+3814	House parts	door, dark wood
+3827	Town parts	gate arch, stone, slate roof
+3829	Ships and boats	sailing ship
+3830	Magic and effects	ring of thin dark streaks
+3831	Magic and effects	moon, reddish brown
+3832	People and animals	robed figure, hooded, teal
+3833	Ambrosia parts	pyramid roof, plain stone
+3834	House parts	house walls, cream, octagonal, two wings
+3835	Furniture	armchair, brown leather
+3836	People and animals	guard, teal chain mail
+3837	Magic and effects	thin ring outline
+3838	People and animals	pirate, peg leg, cane
+3839	Rocks	boulder, tall, brown
+3840	Rocks	rock arch, brown
+3842	Furniture	crate, dark, with yellow plank
+3843	Furniture	crate, yellow, with grey plank
+3844	Furniture	crate, grey, with grey plank
+3845	Furniture	crate, reddish, with brown plank
+3846	Furniture	plank panel, yellow wood
+3847	Furniture	plank panel, grey, diagonal brace
+3848	Furniture	plank panel, grey, narrow
+3851	House parts	door half, arched, gold ornament
+3852	Furniture	market stall, cloth top, torn
+3853	Furniture	market stall, cloth top, hanging
+3855	Ruins	tent walls, tattered, round
+3856	Ambrosia parts	pyramid house, red ornament, low, broken
+3857	Ground and water	water pool block, octagonal
+3858	People and animals	gargoyle, red, wings spread
+3859	People and animals	ogre, red, muscular
+3860	Town parts	pier walkway, planks, long
+3861	Town parts	pole, thin, tall
+3862	People and animals	gargoyle, red, wings spread
+3863	Town parts	plank, wood, steep
+3864	Town parts	pier walkway, planks, square
+3865	People and animals	warrior, purple armour, horned helmet
+3866	Bones and remains	legs, torn off
+3867	Town parts	ladder, wood, three rungs
+3868	Ground and water	water splash, small
+3869	Town parts	pier walkway, planks, angled corner
+3870	Town parts	plank, wood, on edge
+3871	Town parts	plank, wood, straight
+3872	Town parts	plank, wood, straight
+3873	Town parts	plank, wood, bent
+3874	Town parts	plank, wood, on edge, joined
+3875	Magic and effects	crystal block, green
+3876	Magic and effects	crystal block, green
+3877	Unclear	nothing to see
+3878	Town parts	pole, thin, tall
+3879	Town parts	ladder, wood, one rung
+3880	Town parts	ladder, wood, two rungs
+3881	Town parts	ladder, wood, three rungs
+3882	Town parts	ladder, wood, four rungs
+3883	Town parts	ladder, wood, five rungs
+3884	People and animals	guard, teal chain mail, bare head
+3886	Trees	tree, gnarled, lying low
+3887	People and animals	guard, teal chain mail, helmet
+3888	Town parts	plank, wood, split end
+3889	Town parts	plank, wood, broken, pointed
+3890	House parts	floor, orange tiles, stepped
+3891	Town parts	aqueduct section, stone, two pillars
+3892	Rocks	boulder, pale grey crystal
+3893	Rocks	boulder, dark, glowing lava base
+3894	People and animals	woman, red hair, blue dress
+3895	Town parts	plank, wood, steep
+3897	Magic and effects	light streak, white, thin
+3898	Town parts	pier walkway, planks, long, supports
+3899	Magic and effects	crystal block, green
+3900	Ambrosia parts	ruined stone floor, broken walls
+3901	Ground and water	water pool block, octagonal
+3902	People and animals	ogre, red, muscular
+3903	Town parts	pier walkway, planks, long
+3904	Town parts	pole, thin, tall
+3905	Town parts	plank, wood, wide
+3906	Town parts	plank, wood, straight
+3907	Town parts	plank, wood, narrow
+3908	Town parts	plank, wood, bent
+3909	Town parts	plank, wood, bent, narrow
+3910	Magic and effects	crystal block, green
+3911	Magic and effects	crystal block, green
+3912	Unclear	nothing to see
+3913	Ambrosia parts	pyramid house, red ornament, double pyramid
+3914	Ambrosia parts	pyramid house, red ornament, wide
+3915	Ambrosia parts	pyramid house, red ornament, two tiers
+3916	Town parts	plank, wood, broken, pointed
+3917	House parts	wall panel, plain, pinkish brown
+3918	House parts	tent poles, ring, with flag
+3919	People and animals	guard, teal chain mail, bare head
+3920	People and animals	pirate, peg leg, cane
+3921	House parts	tent poles, ring, flag, pegs
+3923	House parts	hut walls, dark wood, plank floor
+3924	House parts	hut walls, dark wood, side room
+3925	House parts	roof, thatch, grey, side wing
+3926	House parts	hut walls, dark wood, side porch
+3927	Town parts	plank, wood, on edge, level
+3928	Town parts	pier walkway, planks missing
+3929	House parts	hut walls, dark wood, plain
+3930	House parts	roof, thatch, grey, sloping
+3931	House parts	hut walls, dark wood, tall
+3932	House parts	roof, thatch, grey, peaked
+3933	House parts	roof, thatch, grey, propped awning
+3934	Town parts	pole, thin, tall
+3935	Town parts	pier walkway, planks, wide
+3936	Town parts	rail, wood, thin
+3937	Town parts	rail, wood, thin, sloping
+3938	Ambrosia parts	pyramid house, red ornament, two tiers
+3939	House parts	roof, cloth awnings, slate middle
+3940	House parts	house walls, green planks, one room
+3941	Ambrosia parts	city wall, octahedron on top, untextured
+3943	Small things	boards, nailed crosswise
+3944	Rocks	boulder, pale grey crystal, pointed
+3945	Statues	statue, giant raised hand
+3946	House parts	house walls, dark timber, fenced yard
+3947	House parts	house walls, dark timber, broken fence
+3950	Ruins	stone slab, pinkish, sloped sides
+3951	Trees	tree, gnarled, two branches
+3952	House parts	tent roof, round, with ropes
+3953	House parts	tent poles, ring
+3954	Machines	windmill, ragged sails, stone tower
+3955	Trees	tree, gnarled, spreading crown
+3956	Trees	tree, gnarled, leaning
+3957	Ruins	pillar, pinkish stone, carved, whole
+3958	House parts	floor, orange tiles, cut corners, step
+3959	Trees	tree, gnarled, three branches
+3960	House parts	house walls, grey stone, arched porch
+3961	Flowers	water lily, white, on leaf
+3962	House parts	ship-shaped house, lower floor
+3963	Ruins	pillar, pinkish stone, broken, slim
+3964	Ruins	pillar, pinkish stone, broken, half
+3965	House parts	house floor, orange tiles, arched porch
+3966	House parts	house walls, grey stone, railed terrace
+3967	Ruins	pillar, pinkish stone, broken, thick stump
+3968	Ruins	stone stump, pinkish, large, broken
+3969	House parts	floor, planks, long
+3970	House parts	floor, planks, stepped end
+3971	Ruins	pillar, pinkish stone, broken, stump
+3972	House parts	ship-shaped house, roof with cabin
+3973	Ships and boats	mast with sail, crow's nest
+3974	Ships and boats	ship hull, upturned, as house
+3977	Ruins	stone blocks, sandstone, tumbled
+3978	Ruins	stone block, sandstone, large
+3979	House parts	roof, golden thatch, stepped
+3980	House parts	house walls, grey stone, arched porch
+3981	House parts	house walls, grey stone, long
+3982	Ships and boats	ship hull with deck and awning
+3983	Ships and boats	ship hull, green, deck
+3984	House parts	floor, planks, stepped end
+3985	House parts	roof, slate, with cloth awning
+3986	Machines	windmill, ragged sails, stone tower
+3987	Ships and boats	ship hull, dark wood, deck
+3988	House parts	terrace, orange tiles, pentagonal, walkway
+3989	People and animals	woman, red hair, blue dress
+3990	House parts	floor, orange tiles, L-shaped
+3991	House parts	floor, orange tiles, round step
+3992	House parts	floor, orange tiles, plain
+3993	House parts	house walls, grey stone, three rooms
+3994	House parts	roof, golden thatch, hipped
+3995	House parts	roof, golden thatch, hipped, long
+3996	Town parts	aqueduct bridge, white, with roofs
+3999	House parts	ship-shaped house, roof, thatched cabin
+4001	House parts	floor, planks, with opening
+4002	House parts	house walls, dark timber, fenced yard
+4003	House parts	roof, blue slate, chimney, cloth awning
+4004	Town parts	plank, dark wood, sloping
+4007	House parts	floor, planks, square
+4008	House parts	house walls, blue timber, slate roof
+4009	House parts	roof, thatch, large cloth awning
+4010	People and animals	mimic, chest with legs
+4011	House parts	house walls, blue timber, several rooms
+4012	Ground and water	dirt floor pieces, irregular
+4013	House parts	timber frame, dark beams
+4014	House parts	timber frame, roof beams, two posts
+4015	House parts	floor, planks, square
+4016	House parts	floor, planks, black block on top
+4017	Houses	hut, wood, stepped thatch roof
+4019	House parts	house walls, grey stone, chimneys
+4020	House parts	floor, orange tiles, L-shaped, narrow
+4021	House parts	house walls, grey stone, long
+4022	People and animals	man, white shirt, red sash, hat
+4023	House parts	floor, white tiles, railed terrace
+4024	House parts	hut walls, wood, two round rooms
+4025	Small things	tiny star, orange
+4026	House parts	roof, thatch, round, two peaks
+4027	House parts	balcony, wood, curved, railing
+4028	House parts	roof, thatch, round, side wing
+4029	House parts	timber frame, loose posts, beams
+4030	Ruins	stone shell, spiked rim, giant
+4031	Tools and weapons	dart, red, orange fins
+4032	Trees	tree trunk arch, mossy
+4033	Ruins	stone block, pinkish, large
+4034	Ambrosia parts	house walls, red ornament, square, ramp
+4035	House parts	house walls, pale stone, arched windows
+4036	House parts	house walls, grey stone, tiled terrace
+4037	House parts	roof, golden thatch, hipped, tall
+4038	Town parts	aqueduct section, white, T-junction
+4039	House parts	door, wood, ornate iron, left
+4040	House parts	door, wood, ornate iron, right
+4041	House parts	roof, golden, steep pyramid
+4042	Town parts	tower, grey stone, aqueduct outlet
+4043	House parts	house walls, grey stone, railed terrace
+4044	House parts	roof, golden thatch, hipped, stepped
+4045	House parts	roof, golden thatch, stone turret room
+4047	People and animals	bird, red, wings spread
+4048	Small things	open book
+4049	House parts	tree platform, wood, railing
+4050	House parts	walkway, wood, curving upward, railing
+4051	House parts	hut walls, wood, round, side porch
+4052	House parts	roof, thatch, round, side wing
+4053	House parts	hut walls, wood, round, open door
+4054	House parts	hut walls, wood, round, on beams
+4055	House parts	roof, thatch, round, side wing
+4056	House parts	hut walls, wood, round, long beams
+4057	House parts	roof, thatch, round
+4058	House parts	walkway, wood, curving upward, narrow
+4059	Rocks	volcano cone, dark rock
+4060	House parts	stained glass windows, pair, black wall
+4061	House parts	stained glass window, single, black wall
+4062	House parts	roof, thatch, round
+4063	Flowers	water lily, white, on leaf
+4064	House parts	roof, golden pyramid, orange gables
+4065	Rocks	boulder, dark, glowing lava base
+4066	House parts	timber braces, two pairs
+4067	House parts	tree platform, wood, ring, stairs
+4068	Small things	round lenses, pair, black rims
+4069	House parts	walkway, wood, bend and ramp
+4070	Ambrosia parts	stepped pyramid house, lower part
+4071	Rocks	boulder, dark, glowing lava base
+4072	House parts	spiral stairs, wood
+4073	Lights and fire	horned sconces, pair
+4074	Ruins	ramp, pinkish stone, side walls
+4075	Ruins	stepped pyramid, pinkish, open top
+4076	Ruins	stepped pyramid, pinkish, with ramp
+4077	Ruins	broken arch, pinkish stone, two halves
+4078	Ambrosia parts	pyramid house, lower part, four ramps
+4079	Ambrosia parts	pyramid roof, plain stone
+4080	House parts	walkway, wood, curving downward, posts
+4081	Rocks	boulder, dark blue grey, tall
+4082	Houses	shed, dark wood, grey thatch, open
+4083	Ambrosia parts	city wall, octahedron on top
+4084	Ambrosia parts	pedestals, blue bowls, ring of eight
+4085	Ambrosia parts	dome frame, lattice, wide
+4086	House parts	stained glass windows, pair, pointed
+4087	Magic and effects	red disc, glowing centre
+4088	Furniture	plank panel, brown, cross slats
+4089	Cave parts	cave entrance, rock hood, brown
+4090	Containers	crate, wood, diagonal brace
+4091	Containers	crate, wood, plain
+4092	Ships and boats	mast with crow's nest, furled sail
+4093	Containers	crate, yellow wood, long
+4094	Furniture	crate, yellow, with brown plank
+4095	Furniture	plank panel, brown, wide
+4096	Town parts	posts, two, dark wood
+4097	Ships and boats	ship rigging, rope ladder
+4098	House parts	door, plain wood, iron bands
+4099	Houses	crypt-like house, dark stone, gold bowls
+4100	Houses	hanging tower house, cream, blue flames
+4101	House parts	roof, blue slate, hexagonal, golden spike
+4102	Trees	tree, gnarled, windblown
+4103	Magic and effects	cloud ring, dark
+4104	House parts	tree house platform, wood, several levels
+4105	Lights and fire	fire, tall flames
+4106	Ruins	stone shell, spiked rim, giant
+4107	Ambrosia parts	dome, dark blue glass, sparkling
+4108	Rocks	ice boulder, pale blue
+4109	Lights and fire	fire, small flames
+4110	Ambrosia parts	round platform, turquoise top, blue rim
+4111	Houses	crypt-like house, dark stone, square
+4113	Houses	crypt-like house, dark stone, octagonal
+4114	People and animals	man, white shirt, red sash, hat
+4115	Ambrosia parts	inverted pyramid, triangle pattern
+4116	Ambrosia parts	pyramid house, red ornament, lower part
+4117	Ambrosia parts	pyramid roof, pinkish stone
+4118	Test pieces	crossed planes, blue
+4119	Test pieces	crossed planes, blue, bent top
+4120	Test pieces	crossed planes, blue
+4121	Town parts	slim tower, cream, crowned top
+4122	Houses	crypt-like house, dark stone, two stairs
+4123	Magic and effects	green burst, white centre
+4124	Ambrosia parts	city wall, straight
+4125	Town parts	slim tower, crowned top, wing arm
+4126	House parts	balcony, wood, golden railings
+4127	Machines	round platform, gold rings, brick base
+4129	Rocks	rock crater, dark, open windows
+4130	People and animals	woman, blonde, purple dress
+4131	Tools and weapons	sceptre, golden, long
+4132	Magic and effects	cloud ring, white
+4133	Bushes and grass	thin fringe strip, green
+4134	Ground and water	ice wave, curved, pale blue
+4135	Ambrosia parts	house walls, red ornament, flared rim
+4136	Ambrosia parts	stepped pyramid house, lower part, ramp
+4137	Ambrosia parts	pyramid with fountain terrace on top
+4138	Ambrosia parts	pyramid rooms with winding passage
+4139	House parts	floor strip, orange tiles, long
+4140	People and animals	man, green collar, light breastplate
+4141	Rocks	boulder, dark, pointed
+4142	Castle parts	castle, grey stone, bridge, no roof
+4143	House parts	floor, orange tiles, angled
+4144	House parts	roof, golden thatch, hipped, square
+4145	Rocks	boulder, black, tall
+4146	House parts	roof, golden thatch, long ridge arm
+4147	Rocks	boulder, black, pointed
+4148	Town parts	tower, grey stone, half open, aqueduct
+4149	Town parts	aqueduct section, white, two pillars
+4150	People and animals	man, dark hair, bare arms
+4151	Ambrosia parts	four pillars joined by white beams
+4152	Magic and effects	thin line, dashed, orange
+4153	Magic and effects	moon, dark, thin crescent
+4154	Magic and effects	red fireball
+4155	People and animals	man, teal, collar, breastplate
+4156	Ambrosia parts	four curved ribs, open vault frame
+4157	Town parts	aqueduct section, white, three pillars
+4158	People and animals	guard, teal chain mail, bare head
+4159	Bushes and grass	low plants, ring of clumps
+4160	Bushes and grass	fern, green
+4161	Ambrosia parts	stepped pyramid house, lava inside
+4162	Ambrosia parts	pyramid roof, plain stone
+4163	Machines	lift platform, wood, hung on ropes
+4164	Tools and weapons	sword, long, thin dark blade
+4165	People and animals	knight, plate armour, bare head
+4166	People and animals	knight, plate armour, dark arms
+4167	Town parts	aqueduct end, white, tiled canopy
+4168	People and animals	goblin, green, harness
+4169	People and animals	goblin, green, harness
+4170	People and animals	man, teal, armour
+4171	People and animals	woman, red hair, apron, green dress
+4172	People and animals	woman, red hair, apron, green dress
+4173	People and animals	man, leather armour, hood
+4174	People and animals	man, leather armour, hood
+4175	Town parts	aqueduct section, white, tiled canopy
+4177	House parts	house walls, cream, octagonal, two wings
+4178	House parts	house walls, cream, octagonal
+4179	Magic and effects	ring of thin dark streaks
+4180	Furniture	armchair, brown leather
+4181	People and animals	guard, teal chain mail, helmet
+4182	People and animals	pirate, peg leg, cane
+4183	Town parts	pole, thin, tall
+4184	Magic and effects	glass obelisk, pale green
+4185	Magic and effects	glass obelisk, pale green
+4186	Ethereal Void parts	floating rock platform, knot pattern top
+4187	Rocks	boulder, tall, brown
+4188	Rocks	boulder, pointed, brown
+4189	House parts	wall, grey brick, with doorway
+4191	Rocks	boulder, dark, glowing lava base
+4192	Rocks	boulder, dark, glowing lava base
+4193	Rocks	boulder, dark, glowing lava base
+4194	Cave parts, Terfin parts	cave entrance, rock hood, brown
+4195	Town parts	pier, planks on tall posts
+4196	Rocks	rock arch, brown, twisted
+4197	House parts	door half, arched, gold ornament, left
+4198	House parts	door half, arched, gold ornament, right
+4200	Town parts	plank, wood, broken, pointed
+4202	Unclear	hollow brown tube, cut open
+4203	Lights and fire	fire, small flames
+4204	People and animals	couple, reclining together
+4205	People and animals	knight, plate armour, gesturing
+4206	People and animals	girl, blonde, purple dress, dancing
+4207	People and animals	man, white shirt, hands raised
+4208	People and animals	woman, blonde, purple dress, dancing
+4209	People and animals	person seated, orange robe, grey cap
+4210	People and animals	man, white shirt, hat, dancing
+4211	Furniture	bench, wood, lute on it
+4212	Town parts	city gate arch, stone, battlements
+4215	House parts	ship-shaped house, upper floor, gallery
+4216	Magic and effects	ring of thin dark streaks
+4217	Bones and remains	gore, red, with flesh
+4218	Bones and remains	blood splatter, thin
+4219	Bones and remains	blood splatter, large
+4220	Bones and remains	blood splatter, small
+4221	Test pieces	axis cross, white
+4222	Test pieces	axis cross, white
+4223	Test pieces	axis cross, white, one long arm
+4224	People and animals	warrior, purple armour, horned helmet
+4225	Bones and remains	legs, torn off
+4226	Magic and effects	light streak, white, thin
+4227	Ground and water	water splash, small
+4228	Magic and effects	moon, reddish, nearly full, dark right
+4229	Magic and effects	moon, reddish, full
+4230	Magic and effects	ring of thin dark streaks
+4231	Magic and effects	moon, reddish, nearly full, dark left
+4232	Magic and effects	moon, reddish, crescent right
+4233	Magic and effects	ring of thin dark streaks
+4234	Magic and effects	moon, grey, dark
+4235	Test pieces	triangle, white
+4236	Magic and effects	ring of thin dark streaks
+4237	Magic and effects	ring of thin dark streaks
+4238	Magic and effects	moon, grey, dark
+4239	Test pieces	triangle, white
+4240	Magic and effects	moon, grey, crescent left
+4241	Magic and effects	moon, grey, half left
+4242	Machines	blue globe on golden coil stand
+4243	Furniture	desk with computer
+4244	Rocks	rock arch, brown, low
+4245	Magic and effects	dark blue disc, pale centre
+4246	Small things	dark rod, white end
+4247	Magic and effects	spark, tiny, white
+4248	People and animals	turtle, hung on strings
+4249	Small things	small oval, grey
+4250	Magic and effects	green cracked sphere, broken open
+4251	Magic and effects	ring of thin pale streaks
+4252	Magic and effects	fireball, yellow and red
+4253	Magic and effects	fireball, yellow and red, small
+4254	Magic and effects	fire burst, orange
+4255	Small things	scattered bits, dark red
+4256	Small things	wooden stake, narrow foot
+4257	Magic and effects	red disc, glowing centre
+4258	Magic and effects	flame bit, tiny
+4259	People and animals	turtle, hung on strings
+4260	Bones and remains	legs, torn off
+4261	Houses	domed hut, bare rib frame top
+4262	Magic and effects	swirl, green and dark blue
+4263	Rocks	boulder, white, craggy
+4264	Unclear	unclear, tiny speck
+4265	Banners and pictures	scroll, picture of an eye
+4266	Banners and pictures	scroll, picture of a skull
+4267	Magic and effects	dark blue blob, small
+4268	Unclear	unclear, tiny speck
+4269	Magic and effects	dark blue disc, pale centre
+4270	Magic and effects	moon, grey, half right
+4271	Magic and effects	tiny ring, blue
+4272	Trees	tree, thick trunk, narrow crown
+4273	Trees	tree, thick trunk, forked
+4274	Trees	tree, thick trunk, narrow crown
+4275	Ground and water	lava dome, orange
+4276	Magic and effects	ring, fiery orange
+4277	People and animals	turtle, hung on strings
+4278	Test pieces	dome, plain red
+4279	Trees	hollow tree trunk, tall, window hole
+4280	Rocks	rock ledge, grass on top, wide
+4281	Rocks	rock overhang, grass on top, wide
+4282	People and animals	turtle, hung on strings
+4283	Rocks	rock pillar, grass on top
+4284	Rocks	standing stone, narrow, brown
+4285	Rocks	rock pillar, brown, wider top
+4286	Rocks	rock pillar, overhanging, grass on top
+4287	Rocks	rock peak, brown
+4288	Ground and water	water splash, small
+4289	Rocks	boulder, dark blue grey, tall
+4290	Rocks	boulder, dark blue grey, flat
+4291	Rocks	rock peak, brown, grassy patches
+4292	Rocks	rock peak, brown, spreading foot
+4294	People and animals	gargoyle, red, wings spread
+4295	Test pieces	placeholder block, pink
+4296	Trees	hollow tree trunk piece, broken rim
+4297	Houses	domed hut, green gem on top
+4298	People and animals	gargoyle, red, wings spread
+4299	Flowers	giant plant, bulb on stalk
+4300	Trees	tree stump, splintered
+4301	House parts	roof, blue slate, golden sun finial
+4302	Clothes and armour	belt, brown leather, pouches
+4303	People and animals	gargoyle, red, wings spread
+4304	Rocks	boulder, pale grey crystal, pointed
+4305	Trees	hollow log, lying, broken end
+4306	Magic and effects	fire ring, orange, flat
+4307	Small things	small oval, grey
+4308	Small things	small oval, grey
+4309	Magic and effects	swirl, green and black
+4310	Small things	small oval, olive, notched
+4311	Ground and water	lava pit, stone rim, round
+4312	Ground and water	lava pit, stone rim, low, uneven
+4313	Ground and water	lava pit, stone cone, tall
+4314	Houses	domed hut, rib frame, stone hatch
+4315	Small things	small oval, olive
+4316	Rocks	crystal shard, pale grey, long
+4317	Banners and pictures	scroll, picture of a winged creature
+4318	Banners and pictures	scroll, faint map drawing
+4319	Magic and effects	dark green disc, pale centre
+4320	Bushes and grass	climbing vine, few leaves
+4324	Magic and effects	swirl, green, ring-shaped
+4325	Town parts	plank, wood, broken, pointed
+4326	Small things	small oval, olive, small
+4327	Banners and pictures	scroll, picture of a curled serpent
+4328	Magic and effects	purple bits, ring of five
+4330	Cave parts, Destard parts	cave corner, floor and ledge
+4331	Cave parts, Destard parts	cave corner, wall and ceiling
+4332	Cave parts, Hythloth parts	cave wall, straight, with floor
+4333	Cave parts, Hythloth parts, Shame parts	cave wall, straight, with ceiling
+4334	Cave parts, Destard parts, Hythloth parts	cave wall, slanted, floor and ledge
+4335	Cave parts, Destard parts, Hythloth parts	cave wall, slanted, with ceiling
+4336	Cave parts	cave wall, side opening, with floor
+4337	Cave parts	cave wall, layered rock, with ceiling
+4338	Cave parts	cave wall, slanted, rising ledge
+4339	House parts	door, wood, small window panes
+4340	Cave parts	cave wall, slanted, wide ledge
+4341	Signs	sign, skull and crossbones
+4342	Cave parts	cave corner, wide ledge
+4343	Cave parts	cave corner, wall and ceiling
+4344	Cave parts	cave wall, straight, ledge ending
+4345	Signs	sign, "Explosives"
+4346	Cave parts	cave wall, straight, stepped floor
+4347	House parts	house walls, cream, long, porch
+4348	Cave parts	cave wall, straight, floor dropping
+4349	Cave parts	cave end wall, dark, small hole
+4350	Cave parts	cave wall, side opening, uneven floor
+4351	Cave parts	cave wall, ceiling, facing left
+4352	Cave parts	cave wall, slanted, floor and ledge
+4353	Cave parts, Shame parts	cave wall, slanted, with ceiling
+4354	Magic and effects	lightning, tangled, faint
+4355	Magic and effects	lightning bolt, white, thick
+4356	Houses	horned tower, green, domed lattice top
+4357	Houses	horned tower, green, domed lattice top
+4358	Cave parts, Shame parts	cave corner, with floor
+4359	Cave parts, Shame parts	cave wall, slanted, with floor
+4360	Cave parts, Shame parts	cave wall, slanted, with ceiling
+4361	Magic and effects	lightning bolt, white, thick
+4362	Magic and effects	lightning bolt, white, thick
+4363	Magic and effects	lightning bolt, white, thick
+4364	House parts	modern house, ground floor, brick chimney
+4365	Magic and effects	lightning bolt, white, thick
+4366	Magic and effects	lightning bolt, white, thick
+4367	Magic and effects	lightning bolt, white, thick
+4368	Magic and effects	lightning bolt, white, thick
+4369	Cave parts	cave wall, straight, wide floor
+4370	Magic and effects	lightning bolt, pale, thin
+4371	Magic and effects	lightning bolt, pale, thin
+4372	Magic and effects	lightning bolt, pale, thin
+4373	Magic and effects	lightning bolt, pale, thin
+4374	Magic and effects	lightning bolt, pale, thin
+4375	Magic and effects	lightning bolt, pale, thin
+4376	Magic and effects	lightning bolt, pale, thin
+4377	Magic and effects	lightning bolt, pale, thin
+4378	Magic and effects	lightning bolt, pale, thin
+4379	Cave parts, Shame parts	cave floor and ceiling, square
+4380	Cave parts, Destard parts	cave floor and ceiling, square
+4381	Shrines and temples	carved stone obelisk, swirl pattern
+4382	Shrines and temples	shrine, obelisk ring around altar
+4383	Magic and effects	dark blue disc, pale centre
+4384	Banners and pictures	scroll, picture of a hand
+4385	Small things	dark rod, white end
+4386	Cave parts, Shame parts	cave corner, wall and ceiling
+4387	Cave parts	cave wall, side opening, with ceiling
+4388	People and animals	dragon, flying
+4389	House parts	door, wood, small window panes
+4390	Signs	sign, skull and crossbones
+4391	Signs	sign, "Explosives"
+4392	House parts	house walls, cream, long, porch
+4393	Cave parts	cave end wall, dark, small hole
+4394	Cave parts	cave floor with hole, and ceiling
+4395	Cave parts	cave ceiling with hole, and floor
+4396	House parts	modern house, upper floor, three rooms
+4397	Magic and effects	splash, blue green, small
+4398	Magic and effects	ring of thin dark streaks
+4399	Magic and effects	ring of thin dark streaks
+4400	Magic and effects	ring of thin dark streaks
+4401	Banners and pictures	scroll, picture of a burst
+4402	House parts	modern house, roof, blue shingles, gables
+4403	Magic and effects	moon, reddish, dark
+4404	Magic and effects	moon, reddish, crescent left
+4405	Magic and effects	moon, reddish, nearly full, dark right
+4406	Magic and effects	moon, reddish, full
+4407	Magic and effects	moon, reddish, crescent right
+4408	Magic and effects	moon, grey, dark
+4409	Magic and effects	moon, grey, crescent left
+4410	Magic and effects	moon, reddish, nearly full, dark left
+4411	Magic and effects	ring of thin pale streaks
+4412	Magic and effects	moon, grey, nearly full, dark left
+4413	Magic and effects	moon, grey, half right
+4414	Magic and effects	ring of thin dark streaks
+4415	Magic and effects	moon, grey, crescent right
+4416	Banners and pictures	scroll, upright, blank, red seal
+4417	Magic and effects	ring of thin dark streaks
+4418	Rocks	boulder, tall, brown
+4419	Rocks	rock pillar, overhanging, grass on top
+4420	Magic and effects	ring of thin dark streaks
+4421	Clothes and armour	belt, brown leather, pouches
+4422	Rocks	boulder, tall, brown, flat sides
+4423	Magic and effects	ring of thin dark streaks
+4424	Unclear	nothing to see
+4425	Unclear	nothing to see
+4426	Magic and effects	spark, tiny, white
+4427	Magic and effects	moon, grey, half left
+4428	Ground and water	waterfall, narrow strip
+4429	Small things	small oval, grey
+4430	Magic and effects	green cracked sphere, broken open
+4431	Magic and effects	two small pale spots
+4432	Furniture	television on wooden stand
+4433	Magic and effects	smoke puffs, row
+4434	People and animals	bird, red, wings spread
+4435	Small things	open book, brown pictures
+4436	Small things	open book, coloured pictures
+4437	Containers	bottle, green, white label
+4438	Machines	blue globe on golden coil stand
+4439	Furniture	desk with computer
+4440	Rocks	rock arch, brown, low
+4441	Magic and effects	moon, grey, crescent right
+4442	Bushes and grass	low plants, ring of clumps
+4443	Bushes and grass	fern, green
+4445	Bushes and grass	tall grass clump, green
+4446	House parts	house walls, cream, octagonal, two wings
+4447	House parts	house walls, cream, octagonal, open door
+4448	Magic and effects	ring of thin dark streaks
+4450	House parts	house walls, cream, octagonal
+4451	House parts	roof, blue slate, octagonal, tower room
+4452	Rocks	rock pillar, overhanging, grass on top
+4453	House parts	roof, blue slate, octagonal, tower room
+4454	House parts	roof, blue slate, golden sun finial
+4455	House parts	roof, blue slate, golden finial
+4456	Clothes and armour	belt, brown leather, pouches
+4457	House parts	house walls, cream, long, wood floor
+4458	Signs	sign, skull and crossbones
+4459	Signs	sign, "Explosives"
+4460	House parts	house walls, cream, long, porch
+4461	Town parts	drawbridge ramp, wood, curved rails
+4462	House parts	roof, blue slate, long, tower room
+4463	House parts	house walls, cream, long, plain
+4464	House parts	house walls, cream, long, wood floor
+4465	House parts	roof, blue slate, long, tower room
+4466	House parts	roof, blue slate, golden spike
+4467	House parts	house walls, cream, long, stepped
+4468	House parts	roof, blue slate, golden spike
+4469	House parts	tower room walls, cream, gabled porch
+4470	Magic and effects	two small pale spots
+4472	Magic and effects	smoke puffs, row
+4474	Rocks	rock arch, brown
+4475	Small things	scroll, drawing of a creature
+4476	Bushes and grass	low plants, scattered ring
+4477	Bushes and grass	fern
+4478	Bushes and grass	tall grass clump, dark green
+4479	Bushes and grass	spiky grass clump, grey-green
+4480	Magic and effects	black ring, ragged
+4481	Small things	scroll, drawing of a figure
+4482	Small things	scroll, drawing of bottles
+4483	Unclear	unclear, thin green line
+4484	Ships and boats	shipwreck, broken hull with railing
+4485	Ships and boats	crow's nest on mast
+4486	Small things	scroll, dark drawing
+4487	Small things	scroll, faint drawing
+4488	Small things	scroll, drawing of several items
+4489	Small things	scroll, drawing of a figure
+4490	Statues	stone head, tall, Easter Island style
+4491	Small things	two thin poles
+4492	Magic and effects	small fireball
+4493	Unclear	nothing to see
+4494	Magic and effects	black disc
+4495	Magic and effects	fire burst
+4497	Small things	thin rope, long
+4507	Unclear	pillar, dark stone, domed top
+4508	Magic and effects	swirling rings, thin
+4511	Unclear	pillar, dark stone, domed top
+4512	Magic and effects	black disc, small
+4513	Bushes and grass	vine, bare with few leaves
+4514	Small things	wooden planks, two broken
+4515	Small things	wooden plank, broken
+4516	Test pieces	red cylinder
+4517	Magic and effects	vortex, purple and black
+4518	Signs	wooden sign, Caution
+4519	Signs	wooden sign, Danger
+4520	Magic and effects	purple orb, dark rim
+4521	Signs	wooden sign, skull and crossbones
+4522	Signs	wooden sign, Explosives
+4523	Magic and effects	purple orb
+4524	Small things	scroll, drawing of an object
+4525	Town parts	rope bridge, broken piece
+4526	Magic and effects	star sparkle, dark blue
+4527	Magic and effects	star sparkle, purple
+4528	Magic and effects	star sparkle, magenta
+4529	Magic and effects	star sparkle, black
+4530	Magic and effects	star sparkle, violet
+4531	Magic and effects	star sparkle, pale violet
+4532	Magic and effects	star sparkle, black
+4533	Magic and effects	star sparkle, dark red
+4534	Magic and effects	star sparkle, red
+4535	Small things	scroll, drawing of a figure
+4536	Test pieces	red half dome
+4537	Small things	parchment scroll, open, upright
+4538	Unclear	unclear, tiny black spot
+4539	Magic and effects	faint purple ring
+4540	Magic and effects	purple ring, thin
+4541	Small things	scroll, dark drawing
+4542	Small things	scroll, dark drawing of a creature
+4543	Magic and effects	faint purple ring, small
+4544	Magic and effects	faint purple ring
+4545	Magic and effects	faint purple ring, partial
+4546	Magic and effects	faint purple ring
+4547	Magic and effects	faint purple ring
+4548	Magic and effects	faint purple ring, tiny
+4549	Bushes and grass	yellow grass tufts, ring
+4550	Ground and water	green slime puddle
+4551	Cave parts	cave ledge, flat top on pillar
+4552	Cave parts	cave floor with wall corner
+4553	Cave parts	cave ledge, sloping cliff
+4554	Cave parts	cave pillar, flared top
+4555	Cave parts, Destard parts	cave pillar, flared top, slim
+4556	Magic and effects	faint purple arc
+4557	Magic and effects	faint purple arc
+4558	Magic and effects	faint purple arc
+4559	Magic and effects	faint purple arc
+4560	Cave parts, Destard parts	cave pillar, flared top
+4561	Unclear	nothing to see
+4562	Unclear	unclear, tiny grey shape
+4563	Town parts	palisade, wooden stakes
+4564	Town parts	palisade, wooden stakes, damaged
+4566	Unclear	nothing to see
+4567	Unclear	nothing to see
+4568	Unclear	unclear, small grey oval
+4569	Rocks	hanging rock, flat top, notched
+4570	Rocks	boulder, brown, tall
+4571	Rocks	hanging rock, flat top, cleft
+4572	Rocks	boulder, brown, angular
+4573	Rocks	boulder, layered, red-brown
+4574	Cave parts	stalagmite base, wide, ribbed
+4575	Cave parts, Destard parts	cave column, thin
+4576	Cave parts	stalagmite base, wide, low
+4577	Cave parts, Destard parts	stalagmite, tall, thin
+4578	Cave parts	stalactite, wide top
+4579	Cave parts	stalactite base, wide, ribbed
+4580	Cave parts	stalactite, tapered
+4581	Cave parts	stalactite and stalagmite, pair
+4582	Cave parts	cave column, thin
+4583	Signs	bakery sign, pie and rolling pin
+4585	Magic and effects	lightning, branching, pale
+4586	Small things	nest of twigs
+4587	Magic and effects	lightning bolt, looping
+4588	Magic and effects	lightning bolt, looping
+4589	Magic and effects	lightning bolt, looping
+4590	Magic and effects	lightning bolt, looping
+4592	Small things	scroll, drawing of a creature
+4599	Magic and effects	lightning bolt, short, jagged
+4600	Magic and effects	lightning bolt, sharp bend
+4601	Magic and effects	lightning bolt, arched
+4602	Magic and effects	lightning bolt, long
+4603	Magic and effects	lightning bolt, long
+4604	Magic and effects	lightning bolt, long
+4605	Magic and effects	lightning bolt, short
+4611	Rocks	rock mound with hollow
+4612	Statues	horned demon head, dark stone
+4617	Rocks	two dark rock pieces
+4627	Unclear	unclear, ragged spiky ledge
+4640	Magic and effects	lightning, branching, pale
+4641	Clothes and armour	gauntlets, pair
+4642	Magic and effects	lightning, branching, pale
+4643	Magic and effects	lightning, branching, pale
+4645	Ambrosia parts	floor slab, dark blue marble
+4646	Ambrosia parts	floor slab, dark blue marble
+4647	Small things	scroll, drawing of a figure
+4651	Clothes and armour	boots, dark, winged
+4652	Ambrosia parts	pyramid building, stone, with doorway
+4654	Ambrosia parts	stone block, long, cracked
+4657	Ambrosia parts	rock, white marble, cracked
+4658	Ambrosia parts	rock, marble, with ledge
+4659	Ambrosia parts	rock, pale marble, pointed
+4660	Ambrosia parts	stone slab, orange, cracked
+4661	Ambrosia parts	walkway crossing, orange stone
+4665	Ambrosia parts	dome, blue crystal lattice
+4666	Ambrosia parts	dome, open lattice frame
+4667	Ground and water	pond surface, blue-green
+4668	Clothes and armour	boot, dark, single
+4674	Bushes and grass	coral, sea fan, blue
+4675	Bushes and grass	coral, sea fan, green
+4676	Bushes and grass	coral, sea fan, red
+4695	Trees	backdrop, trees and hedge
+4700	Unclear	carved panel, twisted rope pattern
+4701	Unclear	carved panel, twisted rope pattern
+4705	Magic and effects	black disc, white swirl
+4715	Wrong parts	pillar, dark carved, wide top
+4716	House parts	door, wooden, with window panes
+4717	Test pieces	flat panel, orange
+4719	Lights and fire	ceiling lamp, hexagonal
+4720	Lights and fire	ceiling lamp, hexagonal, lit
+4763	Magic and effects	black disc, gold swirl
+4764	People and animals	dragonfly
+4765	Rocks	ice boulder
+4767	Ground and water	water jet, thin
+4768	Furniture	bench, stone, zigzag pattern
+4782	Ground and water	water drop with splash
+4783	Clothes and armour	trousers with red sash
+4784	Ground and water	water jet, wide
+4785	Furniture	bench, plain stone
+4786	House parts	door, wooden, panelled
+4788	Tools and weapons	sword, short, broad blade
+4790	Furniture	bench, orange marble top
+4791	Trees	banyan tree, wide
+4794	Trees	banyan tree, narrow
+4795	Ground and water	water jet, thin
+4799	Ground and water	water jet, wide
+4800	Test pieces	panel, black and red
+4801	Unclear	mossy egg, blue-green
+4802	Unclear	nothing to see
+4804	Tools and weapons	sword, long thin blade
+4808	Ambrosia parts	well, hexagonal, zigzag pattern
+4816	Bushes and grass	bush, round, dark green
+4826	Ground and water	water drop with splash
+4831	Trees	tree, flat crown, thin trunk
+4833	Unclear	small yellow-green ball
+4851	Ground and water	grass patch, square
+4852	Rocks	rock pillar, grassy top
+4855	Bones and remains	horned skull, brown
+4856	Furniture	wooden frame, two high ends
+4858	Bushes and grass	leafy bush
+4859	Bushes and grass	tall leafy stalk
+4861	Bushes and grass	hanging vine, thin
+4864	People and animals	man in bone armour
+4865	People and animals	man in brown leather armour
+4866	People and animals	man in blue shirt, trousers
+4867	People and animals	man in plate armour
+4868	Magic and effects	purple star burst
+4869	Unclear	nothing to see
+4871	Magic and effects	purple streak, flat
+4872	Unclear	unclear, faint thin arc
+4873	Unclear	nothing to see
+4874	People and animals	man in chain mail
+4875	Lights and fire	small flame
+4876	Lights and fire	yellow light cone
+4877	Magic and effects	small white star
+4879	Test pieces	red ball
+4898	Signs	arrow, grey, dark outline
+4899	Signs	arrow, grey
+4901	Rocks	ice block, angular
+4902	Rocks	rock spire, mossy
+4903	Rocks	rock spire, slim
+4904	Magic and effects	small shards, purple
+4905	Magic and effects	small shards, orange
+4906	Magic and effects	small shards, red
+4907	Magic and effects	small shards, violet
+4908	Magic and effects	small shards, yellow
+4909	Magic and effects	small shards, blue
+4910	Magic and effects	small shards, light blue
+4911	Magic and effects	small shards, green
+4912	Magic and effects	star burst, red
+4913	Magic and effects	star burst, orange
+4914	Magic and effects	star burst, yellow
+4915	Magic and effects	star burst, green
+4916	Magic and effects	star burst, light blue
+4917	Magic and effects	star burst, blue
+4918	Trees	palm tree, leaning
+4919	Magic and effects	star burst, magenta
+4920	Magic and effects	star burst, violet
+4922	Unclear	unclear, gold beak shape
+4923	Unclear	unclear, gold beak shape, upright
+4924	Small things	scroll, drawing of an hourglass
+4925	Small things	scroll, drawing of a skull
+4926	Small things	scroll, drawing of a sun
+4927	Small things	scroll, drawing of a wheel
+4928	Small things	scroll, dark drawing of figures
+4929	House parts	floor, octagonal mosaic, green and orange
+4930	House parts	floor, octagonal mosaic, brown
+4931	House parts	floor, octagonal mosaic, yellow-green
+4932	Castle parts	castle walls, courtyard, dark stone
+4933	People and animals	green ogre, arms out
+4944	People and animals	green ogre, arms out
+4945	Magic and effects	yellow-green ripple rings
+4946	Magic and effects	faint green specks
+4947	Unclear	nothing to see
+4948	Banners and pictures	tarot card, two figures fighting
+4949	Banners and pictures	tarot card, figure in purple robe
+4950	Banners and pictures	tarot card, white hand
+4951	Banners and pictures	tarot card, figure with staff, moon
+4952	Banners and pictures	tarot card, throne, green glow
+4953	Banners and pictures	tarot card, desert and sky
+4954	Banners and pictures	tarot card, grey, glowing light
+4955	Banners and pictures	tarot card, red, dark figure
+4959	Small things	hopscotch court, chalk lines
+4960	Small things	scroll, drawing of a hand
+4961	Magic and effects	red orb, dark
+4962	Magic and effects	red orb, small glint
+4963	Magic and effects	red orb, bright glint
+4964	Castle parts	castle walls, upper storey, open
+4965	Castle parts	castle walls, upper storey, floored
+4966	Castle parts	castle floor, U-shaped
+4967	Castle parts	castle tower top, pointed roof
+4968	Test pieces	castle pieces, placeholder pink
+4969	Castle parts	archway, grey brick, tall
+4970	Castle parts	vaulted passage, grey brick
+4971	Castle parts	wall, stone, sloping top
+4975	Small things	scroll, blue hand print
+4978	Castle parts	arched door, iron fittings, left half
+4979	Castle parts	arched door, iron fittings, right half
+4980	Castle parts	arch, grey stone
+4981	Magic and effects	black disc, flat, small
+4982	Magic and effects	claw slashes, red
+4983	Magic and effects	claw slashes, red
+4984	Magic and effects	claw slashes, red
+4985	Magic and effects	claw slashes, red
+4986	Magic and effects	small burst, blue
+4987	Magic and effects	small burst, light blue
+4988	Magic and effects	small burst, green
+4989	Magic and effects	small burst, magenta
+4990	Magic and effects	small burst, orange
+4991	Magic and effects	small burst, red
+4992	Magic and effects	small burst, violet
+4993	Magic and effects	small burst, yellow
+4994	Magic and effects	claw slashes, red
+4995	Magic and effects	claw slashes, red
+4996	Town parts	round stone platform, raised centre
+4997	Magic and effects	small spark, red
+4998	Magic and effects	small spark, orange
+4999	Magic and effects	small spark, yellow
+5000	Magic and effects	small spark, green
+5001	Magic and effects	small spark, light blue
+5002	Magic and effects	small spark, blue
+5003	Magic and effects	small spark, violet
+5004	Magic and effects	small spark, magenta
+5009	Castle parts	balcony, round, with stone arch
+5010	Castle parts	wall, stone, arched doorway, red carpet
+5011	Castle parts	chimney, tall, stone, with fireplace
+5012	Signs	arrow, red, large
+5013	Signs	letters AHM, dotted lines
+5014	Unclear	nothing to see
+5015	Magic and effects	small spark, red
+5016	Magic and effects	small spark, orange
+5017	Magic and effects	small spark, yellow
+5018	Magic and effects	small spark, green
+5019	Magic and effects	small spark, light blue
+5020	Magic and effects	small spark, blue
+5021	Magic and effects	small spark, violet
+5022	Magic and effects	small spark, magenta
+5023	Magic and effects	small spark, grey
+5024	Magic and effects	small spark, black
+5025	Magic and effects	white glow, small, red tail
+5026	Magic and effects	white glow, small, orange tail
+5027	Magic and effects	white glow, small, yellow tail
+5028	Magic and effects	white glow, small, green tail
+5029	Magic and effects	white glow, small, light blue tail
+5030	Magic and effects	white glow, small, blue tail
+5031	Magic and effects	white glow, small, violet tail
+5032	Magic and effects	white glow, small, purple tail
+5033	Furniture	table, dark wood
+5034	Unclear	nothing to see
+5035	Unclear	nothing to see
+5036	Unclear	nothing to see
+5037	Unclear	nothing to see
+5038	Unclear	nothing to see
+5039	Unclear	nothing to see
+5040	Unclear	nothing to see
+5041	Unclear	nothing to see
+5042	Unclear	nothing to see
+5043	Magic and effects	star burst, black
+5044	Magic and effects	small burst, black
+5045	Magic and effects	star burst, grey
+5046	Magic and effects	small burst, grey
+5047	Magic and effects	claw slashes, orange
+5048	Magic and effects	claw slashes, orange
+5049	Magic and effects	claw slashes, orange
+5050	Magic and effects	claw slashes, orange
+5051	Magic and effects	claw slashes, orange
+5052	Magic and effects	claw slashes, orange
+5053	Magic and effects	claw slashes, yellow
+5054	Magic and effects	claw slashes, yellow
+5055	Magic and effects	claw slashes, yellow
+5056	Magic and effects	claw slashes, yellow
+5057	Magic and effects	claw slashes, yellow
+5058	Magic and effects	claw slashes, yellow
+5059	Magic and effects	claw slashes, green
+5060	Magic and effects	claw slashes, green
+5061	Magic and effects	claw slashes, green
+5062	Magic and effects	claw slashes, green
+5063	Magic and effects	claw slashes, green
+5064	Magic and effects	claw slashes, green
+5065	Magic and effects	claw slashes, light blue
+5066	Magic and effects	claw slashes, light blue
+5067	Magic and effects	claw slashes, light blue
+5068	Magic and effects	claw slashes, light blue
+5069	Magic and effects	claw slashes, light blue
+5070	Magic and effects	claw slashes, light blue
+5071	Magic and effects	claw slashes, blue
+5072	Magic and effects	claw slashes, blue
+5073	Magic and effects	claw slashes, blue
+5074	Magic and effects	claw slashes, blue
+5075	Magic and effects	claw slashes, blue
+5076	Magic and effects	claw slashes, blue
+5077	Magic and effects	claw slashes, purple
+5078	Magic and effects	claw slashes, purple
+5079	Magic and effects	claw slashes, purple
+5080	Magic and effects	claw slashes, purple
+5081	Magic and effects	claw slashes, purple
+5082	Magic and effects	claw slashes, purple
+5083	Magic and effects	claw slashes, magenta
+5084	Magic and effects	claw slashes, magenta
+5085	Magic and effects	claw slashes, magenta
+5086	Magic and effects	claw slashes, magenta
+5087	Magic and effects	claw slashes, magenta
+5088	Magic and effects	claw slashes, magenta
+5089	Magic and effects	claw slashes, grey
+5090	Magic and effects	claw slashes, grey
+5091	Magic and effects	claw slashes, grey
+5092	Magic and effects	claw slashes, grey
+5093	Magic and effects	claw slashes, grey
+5094	Magic and effects	claw slashes, grey
+5095	Magic and effects	claw slashes, black
+5096	Magic and effects	claw slashes, black
+5097	Magic and effects	claw slashes, black
+5098	Magic and effects	claw slashes, black
+5099	Magic and effects	claw slashes, black
+5100	Magic and effects	claw slashes, black
+5101	Magic and effects	small shards, grey
+5102	Magic and effects	small shards, black
+5103	Castle parts	block, grey brick, slab top
+5104	Castle parts	arched door, iron grid, left half
+5105	Castle parts	arched door, iron grid, right half
+5111	Unclear	wooden post with two curved hooks
+5112	Magic and effects	faint green specks
+5114	Trees	fir tree, snowy, narrow
+5115	Trees	fir tree, snowy, bare trunk
+5116	Trees	fir tree, snowy, wide
+5117	Trees	fir tree, snowy, slim
+5118	Bushes and grass	evergreen shrub, snowy, wide
+5119	Bushes and grass	evergreen shrub, snowy, narrow
+5120	Rocks	boulder, snow-capped, wide
+5121	Rocks	boulder, snow-capped, tall
+5122	Unclear	nothing to see
+5123	Unclear	thin grey spike
+5124	Unclear	thin grey spike
+5125	Unclear	thin grey spike
+5126	Rocks	ice block, angular
+5127	House parts	door, red pattern, iron edges, left
+5128	House parts	door, red pattern, iron edges, right
+5129	Test pieces	triangle, black
+5130	Test pieces	three small balls, white, red, blue
+5131	Test pieces	triangle, white
+5132	Clothes and armour	breastplate and boots, dark
+5133	Test pieces	red cross
+5134	Test pieces	red cross
+5135	Unclear	two curved grey sheets, purple spots
+5136	Small things	scroll, drawing of an object
+5137	Test pieces	red cross
+5138	Small things	scroll, drawing of a figure
+5139	Small things	scroll, drawing of a crown
+5140	Unclear	brown-gold disc, rough edge
+5141	Other dungeon parts	wall, dark brick, wide
+5142	Other dungeon parts	wall, dark brick, low
+5143	Other dungeon parts, Destard parts, Abyss parts, Wrong parts	square frame, dark stone
+5144	Other dungeon parts, Destard parts	pillar, dark brick, wide top
+5145	Prison parts, Wrong parts	iron bars, grating
+5150	Other dungeon parts	wall, dark brick, arched doorway
+5151	Other dungeon parts, Destard parts	corridor side, dark brick, low doorway
+5152	Other dungeon parts	wall, dark brick, small doorway
+5153	Other dungeon parts, Shame parts, Destard parts, Stonegate parts, Wrong parts	corridor floor and ceiling, dark brick
+5154	Other dungeon parts, Destard parts, Abyss parts, Stonegate parts, Shame parts, Wrong parts	corridor corner pillar, dark brick
+5155	Other dungeon parts	corridor corner, dark brick, outer
+5156	Other dungeon parts, Shame parts, Destard parts, Stonegate parts, Abyss parts, Wrong parts	corridor side, dark brick
+5157	Other dungeon parts	wall, dark brick, tall
+5158	Unclear	nothing to see
+5159	Other dungeon parts	corridor side, dark brick, window
+5160	Other dungeon parts	pillar with arch piece, dark brick
+5161	Other dungeon parts	pillar with arch piece, thin
+5162	Other dungeon parts	pillar with arch piece, thick
+5163	Other dungeon parts, Abyss parts	pillar with arch piece, thin
+5164	Other dungeon parts	block, dark brick, low, wide
+5165	Other dungeon parts	block, dark brick, wide
+5166	Other dungeon parts, Shame parts	block, dark brick, cube
+5167	Other dungeon parts	block, dark brick, tall
+5168	Other dungeon parts	curved corner block, dark brick, low
+5169	Other dungeon parts	curved corner block, dark brick, medium
+5170	Other dungeon parts	curved corner block, dark brick, medium
+5171	Other dungeon parts	curved corner block, dark brick, high
+5172	Other dungeon parts	curved corner block, dark brick, tall
+5173	Other dungeon parts	curved corner block, dark brick, low
+5174	Other dungeon parts	curved corner block, dark brick, medium
+5175	Other dungeon parts	curved corner block, dark brick, medium
+5176	Other dungeon parts, Shame parts	curved corner block, dark brick, high
+5177	Other dungeon parts, Shame parts	curved corner block, dark brick, tall
+5178	Other dungeon parts, Terfin parts	block, dark brick, cube
+5179	Other dungeon parts	block, dark brick, tall
+5180	Other dungeon parts, Shame parts	block, dark brick, tall
+5181	Other dungeon parts	block, dark brick, very tall
+5182	Other dungeon parts, Stonegate parts, Shame parts, Destard parts	block, dark brick, long, low
+5183	Other dungeon parts	block, dark brick, long
+5184	Other dungeon parts	block, dark brick, long
+5185	Other dungeon parts, Shame parts	block, dark brick, long, tall
+5186	Other dungeon parts	block, dark brick, long, tall
+5187	Other dungeon parts	pillar, square, dark brick, thick
+5188	Other dungeon parts, Destard parts	pillar, square, dark brick
+5189	Other dungeon parts, Shame parts, Sewer parts, Abyss parts	pillar, square, dark brick, thin
+5190	Other dungeon parts, Despise parts, Abyss parts, Terfin parts	pillar, square, dark brick, thin
+5191	Other dungeon parts, Shame parts, Destard parts, Wrong parts	block, dark brick, narrow, low
+5192	Other dungeon parts, Abyss parts	wall block, dark brick, low
+5193	Other dungeon parts	wall block, dark brick, medium
+5194	Other dungeon parts, Shame parts	wall block, dark brick, high
+5195	Other dungeon parts, Stonegate parts, Abyss parts	wall block, dark brick, tall
+5196	Other dungeon parts	archway, dark brick
+5197	Other dungeon parts	block, dark brick, large stones, long
+5198	Other dungeon parts	block, dark brick, large stones, tall
+5199	Other dungeon parts	wall block, dark brick, short, tall
+5200	Other dungeon parts, Shame parts	wall block, dark brick, short, tall
+5201	Other dungeon parts	wall block, dark brick, narrow, tall
+5202	Other dungeon parts	ramp, dark brick, shallow
+5203	Other dungeon parts	ramp, dark brick, medium
+5204	Other dungeon parts, Shame parts	ramp, dark brick, steep
+5205	Small things	thin rope, long
+5206	Small things	thin rope, long
+5207	Small things	rope, long, with fittings at ends
+5208	Trees	banyan tree, yellow leaves
+5209	People and animals	woman, nude, arms folded
+5226	Ground and water	liquid pool, purple and blue
+5227	Ground and water	liquid pool, orange and yellow
+5228	Ground and water	liquid pool, green
+5229	Unclear	unclear, few tiny specks
+5230	Unclear	unclear, few tiny specks
+5231	Unclear	unclear, few tiny specks
+5232	Rocks	boulder, mossy, yellow-green
+5233	Unclear	dark panel, ragged round hole
+5234	Magic and effects	white glow, tiny
+5235	Ruins	ruined floor, broken arches, yellow stone
+5236	Banners and pictures	tapestry, bearded old man's face
+5237	Tools and weapons	wooden stake
+5239	Magic and effects	star sparkle, dark red
+5240	Magic and effects	star sparkle, orange
+5241	Magic and effects	star sparkle, yellow
+5242	Magic and effects	star sparkle, green
+5243	Magic and effects	star sparkle, light blue
+5244	Magic and effects	star sparkle, blue
+5245	Magic and effects	star sparkle, violet
+5246	Magic and effects	star sparkle, magenta
+5247	Magic and effects	star sparkle, grey
+5248	Magic and effects	star sparkle, black
+5251	Test pieces	white faceted solid
+5252	Test pieces	red cube
+5253	Unclear	unclear, tiny red dot
+5254	Magic and effects	small burst, dark red
+5255	Unclear	nothing to see
+5256	Magic and effects	small burst, dark red, tiny
+5257	Magic and effects	blood spatter, upright pane
+5258	Magic and effects	blood specks, in a line
+5263	Town parts	round enclosure, mossy wall, iron fence
+5264	Town parts	iron fence, twisted, curved piece
+5265	Magic and effects	red moon, new
+5268	Test pieces	red cross
+5270	Magic and effects	red moon, new
+5271	Magic and effects	red moon, thin crescent, left
+5272	Magic and effects	red moon, crescent, left
+5273	Magic and effects	red moon, half, left
+5274	Magic and effects	red moon, nearly full, left
+5275	Magic and effects	red moon, full
+5276	Magic and effects	red moon, nearly full, right
+5277	Magic and effects	red moon, half, right
+5278	Magic and effects	red moon, crescent, right
+5279	Magic and effects	blue-grey moon, new
+5280	Magic and effects	blue-grey moon, crescent, left
+5281	Magic and effects	blue-grey moon, half, left
+5282	Magic and effects	blue-grey moon, nearly full, left
+5283	Magic and effects	blue-grey moon, full
+5284	Magic and effects	blue-grey moon, nearly full, right
+5285	Magic and effects	blue-grey moon, half, right
+5286	Magic and effects	blue-grey moon, crescent, right
+5287	Magic and effects	small blue ring
+5289	Ships and boats	rowing boat, wooden
+5292	Small things	parchment scroll, open, upright
+5293	Small things	parchment scroll, open, upright, seal
+5294	House parts	octagonal room, tiled, with stairs
+5295	Small things	thick rope, upright
+5296	Rocks	cliff rock, grassy top, wide
+5297	Rocks	cliff rock, brown, pointed
+5298	Rocks	cliff rock, grassy top, slim, overhanging
+5301	Rocks	cliff rock, grassy top, narrow base
+5302	People and animals	lava hound, black, glowing cracks
+5303	Rocks	cliff rock, brown, blunt top
+5304	Unclear	nothing to see
+5305	Unclear	nothing to see
+5306	Magic and effects	black disc, small
+5312	Bushes and grass	vine, bare, three leaf clumps
+5313	Bushes and grass	vine, bare, two leaf clumps
+5317	Unclear	nothing to see
+5319	Magic and effects	pentagram, purple lines
+5320	Magic and effects	pentagram points, purple, faint
+5321	Small things	wooden plank, long
+5322	Small things	wooden plank, long
+5323	Small things	wooden plank, broken end
+5324	Small things	wooden plank, split end
+5325	Small things	wooden plank, pointed broken end
+5326	Small things	wooden plank, deep split
+5327	Small things	wooden plank, broken both ends
+5328	Small things	wooden plank, broken splinter
+5331	Signs	wooden sign, Caution
+5332	Signs	wooden sign, Danger
+5333	Signs	wooden sign, skull and crossbones
+5334	Signs	wooden sign, Explosives
+5336	Town parts	rope bridge, broken piece
+5378	Machines	wooden axle, with rope drum
+5379	Machines	wooden wheel on axle, paddled
+5380	Unclear	nothing to see
+5381	Other dungeon parts	floor slab, dark stone, square
+5382	Magic and effects	vortex, purple and black
+5385	Magic and effects	fire burst, yellow
+5386	Magic and effects	burst, dark green and white
+5387	Test pieces	colour chart
+5390	Magic and effects	round stone platform, pentagram
+5391	House parts	roof, round, thatched, ragged
+5397	Magic and effects	pale blue orb, small
+5398	Sewer parts, Hythloth parts	shaft floor, round hole, with ceiling
+5400	Magic and effects	faint spark ring
+5401	Magic and effects	faint spark ring, radiating
+5402	Magic and effects	faint spark spray
+5403	Magic and effects	faint spark ring
+5404	Terfin parts	pillar, dark red stone, thick
+5405	Sewer parts	round shaft wall, dark stone
+5406	Sewer parts	shaft ceiling, round hole, with floor
+5407	Sewer parts	round shaft, dark stone, tall
+5408	Terfin parts	black disc, many-sided, large
+5409	People and animals	man in red and gold armour
+5410	Terfin parts	round floor, black, grey centre
+5411	Terfin parts	pillar, dark red stone, slim
+5412	Terfin parts, Destard parts	round stepped platform, orange glow
+5413	Terfin parts	arch, dark stone, angular
+5414	Terfin parts	door, dark carved, sloped, left half
+5415	Terfin parts	door, dark carved, sloped, right half
+5416	Terfin parts	throne, stone, orange glow
+5417	Terfin parts	tunnel, black, narrowing
+5418	Terfin parts	wall support, black, with bracket
+5428	Other dungeon parts, Terfin parts	block, dark brick, large stones, cube
+5429	Sewer parts	pillar, square, dark brick
+5431	Test pieces	purple cross
+5433	Unclear	nothing to see
+5434	Unclear	nothing to see
+5435	Unclear	nothing to see
+5436	Unclear	nothing to see
+5437	Test pieces	model building, blue and purple
+5438	Abyss parts	pillar with side arm, dark brick
+5439	Terfin parts	panel, black and red
+5456	Magic and effects	fire burst, red, small
+5457	Magic and effects	fire burst, red
+5460	House parts	floor, wooden planks, L-shaped
+5470	Unclear	unclear, thin black strip
+5471	Statues	demon face, grey stone, grinning
+5480	Unclear	nothing to see
+5486	Magic and effects	cloud ring, white
+5499	Rocks	cliff rock, bare top, tall
+5502	Magic and effects	cloud ring, white
+5505	Magic and effects	burst, dark green and white
+5506	Magic and effects	pale blue wisps
+5509	Magic and effects	small white column
+5510	Rocks	rock ledge, flat top, overhanging
+5511	Rocks	cliff rock, bare top, narrow base
+5512	Rocks	rock pole, brown, thin
+5513	Sewer parts	round well wall, dark stone
+5515	Rocks	boulder, brown, pointed below
+5516	Rocks	boulder, brown, angular
+5517	Clothes and armour	necklace, silver, blue gem
+5523	Magic and effects	stone tile, pentagram
+5526	Tools and weapons	dart, red shaft, gold fins
+5527	Bushes and grass	small green sprout
+5528	Magic and effects	green beam, thin
+5529	Magic and effects	faint purple ring, wide
+5530	Test pieces	black panel
+5531	Signs	arrow, magenta, large
+5532	Trees	fir trees, dense group
+5534	Bushes and grass	low shrub, flat, wide
+5537	Signs	arrow, magenta, large
+5538	Signs	arrow, red, large
+5539	Rocks	cliff rock, snow-capped, tall
+5540	Rocks	cliff rock, snow-capped, wide
+5542	Rocks	cliff rock, snowy top, narrow base
+5543	Ships and boats	sailing ship, two sails
+5544	Rocks	ice boulder, tall
+5545	Rocks	ice spire, wide
+5546	Rocks	ice shard, thin, leaning
+5547	Rocks	ice boulder, lumpy
+5548	Wrong parts, Terfin parts	pillar, dark carved, wide top
+5550	Rocks	ice boulder, low, wide
+5551	People and animals	dragonfly
+5552	Rocks	ice boulder, round
+5553	Bones and remains	horned skull, brown
+5554	Rocks	ice block, angular
+5556	Rocks	rock spire, mossy
+5567	Rocks	rock spire, slim
+5568	Rocks	cliff rock, grassy top, overhanging
+5569	Trees	banyan tree, yellow leaves
+5570	Clothes and armour	breastplate and boots, dark
+5571	Rocks	boulder, mossy, yellow-green
+5572	Trees	dead conifer, few branches
+5573	Rocks	standing stone, grey
+5574	Rocks	boulder, mossy, yellow-green, round
+5575	Trees	dead conifer, bare, slim
+5576	Other dungeon parts	floor slab, dark stone, square
+5577	Rocks	red cliff rock, grassy, narrow base
+5578	Rocks	red rock pillar, grassy top
+5579	Rocks	red cliff rock, grassy top, wide
+5580	Castle parts	castle walls, courtyard with inner keep
+5581	Castle parts	two small towers, pointed roofs
+5582	Castle parts	castle tower top, pointed roof
+5583	Bushes and grass	hedge maze, whole
+5585	Castle parts	two walls, dark brick, facing
+5586	Bushes and grass	hedge block, rounded
+5587	Magic and effects	dome, bright green, with opening
+5588	Magic and effects	ring wall, bright green, jagged
+5589	Rocks	black rock, wide block
+5590	Magic and effects	bright green shell, jagged top
+5591	Rocks	black rock, tall
+5593	Rocks	black rock spire, pointed
+5594	Trees	dead tree, thin, bare
+5597	Small things	scroll, rolled, purple band
+5607	Containers	square basket, metal, open
+5610	Magic and effects	thin rainbow ring
+5615	Terfin parts	stone tile, pentagram
+5616	Trees	fir trees, dense group, snowy
+5617	Unclear	unclear, small item, green and brown
+5621	Unclear	black flat patch, oval
+5628	Unclear	red flat patch, oval
+5656	Magic and effects	tiny yellow spark
+5657	Ground and water	water spray, white
+5659	Furniture	carpet, gold pattern, square
+5660	Furniture	carpet, reddish, long, narrow
+5680	Unclear	tall panel, grey
+5681	Unclear	tall panel, grey
+5684	Magic and effects	faint purple specks
+5685	Tools and weapons	wooden staff
+5698	Ground and water	white water sheet, wavy
+5703	Unclear	curved strip, pale metal
+5714	Cave parts	cave tunnel, bend, steep
+5717	Magic and effects	purple flame ring
+5720	Rocks	red cliff rock, grassy top, wide
+5721	Rocks	red cliff rock, grassy top, round
+5724	Rocks	boulder, dark, pebbly, tall
+5725	Rocks	boulder, dark, pebbly, wide
+5726	Houses	round hut, thatched roof
+5727	Town parts	palisade, thick logs
+5728	Lights and fire	small flame
+5729	Other dungeon parts	floor slab, dark stone, thin
+5730	Town parts	pillar, brown wood, carved
+5731	Destard parts	pillar, orange-brown, tapered
+5732	Destard parts, Terfin parts	pillar, dark green stone, tapered
+5733	Destard parts	pillar, dark stone, carved, tapered
+5734	Banners and pictures	parchment hanging, wooden rods
+5735	Bones and remains	horned animal skull
+5736	People and animals	man in short tunic
+5738	Statues	stone face, grinning man
+5739	Statues	stone face, calm woman
+5740	Statues	stone face, open mouth
+5741	Statues	stone wolf head, snarling
+5742	Statues	face carved in tree stump
+5743	Small things	hollow log, halved
+5744	Trees	tree stump, wide
+5746	Bones and remains	head on a pole
+5747	Tools and weapons	shield, red and blue, knot pattern
+5748	Test pieces	blue cube
+5749	Bones and remains	head on a pole
+5750	Bones and remains	head on a pole
+5751	Bones and remains	head on a pole
+5752	Bones and remains	head on a pole
+5753	Bones and remains	head on a pole
+5754	Bones and remains	head on a pole, tilted
+5755	Bones and remains	head on a pole
+5756	Bones and remains	head on a pole
+5757	Bones and remains	head on a pole
+5758	Bones and remains	head on a pole
+5759	Test pieces	green cube
+5760	Test pieces	orange cube
+5761	Test pieces	pink cube
+5762	Test pieces	red cube
+5763	Test pieces	yellow cube
+5764	Ambrosia parts	pyramid corner, dark and striped stone
+5766	Rocks	rock pillar, round, bare top
+5767	Town parts	palisade, thin logs, wide
+5768	Signs	gravestone, tall, with inscription
+5769	Signs	gravestone, low, Alex
+5770	Signs	gravestone, low, Michael
+5773	Tools and weapons	golden horn
+5775	Test pieces	red cross
+5776	Signs	blank sign, parchment, dark frame
+5777	Signs	blank sign, parchment, dark frame
+5778	Test pieces	red cross
+5779	Prison parts, Wrong parts	iron grating, flat

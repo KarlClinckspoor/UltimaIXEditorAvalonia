@@ -17,7 +17,8 @@ step 1              # spoken to
     end
 
 step 4              # from 1: asked for the oil
-    question Bram: "Oil? What would I do with oil?"
+    Avatar: "Do you know anything about the oil Orla is looking for?"
+    Bram: "Oil? What would I do with oil?"
     reply [accuse] "Perhaps you took it." -> 6
     reply "Did you see anyone at the house?" -> 5
     ask

@@ -24,20 +24,30 @@ namespace U9Editor.App
         /// <summary>How many the open map has.</summary>
         public int Here;
         /// <summary>The type's name, that of an invisible helper, or null.</summary>
-        public string Called => Name ?? TypeCatalog.HelperName(Type);
+        public string Called => TypeCatalog.Called(Type, Name);
+        public IReadOnlyList<string> Groups = Array.Empty<string>();
         public override string ToString() => $"{Type,5}  {Called ?? "(no name)"}" + (Here > 0 ? $"  ({Here} here)" : "");
 
         /// <summary>The items of a kind (null: all) whose name or number fits a text, those on the open map first.</summary>
-        public static List<TypeItem> Filter(IEnumerable<TypeItem> all, string text, TypeCategory? kind)
+        public static List<TypeItem> Filter(IEnumerable<TypeItem> all, string text, TypeKind kind)
         {
             string q = text?.Trim() ?? "";
-            var list = all.Where(t => kind == null || t.Category == kind);
+            var list = all.Where(t => kind == null || kind.Holds(t));
             if (q.Length > 0)
                 list = int.TryParse(q, out _)
                     ? list.Where(t => t.Type.ToString().StartsWith(q, StringComparison.Ordinal))
-                    : list.Where(t => t.Called != null && t.Called.Contains(q, StringComparison.OrdinalIgnoreCase));
+                    : list.Where(t => q.Split(' ', StringSplitOptions.RemoveEmptyEntries).All(w => t.Called?.Contains(w, StringComparison.OrdinalIgnoreCase) == true || t.Groups.Any(g => g.Contains(w, StringComparison.OrdinalIgnoreCase))));
             return list.OrderByDescending(t => t.Here > 0).ThenBy(t => t.Type).ToList();
         }
+    }
+
+    /// <summary>A kind of type to filter a list by: one of the editor's kinds, or a group of types the game does not name.</summary>
+    public sealed record TypeKind(string Name, TypeCategory? Category, string Group)
+    {
+        public bool Holds(TypeItem t) => Category != null ? t.Category == Category : Group == null || t.Groups.Contains(Group);
+        public static readonly IReadOnlyList<TypeKind> All = new[] { new TypeKind("Every kind", null, null) }
+            .Concat(TypeCatalog.Categories.Select(c => new TypeKind(c.Name, c.Category, null)))
+            .Concat(TypeCatalog.Groups.Select(g => new TypeKind("· " + g, null, g))).ToList();
     }
 
     /// <summary>
@@ -127,7 +137,7 @@ namespace U9Editor.App
         });
 
         /// <summary>The choices of a box that picks a kind of type: everything first.</summary>
-        public static List<string> KindNames() => new[] { "Every kind" }.Concat(TypeCatalog.Categories.Select(c => c.Name)).ToList();
-        public static TypeCategory? KindAt(int index) => index > 0 ? TypeCatalog.Categories[index - 1].Category : null;
+        public static List<string> KindNames() => TypeKind.All.Select(k => k.Name).ToList();
+        public static TypeKind KindAt(int index) => index > 0 ? TypeKind.All[index] : null;
     }
 }

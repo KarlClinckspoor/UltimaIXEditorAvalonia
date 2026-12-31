@@ -8,6 +8,7 @@
     <ProjectReference Include="../U9.Mods/U9.Mods.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="../../names/type-names.txt" LogicalName="type-names.txt" />
     <EmbeddedResource Include="Data/talk.tsv" LogicalName="talk.tsv" />
     <!-- the sample adventure, for the Example adventure button and u9 sample -->
     <EmbeddedResource Include="../../samples/lantern-isle/**/*.txt" LogicalName="lantern-isle/%(RecursiveDir)%(Filename)%(Extension)" />

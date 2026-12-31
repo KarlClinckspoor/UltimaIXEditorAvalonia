@@ -59,7 +59,8 @@ namespace U9Editor.App
                     allTypes.Add(new TypeItem
                     {
                         Type = t, Name = typeNames?[t], Model = typeTable[t].DefaultModel,
-                        Category = TypeCatalog.Of(t, typeNames?[t], typeTable[t], weapons, armour),
+                        Category = TypeCatalog.Of(t, typeNames?[t], typeTable[t], weapons, armour) is var c && c == TypeCategory.Unnamed ? TypeCatalog.OfGroup(t) : c,
+                        Groups = TypeCatalog.GroupsOf(t, typeNames?[t]),
                     });
         }
 
@@ -169,7 +170,7 @@ namespace U9Editor.App
             var near = ObjectSearch.Near(editor.Objects, q, x, row, radius, Lookup).Where(n => n.Object != selected).ToList();
             FindResults.ItemsSource = near.Take(2000).Select(n => Found(n.Object, n.Distance)).ToList();
             FindHeader.Text = $"{(near.Count == 0 ? "Nothing" : near.Count.ToString())} within {radius:0.#} points of " +
-                              (bySelection ? $"the selected {selected.Name ?? TypeCatalog.HelperName(selected.Source.Type) ?? "type " + selected.Source.Type}" : "the middle of the view") +
+                              (bySelection ? $"the selected {selected.Called ?? "type " + selected.Source.Type}" : "the middle of the view") +
                               (near.Count > 0 ? ", nearest first. Click one to select it." : ".");
         }
 

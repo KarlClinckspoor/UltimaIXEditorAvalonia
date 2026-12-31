@@ -617,7 +617,8 @@ same scenes has not been filmed and compared. The code is in `ModelAnimation.cs`
 - Models look along their −y. The body's own forward movement is in the root's track (limb 1), and it gives the walking
   speed: the common walk (188) covers about 97 units/s, 705 56, 174 126, and the run 173 274.
 - A character's movement controller (`npc.flx` +0xB0) says what it stands and walks with (tables 0x78B330 and 0x78B360).
-  Gestures are numbered through a table of 121 entries (0x77F6E8); touching, taking and putting pick an animation by the
+  Gestures are numbered through a table of 121 entries (0x77F6E8). Conversations have other numbers for theirs, 0 to 126, which one function
+  (0x616E30) turns into animations; ten of them pick one of two or three by chance, and 104 ("squirm") is a movement on the back. Touching, taking and putting pick an animation by the
   height of the thing (0x77FFA8, 0x780000, 0x780058).
 
 ### Who is there
