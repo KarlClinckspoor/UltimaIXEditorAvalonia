@@ -1229,3 +1229,17 @@ the names in `names/trigger-names.txt` are the editor's own:
 - **Which body** an animation is for: its keys hold the places of the limbs of the skeleton it was made with, though the game ignores them but for the hips
   and root. Compared with a model's own limbs they tell which animations suit it. **High**: most kinds of bodies, told by the source folders, match their own models alone; those built like people match one another.
 - The program still has routines to insert keys and events (0x556880, 0x556F00) and an empty debug page for animations (0x55BA60), left from the makers' tools.
+
+## 33. Characters and bodies: what is fixed, and what can be reached (read in the decompile and held against the shipped files, 2026-12-31)
+
+- **How many characters:** 352 are loaded (0x4F2620, the number is in the code). Numbers 353 to 511 are for copies the game makes from templates while it runs. A new
+  character therefore has to take the place of one of the 352. **High**.
+- **Where a map is changed:** the script command 0x1F, the eight moongates (table 0x65B840, maps 9 and 22), the ritual of Pyros (map 54), loading a game and
+  the world map cheat. One more routine for gates has no caller. **High**. With the scripts of the maps this reaches 36 maps from the start on map 14; see [characters.md](characters.md).
+- **Legs without a body:** a zombie that loses its upper half becomes character 204 (0x5C15C6). No file says so. **High**.
+- **Models of several limbs** (sappear.flx): each limb has its own block of faces per level of detail, in its own space, and an empty limb has a size of 0 and nothing more. The
+  field after the four counts of a block holds the faces of the whole model at that level (exactly in 175 of 187 models with 9 to 168 limbs, slightly more in 12), not the
+  greatest of a limb. The size class in the block's flags goes by the diagonal of the limb's own box, small below 110 units. **High**, measured.
+- **The Avatar's body** is not their model alone (598): skin and clothes are laid over the limbs, so a new body put there shows only where it sticks out. Seen in the game.
+- **An event after an animation's end** never comes; without its loop the figure stays in the last pose. Seen in the game.
+- A body made in Blender on the skeleton of model 598 and given to townspeople walked by the game's own animations in the original program, run by a Linux loader (2026-12-31).

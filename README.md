@@ -76,6 +76,8 @@ It reads and writes the game's own files, so changes show up in the real game.
 - **Animations** (in the object viewer, F3): every animation of the game on the models it was made for, with speed, a time slider
   and marks for footsteps, sounds and blows.
 - **Animations through Blender** (command line): a character with its skeleton out, a changed or new movement back in the place of one of the game's.
+- **Bodies with moving limbs from Blender:** a new body on one of the game's skeletons moves by the game's animations.
+- **[Which characters are free to change](docs/characters.md):** all bodies in groups, and who is on no map a player can get to.
 - **Look**: a light, compact, classic theme by default (framed lists and tabs, gradient buttons) and a dark one
   (View > Theme).
 - **Formats**: readers and writers for FLX archives, terrain, object files, types, models and bitmaps, tested

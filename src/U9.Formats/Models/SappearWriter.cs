@@ -37,37 +37,17 @@ namespace U9.Formats.Models
             // the game's collision code reads the numbers of faces as signed 16-bit ones
             if (tris.Count > 0x7FFF) throw new ArgumentException("Too many triangles for a model (32767 at most).", nameof(tris));
             bool haveTemplate = SappearModel.IsModel(template);
-
-            // faces sorted into material runs; corners merged into shared vertices by position
-            var faces = InGameOrder(tris).Select((t, i) => (t, i)).OrderBy(x => x.t.Texture).ThenBy(x => x.t.Frame).ThenBy(x => LookOf(x.t)).ThenBy(x => x.i).Select(x => x.t).ToList();
-            var verts = new List<Vector3>();
-            var vertexOf = new Dictionary<Vector3, int>();
-            int Vertex(Vector3 p)
+            const int lodAt = 0xC8;
+            uint flags = 4;
+            if (haveTemplate)
             {
-                if (!vertexOf.TryGetValue(p, out int k)) { k = verts.Count; verts.Add(p); vertexOf[p] = k; }
-                return k;
+                int tl = BinaryPrimitives.ReadInt32LittleEndian(template.AsSpan(0x90 + 4));
+                if (tl > 0 && tl + 8 <= template.Length) flags = BinaryPrimitives.ReadUInt32LittleEndian(template.AsSpan(tl + 4));
             }
-            var corners = faces.Select(f => (Vertex(f.P0), Vertex(f.P1), Vertex(f.P2))).ToList();
-            var runs = new List<(int First, int Count)>();
-            for (int i = 0; i < faces.Count; i++)
-            {
-                if (runs.Count > 0 && faces[runs[^1].First] is var f && f.Texture == faces[i].Texture && f.Frame == faces[i].Frame && LookOf(f) == LookOf(faces[i])) runs[^1] = (runs[^1].First, runs[^1].Count + 1);
-                else runs.Add((i, 1));
-            }
-
-            var min = new Vector3(float.MaxValue); var max = new Vector3(float.MinValue);
-            foreach (var v in verts) { min = Vector3.Min(min, v); max = Vector3.Max(max, v); }
-            // the game's tool started its maximum at FLT_MIN (the smallest positive float), not at -FLT_MAX, so no maximum
-            // in the shipped headers is below ~0 (3,008 of 3,112 one-limb models match that way, 2,986 without it)
-            max = Vector3.Max(max, new Vector3(1.17549435E-38f));
-            var centre = (min + max) / 2;
-            float radius = verts.Max(v => Vector3.Distance(centre, v)), height = max.Z - min.Z;
-
-            int faceBytes = faces.Count * FaceSize, vertBytes = verts.Count * 12, matBytes = runs.Count * MaterialSize;
-            int listBytes = ((faces.Count + 2) * 2 + 3) & ~3;
-            const int lodAt = 0xC8, lodHeader = 0x80;
-            int lodSize = lodHeader + faceBytes + vertBytes + matBytes + 4 * listBytes;
-            var r8 = new byte[lodAt + lodSize + 4];
+            var lod = Block(InGameOrder(tris), flags, tris.Count, out var min, out var max, out var centre, out float radius);
+            float height = max.Z - min.Z;
+            var r8 = new byte[lodAt + lod.Length + 4];
+            lod.CopyTo(r8, lodAt);
 
             void F(int at, float v) => BinaryPrimitives.WriteSingleLittleEndian(r8.AsSpan(at), v);
             void U(int at, uint v) => BinaryPrimitives.WriteUInt32LittleEndian(r8.AsSpan(at), v);
@@ -88,22 +68,57 @@ namespace U9.Formats.Models
             // limb: id 0, parent 0 (root), scale 1, no move, quaternion (w, x, y, z) = (1, 0, 0, 0)
             V(0x98 + 8, Vector3.One); F(0x98 + 0x20, 1);
 
-            // LOD block
-            int L = lodAt, B = L + 4;
-            U(L, (uint)lodSize);
-            uint flags = 4;
-            if (haveTemplate)
+            return r8;
+        }
+
+        /// <summary>One LOD block: the faces of a limb in its own space. Counts and lists as in the shipped models.</summary>
+        /// <param name="allFaces">The faces of the whole model at this level.</param>
+        static byte[] Block(IReadOnlyList<ModelTriangle> tris, uint flags, int allFaces, out Vector3 min, out Vector3 max, out Vector3 centre, out float radius)
+        {
+            // faces sorted into material runs; corners merged into shared vertices by position
+            var faces = tris.Select((t, i) => (t, i)).OrderBy(x => x.t.Texture).ThenBy(x => x.t.Frame).ThenBy(x => LookOf(x.t)).ThenBy(x => x.i).Select(x => x.t).ToList();
+            var verts = new List<Vector3>();
+            var vertexOf = new Dictionary<Vector3, int>();
+            int Vertex(Vector3 p)
             {
-                int tl = BinaryPrimitives.ReadInt32LittleEndian(template.AsSpan(0x90 + 4));
-                if (tl > 0 && tl + 8 <= template.Length) flags = BinaryPrimitives.ReadUInt32LittleEndian(template.AsSpan(tl + 4));
+                if (!vertexOf.TryGetValue(p, out int k)) { k = verts.Count; verts.Add(p); vertexOf[p] = k; }
+                return k;
             }
+            var corners = faces.Select(f => (Vertex(f.P0), Vertex(f.P1), Vertex(f.P2))).ToList();
+            var runs = new List<(int First, int Count)>();
+            for (int i = 0; i < faces.Count; i++)
+            {
+                if (runs.Count > 0 && faces[runs[^1].First] is var f && f.Texture == faces[i].Texture && f.Frame == faces[i].Frame && LookOf(f) == LookOf(faces[i])) runs[^1] = (runs[^1].First, runs[^1].Count + 1);
+                else runs.Add((i, 1));
+            }
+
+            min = new Vector3(float.MaxValue); max = new Vector3(float.MinValue);
+            foreach (var v in verts) { min = Vector3.Min(min, v); max = Vector3.Max(max, v); }
+            // the game's tool started its maximum at FLT_MIN (the smallest positive float), not at -FLT_MAX, so no maximum
+            // in the shipped headers is below ~0 (3,008 of 3,112 one-limb models match that way, 2,986 without it)
+            max = Vector3.Max(max, new Vector3(1.17549435E-38f));
+            var middle = centre = (min + max) / 2;
+            radius = verts.Max(v => Vector3.Distance(middle, v));
+
+            int faceBytes = faces.Count * FaceSize, vertBytes = verts.Count * 12, matBytes = runs.Count * MaterialSize;
+            int listBytes = ((faces.Count + 2) * 2 + 3) & ~3;
+            const int lodHeader = 0x80;
+            int lodSize = lodHeader + faceBytes + vertBytes + matBytes + 4 * listBytes;
+            var r8 = new byte[lodSize];
+
+            void F(int at, float v) => BinaryPrimitives.WriteSingleLittleEndian(r8.AsSpan(at), v);
+            void U(int at, uint v) => BinaryPrimitives.WriteUInt32LittleEndian(r8.AsSpan(at), v);
+            void V(int at, Vector3 v) { F(at, v.X); F(at + 4, v.Y); F(at + 8, v.Z); }
+
+            int L = 0, B = L + 4;
+            U(L, (uint)lodSize);
             flags = runs.Any(r => (faces[r.First].Material & Moving) != 0) ? flags | 0x400 : flags & ~0x400u;      // as in every shipped model; without it moving textures stand still
             float across = (max - min).Length();       // the size class, by the box's diagonal as in every shipped model
             flags = flags & ~0x1Eu | (across < 110 ? 4u : across < 1100 ? 8u : 0x10u);
             U(L + 4, flags);
             V(L + 0x0C, centre); F(L + 0x18, radius); V(L + 0x1C, min); V(L + 0x28, max);
             int fo = 0x7C, vo = fo + faceBytes, mo = vo + vertBytes, lo = mo + matBytes;
-            uint[] counts = { (uint)faces.Count, 0, (uint)verts.Count, 0, (uint)faces.Count, (uint)runs.Count };
+            uint[] counts = { (uint)faces.Count, 0, (uint)verts.Count, 0, (uint)allFaces, (uint)runs.Count };
             for (int i = 0; i < 6; i++) U(L + 0x3C + 4 * i, counts[i]);
             int[] offs = { fo, vo, vo, mo, mo, lo, lo + listBytes, lo + 2 * listBytes, lo + 3 * listBytes };
             for (int i = 0; i < 9; i++) U(L + 0x54 + 4 * i, (uint)offs[i]);
@@ -168,6 +183,81 @@ namespace U9.Formats.Models
                 for (int i = 0; i < order.Length; i++) BinaryPrimitives.WriteUInt16LittleEndian(r8.AsSpan(at + 2 + 2 * i), (ushort)order[i]);
             }
             return r8;
+        }
+
+        /// <summary>
+        /// A model of several limbs on the skeleton of another: each triangle goes to its <see cref="ModelTriangle.Limb"/>,
+        /// in model space as the model stands. One LOD.
+        /// </summary>
+        /// <param name="skeleton">The model whose limbs, order and stance are taken.</param>
+        /// <param name="places">New places for limbs, in model space; those left out keep theirs.</param>
+        public static byte[] BuildLimbs(IReadOnlyList<ModelTriangle> tris, byte[] skeleton, IReadOnlyDictionary<int, Vector3> places = null)
+        {
+            if (tris == null || tris.Count == 0) throw new ArgumentException("A model needs at least one triangle.", nameof(tris));
+            if (tris.Count > 0x7FFF) throw new ArgumentException("Too many triangles for a model (32767 at most).", nameof(tris));
+            if (!SappearModel.IsModel(skeleton)) throw new ArgumentException("The skeleton is not a model.", nameof(skeleton));
+            int nm = BinaryPrimitives.ReadInt32LittleEndian(skeleton), levels = BinaryPrimitives.ReadInt32LittleEndian(skeleton.AsSpan(4));
+            int Header(int m) => BinaryPrimitives.ReadInt32LittleEndian(skeleton.AsSpan(0x90 + 4 * m * (levels + 1)));
+            float R(int at) => BinaryPrimitives.ReadSingleLittleEndian(skeleton.AsSpan(at));
+            for (int m = 0; m < nm; m++)
+                for (int k = 0; k < 3; k++)
+                    if (MathF.Abs(R(Header(m) + 8 + 4 * k) - 1) > 0.001f) throw new ArgumentException("This model's limbs are scaled, which cannot be taken over.", nameof(skeleton));
+            var pose = SappearModel.Skeleton(skeleton);
+            var index = new Dictionary<int, int>();
+            for (int m = 0; m < nm; m++) index.TryAdd(pose[m].Id, m);
+            var at = pose.Select(l => places != null && places.TryGetValue(l.Id, out var p) ? p : l.Place).ToArray();
+            var own = new List<ModelTriangle>[nm];
+            foreach (var t in InGameOrder(tris))
+            {
+                if (!index.TryGetValue(t.Limb, out int m)) throw new ArgumentException($"The skeleton has no limb {t.Limb}.", nameof(tris));
+                var back = Quaternion.Conjugate(pose[m].Turn);
+                var o = t;
+                o.P0 = Vector3.Transform(t.P0 - at[m], back); o.P1 = Vector3.Transform(t.P1 - at[m], back); o.P2 = Vector3.Transform(t.P2 - at[m], back);
+                o.N0 = Vector3.Transform(t.N0, back); o.N1 = Vector3.Transform(t.N1, back); o.N2 = Vector3.Transform(t.N2, back);
+                (own[m] ??= new()).Add(o);
+            }
+
+            var record = new MemoryStream();
+            record.Write(skeleton, 0, 0x90);
+            record.SetLength(0x90 + 8 * nm);
+            record.Position = record.Length;
+            var offsets = new byte[8 * nm];
+            var header = new byte[0x30];
+            for (int m = 0; m < nm; m++)
+            {
+                BinaryPrimitives.WriteInt32LittleEndian(offsets.AsSpan(8 * m), (int)record.Position);
+                skeleton.AsSpan(Header(m), 0x30).CopyTo(header);
+                if (places != null)
+                {
+                    int p = index[pose[m].Parent];
+                    var local = p == m ? at[m] : Vector3.Transform(at[m] - at[p], Quaternion.Conjugate(pose[p].Turn));
+                    for (int k = 0; k < 3; k++) BinaryPrimitives.WriteSingleLittleEndian(header.AsSpan(0x14 + 4 * k), local[k]);
+                }
+                record.Write(header);
+                BinaryPrimitives.WriteInt32LittleEndian(offsets.AsSpan(8 * m + 4), (int)record.Position);
+                record.Write(own[m] == null ? new byte[4] : Block(own[m], 4, tris.Count, out _, out _, out _, out _));
+            }
+            record.Write(new byte[4]);
+            var r = record.ToArray();
+            offsets.CopyTo(r, 0x90);
+            BinaryPrimitives.WriteInt32LittleEndian(r.AsSpan(4), 1);
+
+            // Sizes of the whole. The makers took the boxes over movements the file does not have, so they grow with the figure
+            static (Vector3 Low, Vector3 High) Box(IEnumerable<ModelTriangle> of)
+            {
+                var lo = new Vector3(float.MaxValue); var hi = new Vector3(float.MinValue);
+                foreach (var t in of) { lo = Vector3.Min(lo, Vector3.Min(t.P0, Vector3.Min(t.P1, t.P2))); hi = Vector3.Max(hi, Vector3.Max(t.P0, Vector3.Max(t.P1, t.P2))); }
+                return (lo, hi);
+            }
+            var (a0, a1) = Box(SappearModel.Triangles(skeleton));
+            var (b0, b1) = Box(tris);
+            float by = Math.Max(1, (b1 - b0).Length() / Math.Max(1, (a1 - a0).Length()));
+            if (by > 1.001f)
+                foreach (int o in new[] { 0x08, 0x0C, 0x10, 0x14, 0x18, 0x28, 0x30, 0x34, 0x38, 0x3C, 0x40, 0x44 })
+                    BinaryPrimitives.WriteSingleLittleEndian(r.AsSpan(o), BinaryPrimitives.ReadSingleLittleEndian(r.AsSpan(o)) * by);
+            // one level now, never swapped for another
+            for (int i = 0; i < 4; i++) BinaryPrimitives.WriteUInt32LittleEndian(r.AsSpan(0x48 + 4 * i), Thresholds[i]);
+            return r;
         }
 
         /// <summary>Material flag: its texture is animated.</summary>

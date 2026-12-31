@@ -28,6 +28,7 @@ namespace U9Editor.Cli
                     case "model-export" when args.Length >= 4: return ModelExport(args);
                     case "anim-export" when args.Length >= 5: return AnimationCommands.Export(args);
                     case "anim-import" when args.Length >= 4: return AnimationCommands.Import(args);
+                    case "characters" when args.Length == 2: return CharacterCommands.List(args[1]);
                     case "model-info" when args.Length == 2: return ModelInfo(args[1]);
                     case "model-import" when args.Length == 4: return ModelImport(args[1], int.Parse(args[2]), args[3]);
                     case "orbit-scene" when args.Length == 12 || args.Length == 13: return OrbitScene(args);
@@ -125,6 +126,7 @@ namespace U9Editor.Cli
                                              a model as binary glTF for Blender (textures embedded; x east, y north, z up)
   u9 model-info <file.glb>                   what the editor reads from a .glb: triangles per texture, size
   u9 model-import <gamedata> <sappear record> <in.glb>
+  u9 characters <gamedata>    every character and creature: skeleton, and what in the files leads to it (tab-separated)
   u9 anim-export <gamedata> <sappear record> <animation> <out.glb>
                               the model with its limbs as bones and the animation, for Blender
   u9 anim-import <gamedata> <animation> <in.glb> [--name ACTION] [--like N]
@@ -242,13 +244,12 @@ namespace U9Editor.Cli
             var g = GameFolder.TryOpen(gamedata) ?? throw new IOException($"{gamedata} is not an Ultima IX folder");
             string path = Path.Combine(g.StaticFolder, "sappear.flx");
             if (record is < 1 or > 7999) throw new InvalidDataException("A model number is 1 to 7999: the game has no room for more.");
-            var tris = GltfModel.Import(File.ReadAllBytes(glbPath));
-            if (tris.Count == 0) throw new InvalidDataException($"{glbPath} has no triangles");
+            var notes = new List<string>();
             byte[] built;
             using (var sap = FlxArchive.Open(path))
             {
                 var template = record < sap.Count && sap.Has(record) ? sap.Read(record) : null;
-                built = U9.Formats.Models.SappearWriter.Build(tris, template);
+                built = GltfModel.Build(File.ReadAllBytes(glbPath), template, n => n >= 0 && n < sap.Count && sap.Has(n) ? sap.Read(n) : null, notes);
                 if (record >= sap.Count) sap.Resize(record + 1);
                 sap.Write(record, built);
                 SafeFiles.KeepCopy(path);
@@ -256,7 +257,8 @@ namespace U9Editor.Cli
             }
             File.Move(path + ".new", path, true);
             ModelBounds.Update(path, new Dictionary<int, byte[]> { [record] = built });
-            Console.WriteLine($"sappear record {record}: {tris.Count} triangles, {built.Length} bytes (original kept as sappear.flx.orig)");
+            foreach (var n in notes) Console.WriteLine("  " + n);
+            Console.WriteLine($"sappear record {record}: {U9.Formats.Models.SappearModel.Parts(built)} limbs, {U9.Formats.Models.SappearModel.Triangles(built).Count} triangles, {built.Length} bytes (original kept as sappear.flx.orig)");
             return 0;
         }
 

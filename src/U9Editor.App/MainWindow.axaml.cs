@@ -1681,13 +1681,13 @@ namespace U9Editor.App
             {
                 try
                 {
-                    var tris = GltfModel.Import(File.ReadAllBytes(src));
-                    if (tris.Count == 0) { StatusText.Text = "The file has no triangles."; return; }
+                    var notes = new List<string>();
+                    var built = GltfModel.Build(File.ReadAllBytes(src), models.Read(model), models.Read, notes);
                     editors[editor.MapNumber] = editor;
-                    editor.ReplaceModel(model, U9.Formats.Models.SappearWriter.Build(tris, models.Read(model)));
-                    StatusText.Text = $"Replaced model {model} ({tris.Count} triangles) on every object that shows it. Ctrl+S writes sappear.flx, Ctrl+Z undoes it.";
+                    editor.ReplaceModel(model, built);
+                    StatusText.Text = $"Replaced model {model} ({SappearModel.Triangles(built).Count} triangles{(SappearModel.Parts(built) > 1 ? $", {SappearModel.Parts(built)} limbs" : "")}) on every object that shows it. Ctrl+S writes sappear.flx, Ctrl+Z undoes it." + string.Concat(notes.Select(n => " " + n + "."));
                 }
-                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { StatusText.Text = "Could not replace the model: " + ex.Message; }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidDataException) { StatusText.Text = "Could not replace the model: " + ex.Message; }
             });
             UpdateTitle();
         }

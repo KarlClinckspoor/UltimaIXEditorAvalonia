@@ -211,9 +211,11 @@ namespace U9Editor.Core
         /// material's u9 extras give each face its texture, frame, flags and colour; without them a face is untextured
         /// and takes the material's base colour.
         /// </summary>
-        public static List<ModelTriangle> Import(byte[] glb)
+        public static List<ModelTriangle> Import(byte[] glb) => Import(glb, null);
+
+        static List<ModelTriangle> Import(byte[] glb, LimbReader limbs)
         {
-            try { return ReadTriangles(glb); }
+            try { return ReadTriangles(glb, limbs); }
             catch (Exception ex) when (ex is System.Text.Json.JsonException || ex is InvalidOperationException || ex is ArgumentException || ex is NullReferenceException ||
                                        ex is IndexOutOfRangeException || ex is FormatException || ex is OverflowException || ex is KeyNotFoundException)
             {
@@ -221,28 +223,38 @@ namespace U9Editor.Core
             }
         }
 
-        static List<ModelTriangle> ReadTriangles(byte[] glb)
+        static List<ModelTriangle> ReadTriangles(byte[] glb, LimbReader limbs)
         {
             var (json, bin) = ReadGlb(glb);
             var root = JsonNode.Parse(json).AsObject();
             var tris = new List<ModelTriangle>();
             var nodes = root["nodes"]?.AsArray();
             var meshes = root["meshes"]?.AsArray();
+            limbs?.Open(root, bin);
             if (nodes == null || meshes == null) return tris;
             int sceneIndex = root["scene"]?.GetValue<int>() ?? 0;
             var sceneNodes = root["scenes"]?[sceneIndex]?["nodes"]?.AsArray().Select(n => n.GetValue<int>()).ToList()
                              ?? Enumerable.Range(0, nodes.Count).ToList();
 
-            void Walk(int ni, Matrix4x4 parent, int depth)
+            void Walk(int ni, Matrix4x4 parent, int depth, int limb = 0)
             {
                 if (depth > 64) return;
                 var node = nodes[ni].AsObject();
                 var m = LocalMatrix(node) * parent;
-                if (node["mesh"] is JsonNode mi) AddMesh(meshes[mi.GetValue<int>()].AsObject(), m);
-                if (node["children"] is JsonArray ch) foreach (var c in ch) Walk(c.GetValue<int>(), m, depth + 1);
+                if (limbs != null && limbs.LimbOf(ni) is { } own) limb = own;
+                if (node["mesh"] is JsonNode mi)
+                {
+                    var mesh = meshes[mi.GetValue<int>()].AsObject();
+                    if (limbs == null) AddMesh(mesh, m);
+                    // a skin places its corners itself: the node does not move it
+                    else if (node["skin"] is JsonNode skin) { limbs.Use(skin.GetValue<int>()); AddMesh(mesh, Matrix4x4.Identity, 0, true); }
+                    else if (limb != 0) AddMesh(mesh, m, limb);
+                    else limbs.LeaveOut(node["name"]?.GetValue<string>() ?? mesh["name"]?.GetValue<string>() ?? "?");
+                }
+                if (node["children"] is JsonArray ch) foreach (var c in ch) Walk(c.GetValue<int>(), m, depth + 1, limb);
             }
 
-            void AddMesh(JsonObject mesh, Matrix4x4 m)
+            void AddMesh(JsonObject mesh, Matrix4x4 m, int limb = 0, bool skinned = false)
             {
                 Matrix4x4.Invert(m, out var inv);
                 var nm = Matrix4x4.Transpose(inv);
@@ -260,7 +272,7 @@ namespace U9Editor.Core
                     int texture = -1, frame = 0, material = 0, lastFrame = 0, rate = 0, frameMode = 0, seeThrough = 0; uint flags = 0, colour = 0xFFFFFFFF;
                     if (prim["material"] is JsonNode matIndex && root["materials"]?[matIndex.GetValue<int>()] is JsonObject mat)
                     {
-                        var ex = mat["extras"] as JsonObject;
+                        var ex = mat["extras"] as JsonObject ?? limbs?.LookOf(mat["name"]?.GetValue<string>(), mat["doubleSided"]?.GetValue<bool>() == true);
                         if (Number(ex?["u9_texture"]) is long t) texture = (int)t;
                         if (Number(ex?["u9_frame"]) is long f) frame = (int)f;
                         if (Number(ex?["u9_flags"]) is long fl) flags = (uint)fl;
@@ -272,6 +284,7 @@ namespace U9Editor.Core
                             colour = (uint)Math.Clamp(bc[0].GetValue<float>() * 255, 0, 255) | (uint)Math.Clamp(bc[1].GetValue<float>() * 255, 0, 255) << 8 |
                                      (uint)Math.Clamp(bc[2].GetValue<float>() * 255, 0, 255) << 16 | 0xFF000000u;
                     }
+                    var follows = skinned ? limbs.Corners(attr, count) : null;
                     Vector3 P(int i) => FromGltf(Vector3.Transform(new Vector3(pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]), m)) * UnitsPerMetre;
                     Vector3 N(int i) => nrm == null ? Vector3.Zero : Vector3.Normalize(FromGltf(Vector3.TransformNormal(new Vector3(nrm[3 * i], nrm[3 * i + 1], nrm[3 * i + 2]), nm)));
                     Vector2 T(int i) => uv == null ? Vector2.Zero : new Vector2(uv[2 * i], uv[2 * i + 1]);
@@ -281,6 +294,7 @@ namespace U9Editor.Core
                         var t = new ModelTriangle
                         {
                             P0 = P(a), P1 = P(b), P2 = P(c), N0 = N(a), N1 = N(b), N2 = N(c), T0 = T(a), T1 = T(b), T2 = T(c),
+                            Limb = follows == null ? limb : follows[b] == follows[c] ? follows[b] : follows[a],
                             Texture = texture, Frame = frame, Flags = flags, Colour = colour,
                             Material = material, LastFrame = lastFrame, FrameRate = rate, FrameMode = frameMode, SeeThrough = (byte)seeThrough,
                         };

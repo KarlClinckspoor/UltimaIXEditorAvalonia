@@ -1137,6 +1137,7 @@ copies, as the editor does.
 | Scripts | `script`, `script-compile`, `script-uses`, `script-places` |
 | Models | `model-export`, `model-import`, `model-info` |
 | Animations through Blender | `anim-export`, `anim-import` ([below](#animations-in-blender)) |
+| Characters | `characters`: all of them with their bodies, and what leads to them ([which are free](characters.md)) |
 | Combat | `combat`, `combat-set`, `combat-balance`, `combat-exe` |
 | Dialogue | `line` (the text), `speech-wav` (the voice, yours when you replaced it) |
 | Pictures and archives | `terrain-heightmap`, `terrain-textures`, `bitmap-frames`, `flx-info`, `flx-unpack` |
@@ -1191,3 +1192,17 @@ The object viewer shows both numbers. In Blender, set the scene to 30 frames a s
 - Footsteps, blows and the loop come from the animation replaced, or from another with `--like NUMBER`. With another length they move in proportion.
 - Everyone who uses the animation gets the new one. The Avatar stands with 172, 1115 and 1116 in turn, and now and then plays 494 or 307.
 - The first time, the original file is kept as `anim.flx.orig`.
+
+### Bodies with moving limbs
+
+A new body moves by the game's animations when it is built on the skeleton of one of the game's models. Take that skeleton out with `anim-export` as above,
+delete the old body in Blender, and fasten the new one to the armature: with weights, or each piece parented to a bone. Export as .glb, then use
+`u9 model-import GAME MODEL in.glb`, or select one who has the model and choose File > Replace selected object's model from glTF. A file without an armature makes a stiff model, as before.
+
+- The game's limbs are stiff pieces. Each triangle goes whole to the bone that most of its corners follow most, so overlap the pieces at the joints or
+  put a ball there, or gaps open when they bend.
+- Bones may be moved in edit mode, for longer arms or a bigger head. The root and the hips stay, because the animations place them. No limbs can be added: a new bone
+  moves with the limb it hangs on.
+- Name each material after a texture of the game: `u9_tex7285_f0` is texture 7285, picture 0 (here the skin of a dragon). A material in a plain colour comes out white in the game.
+- The Avatar is no good for this: the game covers their limbs with skin and clothes of its own.
+- Everyone with that model gets the new body. [Which characters are free](characters.md) lists them, with their models.

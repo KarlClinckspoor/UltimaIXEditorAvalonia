@@ -295,6 +295,15 @@ namespace U9Editor.Core
                 return e with { Ms = (int)Math.Round(e.Ms * by), Value = e.Kind == ModelAnimation.LoopEvent ? (int)Math.Round(e.Value * by) : e.Value };
             }).ToList();
             if (frames != like.FrameCount && events.Count > 0) notes?.Add($"{frames} frames instead of {like.FrameCount}: the {events.Count} events were moved in proportion");
+            // an event after the end never comes: without its loop the figure stays in the last pose
+            int end = ModelAnimation.FrameMs(frames - 1);
+            for (int i = 0; i < events.Count; i++)
+            {
+                var e = events[i];
+                if (e.Ms <= end) continue;
+                events[i] = e with { Ms = end, Value = e.Kind == ModelAnimation.LoopEvent && e.Value >= end ? 0 : e.Value };
+                notes?.Add($"an event at {e.Ms} ms came after the end: moved to {end} ms");
+            }
             return like.With(like.Tracks.Select((t, i) => t with { Keys = keys[i] }).ToList(), events);
         }
 
