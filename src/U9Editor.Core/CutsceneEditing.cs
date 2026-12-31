@@ -56,6 +56,7 @@ namespace U9Editor.Core
         {
             if (Scripts == null) throw new InvalidOperationException("The game has no TRIGGERS.FLX.");
             if (slot <= 0) throw new ArgumentOutOfRangeException(nameof(slot));
+            ops = Runnable(ops);
             var before = Scripts.IsUsed(slot) ? Scripts[slot] : Array.Empty<TriggerOp>();
             if (before.SequenceEqual(ops)) return;
             Scripts.Set(slot, ops);

@@ -45,7 +45,7 @@ namespace U9.Formats.Triggers.Language
 
         public static readonly string[] Compares = { "==", "!=", ">", "<", ">=", "<=" };
 
-        public const int MaxOps = 84;
+        public const int MaxOps = TriggerScripts.MostOps;
 
         public static TriggerCompileResult Compile(string text, TriggerNames names, int slot = 0)
         {

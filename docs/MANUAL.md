@@ -286,11 +286,11 @@ sends the Avatar to the object with a certain link number on another map.
 - Click a link in the list to see its zone, or double-click to go where it leads. Clicking a yellow zone in the view also
   selects its link.
 - **Retarget selected** sends the link to the map and link number in the fields. The zone gets a script of its own, since
-  many shipped scripts serve several zones.
+  many shipped scripts serve several zones. It leads to the arrival itself: a few shipped links keep the Avatar's distance
+  from a second marker, which the new place does not have.
 - **Free link** fills in a number that is not used on the destination map.
 - **New link at point** makes a zone at the ground point you clicked, leading to the map and link in the fields.
-- **New arrival at point** puts an arrival with the link number in the field at the clicked point of this map. **Marker**
-  is the object type used for arrivals, usually 1134.
+- **New arrival at point** puts an arrival with the link number in the field at the clicked point of this map.
 
 To join two maps:
 

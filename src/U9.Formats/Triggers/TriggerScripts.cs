@@ -145,6 +145,9 @@ namespace U9.Formats.Triggers
 
         public bool IsUsed(int slot) => scripts.ContainsKey(slot);
 
+        /// <summary>The most ops a script holds before its end: the game reads 85 with the end.</summary>
+        public const int MostOps = 84;
+
         /// <summary>Replaces a slot's ops (null or empty frees it). Saved with <see cref="Save"/>.</summary>
         public void Set(int slot, TriggerOp[] ops)
         {
@@ -198,7 +201,7 @@ namespace U9.Formats.Triggers
                 if ((op & 0xFF) == TriggerOp.End) break;
                 list.Add(new TriggerOp(op, a, b));
             }
-            if (list.Count > 84) throw new FormatException("a script holds at most 84 ops (the game reads 85 with the end)");
+            if (list.Count > MostOps) throw new FormatException($"a script holds at most {MostOps} ops (the game reads 85 with the end)");
             list.Add(new TriggerOp(0x1000 | TriggerOp.End, 0, 0));
             return list.ToArray();
         }

@@ -378,6 +378,7 @@ namespace U9Editor.Core
         /// <summary>Places a new object of a type; position across the map and height in object units.</summary>
         public SceneObject Place(ObjectFileKind kind, int type, int mapX, int mapY, int z)
         {
+            CheckPlaceable(kind, type);
             var map = kind == ObjectFileKind.Fixed ? Fixed : Nonfixed;
             if (map == null) throw new InvalidOperationException($"This map has no {(kind == ObjectFileKind.Fixed ? "fixed" : "nonfixed")} object file.");
             var record = TemplateFor(kind, type);
@@ -385,6 +386,13 @@ namespace U9Editor.Core
             mapY = Math.Clamp(mapY, 0, map.Height * ObjectMap.ChunkUnits - 1);
             var o = Apply(map, "place", () => map.Add(record, null, mapX, mapY, Math.Clamp(z, 0, 0xFFFF)));
             return Objects.Of(o);
+        }
+
+        /// <summary>Refuses the types that break the game: a second Avatar takes the first one's place, and it has no more types than TYPES.DAT says.</summary>
+        void CheckPlaceable(ObjectFileKind kind, int type)
+        {
+            if (kind == ObjectFileKind.Nonfixed && type == 0) throw new InvalidOperationException("Type 0 is the Avatar. A map must not hold a second one.");
+            if (Types != null && (type < 0 || type >= Types.Loaded)) throw new InvalidOperationException($"The game has no type {type}: the last one is {Types.Loaded - 1}.");
         }
 
         /// <summary>
@@ -403,8 +411,22 @@ namespace U9Editor.Core
             return link;
         }
 
+        /// <summary>
+        /// A script the game can run: it has room for 85 ops, the end included, and runs on into other memory when it
+        /// meets no end there. An end is added where none is; a longer script is refused.
+        /// </summary>
+        static TriggerOp[] Runnable(TriggerOp[] ops)
+        {
+            if (ops == null || ops.Length == 0) return ops;
+            int end = Array.FindIndex(ops, o => o.Command == TriggerOp.End);
+            if ((end < 0 ? ops.Length : end) > TriggerScripts.MostOps)
+                throw new InvalidOperationException($"This script is full: a script holds at most {TriggerScripts.MostOps} commands and the end.");
+            return end >= 0 ? ops : ops.Append(new TriggerOp(0x1000 | TriggerOp.End, 0, 0)).ToArray();
+        }
+
         void SetScript(int slot, TriggerOp[] ops)
         {
+            ops = Runnable(ops);
             var before = Scripts.IsUsed(slot) ? Scripts[slot] : Array.Empty<TriggerOp>();
             Scripts.Set(slot, ops);
             pendingScripts.Add((slot, before, ops));
@@ -426,13 +448,15 @@ namespace U9Editor.Core
         /// Points a map change somewhere else. The zone gets a new script slot (68 of the shipped change-map scripts
         /// serve several zones, which must not move with it): set link, change map, end.
         /// </summary>
-        public void RetargetLink(MapLink link, int destinationMap, int destinationLink, int markerType)
+        public void RetargetLink(MapLink link, int destinationMap, int destinationLink, int markerType = MapLink.ArrivalType)
         {
             if (Scripts == null) throw new InvalidOperationException("The game has no TRIGGERS.FLX.");
             var zone = link.Zone;
             int param = TriggerParam(zone, link.TriggerSlot);
             if (param < 0) throw new InvalidOperationException("The zone's properties no longer name that script.");
-            int flags = Scripts[link.TriggerSlot].Where(o => o.Command == TriggerOp.ChangeMap).Select(o => o.B >> 8).FirstOrDefault();
+            // not "keep the offset" (0x80): for that the game reads a second marker, whose link is one below the arrival's, on
+            // the map it leaves, and crashes when there is none
+            int flags = Scripts[link.TriggerSlot].Where(o => o.Command == TriggerOp.ChangeMap).Select(o => o.B >> 8).FirstOrDefault() & ~MapLink.KeepOffset;
             Apply(zone.Map, "retarget link", () =>
             {
                 int slot = Scripts.FreeSlot();
@@ -446,7 +470,7 @@ namespace U9Editor.Core
         /// A new map change at a position: a copy of a zone (record and property segment, which hold the zone's size
         /// and type; from any map) with its own new script to the destination.
         /// </summary>
-        public SceneObject NewLink(byte[] zoneRecord, byte[] zoneSegment, int mapX, int mapY, int z, int destinationMap, int destinationLink, int markerType = 1134)
+        public SceneObject NewLink(byte[] zoneRecord, byte[] zoneSegment, int mapX, int mapY, int z, int destinationMap, int destinationLink, int markerType = MapLink.ArrivalType)
         {
             if (Scripts == null) throw new InvalidOperationException("The game has no TRIGGERS.FLX.");
             if (Nonfixed == null) throw new InvalidOperationException("This map has no nonfixed object file.");
@@ -467,11 +491,11 @@ namespace U9Editor.Core
             return Objects.Of(o);
         }
 
-        /// <summary>A new arrival marker (type 1134 unless told otherwise) with a link, where map changes can land.</summary>
-        public SceneObject NewArrival(int link, int mapX, int mapY, int z, int markerType = 1134)
+        /// <summary>A new arrival marker with a link, where map changes can land: always type 1134, the only one the game looks for.</summary>
+        public SceneObject NewArrival(int link, int mapX, int mapY, int z)
         {
             if (Nonfixed == null) throw new InvalidOperationException("This map has no nonfixed object file.");
-            var record = TemplateFor(ObjectFileKind.Nonfixed, markerType);
+            var record = TemplateFor(ObjectFileKind.Nonfixed, MapLink.ArrivalType);
             var o = Apply(Nonfixed, "new arrival", () =>
             {
                 var m = Nonfixed.Add(record, null, mapX, mapY, Math.Clamp(z, 0, 0xFFFF));

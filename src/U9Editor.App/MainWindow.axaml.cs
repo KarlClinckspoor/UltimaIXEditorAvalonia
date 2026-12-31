@@ -588,7 +588,6 @@ namespace U9Editor.App
             if (LinksList.SelectedItem is not LinkItem li) return;
             LinkMap.Text = li.Link.DestinationMap.ToString();
             LinkNumber.Text = li.Link.DestinationLink.ToString();
-            LinkMarker.Text = li.Link.MarkerType.ToString();
             View.LookAt(li.Link.Zone.PointX, li.Link.Zone.PointRow, 30);
             View.SelectObject(View.Objects?.All.FirstOrDefault(o => o.Source.FileOffset == li.Link.Zone.FileOffset && o.Kind == ObjectFileKind.Nonfixed));
             StatusText.Text = $"Script {li.Link.TriggerSlot}: {li.Link.Ops}   destination link {li.Link.DestinationLink}, marker type {li.Link.MarkerType}, flags 0x{li.Link.Flags:X2}";
@@ -1002,13 +1001,13 @@ namespace U9Editor.App
 
         // ---- editing map links
 
-        bool LinkFields(out int map, out int link, out int marker)
+        bool LinkFields(out int map, out int link)
         {
-            link = marker = 0;
-            bool ok = int.TryParse(LinkMap.Text, out map) & int.TryParse(LinkNumber.Text, out link) & int.TryParse(LinkMarker.Text, out marker);
-            if (!ok || map < 0 || map > 255 || link < 0 || link > 0xFFFF || marker < 0 || marker > 0xFFFF)
+            link = 0;
+            bool ok = int.TryParse(LinkMap.Text, out map) & int.TryParse(LinkNumber.Text, out link);
+            if (!ok || map < 0 || map > 255 || link < 0 || link > 0xFFFF)
             {
-                StatusText.Text = "Not done: To map is 0-255, Link and Marker 0-65535.";
+                StatusText.Text = "Not done: To map is 0-255, Link 0-65535.";
                 return false;
             }
             return true;
@@ -1038,12 +1037,13 @@ namespace U9Editor.App
         {
             if (editor == null) return;
             if (LinksList.SelectedItem is not LinkItem li) { StatusText.Text = "Select a link in the list first."; return; }
-            if (!LinkFields(out int map, out int link, out int marker)) return;
+            if (!LinkFields(out int map, out int link)) return;
             var zone = View.Objects?.Of(li.Link.Zone);
+            bool offset = (li.Link.Flags & MapLink.KeepOffset) != 0;
             Edit(() =>
             {
-                editor.RetargetLink(li.Link, map, link, marker);
-                StatusText.Text = $"The link now goes to map {map}, link {link}, by a script of its own. Ctrl+Z undoes it.";
+                editor.RetargetLink(li.Link, map, link);
+                StatusText.Text = $"The link now goes to map {map}, link {link}, by a script of its own." + (offset ? " It leads to the arrival itself, no longer beside it." : "") + " Ctrl+Z undoes it.";
             });
             AfterLinkEdit(zone);
         }
@@ -1059,7 +1059,7 @@ namespace U9Editor.App
         void OnNewLink(object sender, RoutedEventArgs e)
         {
             if (editor == null || mapLinks == null) return;
-            if (!LinkFields(out int map, out int link, out int marker) || !SelectedPoint(out int mx, out int my)) return;
+            if (!LinkFields(out int map, out int link) || !SelectedPoint(out int mx, out int my)) return;
             // the zone's size and kind come from a zone already in this map (the selected link's if any), else one of
             // Britannia in the usual size
             var template = (LinksList.SelectedItem as LinkItem)?.Link.Zone
@@ -1069,7 +1069,7 @@ namespace U9Editor.App
             var seg = template.Map.Data.AsSpan(template.Map.DataStart + template.PropertyOffset, 16).ToArray();
             if (template.Map != editor.Nonfixed && template.Map.PropertiesOf(template).Any(p => p.Id == PropertySegment.TriggerArea)) seg = MapEditor.WithUsualZone(seg);
             SceneObject zone = null;
-            Edit(() => zone = editor.NewLink(template.Raw, seg, mx, my, editor.GroundZ(mx, my), map, link, marker));
+            Edit(() => zone = editor.NewLink(template.Raw, seg, mx, my, editor.GroundZ(mx, my), map, link));
             if (zone == null) return;
             AfterLinkEdit(zone);
             StatusText.Text = $"New map link at ({mx / 128.0:F1}, {my / 128.0:F1}) to map {map}, link {link}. It needs an arrival with link {link} there.";
@@ -1078,11 +1078,11 @@ namespace U9Editor.App
         void OnNewArrival(object sender, RoutedEventArgs e)
         {
             if (editor == null) return;
-            if (!int.TryParse(LinkNumber.Text, out int link) || !int.TryParse(LinkMarker.Text, out int marker)) { StatusText.Text = "Type the link number first."; return; }
-            if (link < 1 || link > 0xFFFF || marker < 0 || marker > 0xFFFF) { StatusText.Text = "A link number is 1 to 65535, a marker type 0 to 65535."; return; }
+            if (!int.TryParse(LinkNumber.Text, out int link)) { StatusText.Text = "Type the link number first."; return; }
+            if (link < 1 || link > 0xFFFF) { StatusText.Text = "A link number is 1 to 65535."; return; }
             if (!SelectedPoint(out int mx, out int my)) return;
             SceneObject arrival = null;
-            Edit(() => arrival = editor.NewArrival(link, mx, my, editor.GroundZ(mx, my), marker));
+            Edit(() => arrival = editor.NewArrival(link, mx, my, editor.GroundZ(mx, my)));
             if (arrival == null) return;
             AfterLinkEdit(arrival);
             StatusText.Text = $"New arrival (link {link}) at ({mx / 128.0:F1}, {my / 128.0:F1}). Links to this map with link {link} arrive here.";

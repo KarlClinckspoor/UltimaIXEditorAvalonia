@@ -175,13 +175,11 @@
               <TextBlock DockPanel.Dock="Top" Opacity="0.6" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,6"
                          Text="Click: show the trigger zone. Double-click: go to where it leads (opens the other map). Yellow markers are zones, violet ones arrivals." />
               <StackPanel DockPanel.Dock="Bottom" Spacing="4" Margin="0,6,0,0" KeyDown="OnLinkFieldsKey">
-                <Grid ColumnDefinitions="Auto,*,Auto,*,Auto,*">
+                <Grid ColumnDefinitions="Auto,*,Auto,*">
                   <TextBlock Text="To map" VerticalAlignment="Center" Margin="0,0,4,0" FontSize="12" />
                   <TextBox x:Name="LinkMap" Grid.Column="1" FontSize="12" Margin="0,0,6,0" />
                   <TextBlock Text="Link" Grid.Column="2" VerticalAlignment="Center" Margin="0,0,4,0" FontSize="12" />
-                  <TextBox x:Name="LinkNumber" Grid.Column="3" FontSize="12" Margin="0,0,6,0" />
-                  <TextBlock Text="Marker" Grid.Column="4" VerticalAlignment="Center" Margin="0,0,4,0" FontSize="12" />
-                  <TextBox x:Name="LinkMarker" Grid.Column="5" FontSize="12" Text="1134" />
+                  <TextBox x:Name="LinkNumber" Grid.Column="3" FontSize="12" />
                 </Grid>
                 <WrapPanel>
                   <Button Content="Retarget selected" Click="OnRetarget" Margin="0,0,4,4" ToolTip.Tip="Sends the selected link to the map and link above (it gets its own script)" />

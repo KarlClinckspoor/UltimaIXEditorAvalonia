@@ -28,8 +28,18 @@ namespace U9Editor.Core
         public int DestinationLink { get; init; }
         /// <summary>Arrival marker type, 0 = any.</summary>
         public int MarkerType { get; init; }
-        /// <summary>High byte of the change-map op's B (meaning unknown).</summary>
+        /// <summary>
+        /// High byte of the change-map op's B: 0x01 the teleport effect, 0x40 running processes go on, 0x80
+        /// <see cref="KeepOffset"/>.
+        /// </summary>
         public int Flags { get; init; }
+        /// <summary>
+        /// The Avatar arrives as far from the arrival as they stood from a marker (type 1134) on the map they leave, whose
+        /// link number is one below the arrival's. Without that marker the game crashes.
+        /// </summary>
+        public const int KeepOffset = 0x80;
+        /// <summary>The type of an arrival marker.</summary>
+        public const int ArrivalType = 1134;
         public List<LinkArrival> Arrivals { get; init; } = new List<LinkArrival>();
         public bool Resolved => Arrivals.Count > 0;
         public LinkArrival Arrival => Arrivals.FirstOrDefault();

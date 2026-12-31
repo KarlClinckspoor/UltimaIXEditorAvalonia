@@ -70,6 +70,52 @@ namespace U9Editor.Core.Tests
         }
 
         [Fact]
+        public void ARetargetedLinkNoLongerAsksForASecondMarker()
+        {
+            var ed = Britannia(out var keep);
+            using (keep)
+            {
+                var zone = ed.Nonfixed.Objects.Single(o => o.Type == 1111 && Math.Abs(o.PointX - 573.0) < 0.3 && Math.Abs(o.PointRow - 262.4) < 0.3);
+                int slot = Resolve(ed, zone).TriggerSlot;
+                ed.SetScriptOps(slot, TriggerScripts.ChangeMapScript(5, 0, 89, 0xC1));     // effect, processes go on, keep the offset
+                var link = Resolve(ed, zone);
+                Assert.Equal(0xC1, link.Flags);
+                ed.RetargetLink(link, 9, 77);
+                Assert.Equal((9, 77, 0x41), (Resolve(ed, zone).DestinationMap, Resolve(ed, zone).DestinationLink, Resolve(ed, zone).Flags));
+            }
+        }
+
+        [Fact]
+        public void TheAvatarAndTypesTheGameLacksAreNotPlaced()
+        {
+            var ed = Britannia(out var keep);
+            using (keep)
+            {
+                Assert.Equal(5784, ed.Types.Loaded);
+                Assert.Throws<InvalidOperationException>(() => ed.Place(ObjectFileKind.Nonfixed, 0, 64000, 64000, 0));
+                Assert.Throws<InvalidOperationException>(() => ed.Place(ObjectFileKind.Nonfixed, 5784, 64000, 64000, 0));
+                Assert.Throws<InvalidOperationException>(() => ed.Place(ObjectFileKind.Fixed, 8191, 64000, 64000, 0));
+                Assert.False(ed.HasChanges);
+            }
+        }
+
+        [Fact]
+        public void AScriptLongerThanTheGamesRoomIsRefusedAndOneWithoutAnEndGetsOne()
+        {
+            var ed = Britannia(out var keep);
+            using (keep)
+            {
+                int slot = ed.Scripts.FreeSlot();
+                var op = new TriggerOp(0x1011, 0, 1);
+                Assert.Throws<InvalidOperationException>(() => ed.SetScriptOps(slot, Enumerable.Repeat(op, 85).ToArray()));
+                Assert.False(ed.Scripts.IsUsed(slot));
+                ed.SetScriptOps(slot, Enumerable.Repeat(op, 84).ToArray());
+                Assert.Equal(85, ed.Scripts[slot].Length);
+                Assert.Equal(TriggerOp.End, ed.Scripts[slot][^1].Command);
+            }
+        }
+
+        [Fact]
         public void ANewLinkCopiedFromTheCaveLandsOnItsArrival()
         {
             var ed = Britannia(out var keep);
