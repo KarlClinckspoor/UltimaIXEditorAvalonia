@@ -230,7 +230,7 @@ namespace U9Editor.App
             hpBox.LostFocus += (s, e) => ReadHp();
             hpBox.KeyDown += (s, e) => { if (e.Key == Key.Enter) ReadHp(); };
             side.Children.Add(Pair("Hit points", hpBox));
-            side.Children.Add(Label("The Avatar starts a new game with the HP of NPC.FLX record 0 and gains more with experience.", 11));
+            side.Children.Add(Label("The Avatar starts a new game with the HP of NPC.FLX record 0 and gains 30 with each point of strength and 10 at each shrine.", 11));
             strengthBox.SelectionChanged += (s, e) => { avatar.Strength = Math.Max(0, strengthBox.SelectedIndex); Recompute(); };
             side.Children.Add(Pair("Strength", strengthBox));
             modeBox.SelectionChanged += (s, e) => { avatar.Mode = modeBox.SelectedIndex - 1; Recompute(); };
@@ -293,7 +293,7 @@ namespace U9Editor.App
             side.Children.Add(classes);
             side.Children.Add(Label("The mean number of hits by the game's own rules: damage random(min, max) times the creature's multiplier for the attack's damage types, " +
                                     "plus strength, minus the defender's defence roll. Not counted: blocking, poison and other on-hit effects, spells, and the " +
-                                    "Min/Max Damage and Defense properties of single creatures. Creatures of kind -1 read multipliers from outside the table: shown as 1.", 11));
+                                    "Min/Max Damage and Defense properties of single creatures. Characters of kind -1 have no fighting AI: nothing hurts them and they never attack.", 11));
 
             var sideScroll = new ScrollViewer { Content = side, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto };
 
@@ -373,17 +373,19 @@ namespace U9Editor.App
                 .GroupBy(n => (n.Name, n.MaxHp, n.Defence, n.Kind)).Select(g => g.First()).ToList();
         }
 
-        List<(Weapon W, string Name)> ShownWeapons()
+        /// <summary>The columns: a weapon, or a blow with bare hands.</summary>
+        List<(Weapon W, string Name, Attack? Bare)> ShownWeapons()
         {
-            var list = new List<(Weapon, string)>();
+            var list = new List<(Weapon, string, Attack?)>();
+            if (classShown[0].IsChecked == true) foreach (var (attack, name) in CombatMath.BareHands(ed.Tables, avatar)) list.Add((default, name, attack));
             var seen = new HashSet<string>();
             foreach (var w in ed.Tables.Weapons())
             {
-                if (w.Class > 4 || w.Max <= 0 || classShown[w.Class].IsChecked != true) continue;
+                if (w.Class is 0 or > 4 || w.Max <= 0 || classShown[w.Class].IsChecked != true) continue;
                 string n = TypeName(w.Type);
                 if (w.Type == 4792) n += " (broken)";
                 if (!seen.Add($"{n}|{w.Min}|{w.Max}")) continue;     // T2's twins of T1 records
-                list.Add((w, n));
+                list.Add((w, n, null));
             }
             return list;
         }
@@ -398,12 +400,12 @@ namespace U9Editor.App
             for (int r = 0; r < creatures.Count; r++)
                 for (int c = 0; c < weapons.Count; c++)
                 {
-                    var h = CombatMath.AvatarHits(ed.Tables, avatar, weapons[c].W, weapons[c].Name, creatures[r]);
+                    var h = weapons[c].Bare is { } bare ? CombatMath.AvatarHits(ed.Tables, avatar, bare, false, creatures[r]) : CombatMath.AvatarHits(ed.Tables, avatar, weapons[c].W, weapons[c].Name, creatures[r]);
                     killThemCells[r, c] = h;
                     vals[r, c] = h.Expected;
                 }
             killThem.Rows = creatures.Select(n => $"{n.Name}  {n.MaxHp} HP, def {n.Defence}" + (n.Invulnerable ? ", invulnerable" : "")).ToArray();
-            killThem.Columns = weapons.Select(w => $"{w.Name} {w.W.Min}-{w.W.Max}").ToArray();
+            killThem.Columns = weapons.Select(w => w.Bare is { } b ? $"{w.Name} {b.Min}" : $"{w.Name} {w.W.Min}-{w.W.Max}").ToArray();
             killThem.Values = vals;
             killThem.Refresh();
 
@@ -534,8 +536,9 @@ namespace U9Editor.App
             public string Type => Now.Type.ToString();
             public string Class => CombatTables.ClassNames.ElementAtOrDefault(Now.Class) ?? Now.Class.ToString();
             public string Table => Index < CombatTables.WeaponT1Count ? "T1" : "T2";
-            public string Min { get => Now.Min.ToString(); set => Put(W.ed.Tables.WeaponMin(Index, Name), value); }
-            public string Max { get => Now.Max.ToString(); set => Put(W.ed.Tables.WeaponMax(Index, Name), value); }
+            public string Min { get => Now.Min.ToString(); set => PutDamage(W.ed.Tables.WeaponMin(Index, Name), value); }
+            public string Max { get => Now.Max.ToString(); set => PutDamage(W.ed.Tables.WeaponMax(Index, Name), value); }
+            void PutDamage(ExeStat s, string v) { if (TryNumber(v, out double d) && d is >= 0 and <= CombatTables.MostDamage) W.ed.Set(s, d); else Refresh(); }
             public string Reach { get => F(Now.Reach); set => Put(CombatTables.WeaponReach(Index, Name), value); }
             public string Radius { get => F(Now.Radius); set => Put(CombatTables.WeaponRadius(Index, Name), value); }
             public string Attacks
@@ -625,7 +628,7 @@ namespace U9Editor.App
                 }
                 Put(NpcField.Kind, v);
             }
-            public string KindOf => Now.Kind < 0 ? "none (multipliers read from outside the table)" : W.KindName(Now.Kind);
+            public string KindOf => Now.Kind < 0 ? "none (cannot be hurt, never fights)" : W.KindName(Now.Kind);
             public string Flags
             {
                 get
@@ -702,12 +705,13 @@ namespace U9Editor.App
             NaturalAttack Now => W.ed.Tables.NaturalAttacks()[Index];
             public string Number => Index.ToString();
             public string Bone => Now.Bone;
-            public string Min { get => Now.Min.ToString(); set => Put(CombatTables.NaturalMin(Index), value); }
-            public string Max { get => Now.Max.ToString(); set => Put(CombatTables.NaturalMax(Index), value); }
+            public string Min { get => Now.Min.ToString(); set => PutDamage(CombatTables.NaturalMin(Index), value); }
+            public string Max { get => Now.Max.ToString(); set => PutDamage(CombatTables.NaturalMax(Index), value); }
+            void PutDamage(ExeStat s, string v) { if (TryNumber(v, out double d) && d is >= 0 and <= CombatTables.MostDamage) W.ed.Set(s, d); else Refresh(); }
             public string Types { get => CombatMath.FlagNames(Now.Flags); set { if (ParseFlags(value) is int f) W.ed.Set(CombatTables.NaturalFlags(Index), f); else Refresh(); } }
             public string Reach => F(Now.Reach);
             public string Users => string.Join(", ", W.ed.Npcs.Records().Where(n => W.attackChoice.GetValueOrDefault(n.Index) == $"n:{Index}" || CreatureAttacks.DefaultsOf(n).Contains($"n:{Index}")).Select(n => n.Name).Distinct());
-            public string Note => Index <= 2 ? "The Avatar's punch, kick and headbutt: the game works them out from strength and ignores min and max" : Now.Special == 4 ? "poisons" : Now.Special == 12 ? "fire burst" : Now.Special == 14 ? "drains mana" : "";
+            public string Note => Index <= 2 ? "Punch, kick and headbutt of unarmed people: worked out from strength (2, 3 or 4 times strength + 1); min and max are ignored" : Now.Special == 4 ? "poisons" : Now.Special == 5 ? "knocks down" : Now.Special == 6 ? "pushes back" : Now.Special == 11 ? "stuns" : Now.Special == 12 ? "marked fire burst, but the game does nothing with it here" : Now.Special == 14 ? "drains mana" : "";
             void Put(ExeStat s, string v) { if (TryNumber(v, out double d)) W.ed.Set(s, d); else Refresh(); }
         }
 
@@ -721,8 +725,7 @@ namespace U9Editor.App
             int f = 0;
             foreach (var part in s.Split(new[] { '+', ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
             {
-                int b = Array.FindIndex(CombatTables.BitNames, x => x.Equals(part, StringComparison.OrdinalIgnoreCase));
-                if (b < 0 && part.StartsWith("bit ", StringComparison.OrdinalIgnoreCase) && int.TryParse(part[4..], out int bb) && bb < 32) b = bb;
+                int b = CombatTables.BitOf(part);
                 if (b < 0) return null;
                 f |= 1 << b;
             }

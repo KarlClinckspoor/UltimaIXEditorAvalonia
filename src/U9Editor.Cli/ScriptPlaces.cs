@@ -20,7 +20,7 @@ namespace U9Editor.Cli
     /// </summary>
     static class ScriptPlaces
     {
-        const int Zone = 1111, Proximity = 5113, Timer = 1094, Marker = 1134, MaxDepth = 4;
+        const int Zone = 1111, Proximity = 5113, Timer = 1094, Marker = 1134, Detector = 5608, MaxDepth = 4;
         static readonly HashSet<int> Tests13 = new() { 0x0E, 0x3A, 0x45, 0x46, 0x47, 0x48, 0x4B, 0x53, 0x58, 0x5A, 0x5B, 0x61, 0x64, 0x29, 0x3B };
         static readonly HashSet<int> GlobalTests = new() { 0x0E, 0x5B };
 
@@ -49,6 +49,7 @@ namespace U9Editor.Cli
             {
                 var m = ObjectMap.Load(file, ObjectFileKind.Nonfixed);
                 var objs = m.Objects.Where(o => !o.Removed).ToList();
+                static int Timer3F(MapObject o) => o.Map.PropertiesOf(o).Find(p => p.Id == 0x3F)?.Offset32 is int v ? v & 0xFFFF : 0;
                 foreach (var root in objs)
                 {
                     if (root.PropertyOffset == 0 || (root.Link == 0 && root.Type >= 0x200)) continue;   // the latter never run scripts
@@ -56,10 +57,12 @@ namespace U9Editor.Cli
                     var slots = Cutscenes.ScriptSlots(root);
                     // (which script, what starts it): AvatarProximityProcess runs script 0 on coming near and 1 on going
                     // away; patrol markers (class 1134) run SF A when a patrolling NPC arrives (ActivityPatrol::vf054)
-                    var starts = c == Zone ? new[] { (0, "walk into the zone") }
+                    var starts = c == Zone ? new[] { (0, "walk into the zone"), (1, "walk out of the zone") }
                         : c == Proximity ? new[] { (0, "come near it"), (1, "come near, then go away") }
-                        : c == Timer ? new[] { (0, "be on the map (puzzle timer)") }
-                        : c == Marker ? new[] { (2, "wait for an NPC patrolling to this marker") }
+                        : c == Timer ? Timer3F(root) is var t && (t & 2) != 0 ? new[] { (0, "wait for a script to start the puzzle timer"), (1, "wait for a script to start the puzzle timer, then for its pause") }
+                            : (t & 0xF0) != 0 ? new[] { (0, "be on the map (puzzle timer)"), (1, "be on the map (the puzzle timer's pause)") } : new[] { (0, "be on the map (puzzle timer)") }
+                        : c == Marker ? new[] { (0, "arrive here by a map change"), (2, "wait for an NPC patrolling to this marker") }
+                        : c == Detector ? new[] { (0, "come near the detector"), (1, "go away from the detector") }
                         : Array.Empty<(int, string)>();
                     foreach (var (which, kind) in starts)
                     {

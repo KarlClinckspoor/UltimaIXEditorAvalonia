@@ -22,7 +22,7 @@ Used by: `src/U9.Formats/Combat` (tables), `src/U9Editor.Core/CombatMath.cs` (ru
 
 | Table | VA | File offset | Layout |
 |---|---|---|---|
-| Weapons T1 | 0x79F268 | 0x39D868 | 52 × 28 bytes: u32 type (low 16 bits compared), u32 class (0 fist, 1 one-handed, 2 two-handed, 3 staff/pole, 4 bow, 5 shield, 6 light), u32 min, u32 max (shield: block roll), f32 reach (bows: range), f32 hit-sphere radius, u32 magic-item id (not read by damage code) |
+| Weapons T1 | 0x79F268 | 0x39D868 | 52 × 28 bytes: u32 type (low 16 bits compared), u32 class (0 fist, 1 one-handed, 2 two-handed, 3 staff/pole, 4 bow, 5 shield, 6 light), u32 min, u32 max (shield: block roll), f32 reach (bows: range), f32 hit-sphere radius, u32 effect when the Avatar equips it (0x4F42F0: 1 flames, 2 frost, 3 burst, 4 and 5 a model or glow, 6 lightning, 8 five more mana, 9 nothing, 10 glow, 11 torch) |
 | Weapons T2 | 0x79F818 | 0x39DE18 | the blood-stained versions of 13 weapons, searched after T1; not exact twins (Broadsword 3780 has radius 10 against T1's 20; T2[11] is a suit of armour) |
 | T1↔T2 pairs | 0x79F988 | 0x39DF88 | 13 pairs of u16: clean type, blood-stained type. The item in the hand is swapped by the first blow that lands on a creature that bleeds, also with 0 damage (0x4BA9E0), and swapped back when it is sheathed; every blow takes the numbers of the type it is then |
 | Weapon classes | 0x79F1F8 | 0x39D7F8 | 7 × 16 bytes; field 2 the equipment slot |
@@ -30,10 +30,12 @@ Used by: `src/U9.Formats/Combat` (tables), `src/U9Editor.Core/CombatMath.cs` (ru
 | Avatar armour | 0x780C70 | 0x37F270 | 72 × 16 bytes = 6 slots × 12 levels: u32 type, u32 slot (0 helmet, 1 gauntlets, 2 leggings, 3 arms, 4 chest, 5 boots), u32 level, u8 min, u8 max |
 | Natural attacks | 0x785738 | 0x383D38 | 28 × 24 bytes: u32 min, u32 max, f32 reach, f32 radius, u32 damage flags, u32 special; bone names at VA 0x7859D8 |
 | Multipliers | 0x84E598 (memory) | built by code at VA 0x44A040–0x44B503 (file 0x49440) | 64 kinds × 11 f32, one per damage bit |
-| Unreported table | 0x79FE28 | 0x39E428 | 65 × 64 bytes keyed by type, read by FUN_005B61E0 (purpose unknown) |
+| Weapon trails | 0x79FE28 | 0x39E428 | 65 × 64 bytes keyed by type (row 0 for all others): look of the ribbon behind a swung weapon: segments, fades, two RGBA colours as f32 0-255, texture; read by 0x5B61E0. No part in damage |
 
 Damage bits (attack-mode and natural-attack flags, and the multiplier columns): 0x1 slash, 0x2 blunt, 0x4 thrust,
-0x8 arrow, 0x40 fire, 0x80 cold, 0x100 magic/mana, 0x400 lightning; 0x10, 0x20 and 0x200 unknown.
+0x8 arrow, 0x10 air, 0x20 earth, 0x40 fire, 0x80 cold (water), 0x100 direct harm, called magic elsewhere (falls, poison,
+drowning, the spell Death; no flinch when it comes as environment damage), 0x200 blast (always with another bit, on what
+bursts: dragon, gargoyle, gazer, sea monster, cannonball; the name is a guess from its users), 0x400 lightning.
 
 **The multiplier code** is a run of `mov dword [abs], imm32` instructions and of eleven pushes followed by a call
 to the helper at VA 0x449EB0 (which stores its eleven arguments, the last pushed first, at `ecx`). Thirty-five values
@@ -46,8 +48,8 @@ the thunk at VA 0x449E80).
 
 **Combining multipliers** (FUN_00449F10): for each set bit, sum the multipliers and multiply the non-zero ones. A sum
 of 0 or less gives 0 (immune); no flags give 0. A creature's row is copied at spawn (FUN_00449FD0) by its kind,
-NPC.FLX record +0x44. Kinds range −1..62; the 58 records of kind −1 read before the table (and, per the attack
-research below, never attack). A second factor by class and mode (this+0x17C) is always 1.0.
+NPC.FLX record +0x44. Kinds range −1..62; the 58 records of kind −1 get no AI object, so they have no row,
+take no damage and never attack. A second factor by class and mode (this+0x17C) is always 1.0.
 
 **The class × mode matrix** (2026-11-26; found, then audited by a second independent pass, every claim confirmed):
 a second melee factor, per creature kind, by the attacker's weapon class and the attack mode, built but never
@@ -67,24 +69,24 @@ connected.
   attacker's weapon class, with shield 5 counted as one-handed 1; column = the attack mode 0-3 (attacker +0x38).
   It multiplies together with the damage-type multiplier. Bows, natural attacks and environment damage never read
   it.
-- **When it is skipped.** Melee against the Avatar returns early, before the read, when
-  [[[0x850228]+0xCC]+0x20] equals [0x7494D8]. What that condition means is not known.
+- **When it is skipped.** Every damage function returns at once when the defender is the Avatar and the current map
+  has the number at 0x7494D8 (14).
 - **Rows that don't fit.** Bows (class 4) are sent away from melee at 0x4BB115, and unarmed attacks take the
   natural-attack path, so row 0 is unused in practice. Light items (class 6: types 0x23E-0x240 and 0x35F-0x360)
   sit in the bow slot and are not filtered out. Row 6 would read past the matrix into multiplier-row entries 8-10,
-  and with mode 3 into the integer 10000 at +0x1E8, which as a float is about 1e-41: zero damage. Whether the game
-  ever starts a melee attack with a light equipped is not settled. An item type found in neither weapon table
+  and with mode 3 into the integer 10000 at +0x1E8, which as a float is about 1e-41: zero damage. The game's
+  equip code never makes a light the current weapon (0x4BA080), so row 6 is not reached (**medium**). An item type found in neither weapon table
   leaves the class unwritten (whatever was on the stack).
 - **Making it work (a proposal, not tested).** The loader slot and the uncalled getter after it are 48 contiguous
   bytes that nothing else references. A 23-byte copy fits there: esi = 0x837F10 + kind × 64, edi = edx, 16 ×
-  `movsd`. Since kind −1 creates no AI object and kinds stop at 62, the index stays inside the table. With the
+  `movsd` (the caller needs esi and edi kept). Since kind −1 creates no AI object and kinds stop at 62, the index stays inside the table. With the
   shipped all-1.0 values the game plays as before; editing the pushes then gives per-kind weapon resistances.
 
 **`runtime/NPC.FLX`**: record 0 is 352 records × 316 bytes (room for 512 at run time). A creature's type number is its
-record number; templates have 0x800 in +0x48 and spawned copies use 352-511. Fields: +0x04 name, +0x26 u8 default
+record number; templates have 0x800 in +0x48 and spawned copies use 511 down to 353 (159 at once; a further one gets no AI). Fields: +0x04 name, +0x26 u8 default
 defence, +0x28/+0x2C/+0x30 strength, dexterity, intelligence, +0x34/+0x36/+0x38 u16 HP, maximum, base maximum,
 +0x3A/+0x3C/+0x3E mana, +0x44 i32 kind, +0x48 flags (bit 0 invulnerable, 0x20 dead, 0x800
-template), +0xC4 flags (bit 2 invulnerable, 0x200 undead/demon, 0x400 outgoing damage × 1.1, which no record has).
+template), +0xC4 flags (bit 2 protected for the moment, set by each hit for the milliseconds at +0xAC; 0x200 undead/demon, 0x400 outgoing damage × 1.1, which no record has: serpent venom sets it while it works, for weapons and natural attacks).
 **Saved games carry all 512 NPC records and the TYPES.DAT entries 0 to 511 (people and creatures), so NPC.FLX changes reach
 new games only.** Changed values of things (types from 512) act in old saves too. A save holds `nonfixed.N` only for maps
 visited in that game, and never terrain or fixed objects.
@@ -95,29 +97,38 @@ Random numbers: random(min, max) is `rand() × (max − min + 1) / 32767 + min` 
 (max + 1 one time in 32,768).
 
 **Melee** (FUN_004F79D0):
-1. No damage in no-combat mode when the defender is the Avatar.
+1. Nothing when the defender is the Avatar and the current map is 14, the map of the Avatar's house (constant at VA
+   0x7494D8). Natural attacks, bows and damage without a weapon have the same rule.
 2. Base: the attacker's property 0x76 (Min/Max Damage: low 16 bits min, high max) when it has one, else random(weapon
    min, max). The property replaces the weapon.
 3. × 1.0 (class/mode matrix) × the defender's multiplier for the attack's flags, truncated.
+   Special 13 adds its 10 after the test for an invulnerable victim, so it hurts invulnerable undead and demons too.
 4. Avatar attacker: + this+0x24C (5 with the Gauntlets of Fury) + 0/2/4/8 for strength 0-3.
 5. × 1.1 when the attacker has +0xC4 bit 0x400.
 6. − defence: the Avatar's armour (each worn piece's random(min, max), FUN_00413CA0) plus random(shield min, max) ×
    0.1; anyone else: property 0x77 (Min/Max Defense) when present, else random(0, record +0x26). No floor.
-7. A block cancels the hit; the invulnerable take nothing; special 13 adds 10 against +0xC4 bit 0x200.
+7. A block cancels the hit: while it is held, with (shield min + max) / 2 percent, from the front only. But the side of a
+   blow is worked out with the attacker's rotation, so an attacker who looks at the victim counts as standing behind it,
+   and a block almost never stops a blow. Arrows are never tested; the invulnerable take nothing; special 13 adds 10 against +0xC4 bit 0x200.
 8. HP falls by the damage when it is above 0.
 
-**Bows** (FUN_004F86B0): the same, with mode 0, no strength bonus, no × 1.1; specials 4 and 14 only. **Natural
+**Bows** (FUN_004F86B0): the same, with mode 0, no strength bonus, no × 1.1; specials 4 and 14 only. The range is
+the smaller of the bow's reach and (strength + 1) × 1000 units. **Natural
 attacks** (FUN_004F82F0): property 0x76, else the row; rows 0-2 (punch, kick, headbutt) are worked out from the
 attacker's strength (+0x28): 2·Str+2, 3·(Str+1), 4·Str+4 (their min and max are unused). **Environment damage**
-(FUN_004F89E0): multipliers and armour only with flag bit 4; 0x77 ignored.
+(FUN_004F89E0): multipliers and armour only when its flags have the value 4 (area damage, fire, spikes;
+not direct hits of arrows and bolts, Freeze, falls and drowning); 0x77 ignored.
 
-On-hit specials: 4 poison (adds random(0, damage) over 8 s, 0x4F9850), 12 fire burst, 13 +10 against undead and
+On-hit specials: 4 poison (adds random(0, damage) points, at most the present HP; each costs 1 HP, one every
+8 s, 0x4F9850 and 0x4F9920), 12 fire burst, 13 +10 against undead and
 demons, 14 damage to mana instead, 15 20% charm, 16 lightning visual, 17 20% freeze, 18 Glass Sword shatters into type
-0x12B8. Blocking uses the class row only; the per-weapon "blockable" field and specials 5-8 and 11 are not read by
-damage code.
+0x12B8. Blocking uses the class row only; the per-weapon "blockable" field is not read. Specials 5 (knocked down, 1 s), 6
+(pushed back by two body radii), 7 (turns the crab Crusty over) and 11 (stunned 3 s; shuts a Wyrmguard down) act in the victim's
+reaction to the hit (0x4BA7C0, 0x442830, 0x5B5CF0); only 8 has no reader. In the natural rows special 1, 2 and 3 choose punch,
+kick and headbutt; a kick then counts as 6 and a headbutt as 11.
 
 **Properties**: 0x10 is a breakable item's HP (else TYPES.DAT +0x0D; 0xFF indestructible) and a hazard's damage; on
-NPCs (18 placements on map 9) its effect is unknown. 0x14 holds a spell number in its high 16 bits. Unique NPCs read
+NPCs it is the present hit points when they are loaded, at most the maximum (section 24). 0x14 holds a spell number in its high 16 bits. Unique NPCs read
 0x76/0x77 from a global store ([[0x91F0E0]+0xD0]).
 
 ### Who attacks with what
@@ -130,21 +141,26 @@ Research of 2026-11-25, audited the same day (every claim confirmed); the Combat
   contents whose weapon class matches exactly (FUN_004B7F70), else creates a fixed default type (FUN_004F3B20):
   kind 36 Scimitar 4789; 22 Buckler 753 + Broadsword 1042; 42, 57, 61 Kite Shield 754 + Longsword 5388; 62 Shield
   2661 + Broadsword 1042; 15 Battleaxe 2640; 41 Spiked club 4940; 9 Gargoyle Staff 5389; 40 Staff 3692; 38 Novice bow
-  4836. Kinds 0, 14, 34, 39, 49, 56 and 63 fight unarmed (rows 0-2); mages (39, 56) also cast the spells in their
+  4836. Each attack takes one of the four modes at random for 42, 57, 61 and 62; mode 3 is a bash with the shield (Kite
+  Shield 754: 70-100). Kinds 15, 22 and 36 use modes 0-2, 41 only 0, and 40 sometimes kicks (row 13). Kinds 0, 14, 39, 49, 56 and 63 fight unarmed (rows 0-2); mages (39, 56) also cast the spells in their
   properties 0x72/0x73 (bit masks).
 - Natural rows by kind: 1 → 26, 2 → 27, 3 and 25 → 6, 4 → 10 and 11 (two hits), 5 → 20, 8/47/48 → 7, 12 → 15, 13 → 17
-  (mana only), 14 → 21, 17 → 19, 19 → 14, 20 → 5, 23 and 24 → 12, 52 → 24, 27 → 22, 44 → 23, 28-31, 45, 51 → 4,
-  32 → 9, 55 → 16. No attack: −1, 16, 18, 21, 33, 35, 37, 50, 58-60.
+  (mana only), 14 → 21, 17 → 19, 19 → 14, 20 → 5, 23 and 24 → 12, 52 → 24, 27 → 22, 44 → 23, 30 → 4,
+  32 → 9, 55 → 16. No attack: −1, 16, 18, 21, 28, 29, 31, 33, 34, 35, 37, 50, 51, 58-60 (28, 29, 31 and
+  51 carry row 4 only as the start value of the base class; 34, the peasants, run away within 500 units).
 - Kinds 6, 7, 10, 11 and 46 (Slasher Demon, dragons, winged gargoyles, Zhah, Liche) attack with spells or effect
-  objects whose damage is not traced. Spell damage is a table built by FUN_005ECE90 through FUN_005ECC60 (47 spells,
+  objects. Their damage is rolled in code, with multiplier and armour, and property 0x76 does not change it: dragon breath
+  35-55 (0x240, radius 70), winged gargoyle 10-20 (0x210, radius 50), Zhah's egg 10-15 (0x20, radius 70) and spell 47
+  (10-20 blunt), Slasher Demon and Liche Lightning Bolt 22-25 (0x410; one that hits its target directly ignores multiplier
+  and armour). So do the Gazer's bolts 15-25 (0x210, 0x220, 0x240 or 0x280, radius 50) and Fireball, the Creeper Plant's
+  spit 30-40 (arrow, radius 30), the Hellhound's Fireball 30-35 and the Sea Monster's spit 20-35 (0x280, radius 50). Spell damage is a table built by FUN_005ECE90 through FUN_005ECC60 (47 spells,
   min/max bytes at +0x10/+0x11; e.g. Fireball 30-35, Lightning Bolt 22-25, Death 100). A caster adds 1 << Int when
   its record's +0x30 is 1-3 (0x5F0BC0); every NPC caster has 0 there, so only the Avatar gets the bonus.
 - Unarmed strength: +0x28 read as a dword, so strength 3 gives 8/12/16. Three unarmed NPCs (Lydia 150, Batista 290,
   Creeper 197) hold byte-filled values there, which make some blows enormous (an instant kill) and others negative
   (medium; the calculator treats such strength as 0).
 - Details checked by the audit: the Gazer hits with row 15 on animation 0x3F2 or 0x3F3 (0x4A6160); the Phase Spider's
-  constructor writes row 25 (0x506614) but its first update replaces it with 12 (0x4A8842); kind 34's
-  initialisation never calls its arm method, so peasants fight unarmed; kind 43 shares kind 33's class. No attack
+  constructor writes row 25 (0x506614) but its first update replaces it with 12 (0x4A8842); kind 43 shares kind 33's class. No attack
   path leads from kinds −1, 16, 18, 21, 33, 35, 37, 50 or 58-60 (direct calls traced six levels; virtual calls not).
   No NPC.FLX record has the × 1.1 flag (tested at 0x4F8455 and 0x4F7C70).
 
@@ -168,17 +184,17 @@ Research of 2026-11-25, audited the same day (confirmed, with the corrections fo
   (`Exferlem_07143.umt`), u32 data length, u32 rate, u32 bits, u32 channels, u32 codec. The codec factory
   FUN_004394A0 takes 0 raw PCM (no prefix: exactly the data length after the header), 1 EA-XA ADPCM, 2 EA MicroTalk
   (the game's own decoder at 0x439B20-0x43AF50). Any other value makes it return NULL, which FUN_00532970 then calls
-  through without a check (0x5329C5): **probably a crash, never write one**. Codec-2 data starts with a u32 sample
+  through without a check (0x5329C5): **a crash (null pointer), never write one**. Codec-2 data starts with a u32 sample
   count. The DirectSound buffer takes rate, bits and channels from the header (0x5329E1); remarks
   play as 3D sound, so clips must be mono. Every shipped clip is MicroTalk, 22,050 Hz, 16-bit mono: codec 0 is untried in
   the game.
-- **`static/misctext.flx`**: interface strings, read by index (FUN_00616120; 155 call sites with constants).
+- **`static/misctext.flx`**: interface strings, read by index (FUN_00616120; 145 call sites).
 - Languages: `[Game] Language=` picks `text-fr.flx`, `speech-fr.flx` … for fr and de, and the joke translations
   `Tbrk/Mbrk/Tnbrk.<code>` in `static/` for br, vl, ns, fn, bf and jv (same indices).
 
 ### How a line reaches the screen
 
-- The conversation logic is compiled C++: about 280 `…ConversationProcess` classes, each a state machine that queues
+- The conversation logic is compiled C++: 246 `…ConversationProcess` classes (247 conversations with the questions), each a state machine that queues
   lines (FUN_0061DE40) and replies with their next states. Which replies exist and where they lead is code.
 - A line object (FUN_00615A10) holds the literal, the text.flx string, its index, the speaker and a duration of 10.
   **What is shown is the text.flx string**, converted with `WideCharToMultiByte(CP_ACP)`: subtitles (SayProcess
@@ -194,7 +210,7 @@ Research of 2026-11-25, audited the same day (confirmed, with the corrections fo
   next step deletes: a crash. A 36th overwrites the step number (conv+0x218). The list is emptied only when a menu
   closes, not at the end of a step, so replies given before a jump to another step count there too.
 - The speaker's name (NPC.FLX record name) is part of the key but is not drawn. It is formatted into a 36-byte
-  buffer, so names must stay at 31 characters or fewer.
+  buffer, with " : " behind it, so names must stay at 32 characters or fewer.
 - A key whose literal differs from the text.flx wording still uses the literal (index 182: "Gargoyles proudest" in
   the exe, "Gargoyles' proudest" in text.flx). An existing key with a record of length 0 behaves like a missing key; a record with only the end
   mark, as the editor writes for an empty line, shows an empty text.
@@ -205,6 +221,8 @@ Research of 2026-11-25, audited the same day (confirmed, with the corrections fo
   font laid out as Windows-1252. CJK cannot be shown without changing the code; Latin-1 and the cp1252 quotes and
   dashes can (font 0x263 lacks only 7F, 80 €, 81, 8D, 8E Ž, 8F, 90, 9D, 9E ž, A0, A9 ©, AE ®, B5 µ, B6 ¶). What
   reaches the font depends on the player's ANSI code page; U+0092 (in lines 4257 and 5745) becomes "?".
+- Pages: when a 14th line is needed, the 13th is cut behind its last ! . ; or ? and the rest goes to the next page. A last page of
+  one line gets the last line of the page before. No shipped line is that long.
 - Control bytes in the layout (FUN_005C7870, wrapped by 0x5C7E50, drawn by 0x5C5C00): 00 ends the text; 0A a new line;
   0B and 0D a new page; 09 four spaces; 0C nn the font slot (out of range: slot 0); 07 nn both bytes are skipped, no
   colour is kept or drawn. The rest stop the game: 08 counts as a break and as four spaces, but drawing it reads
@@ -246,7 +264,7 @@ Read from the code (2026-11-25) and from the font records themselves.
   | Slot | Record | Cell | What uses it |
   |---|---|---|---|
   | 0-3, 5-9 | 0x263 | 25 × 21 | subtitles and reply menus (slot 0) |
-  | 4 | 0x220 | 25 × 21 | same shapes as 0x263 |
+  | 4 | 0x220 | 25 × 21 | the reply under the mouse; same shapes as 0x263 (1 to 7: the sign before the replies, by the character's number) |
   | 10, 11 | 0x25C, 0x25D | 22 × 18 | reagent descriptions in the spellbook (name, body) and the credits |
   | 12 | 0x25E | 21 × 15 | credits headings; probably the options screen labels (0x428970) |
   | 13, 14 | 0x202, 0x203 | 14 × 14, 18 × 17 | not found (see below) |
@@ -257,8 +275,9 @@ Read from the code (2026-11-25) and from the font records themselves.
 - **How a slot is chosen.** A text widget keeps its slot at +0x6C (constructor argument); text can switch slot
   inline with byte 0x0C followed by the slot number. The exe's own strings use 0x0C 0x0A / 0x0B (reagent
   descriptions at VA ~0x7847A4, the credits at ~0x781870), 0x0C 0x0C (credits headings) and 0x0C 0x11 / 0x0C 0x12
-  followed by `%c` (journal drop capitals, ~0x7846B4 and ~0x784B98). The books contain no inline switch, so their
-  font is fixed in code.
+  followed by `%c` (journal drop capitals, ~0x7846B4 and ~0x784B98). Book texts switch with `` `f1 `` to
+  `` `f5 `` (slots 11, 10, 12, 15 runes, 16 Gargish signs) and start a page with `` `p ``; 0x42E560 turns them into 0C nn and 0B.
+  Without a switch a book uses slot 11, a sign or plaque slot 12.
 - **Slots 13 and 14** (fonts 0x202 and 0x203) are selected by no inline switch, and no constant 13 or 14 reaches a
   text-widget constructor within three calls. Widgets are mostly created through virtual calls, so this does not
   prove them unused; logging the slot at layout time in the game would settle it.
@@ -277,10 +296,10 @@ checked.
 
 - **The table.** Spell_BuildTable (VA 0x5ECE90, 1,881 bytes) calls Spell_Define (0x5ECC60) 47 times, every argument
   a constant pushed in the code: spell number, category (0 attack, 2 heal, 5 utility; 1 and 3 also occur),
-  targeting flags, damage-type bits, minimum and maximum damage (bytes at +0x10/+0x11), a float (a duration or rate:
+  targeting flags, damage-type bits, minimum and maximum damage (bytes at +0x10/+0x11), a float (mana per second:
   Time Stop 20, Invisibility 1, Light 1/60), what appears to be the mana cost (Light 5, Fireball 15, Death 35), an
   8-bit mask that appears to be the reagents (Create Reagents 0xFF), a flag set for timed spells, the spell words and
-  the name. Examples: Lightning Bolt lightning + slash 22-25; Fireball fire 30-35; Death 100; Acid Rain 10-85.
+  the name. Examples: Lightning Bolt lightning + 0x10 22-25; Fireball fire 30-35; Death 100; Acid Rain 10-85.
 - **Encoding.** Most arguments are one-byte pushes (`6A xx`): a value can change in place within −128..127. Values
   above 127 (most reagent masks, pointers) are four-byte pushes. Changing a one-byte value beyond that range needs
   the same treatment as the damage multipliers: rewrite the builder as a copy from a table (the function is long
@@ -318,7 +337,8 @@ running game on 2026-11-25, on the test arena (map 91) and on Britannia, unless 
 ### The frame and the main loop
 
 - The main loop pumps window messages (0x5D6F70) and then calls **Game_FrameUpdate 0x49F610** once a frame, as
-  `__thiscall(world = [0x850228], 0)`. Code run after it returns sits between two frames, on the game's own thread.
+  `__thiscall(world = [0x850228], 0)` (GameWindow::RunFrame; 0x5D6F70 is OFCApp::PumpMessages, `[0x850228]` the GameWindow object, `[0x850220]` 1 while
+  a game is in play). Code run after it returns sits between two frames, on the game's own thread.
   World_ChangeMap and Trigger_RunScript both ran cleanly from there.
 - `[0x850228]` is the world. `world+0xCC` is the current map's manager, and `manager+0x20` is its map number.
 - `[0x850220]` is 1 while the game is in play. The interpreter does nothing unless it is 1.
@@ -347,7 +367,9 @@ running game on 2026-11-25, on the test arena (map 91) and on Britannia, unless 
   nothing, 2026-12-27, and checked in the Linux port): a link number other than 0 (0x54F850 returns at once for objects of
   type 512 and up without one), its flag 0x4000 clear (set: nothing on entering; 0x8000: nothing on leaving), and a Trigger
   Area property that is not 0. Values 1 and 2 of its lowest two bits let only the Avatar set it off, 3 only objects with the zone's
-  link number.
+  link number; with 0 there any moving thing or character sets it off. With flag 0x10000 it is silent while a map change goes on.
+  Links above 65,000 belong to the shrines: such a zone looks in a table of theirs and runs its SF scripts for the glyph and the
+  relic, or nothing.
 - **Command 4B** (what the Avatar carries) reads the Quantity property of the first match: 1 for a thing without that property
   (the default of 0x11, 0x4C9150), 0 when nothing matches. When a thing that is plainly in the pack is not found, the script's
   link is the likely reason: other than 0, the thing needs that link number too.
@@ -358,7 +380,8 @@ running game on 2026-11-25, on the test arena (map 91) and on Britannia, unless 
   is what the previous op left.
 - **Trigger_SendToObject 0x5510A0** is `__thiscall(state, command, op, object)`, called once for each matching object.
 - **Command 3E.** Script 1814, the one op `3E` with B = 6 on the Lord British teleporter, called 0x5B7220 with ecx = 6
-  (B) and got 1 back. What 0x5B7220 changes is still open.
+  (B) and got 1 back. It takes the looks of the armour parts from the model of that set and puts them on the Avatar's model, and sets the six
+  armour levels to B where the game has a piece of that part and level, else to 0. The pieces themselves are not given. It always returns 1.
 - **Forcing commands (session 3, 2026-11-25, not yet audited).** One short Britannia script for each unknown command
   was run with the monitor's `run`. Afterwards the monitor compared the 16-bit words of every record the script
   touched, the Avatar's NPC record and the globals table. It compared them at the end of the run and again 2 and
@@ -389,7 +412,7 @@ running game on 2026-11-25, on the test arena (map 91) and on Britannia, unless 
   - +0x3C is max mana. The word at +0x3E rose with it when command 52 raised the maximum.
   - Bit 0x1000 of +0x4A is set during a conversation.
   - A map object's record +0x10/+0x12 is its rotation: command 22 kept changing it on a windvane.
-  - +0x1C (u32) received a handle when command 2E started a mover on the object, and went back to 0 shortly after
+  - +0x1C (u32), the offset of its properties, got a value when command 2E started a mover on the object (a property was added), and went back to 0 shortly after
     command 10.
 - Many scripts run without the Avatar touching anything. Near Lord British's castle, script 3197 (a type 1094 trigger)
   ran every frame, called from 0x654010's class: `cmd 29` to a type 2913 object, then op 0x17. Eight other type
@@ -402,7 +425,7 @@ running game on 2026-11-25, on the test arena (map 91) and on Britannia, unless 
 - **World_ChangeMap 0x49ED20** is `__thiscall(world, manager, destObject, relative, location, rotation, sameMap)`.
   `location` is three floats in object units, or null to use `destObject`'s position. `rotation` is a quaternion
   (w, x, y, z), or null to take `destObject`'s. MapChanger::vf004 (0x54A590), the process behind script command 1F,
-  calls it and then SaveLoad_Enable (0x522150) on `[0xAD126C]` and clears `[0x131F668]+0x50`.
+  calls it and then AllowSaving (0x522150), which lowers the counter that forbids saving and that it raised before, and clears `[0x131F668]+0x50`.
 - The same sequence called between frames moved the Avatar from map 91 to Britannia (64516, 67498, 2599). The game
   kept running.
 
@@ -443,10 +466,12 @@ and a screen made black on purpose stayed so without the call and cleared with i
 - **Npc_SubtractHP 0x4F1CC0** is a clamped u16 subtract on any record field. The damage paths use it on +0x34 (HP),
   and the mana code (0x5F0ED0) on +0x3A (mana).
 - **SpellManager_Cast 0x5ED950** takes the spell number as its 2nd argument: the Liche cast 10, the Hellhound 15.
+  The number is not tested. Tried in the original on 2026-12-31: 0 and 48 crash at 0x5ED993, 46 and 49 return 0 and nothing happens.
 - **Hellhound** (Class_0074A458::vf004 0x4AFE40): it bites when the distance (vf084, world units minus both radii)
   is under 15. Otherwise it refills its mana to the maximum and casts Fireball (15) for 15 mana, and sets a 4000 ms
   timer. In the arena it cast every 4 to 40 s and hit about one cast in five to four in five, depending on the range.
-- **0x4F97B0** runs every frame while a creature fights. It is not a one-off "start fighting" event.
+- **0x4F97B0** puts a character that does not fight yet (+0x40 is 0) into the combat activity. It is called often, each time the
+  notice test finds an enemy, and does nothing while the character fights.
 - The friend test showed that creatures with different link numbers see each other as ENEMY in mode 1 (a team
   from the link).
 
@@ -468,7 +493,7 @@ long trips, and a search made on the spot for each move.
     by f = g + h. The four neighbours are tried, and a cell's direction bits (0x2, 0x4, 0x8, 0x10) record where it
     came from, so the path can be traced back (0x504390, 0x504840).
   - The search is spread over frames: each call expands a given number of cells.
-  - It finishes when it reaches the cell flagged as the goal (0x20). The best cell so far (the smallest h) is kept,
+  - It finishes when it reaches the cell flagged as the goal (0x20). The best cell so far (the smallest h) is kept, for movers that ask for it,
     in case the goal can't be reached.
 - **What makes a cell walkable:** the creature's own physics body (+0x50) is moved to the cell's centre, the collision
   code is asked for the ground there (0x565920, 0x56EAB0), and the body is put back.
@@ -481,12 +506,13 @@ long trips, and a search made on the spot for each move.
 - The pathfinder's state, grid included, goes into savegames.
 - When start and goal are in the same cell, the grid is dropped and the creature walks straight.
 
-**Long trips: the highway network (`static/highway.dat`, loaded at 0x4B5730; `HighwayManager`).**
+**Long trips: the highway network (`static/highway.dat`, loaded at 0x4B5730; `HighwayManager`).** The cost of a highway is a
+32-bit number after the point count; what older notes call the unused word after it is its high half.
 - **The file** (checked over the whole shipped file):
   - u32 node count (815) and u32 highway count (149);
   - the nodes, 12 bytes each: u32 id, u32 x, u32 y, in object units;
   - u32 size and the highways (2,612 bytes, used up exactly). Each highway is u16 from-node, to-node, node count,
-    cost and 0, then the node ids in order. The first id is always the from-node and the last the to-node, and every
+    an i32 cost, then the u16 node ids in order. The first id is always the from-node and the last the to-node, and every
     id is one of the nodes.
   - The cost is the path length in object units divided by 16 (for example, 53508 → 53501: 8 nodes, 1,318 units,
     cost 82).
@@ -695,10 +721,11 @@ kinds of types apart, and types that share a usecode class (`TYPES.DAT` +4) shar
 1098), 0x658060 containers (590, 1221, 1887, 1888, 2342, 3321), 0x5E8D40 is eating (40 types). The editor's kinds of types
 come from here, the rest from names. High.
 
-Script command 01 sends an object usecode event 2 with B as the order. The handler is that of the object's type, else that
-of its class (0x624370). Object flags hold the state. The scene player works out the ones below
+Script command 01 sends an object usecode event 2 with B as the order. The handler is that of the object's type, else of
+its base type and so on up, else a default one (0x624370). Object flags hold the state. The scene player works out the ones below
 (`SceneActivation.cs`, `SceneLift.cs`).
 
+- **A lift with flag 0x4000** runs from the moment it is loaded, at speed 70, so the order "the other way" stops it.
 - **Portcullis** (class 0x409, process 0x631910, on appearing 0x6313E0). Order: bit 0 down, else up; bits 1-2 speed, a
   step every 100, 50, 33 or 25 ms; bit 4 the other way than it is. Flag 0x4000 is "raised"; an order for the state it is
   in does nothing. A step is 3.2 units, cut to a whole number from its start; a full rise has 39 (124 units), counted
@@ -751,8 +778,8 @@ Script command 49 lets an object cast a spell. In the shipped scenes only two ar
 Heal (map 9). The code is in `SceneSpells.cs` (`src/U9Editor.Core`), written from the behaviour described here.
 
 - **Command.** The target is an object of type 0x6F6 made for 1 s at the marker, or the caster without a marker. For a
-  caster of a type below 0x200 the spell is cast with flag 1 (0x5ED950): no mana is needed, and there is no casting
-  gesture; only the effect of the spell is seen (0x5F5CB0, by spell and stage).
+  caster of a type below 0x200 the spell is cast with flag 1 (0x5ED950): no mana is needed, and these two spells
+  make no gesture then (nor do Stone, Light Heal, Lightning Bolt, Infernal Armor, Cure and Invisibility; all others do); only the effect is seen (0x5F5CB0, by spell and stage).
 - **Limbs** that effects hang on, by number in `sappear.flx` and `anim.flx`: 13 torso, 20 left hand, 24 right hand.
 - **Fireball** (0x64F840, stage 3). The ball (type 4252, half size, an orange light of radius 800) starts at the right hand
   and flies 60 units a step for 25 steps, towards the marker and past it. Each step leaves a puff of smoke (4494). It bursts
@@ -783,14 +810,18 @@ Activity 30 makes a ship sail (0x40A1C0, 0x40A430). Two characters are ships, bo
   each, within 64 units, its second script runs. With one marker only that script runs again each second.
 - **Motion** (0x61EFE0, 0x6210F0). Straight to the marker at 200 units a second, at least 1 s; at the same time it turns
   there, 45 degrees a second, when it is more than 1 degree off. The next order waits for both. The height is 2008.
+- **Already there.** A ship within 64 units of its first marker when the activity starts runs the marker's script at once and
+  sails for the next.
 - **Waves.** Up and down 8 units, once in 22 s; 6 degrees along its length, once in 27 s; 3.4 degrees across, once in 30 s.
-  Each game starts at a random moment of it. In the game Raven's ship lay still until it was first told to sail; the
-  editor's rolls from the start.
+  Each game starts at a random moment of it. By the code it rolls all the time, as the editor's does; in the measured
+  game Raven's ship lay still until it was told to sail (cause not known).
 - **Casting off** (0x61FB70). Unless the first marker is 407: a ship with something solid above sea level under it moves
-  towards the nearest object of type 5455 within 1408 units, at a pace of 4 s for the whole way, until there is only water
+  and turns towards the nearest object of type 5455 within 1408 units, at a pace of 4 s for the whole way, until there is only water
   under it. The editor does not know what is solid there; it takes 1.07 s, as measured at the only such quay in a scene.
 - **Mooring.** When the activity ends, a ship goes to the nearest object of type 5454 within 896 units in 4 s and turns as
   that lies. In the second scene the script of marker 407 ends the activity, so the ship moors.
+- **At the helm** the Avatar's ship uses types 5780 (quay, 896 units) and 5781 (open water, 1408 units) in the same way, in place
+  of 5454 and 5455. A quay for both kinds of voyage needs both.
 - **Riders.** What stands on deck is moved with it (0x621C00); not in the editor.
 
 Measured in u9.exe each 0.1 s in both scenes of map 9: the editor's ship is within 7 units (11 where a frame counts), its
@@ -839,7 +870,10 @@ Britannia, all of which show their objects.
 body, the step up and the drop. Numbers below are for full size; the Avatar's own are in brackets.
 
 **Running** (0x582CA0, 0x583450)
-- The speed is the root movement of animation 173: 201 units in 0.7333 s, 274 a second [219]. Speeding up takes 0.15 s.
+- The speed stands in the program (0x582CA0) for animation 173: 201 units in 0.7333 s, 274 a second [219]. A new animation in
+  `anim.flx` does not change it. Speeding up takes 0.15 s. With a weapon drawn the Avatar runs with
+  the same animation (0x788AA8, five kinds of weapon) but walks with others, 0x3B8 and 0x3CA to 0x3CD (0x7889A0). Those are not in that list, and
+  one that is not counts as 64 units in 0.2 s, 320 a second, whatever the size. Read only, not tried: **medium**.
 - It is measured along the slope: on a ramp of 20.6 degrees the Avatar ran as fast as on the level, both up and down.
 - No item changes it. Only the speed factor at 0x7944EC does (0x584720).
 - A step up of more than 50 [40] is refused, a drop of more than 150 [120] is a fall. The 150 is set at 0x4BB83A; the
@@ -860,7 +894,7 @@ body, the step up and the drop. Numbers below are for full size; the Avatar's ow
 
 **Ground** (0x56EAB0, 0x56E6A0, 0x569D90)
 - It is the highest surface at or below the feet, raised to the top of whatever leaves less room than the body is high.
-- Objects count with flag 0x2, unless both bits of 0x40100 are set (not there until a script shows
+- Objects count with flag 0x2, unless they are hidden (0x40000; with 0x100 as well a script can show
   them). A building's detector zone (type 5608) shows the objects with its link when the Avatar walks in, and hides them
   again (its two scripts reveal and conceal everything with that link), so that furniture does stop the Avatar. A copy
   of such a house without the zone stays empty in the game: seen with Lantern Isle, 2026-12-29. Faces with flag 0x10 do not. Movable objects of one part without type
@@ -891,12 +925,13 @@ standing in one of the blood pools 1322, 1324 and 1325.
 
 **Create Reagents** (0x6508D0) is meant to choose the reagent by the ground under the caster, by a table of its own. It hands
 the position over in object units where points are expected, without the division by 128, so the square looked at is somewhere
-else on the map. Read in the machine code too, not tried in the game.
+else on the map: the caster's object position modulo the size of the map. **High**; read in the machine code too, not tried in the game.
 
 **Liquids** go by the water of each block of 8 x 8 points (0x4E12F0), which "Water" objects set, not by texture. With the
-feet in lava (kind 2) 1 point of magic damage every 15 ms (0x4BC430); in sludge (kind 1) the Avatar is poisoned, unless they
-wear the Swamp Boots (0x418B80, 0x4196A0). Flasks and buckets fill only in kinds 0 and 3 (0x5EA590, 0x5EA410). The sound of
-the surroundings follows the kind as well: swamp, lava or river (0x52CDF0). Read only: **medium**.
+feet in lava (kind 2) 1 point of magic damage a picture, at most every 15 ms (0x4BC430; none on map 14); in sludge (kind 1) 1
+point of poison every 200 ms, except on maps 14 and 22, unless they wear the Swamp Boots (0x418B80, 0x4196A0). Buckets fill only in kinds 0
+and 3 (0x5EA410). Flasks do too, and at the fountains 1863 and 1878 (0x5EA590). The sound of the surroundings follows the kind as
+well: 1 swamp, 2 lava, 3 river, 0 none of its own (0x52CDF0). **High**: read twice.
 
 **Slides** (0x5805A0, 0x569D90). The limit of 48.1 degrees (section 17) holds for objects as for the ground. The flattest
 surface within 2 units of height under the body counts. Tried in the port on roofs of Britain: on four places of 32 degrees
@@ -918,10 +953,11 @@ without a scratch for 40 seconds at two places out of view. With the three point
 unchanged program gave the same winners for eight pairs. **High.** In play it means that creatures fighting each other,
 or the Avatar from behind the camera, do less harm than their numbers say; the second part is a conclusion, not tried.
 
-## 20. The sky (read in the decompile, 2026-12-28)
+## 20. The sky (read in the decompile, 2026-12-28; the type numbers read from the exe, 2026-12-31)
 
 The sky is made of ordinary models, loaded at 0x5B7E00 and drawn round the camera at 0x5BB470. Each dome exists twice; the
-option HiResSky chooses the finer one.
+option HiResSky chooses the finer one, as long as the option GameMipMapLevel is 0 or 1 (0x990C14). The choice is made once, when the
+weather is set up.
 
 | Sky | Type, HiResSky=1 (model) | Type, HiResSky=0 (model) |
 |---|---|---|
@@ -952,7 +988,7 @@ by the Avatar's place, fight other creatures better with the Avatar down there: 
 
 ## 23. Saved games (read in the decompile, and tried in the original program in a simulator without a window, 2026-12-30)
 
-**The file** `savegame/u9gameN.sav` begins with `U9:008`. Then come, each with its length in front, the name and the description;
+**The file** `savegame/u9gameN.sav` begins with `U9:008`. Then come, each with its length in front, two texts: the first is empty in games saved in the journal, the second is the title the player typed;
 52 bytes (place as three floats, rotation as four, three camera angles, the map at +40, a clock at +44); and, again with
 lengths, the picture, the state of the program (`processes.dat`), the journal, and for each map visited its number and its
 `nonfixed.N`. The number -1 ends it. **High**: every file tried is written back byte for byte.
@@ -974,7 +1010,7 @@ somebody stands who had none. **High**, from tries.
 
 | Saved | Why | What helps |
 |---|---|---|
-| while silver serpent venom works | its process (type 0xD2) cannot be read back; crash at 0x5AF034 | take it out, clear the mark and flag 0x1E3 |
+| while silver serpent venom works | its process (type 0xD2) starts anew while it is loaded, before the drinker and the health bar are there; crash at 0x5AF034 | take it out, clear the mark and flag 0x1E3 |
 | within 2 seconds of a white potion | the fading in of the armor (type 0x99) looks for the model of a spell that has none; 0x4D5FFD | take it out |
 | while Armageddon is cast | its process (type 0x97) writes its type and nothing else; 0x5F3273 | take the type out |
 | less than a picture before a blow lands | loading takes away the list of marks where blows were tried (0x98F328); it is made again by 0x4F72F0, after the animations have run once; 0x5E0E98, called by 0x4F5780 | set the animation's time behind the blow |
@@ -993,7 +1029,7 @@ said not to load; that was not seen here.
 | Saved | What stays | What helps |
 |---|---|---|
 | while the doors of a wardrobe swing | process type 0x3C: crash at 0x4BF7BC at every load | take it out |
-| during Time Stop (possible after choosing another spell) | process type 0x87 writes only its type; the scheduler's run mask is wrong after the load, and the next Time Stop crashes at 0x5DD610 (that crash seen by the decompile project only) | take the type out |
+| during Time Stop (possible after choosing another spell) | process type 0x87 writes only its type; the scheduler's run mask is wrong after the load, so in some loads the world stands still (read only), and the next Time Stop puts 0x40 where the process table expects an address: crash at 0x5DD610 (seen by the decompile project only) | take the type out |
 | on the way to a chair or bed | the height the Avatar can step over, 290 bytes into the own part of their movement, is 15 instead of 50, for good | set it to 50, and the marks as below |
 | in bed or on a chair | in the marks 4 bytes into that part 0x4000 is missing and 0x400 and 0x800 are set (0x0D39 for 0x4139 in bed); who sits or lies is not saved | set 0x4000, clear 0xE00; take flag 0x4000, and on a chair property 0x58, from the piece of furniture, which cannot be used while it is marked |
 | within 5 seconds of a purple potion | bit 0 of +0x48 in the Avatar's record: no damage, for good | clear it in both tables |
@@ -1042,7 +1078,7 @@ them; a second reader compared it with the machine code. Here is what differs fr
 | 0x4E Tint | bits 10 to 14 red, 5 to 9 green, 0 to 4 blue: it multiplies the texture, so it can only darken |
 | 0x56 Npc Alive Time | minutes of the day, from A to B, over midnight when A is larger. Skeletons with (1080, 360) were there at 22:00 and not at 12:00; pirates with (300, 1000) the other way round |
 | 0x82 Max Of Type | without it, or with 0, a generator makes nothing; the same generator with it made a skeleton |
-| 0x54 Regeneration | the object is hidden and a copy without properties and link number stands in its place (0x4C9F60). A new copy should come at every loading of the block when the last is gone. With the copy carried off it did not, after jumps to another map or to the far end of this one and back. **Medium**: a walk away and back was not tried |
+| 0x54 Regeneration | the object is hidden, and when its part of the map is loaded and no thing of the type stands exactly there, a copy without properties and link number is put in its place (0x4C9F60). A new copy should come at every loading of the block when the last is gone. With the copy carried off it did not, after jumps to another map or to the far end of this one and back. **Medium**: a walk away and back was not tried |
 
 **Read only:**
 
@@ -1074,14 +1110,15 @@ its column and row, from 1. **High**: cheese, wine and a chalice lay in a bag's 
   and is called where both ways into a new game delete the old saved objects (0x5540EE at the program's start, 0x51E618 for
   New Game in the menu).
 - **High**: in the port and in the original program all five parts were on after a new game, and nothing was given twice.
-- Script command 3D with B = 13 turns on five parts at once (0x548900); it cannot choose among them.
+- Script command 3D with B = 12 takes the Avatar's things and marks them (property 0x0A). B = 13 gives them back and turns on
+  compass, spellbook, mana, backpack and map (0x548900, 0x440220); it cannot choose among them.
 
 ## 26. Found while building Lantern Isle's cave and lighthouse (seen in the Linux port, 2026-12-30)
 
 - **Solid** is bit 0x2 of an object's flags, in both kinds of file. 107,101 of the 156,074 fixed objects have it. A thing without
   it is walked and fallen through, whatever its model. **High**: a floating stone without it did not hold the Avatar.
 - **Property 0x5A** opens the text whose book number is its A when the Avatar takes the thing. The world stands still until
-  Escape closes it; Enter does not. **High**.
+  Escape closes it; Enter does not. **High**. Only the first time: the game then sets the property to 0.
 - **A timer** (type 1094) with property 0x3F runs its two scripts in turn. With A = 0x51 and B = 1000, stones that fade out and in
   were there for about nine seconds and away for one. **High**: measured on two stones.
 - **At the top of a lighthouse** the opening between the railing (type 745) and the eaves of the roof (2168) is too low for

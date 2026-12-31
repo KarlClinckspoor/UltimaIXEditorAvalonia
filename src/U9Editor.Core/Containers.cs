@@ -22,8 +22,8 @@ namespace U9Editor.Core
         public (int X, int Y) At(int column, int row) => (FirstX + (column - 1) * (Square + Gap), FirstY + (row - 1) * (Square + Gap));
 
         /// <summary>
-        /// Where the game shows each thing: at its own square, or, without a usable one or when that is taken, in the first
-        /// free one. Null for what finds no room; the game puts it on the ground when the window opens.
+        /// Where the game shows each thing: at its own square, even if another thing is there (the game draws one over the
+        /// other), or, without a usable one, in the first free one. Null for what finds no room; the game puts it on the ground when the window opens.
         /// </summary>
         public List<(MapObject Item, (int Column, int Row)? Square, bool Own)> Arrange(IEnumerable<MapObject> items)
         {
@@ -32,7 +32,7 @@ namespace U9Editor.Core
             for (int k = 0; k < list.Count; k++)
             {
                 var at = list[k].Item.Map.PlaceInside(list[k].Item);
-                if (Has(at.Column, at.Row) && taken.Add(at)) list[k] = (list[k].Item, at, true);
+                if (Has(at.Column, at.Row)) { taken.Add(at); list[k] = (list[k].Item, at, true); }
             }
             for (int k = 0; k < list.Count; k++)
                 if (list[k].Square == null && Free(taken) is { } free) { taken.Add(free); list[k] = (list[k].Item, free, false); }
@@ -62,7 +62,7 @@ namespace U9Editor.Core
             o != null && o.Map.Kind == ObjectFileKind.Nonfixed && o.Type > 0 &&
             (o.Type <= TypeCatalog.LastCreature || o.Type == Bag || o.Map.ContentsOf(o).Count > 0);
 
-        /// <summary>How many things fit; null: as many as you like (only a bag counts them, 0x4401D0).</summary>
+        /// <summary>How many things fit; null: the editor sets no limit. The game: Avatar 20, other people 10, bag 9 (0x4401D0), and only when the player puts something in.</summary>
         public static int? Room(int type) => type == Bag ? 9 : null;
 
         /// <summary>Why the game would not let the player put a type into a container, or null.</summary>
@@ -78,31 +78,45 @@ namespace U9Editor.Core
     {
         /// <summary>
         /// Puts a new thing of a type into a container (the owner's own record or one inside it), at a square of its window
-        /// when it has one; one undo step. Returns it.
+        /// when it has one; one undo step. Returns it, or the first of several.
         /// </summary>
-        public MapObject PutInside(SceneObject owner, MapObject container, int type, (int Column, int Row)? at = null, int quantity = 0)
+        /// <param name="quantity">For a heap (gold, arrows): how many it is.</param>
+        /// <param name="count">How many objects.</param>
+        public MapObject PutInside(SceneObject owner, MapObject container, int type, (int Column, int Row)? at = null, int quantity = 0, int count = 1)
         {
             if (owner == null || container == null) throw new ArgumentNullException(nameof(container));
             if (Containers.WhyNot(Types, TypeNames, type, container.Type) is string no) throw new InvalidOperationException(no);
             var map = owner.Source.Map;
             var inside = map.ContentsOf(container);
-            if (Containers.Room(container.Type) is int room && inside.Count >= room) throw new InvalidOperationException($"It is full: {room} things fit.");
+            if (Containers.Room(container.Type) is int room && inside.Count + count > room) throw new InvalidOperationException(inside.Count >= room ? $"It is full: {room} things fit." : $"That is too many: {room} things fit, and {inside.Count} are in it.");
+            var squares = new List<(int Column, int Row)?> { at };
             if (ContainerWindow.Of(container.Type) is { } w)
             {
                 var taken = w.Arrange(inside).Where(i => i.Square != null).Select(i => i.Square.Value).ToHashSet();
                 if (at is { } want && (!w.Has(want.Column, want.Row) || taken.Contains(want))) throw new InvalidOperationException("That square is taken.");
-                at ??= w.Free(taken);
+                squares[0] ??= w.Free(taken);
+                while (squares.Count < count)
+                {
+                    if (squares[^1] is { } last) taken.Add(last);
+                    squares.Add(w.Free(taken));
+                }
             }
             var record = (Templates?.FindInside(type) ?? TemplateFor(ObjectFileKind.Nonfixed, type)) ?? throw new InvalidOperationException("There is nothing to make it from.");
             BitConverter.TryWriteBytes(record.AsSpan(0x14), BitConverter.ToUInt32(record, 0x14) & ~StandingGround.AbsentFlags);
             BitConverter.TryWriteBytes(record.AsSpan(0x1A), (ushort)0);
             BitConverter.TryWriteBytes(record.AsSpan(0x1C), 0u);
             string name = TypeNames?[type] ?? "type " + type;
-            return Apply(map, $"put {name} inside", () =>
+            return Apply(map, count > 1 ? $"put {count} {name} inside" : $"put {name} inside", () =>
             {
-                var item = map.AddInside(container, new ObjectTree { Record = record }, at?.Column ?? 0, at?.Row ?? 0);
-                if (quantity > 0) map.AddProperty(item, PropertyNames.Quantity, quantity, 0);
-                return item;
+                MapObject first = null;
+                for (int i = 0; i < count; i++)
+                {
+                    var square = i < squares.Count ? squares[i] : null;
+                    var item = map.AddInside(container, new ObjectTree { Record = (byte[])record.Clone() }, square?.Column ?? 0, square?.Row ?? 0);
+                    if (quantity > 0) map.AddProperty(item, PropertyNames.Quantity, quantity, 0);
+                    first ??= item;
+                }
+                return first;
             });
         }
 

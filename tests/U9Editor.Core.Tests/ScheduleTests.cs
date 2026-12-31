@@ -91,13 +91,15 @@ namespace U9Editor.Core.Tests
             using var _ = keep;
             var bad = new NpcSchedule(2, "Bad", new[]
             {
-                new ScheduleEntry(1, 53501, 53508, 600, 0), new ScheduleEntry(3, 7, 9, 300, 0), new ScheduleEntry(4, 99, 0, 0, 0),
+                new ScheduleEntry(1, 53501, 53508, 600, 0), new ScheduleEntry(3, 7, 9, 300, 0), new ScheduleEntry(4, 99, 0, 700, 0),
                 new ScheduleEntry(10, 5, 0, 0, 0), new ScheduleEntry(12, 3, 0, 0, 0),
             });
             var said = ScheduleGuide.Problems(new[] { bad }, ed.Highways, ed.HighwayPlaces);
             foreach (var part in new[] { "not the first", "no highway from", "no highway point 7", "earlier", "no activity 99", "no schedule 5", "does nothing more until" }) Assert.Contains(said, x => x.Contains(part));
             var good = new NpcSchedule(1, "Good", new[] { new ScheduleEntry(1, 53508, 53501, 0, 0), new ScheduleEntry(4, 13, 0, 0, 30) });
             Assert.Empty(ScheduleGuide.Problems(new[] { good }, ed.Highways, ed.HighwayPlaces));
+            var night = good with { Entries = new[] { new ScheduleEntry(4, 13, 0, 1320, 0), new ScheduleEntry(4, 1, 0, 420, 0), new ScheduleEntry(4, 13, 0, 720, 0) } };
+            Assert.Empty(ScheduleGuide.Problems(new[] { night }));         // 22:00, 7:00, 12:00: once past midnight
             var stuck = good with { Entries = new[] { new ScheduleEntry(4, 1, 0, 0, 0), new ScheduleEntry(1, 53508, 53501, 0, 0) } };
             Assert.Contains("never runs", Assert.Single(ScheduleGuide.Problems(new[] { stuck }, ed.Highways, ed.HighwayPlaces)));
             var once = good with { Entries = new[] { new ScheduleEntry(4, 1, 0, 0, 5), new ScheduleEntry(4, 32, 0, 1200, 0) } };

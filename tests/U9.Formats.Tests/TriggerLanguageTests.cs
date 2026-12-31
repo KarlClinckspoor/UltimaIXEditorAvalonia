@@ -189,9 +189,9 @@ namespace U9.Formats.Tests
         }
 
         [Theory]
-        [InlineData("cast(0)", "crashes it", false)]
-        [InlineData("cast(48)", "crashes it", false)]
-        [InlineData("trigger_casts(63)", "crashes it", false)]
+        [InlineData("cast(0)", "can crash it", false)]
+        [InlineData("cast(48)", "can crash it", false)]
+        [InlineData("trigger_casts(63)", "can crash it", false)]
         [InlineData("cast(44)", "does nothing", true)]
         [InlineData("cast(23)", "crosshair", true)]
         [InlineData("trigger_casts(11)", "needs a body", true)]

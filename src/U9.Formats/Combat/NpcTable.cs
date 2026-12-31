@@ -15,11 +15,12 @@ namespace U9.Formats.Combat
     public readonly record struct NpcRecord(int Index, string Name, int Hp, int MaxHp, int BaseHp, int Mana, int Defence, int Kind, uint Flags48, uint FlagsC4, int Strength = 0)
     {
         /// <summary>Takes no damage: +0x48 bit 0 or +0xC4 bit 2 (0x43FA10, audit.md).</summary>
-        public bool Invulnerable => (Flags48 & 1) != 0 || (FlagsC4 & 4) != 0;
-        /// <summary>The hostile-creature templates seem to carry 0x08000000 in +0x48 (bandits, gargoyles, undead, beasts).</summary>
+        public bool Invulnerable => (Flags48 & 1) != 0;      // +0xC4 bit 2 is only the short protection after a hit
+        /// <summary>Hostile: looks for enemies by itself (+0x48 0x08000000); others fight only who attacked them.</summary>
         public bool Fighter => (Flags48 & 0x08000000) != 0;
         /// <summary>A kind of person or creature, of which the maps hold many, not one character (+0x48 bit 0x800).</summary>
         public bool IsTemplate => (Flags48 & 0x800) != 0;
+        // +0xC4 bit 0x400, x 1.1 on blows: no record has it; serpent venom sets it while it works.
         /// <summary>Undead or demon: the Staff of the Dead and Gringolet add 10 (+0xC4 bit 0x200).</summary>
         public bool UndeadOrDemon => (FlagsC4 & 0x200) != 0;
         /// <summary>Its attacks do a tenth more (+0xC4 bit 0x400).</summary>

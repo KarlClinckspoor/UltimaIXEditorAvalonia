@@ -92,7 +92,7 @@ namespace U9Editor.App
             var limit = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 8, 0, 0), Children = { new TextBlock { Text = "A fight lasts at most", FontSize = 12, VerticalAlignment = VerticalAlignment.Center }, time } };
             var hint = Text(11);
             hint.Opacity = 0.7;
-            hint.Text = "The number behind a name is its strength, measured in 4,300 fights: 1000 is average.";
+            hint.Text = "The number behind a name is its strength, measured in 20,000 fights: 1000 is average.";
             var left = new DockPanel { Width = 330 };
             var choice = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16, Margin = new Thickness(0, 0, 0, 10), Children = { one, many } };
             var foot = new StackPanel { Spacing = 8, Children = { limit, plan, hint, new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { go, stop } } } };

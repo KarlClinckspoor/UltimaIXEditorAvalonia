@@ -67,7 +67,7 @@ namespace U9Editor.Core
             int Prop(int id) => props.Find(p => p.Id == id)?.Offset32 is int v ? v : 0;
             var s = o.Map.ScaleOf(o);
             var turn = o.Rotation.LengthSquared() < 1e-6f ? Quaternion.Identity : Quaternion.Normalize(o.Rotation);
-            return new Start(o, Prop(0x3C), o.Type == SceneRun.ForceFieldType ? SceneRun.FieldTranslucency(o.Flags) : Prop(0x20), Prop(0x10), (o.Flags & SceneActor.Dormant) != SceneActor.Dormant && !o.Map.IsUnseen(o),
+            return new Start(o, Prop(0x3C), o.Type == SceneRun.ForceFieldType ? SceneRun.FieldTranslucency(o.Flags) : (o.Flags & 0x1000) != 0 ? Prop(0x20) : 0, Prop(0x10), (o.Flags & SceneActor.Dormant) != SceneActor.Dormant && !o.Map.IsUnseen(o),
                              SceneRun.GatePlace(o, ClassOf(o.Type), new Vector3(o.MapX, o.MapY, o.Z), turn), turn,
                              new Vector3(s.X, s.Y, s.Z) / 100 * NpcScale(o.Type), ModelOf(o), Cutscenes.ScriptSlots(o));
         }
@@ -232,8 +232,8 @@ namespace U9Editor.Core
                     case 0x33: Hear(SceneEventKind.Sound, null, b & 0x1FFF, extra: b >> 13); continue;
                     case 0x4C: Hear(SceneEventKind.LoopSound, null, b & 0x1FFF, extra: b >> 13); continue;
                     case 0x4D: Hear(SceneEventKind.StopSound, null, b >> 13); continue;
-                    case 0x35: Hear(SceneEventKind.Music, null, b & 0xFF, extra: (b >> 8) * 100); continue;
-                    case 0x36: Hear(SceneEventKind.StopMusic, null, 0, extra: b * 100); continue;
+                    case 0x35: Hear(SceneEventKind.Music, null, b & 0xFF, extra: (b >> 8) * 100, link: link); continue;
+                    case 0x36: Hear(SceneEventKind.StopMusic, null, 0, extra: b * 100, link: link); continue;
                     case 0x37:
                         Hear(SceneEventKind.Movie, null, b, b < TriggerNames.Movies.Length ? TriggerNames.Movies[b] : null);
                         At(now, () => RunScript(owner, 2));      // its length is not known: it is over at once
@@ -247,7 +247,7 @@ namespace U9Editor.Core
                         if (b != 0) StartTalk(owner, SceneTalk.Hawkwind, b);
                         continue;
                     case 0x63: Fade(b); continue;
-                    case TriggerOp.ChangeMap: goto done;
+                    case TriggerOp.ChangeMap: once = false; goto done;
                     // what only a running game knows
                     case 0x0E: case 0x5B:
                         int value = ((b >> 9) & 7) + (op.Command == 0x5B ? 8 : 0);
@@ -257,7 +257,8 @@ namespace U9Editor.Core
                     case 0x4B: case 0x53: case 0x61: jump = Guess(ops, i, label, (b & 0x1000) != 0 && (b & 0xFFF) > 0); break;
                     case 0x58: case 0x64: jump = Guess(ops, i, label, false); break;
                     // done by the interpreter, nothing to show
-                    case 0x00: case 0x0D: case 0x16: case 0x34: case 0x3F: case 0x52: case 0x5C: case 0x5E: case 0x5F: case 0x60: case 0x62: continue;
+                    case 0x16: picked = null; continue;
+                    case 0x00: case 0x0D: case 0x34: case 0x3F: case 0x52: case 0x5C: case 0x5E: case 0x5F: case 0x60: case 0x62: continue;
                 }
                 if (jump == null)
                 {
@@ -446,14 +447,15 @@ namespace U9Editor.Core
             return r;
         }
 
-        void Hear(SceneEventKind kind, SceneActor actor, int value, string text = null, int extra = 0) => Events.Add(new SceneEvent((int)now, kind, actor, value, text, extra));
+        void Hear(SceneEventKind kind, SceneActor actor, int value, string text = null, int extra = 0, int link = 0) => Events.Add(new SceneEvent((int)now, kind, actor, value, text, extra) { Link = link });
 
         void Fade(int b)
         {
             int step = b & 0x7F;
             bool back = (b & 0x80) != 0;
-            if (step == 0 || ((b >> 8) & 0x7F) == 0) Darkness.Set(now, back ? 0 : 1);
-            else Darkness.Add(now, now + 255 * step, f => (float)(back ? 1 - f : f));
+            float from = Darkness.At(now), to = back ? 0 : 1;
+            if (step == 0 || ((b >> 8) & 0x7F) == 0) Darkness.Set(now, to);
+            else if (from != to) Darkness.Add(now, now + 255 * step * Math.Abs(to - from), f => from + (to - from) * (float)f);
         }
 
         // ---- the camera
@@ -518,7 +520,7 @@ namespace U9Editor.Core
                 case 0x24: Turn(a, b, Vector3.UnitX, own: false); break;
                 case 0x25: Turn(a, b, Vector3.UnitY, own: false); break;
                 case 0x28: RunScript(a, b & 3); break;
-                case 0x2B: Stop(a); break;
+                case 0x2B: Stop(a); a.TimerRun++; a.TimerOn = false; break;
                 case 0x2E: Slide(a, b, 1); break;
                 case 0x54: Slide(a, b, 4); break;
                 case 0x30:
@@ -530,8 +532,9 @@ namespace U9Editor.Core
                 case 0x41: SeeThrough(a, b & 0xFF); break;
                 case 0x43: SeeThrough(a, Math.Clamp(a.Translucency + ((b & 0x8000) != 0 ? -(b & 0xFF) : b & 0xFF), 0, 255)); break;
                 case 0x42: case 0x44: Resize(a, b, add: command == 0x44); break;
-                case 0x56: Face(a, b); break;
+                case 0x56: Face(a, b, TurnsFromSmall); break;
                 case 0x49 when Cast(a, b): break;
+                case 0x03: case 0x1E: case 0x2A: case 0x4E: case 0x5D:
                 case 0x3C: case 0x3D: case 0x49: case 0x50: case 0x55: case 0x59:
                     Hear(SceneEventKind.Other, a, b, TriggerForm.All.FirstOrDefault(f => f.Command == command && f.FixedMask == 0)?.Name ?? $"command {command:X2}");
                     break;
@@ -559,7 +562,12 @@ namespace U9Editor.Core
 
         void Touch(SceneActor a) { if (!a.Touched) { a.Touched = true; touched.Add(a); } if (a.IsAvatar && !a.Shown.At(now)) a.Shown.Set(now, true); }
 
-        static int FadeMs(int b) => Math.Max((b & 3) switch { 1 => 4000, 2 => 2000, _ => 0 }, (b & 0xC) switch { 4 => 4000, 8 => 2000, _ => 0 });
+        /// <summary>How long bits 0-1 fade a thing; it goes at the end of that, even when it shrinks for longer.</summary>
+        static int FadeMs(int b) => (b & 3) switch { 1 => 4000, 2 => 2000, _ => 0 };
+        static int SizeMs(int b) => (b & 0xC) switch { 4 => 4000, 8 => 2000, _ => 0 };
+        /// <summary>Fades and changes of size start and end slowly.</summary>
+        static float Eased(double f) => (float)((1 - Math.Cos(Math.PI * f)) / 2);
+        static float OpacityOf(SceneActor a) => 1 - a.Translucency / 255f;
         static readonly Vector3 Tiny = new(0.01f);
         /// <summary>The template with the sounds of appearing and vanishing, and its categories for the numbers 1 to 8 (0x792F64, 0x792FFC).</summary>
         public const string AppearTemplate = "Appear Disappear";
@@ -574,13 +582,18 @@ namespace U9Editor.Core
             Touch(a);
             int sound = (b >> 4) & 0xF;
             if (sound is > 0 and < 9) Hear(SceneEventKind.Sound, a, 0, VanishSounds[sound - 1]);
-            int fade = FadeMs(b), wait = Math.Max(fade, sound < SoundWait.Length ? SoundWait[sound] : 0);
+            int fade = FadeMs(b) is > 0 and var f ? f : SizeMs(b), wait = Math.Max(fade, sound < SoundWait.Length ? SoundWait[sound] : 0);
             if (fade > 0)
             {
                 Stop(a);
-                if ((b & 0xC) != 0) Grow(a, a.Scale.At(now), Tiny, (b & 0xC) == 4 ? 4000 : 2000);
+                if (SizeMs(b) > 0) Grow(a, a.Scale.At(now), Tiny, SizeMs(b));
+                if (FadeMs(b) > 0) FadeTo(a, a.Opacity.At(now), 0, FadeMs(b));
             }
-            void Hide() => a.Shown.Set(now, false);
+            void Hide()
+            {
+                a.Shown.Set(now, false);
+                if (FadeMs(b) > 0) a.Opacity.Set(now, OpacityOf(a));
+            }
             if (fade == 0) Hide(); else At(now + fade, Hide);
             void End()
             {
@@ -590,7 +603,8 @@ namespace U9Editor.Core
             if (wait == 0) End(); else At(now + wait, End);
         }
 
-        void Grow(SceneActor a, Vector3 from, Vector3 to, int ms) => a.Scale.Add(now, now + ms, f => Vector3.Lerp(from, to, (float)f));
+        void Grow(SceneActor a, Vector3 from, Vector3 to, int ms) => a.Scale.Add(now, now + ms, f => Vector3.Lerp(from, to, Eased(f)));
+        void FadeTo(SceneActor a, float from, float to, int ms) => a.Opacity.Add(now, now + ms, f => from + (to - from) * Eased(f));
 
         void Reveal(SceneActor a, int b)
         {
@@ -605,7 +619,8 @@ namespace U9Editor.Core
             a.Shown.Set(now, a.Source == null || !UnseenKind(a));
             int sound = (b >> 4) & 0xF;
             if (sound is > 0 and < 9) Hear(SceneEventKind.Sound, a, 0, AppearSounds[sound - 1]);
-            if ((b & 0xC) != 0) Grow(a, Tiny, size, (b & 0xC) == 4 ? 4000 : 2000);
+            if (FadeMs(b) > 0) FadeTo(a, 0, OpacityOf(a), FadeMs(b));
+            if (SizeMs(b) > 0) Grow(a, Tiny, size, SizeMs(b));
             else a.Scale.Set(now, size);
         }
 
@@ -630,6 +645,7 @@ namespace U9Editor.Core
         void Resize(SceneActor a, int b, bool add)
         {
             var s = a.Scale.At(now);
+            if (!add && (b & 0xFFF) == 0) return;
             float v = (b & 0xFFF) * 0.01f;
             float One(float old, int leave) => (b & leave) != 0 ? old : Math.Max(0.01f, add ? old + ((b & 0x8000) != 0 ? -v : v) : v);
             a.Scale.Set(now, new Vector3(One(s.X, 0x1000), One(s.Y, 0x2000), One(s.Z, 0x4000)));
@@ -659,6 +675,13 @@ namespace U9Editor.Core
             if (talk != null) Say(talk, 0, used);
         }
 
+        void AfterCamera(Action then)
+        {
+            var shot = current;
+            if (shot == null) { then(); return; }
+            At(shot.EndMs, () => { if (current == null || current == shot) then(); else AfterCamera(then); });
+        }
+
         /// <summary>The steps of a talk one after another, from one of them on.</summary>
         void Say(SceneTalk talk, int from, SceneActor used)
         {
@@ -667,7 +690,15 @@ namespace U9Editor.Core
                 var step = talk.Steps[i];
                 var who = step.Speaker == SceneTalk.Hawkwind && talk.Npc == SceneTalk.Hawkwind ? used
                     : step.Speaker == 0 ? Avatar : OfClass(step.Speaker).Find(a => a.Type == step.Speaker && !a.Gone);
-                if (step.Line == 0) { if (who != null) RunScript(who, step.Script); continue; }
+                if (step.Line == 0)
+                {
+                    var had = current;
+                    if (who != null) RunScript(who, step.Script);
+                    // a talk (not remarks) stands still while a camera move its script began goes on
+                    int then = i + 1;
+                    if (current != null && current != had && talk.Steps.Take(i).Any(s => s.Line != 0 && !s.Remark)) { AfterCamera(() => Say(talk, then, used)); return; }
+                    continue;
+                }
                 // who is not there says nothing; but whom the story brings here is heard, though not seen
                 if (who == null ? !IsElsewhere(step.Speaker) : who.IsDormant) continue;
                 if (who != null && Lines.Exists(l => l.Actor == who && l.EndMs > now))
@@ -767,6 +798,7 @@ namespace U9Editor.Core
         void Stop(SceneActor a)
         {
             a.MoveRun++;
+            a.TurnRun++;
             a.PlayRun++;
             Hold(a);
             if (a.IsNpc) Idle(a);
@@ -778,8 +810,14 @@ namespace U9Editor.Core
             if (a.Rotation.Changes) a.Rotation.Set(now, a.Rotation.At(now));
         }
 
-        /// <summary>The nearest marker with a link (class 1134) within reach of a place.</summary>
-        SceneActor Marker(Vector3 at, int link, int reach = NearMarker)
+        /// <summary>How far activities 23, 25 to 28 and command 56 look for something, and how far up and down.</summary>
+        const int LooksFor = 0x580, LooksUp = 1000;
+
+        /// <summary>
+        /// A marker with a link (class 1134) within reach of a place: the first the game comes to in its walk over the cells of
+        /// the map, by y and then x, or the nearest.
+        /// </summary>
+        SceneActor Marker(Vector3 at, int link, int reach = NearMarker, bool nearest = false)
         {
             SceneActor best = null;
             float bestD = float.MaxValue;
@@ -788,7 +826,8 @@ namespace U9Editor.Core
                 if (m.Gone || m.Link != link) continue;
                 var p = m.Position.At(now);
                 if (Math.Abs(p.X - at.X) > reach || Math.Abs(p.Y - at.Y) > reach) continue;
-                float d = Vector3.DistanceSquared(p, at);
+                if (nearest && Math.Abs(p.Z - at.Z) > LooksUp) continue;
+                float d = nearest ? Vector3.DistanceSquared(p, at) : CellOf(p).Item2 * 1000 + CellOf(p).Item1;
                 if (d < bestD) { bestD = d; best = m; }
             }
             return best;
@@ -810,7 +849,7 @@ namespace U9Editor.Core
             if (m == null) return;
             var to = m.Position.At(now);
             if ((b & 0x40) != 0) to.Z = from.Z;
-            MoveTo(a, to, (b & 0x1F) * 500, () => { RunScript(a, 2); RunScript(m, 2); });
+            MoveTo(a, to, Math.Max(1, b & 0x1F) * 500, () => { RunScript(a, 2); RunScript(m, 2); });
         }
 
         void Slide(SceneActor a, int b, int times)
@@ -874,16 +913,18 @@ namespace U9Editor.Core
                 return;
             }
             if ((b & 0x400) != 0) return;       // the game ends such a turn before it starts
-            int run = a.MoveRun;
+            int run = ++a.TurnRun;
             a.Rotation.Add(now, now + ms, f => By((float)f));
-            At(now + ms, () => { if (run == a.MoveRun && !a.Gone) RunScript(a, 2); });
+            At(now + ms, () => { if (run == a.TurnRun && !a.Gone) RunScript(a, 2); });
         }
 
         void FaceNearest(SceneActor owner, List<SceneActor> targets, int b)
         {
             var at = owner.Position.At(now);
             var t = targets.OrderBy(x => Vector3.DistanceSquared(x.Position.At(now), at)).First().Position.At(now) - at;
-            TurnTo(owner, MathF.Atan2(-t.X, t.Y) + (b & 0x1FF) * MathF.PI / 180, (b >> 11) * 500);
+            int run = ++owner.TurnRun, ms = (b >> 11) * 500;
+            TurnTo(owner, MathF.Atan2(-t.X, t.Y) + (b & 0x1FF) * MathF.PI / 180, ms);
+            At(now + ms, () => { if (run == owner.TurnRun && !owner.Gone) RunScript(owner, 2); });
         }
 
         void TurnTo(SceneActor a, float yaw, double ms)
@@ -932,8 +973,8 @@ namespace U9Editor.Core
                 case 4: case 35: case 36: Patrol(a, target, NearMarker); break;
                 case 24: Play(a, NpcMotion.Gesture(target & 0xFFF), speed: 1 - 0.1 * (target >> 12 & 7), repeat: (target & 0x8000) != 0); break;
                 case 25: case 26: case 27: ReachFor(a, activity, target); break;
-                case 28: Face(a, target); break;
-                case 20: Play(a, 582); break;
+                case 28: Face(a, target, TurnsFrom); break;
+                case 20: Pray(a, target); break;
                 case 23: ListenTo(a, target); break;
                 case 30: Sail(a, target); break;
                 case 3: case 31: case 32: case 33: case 34: Hear(SceneEventKind.Other, a, target, activity switch { 3 => "wanders", 31 => "sits down", 32 => "goes to bed", 34 => "drinks", _ => "gestures" }); break;
@@ -960,12 +1001,17 @@ namespace U9Editor.Core
             });
         }
 
-        void Face(SceneActor a, int link)
+        /// <summary>From how many radians off a character turns: activity 28, and what else makes one turn.</summary>
+        const float TurnsFrom = MathF.PI / 6, TurnsFromSmall = 0.05f;
+
+        static bool Within(Vector3 a, Vector3 b) => Math.Abs(a.X - b.X) <= LooksFor && Math.Abs(a.Y - b.Y) <= LooksFor && Math.Abs(a.Z - b.Z) <= LooksUp;
+
+        void Face(SceneActor a, int link, float from)
         {
             var at = a.Position.At(now);
             var t = link == 0 ? Avatar
-                : Actors.Where(x => !x.Gone && !x.IsAvatar && x != a && x.Link == link).OrderBy(x => Vector3.DistanceSquared(x.Position.At(now), at)).FirstOrDefault();
-            if (t != null) FaceTo(a, t.Position.At(now), MathF.PI / 6);
+                : Actors.Where(x => !x.Gone && !x.IsAvatar && x != a && x.Link == link && Within(x.Position.At(now), at)).OrderBy(x => Vector3.DistanceSquared(x.Position.At(now), at)).FirstOrDefault();
+            if (t != null) FaceTo(a, t.Position.At(now), from);
         }
 
         /// <summary>Turns a character to a place: models face -y. Half a turn a second. Returns how long it takes.</summary>
@@ -982,18 +1028,28 @@ namespace U9Editor.Core
 
         static float Yaw(Quaternion q) => MathF.Atan2(2 * (q.W * q.Z + q.X * q.Y), 1 - 2 * (q.Y * q.Y + q.Z * q.Z));
 
+        /// <summary>A prayer goes on until something else is asked. The game takes one of three by chance; this shows the first.</summary>
+        void Pray(SceneActor a, int link)
+        {
+            if (link != 0) Face(a, link, TurnsFromSmall);
+            if (world.Animation(582) is not { } kneels) return;
+            int run = ++a.PlayRun;
+            a.Animation.Set(now, new ScenePlayed(582, now, false));
+            At(now + Math.Max(1, kneels.EndMs), () => { if (run == a.PlayRun && !a.Gone) a.Animation.Set(now, new ScenePlayed(583, now, true)); });
+        }
+
         void ListenTo(SceneActor a, int type)
         {
             var at = a.Position.At(now);
-            var t = Actors.Where(x => !x.Gone && x != a && x.Type == type).OrderBy(x => Vector3.DistanceSquared(x.Position.At(now), at)).FirstOrDefault();
-            if (t != null) FaceTo(a, t.Position.At(now), MathF.PI / 6);
+            var t = Actors.Where(x => !x.Gone && x != a && x.Type == type && Within(x.Position.At(now), at)).OrderBy(x => Vector3.DistanceSquared(x.Position.At(now), at)).FirstOrDefault();
+            if (t != null) FaceTo(a, t.Position.At(now), TurnsFromSmall);
         }
 
         void ReachFor(SceneActor a, int activity, int link)
         {
             var at = a.Position.At(now);
-            var t = activity == 27 ? Marker(at, link)
-                : Actors.Where(x => !x.Gone && !x.IsAvatar && !x.IsDormant && x != a && x.Link == link).OrderBy(x => Vector3.DistanceSquared(x.Position.At(now), at)).FirstOrDefault();
+            var t = activity == 27 ? Marker(at, link, LooksFor, nearest: true)
+                : Actors.Where(x => !x.Gone && !x.IsAvatar && !x.IsDormant && x != a && x.Link == link && Within(x.Position.At(now), at)).OrderBy(x => Vector3.DistanceSquared(x.Position.At(now), at)).FirstOrDefault();
             if (t == null) return;
             var to = t.Position.At(now);
             double turning = FaceTo(a, to, 0.1f);
@@ -1004,7 +1060,14 @@ namespace U9Editor.Core
                 const float body = 230;       // about a grown person's height in the models, object units
                 int animation = NpcMotion.ReachFor((NpcMotion.Reach)(activity - 25), (to.Z - at.Z) / (body * a.Scale.At(now).Z));
                 Play(a, animation);
-                if (activity == 26) At(now + 633, () => { if (!t.Gone) { t.Shown.Set(now, false); Touch(t); } });
+                if (activity == 26) At(now + 633, () => { if (!t.Gone) { t.Shown.Set(now, false); Touch(t); a.Holds = t; } });
+                if (activity == 27) At(now + 633, () =>
+                {
+                    if (a.Holds is not { Gone: false } held) return;
+                    a.Holds = null;
+                    held.Position.Set(now, to);
+                    held.Shown.Set(now, true);
+                });
             });
         }
 

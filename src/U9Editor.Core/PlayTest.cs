@@ -297,7 +297,7 @@ namespace U9Editor.Core
         {
             var c = new StringBuilder();
             c.Append(CultureInfo.InvariantCulture, $"{TeleportAt} 4DF250 ecx={s.Map}\n");
-            c.Append(CultureInfo.InvariantCulture, $"{TeleportAt} 49ED20 ecx=*850228 $ 0 0 ({s.X}.0,{s.Y}.0,{s.Z + Above}.0) (0.0,0.0,0.0,1.0) 0\n");
+            c.Append(CultureInfo.InvariantCulture, $"{TeleportAt} 49ED20 ecx=*850228 $ 0 0 ({s.X}.0,{s.Y}.0,{s.Z + Above}.0) (1.0,0.0,0.0,0.0) 0\n");
             c.Append(EndFade);
             if (o.Invulnerable) c.Append(CultureInfo.InvariantCulture, $"{TeleportAt + 2} 49B7C0 0 0 0 0 0 0x20 0 0\n");
             if (o.Fly) c.Append(CultureInfo.InvariantCulture, $"{TeleportAt + 2} 49B7F0 0 0 0 0 0 0x20 0 0\n");
@@ -312,7 +312,7 @@ namespace U9Editor.Core
         /// the clock (0x42F020): the opening puts it to 6:20 within its first second.
         /// </summary>
         public static string StartCalls(StartPlace s) => string.Create(CultureInfo.InvariantCulture,
-            $"{TeleportAt} 4DF250 ecx={s.Map}\n{TeleportAt} 49ED20 ecx=*850228 $ 0 0 ({s.X:0.0##},{s.Y:0.0##},{s.Z + Above:0.0##}) (0.0,0.0,0.0,1.0) 0\n{EndFade}{TeleportAt + 0.6:0.0} 42F020 ecx=&{CreatureFights.WorldClock}+A8 0x10000700 {s.Minute * 9000} 0\n");
+            $"{TeleportAt} 4DF250 ecx={s.Map}\n{TeleportAt} 49ED20 ecx=*850228 $ 0 0 ({s.X:0.0##},{s.Y:0.0##},{s.Z + Above:0.0##}) (1.0,0.0,0.0,0.0) 0\n{EndFade}{TeleportAt + 0.6:0.0} 42F020 ecx=&{CreatureFights.WorldClock}+A8 0x10000700 {s.Minute * 9000} 0\n");
 
         /// <summary>The rebuilt program does not run the patch that gives the Avatar things (<see cref="NewGameItems"/>), so the loader does.</summary>
         static string ItemCalls(byte[] program) => string.Concat((NewGameItems.In(program) ?? new List<StartItem>()).Select(i =>

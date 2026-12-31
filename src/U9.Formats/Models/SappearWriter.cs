@@ -23,7 +23,8 @@ namespace U9.Formats.Models
     /// lowest y rising, highest x falling and highest y falling, with 0xFFFF before and after each, padded to 4 bytes.
     /// Every one of the 530,695 faces of the shipped models has its +4, plane, area and size class this way.</para>
     /// <para>Taken from <paramref name="template"/> when given (the model being replaced): the header's value at +0x64
-    /// and the LOD flags but 0x400, which says that a material's texture moves. The materials' +0x02, +0x06 and +0x10 are left 0.</para>
+    /// (the mass, made larger or smaller with the box) and the LOD flags but 0x400, which says that a material's texture moves, and
+    /// the size class (4, 8 or 0x10). The materials' +0x02, +0x06 and +0x10 are left 0.</para>
     /// </summary>
     public static class SappearWriter
     {
@@ -33,7 +34,8 @@ namespace U9.Formats.Models
         public static byte[] Build(IReadOnlyList<ModelTriangle> tris, byte[] template = null)
         {
             if (tris == null || tris.Count == 0) throw new ArgumentException("A model needs at least one triangle.", nameof(tris));
-            if (tris.Count > 0xFFFF) throw new ArgumentException("Too many triangles for a model (65535 at most).", nameof(tris));
+            // the game's collision code reads the numbers of faces as signed 16-bit ones
+            if (tris.Count > 0x7FFF) throw new ArgumentException("Too many triangles for a model (32767 at most).", nameof(tris));
             bool haveTemplate = SappearModel.IsModel(template);
 
             // faces sorted into material runs; corners merged into shared vertices by position
@@ -77,7 +79,11 @@ namespace U9.Formats.Models
             V(0x30, min); V(0x3C, max);
             for (int i = 0; i < 4; i++) U(0x48 + 4 * i, Thresholds[i]);
             V(0x58, centre);
-            if (haveTemplate) U(0x64, BinaryPrimitives.ReadUInt32LittleEndian(template.AsSpan(0x64)));
+            // the physics uses +0x64 as the mass; for a new size it grows with the box
+            float Box(Vector3 a, Vector3 b) { var s = Vector3.Max(b - a, Vector3.One); return s.X * s.Y * s.Z; }
+            Vector3 T(int at) => new(BinaryPrimitives.ReadSingleLittleEndian(template.AsSpan(at)), BinaryPrimitives.ReadSingleLittleEndian(template.AsSpan(at + 4)), BinaryPrimitives.ReadSingleLittleEndian(template.AsSpan(at + 8)));
+            if (haveTemplate) F(0x64, BinaryPrimitives.ReadSingleLittleEndian(template.AsSpan(0x64)) * (T(0x30) == min && T(0x3C) == max ? 1 : Box(min, max) / Box(T(0x30), T(0x3C))));
+            else F(0x64, Math.Max(1, MathF.Abs(tris.Sum(t => Vector3.Dot(t.P0, Vector3.Cross(t.P1, t.P2))) / 6)));
             U(0x90, 0x98); U(0x94, lodAt);
             // limb: id 0, parent 0 (root), scale 1, no move, quaternion (w, x, y, z) = (1, 0, 0, 0)
             V(0x98 + 8, Vector3.One); F(0x98 + 0x20, 1);
@@ -92,6 +98,8 @@ namespace U9.Formats.Models
                 if (tl > 0 && tl + 8 <= template.Length) flags = BinaryPrimitives.ReadUInt32LittleEndian(template.AsSpan(tl + 4));
             }
             flags = runs.Any(r => (faces[r.First].Material & Moving) != 0) ? flags | 0x400 : flags & ~0x400u;      // as in every shipped model; without it moving textures stand still
+            float across = (max - min).Length();       // the size class, by the box's diagonal as in every shipped model
+            flags = flags & ~0x1Eu | (across < 110 ? 4u : across < 1100 ? 8u : 0x10u);
             U(L + 4, flags);
             V(L + 0x0C, centre); F(L + 0x18, radius); V(L + 0x1C, min); V(L + 0x28, max);
             int fo = 0x7C, vo = fo + faceBytes, mo = vo + vertBytes, lo = mo + matBytes;

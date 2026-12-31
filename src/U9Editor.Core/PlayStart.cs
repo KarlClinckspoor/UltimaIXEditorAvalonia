@@ -24,8 +24,8 @@ namespace U9Editor.Core
         };
 
         // What the routine works with, before its code: state (0 waiting for a world, 1 it is up, 2 the Avatar is there,
-        // 4 busy with a step, or done), since when (ms), map, position (3 floats), rotation (4 floats: none), cheats (1 invulnerable, 2 fly).
-        const int MapAt = 8, PositionAt = 12, RotationWAt = 36, CheatsAt = 40, CodeAt = 44;
+        // 4 busy with a step, or done), since when (ms), map, position (3 floats), rotation (4 floats w, x, y, z: none), cheats (1 invulnerable, 2 fly).
+        const int MapAt = 8, PositionAt = 12, RotationWAt = 24, CheatsAt = 40, CodeAt = 44;
         const uint Writable = 0xE0000060;       // code and data; run, read, write
 
         static readonly byte[] Code = Convert.FromHexString(

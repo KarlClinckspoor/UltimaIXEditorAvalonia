@@ -144,7 +144,7 @@ namespace U9.Formats.Triggers.Language
                     if (spell is 0 or > 47)
                     {
                         // raw(...) says exactly what a script holds already, so it only warns
-                        string says = $"the game knows spells 1 to 47; number {spell} crashes it";
+                        string says = $"the game knows spells 1 to 47; number {spell} can crash it";
                         if (s.Raw) Warn(at, says); else Error(at, says);
                     }
                     else if (spell is >= 37 and <= 44 or 46) Warn(at, $"the game does nothing for spell {spell}");
@@ -159,6 +159,16 @@ namespace U9.Formats.Triggers.Language
                 foreach (var s in stmts)
                 {
                     int sound = s.B >> 4 & 15, attribute = s.B & 15;
+                    string idle = s.Cmd switch
+                    {
+                        0x0F when (s.B & 63) > 46 => $"the game has effects 1 to 47, so {(s.B & 63) + 1} shows nothing",
+                        0x1E when (s.B & 0x300) == 0x300 => "SPIN and SPIN_FAST together give no spin",
+                        0x3D when s.B is >= 9 and <= 11 or >= 24 => $"special function {s.B} does nothing",
+                        0x42 or 0x44 when (s.B & 0xFFF) == 0 => "a scale of 0 changes nothing",
+                        0x17 when s.LabelRef != null && s.B == 0 => "a jump to label 0 ends the script, even when there is such a label",
+                        _ => null,
+                    };
+                    if (idle != null) Warn(t.FirstOrDefault(x => x.Line == s.Line && x.Kind != TokenKind.Newline) ?? t[0], idle);
                     string says = s.Cmd switch
                     {
                         0x37 when s.B > 12 => $"the game has movies 0 to 12, not {s.B}",
@@ -386,6 +396,7 @@ namespace U9.Formats.Triggers.Language
                 var s = Interp(0x31, at);
                 Expect("[");
                 s.A = Int(0, 0xFFFF, "an NPC number"); s.ASet = true;
+                if (s.A > 351) Warn(at, $"the game has NPCs 0 to 351, so it ignores {s.A}");
                 Expect("]");
                 Expect(".");
                 if (Accept("schedule")) { Expect("="); s.B = Int(0, 0xFF); }

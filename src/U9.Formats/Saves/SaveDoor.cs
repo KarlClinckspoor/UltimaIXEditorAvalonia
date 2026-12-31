@@ -31,7 +31,7 @@ namespace U9.Formats.Saves
             EndFlight();
             var (x, y, z) = Place;
             var here = ObjectMap.Read((byte[])maps[Map].Clone(), ObjectFileKind.Nonfixed);
-            foreach (var o in Doors(here)) here.Remove(o);
+            RemoveDoors(here);
             if (marker != null)
             {
                 foreach (var o in here.Objects.Where(o => o.Type == 1134 && o.Link == markerLink))
@@ -52,6 +52,16 @@ namespace U9.Formats.Saves
         static List<MapObject> Doors(ObjectMap map) =>
             map.Objects.Where(o => o.Type == 1111 && map.PropertiesOf(o).Any(p => p.Id == PropertySegment.TriggerArea && unchecked((uint)p.Offset32) == DoorArea)).ToList();
 
+        /// <summary>Takes out the doors, and with each the marker <see cref="LeaveThrough"/> put at the very same place, 20 units above it.</summary>
+        static void RemoveDoors(ObjectMap map)
+        {
+            foreach (var door in Doors(map))
+            {
+                foreach (var m in map.Objects.Where(o => o.Type == 1134 && o.MapX == door.MapX && o.MapY == door.MapY && Math.Max(0, o.Z - 20) == door.Z).ToList()) map.Remove(m);
+                map.Remove(door);
+            }
+        }
+
         /// <summary>The maps where a door of <see cref="LeaveThrough"/> is that the Avatar has gone through.</summary>
         List<int> UsedDoors() => maps.Where(m => m.Key != Map && Doors(ObjectMap.Read(m.Value, ObjectFileKind.Nonfixed)).Count > 0).Select(m => m.Key).ToList();
 
@@ -60,7 +70,7 @@ namespace U9.Formats.Saves
             foreach (int m in UsedDoors())
             {
                 var map = ObjectMap.Read((byte[])maps[m].Clone(), ObjectFileKind.Nonfixed);
-                foreach (var o in Doors(map)) map.Remove(o);
+                RemoveDoors(map);
                 maps[m] = map.ToBytes();
             }
         }

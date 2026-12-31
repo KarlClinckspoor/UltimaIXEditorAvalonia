@@ -90,7 +90,8 @@ and the script goes on: a camera move, a movie (0x37), a sound, the processes of
 **Nested scripts.** 0x01, 0x28 and 0x3D can run other scripts in the middle of a script. They save the
 script's state (the pool at 0xAE7C70) and the outer script goes on afterwards. Two paths do **not** save it:
 0x1C when the move is blocked (0x5514C8) and the immediate forms of 0x22/0x24/0x25 (0x550E50). They overwrite
-the outer script's ops, link, trigger and pick list, even when the inner script number is 0, and the outer
+the outer script's link, trigger, options and pick list even when the inner script number is 0 (then only the link for an
+object without a link number and of type 512 or more), and its ops when it is not 0: the outer
 script then carries on in the other script's bytes. 0x37 with a missing movie file is a third (it runs SF2 at once). The
 compiler warns when a later op needs the link.
 
@@ -120,7 +121,7 @@ of the way each run and snaps within 0.05.
 | Cmd | Name | B |
 |---|---|---|
 | 00 | nop | |
-| 0D | set global | global B & 0x1FF = (B >> 9) & 0x7F (a 1,024-byte table at 0x1333E64; scripts reach 0-511) |
+| 0D | set global | global B & 0x1FF = (B >> 9) & 0x7F (a 1,024-byte table at [0x1333E64]; scripts reach 0-511) |
 | 0E | if global | global B & 0x1FF vs (B >> 9) & 7; jump B >> 13 |
 | 5B | if global | as 0E with the value + 8 |
 | 11 | link = | B (the op's link offset is ignored) |
@@ -163,7 +164,7 @@ Property names are the editor's (`ObjectProperties.cs`).
 |---|---|---|
 | 01 | activate | the object's usecode event 2 with B as the order; camera points: `CameraMove`. Orders of gates, doors, lifts, force fields and lights: [exe-research.md](exe-research.md), section 12 |
 | 02 | set link | B; on the trigger it also changes the script's link |
-| 03 | set property | property `[Quantity, Hit Points, Owner, Hint Level][B & 3]` = B >> 4 (table 0x793138; the shipped scripts use Hit Points and Hint Level) |
+| 03 | set property | property `[Quantity, Hit Points, Owner, Hint Level][B & 0xF]` = B >> 4 (table 0x793138; 0 to 3 are meant, higher ones read what lies behind it; the shipped scripts use Hit Points and Hint Level) |
 | 04 | set type | B |
 | 05 | set model | the object's model (record +0x18) = B, through 0x4CD290 (`__thiscall(store, object, B, 0)`). Checked in the running game: Deceit 1's lever script 244 switched a Button's model 1222 → 1239 → 1222 |
 | 06 07 08 | set / clear / **toggle** flags | B's bits mapped to object flags (below); 08 XORs them |
@@ -177,16 +178,16 @@ Property names are the editor's (`ObjectProperties.cs`).
 | 19 | Variable += 1 | |
 | 1A | if Variable | see the branch table |
 | 27 | Variable = random | random below B, keeping its top bit |
-| 1B | glide to marker | the class 1134 object within 0x500 units whose link is B >> 8, in (B & 0x1F) × 0.5 s; 0x20 waits at an obstacle (else SF2 and end), 0x40 keeps the height, 0x80 goes through everything; SF1 of the object and of the marker at the end |
+| 1B | glide to marker | the class 1134 object within 0x500 units whose link is B >> 8, in (B & 0x1F) × 0.5 s, 0 being 0.5 s too; 0x20 waits at an obstacle (else SF2 and end), 0x40 keeps the height, 0x80 goes through everything; SF1 of the object and of the marker at the end |
 | 1C | put at a marker | at once at the marker with link B >> 4; B & 3: 0 no test, 1 or 3 only if free (else SF2), 2 looks for a free place 5 to 25 units round it; 4 takes the marker's rotation; 8 keeps the height |
 | 1E | push to a marker † | a physical push toward the marker with link B & 0xFF (0: no push, but the object can fall); (B >> 8) & 3: 1 a little random spin, 2 ten times as much; 0x400 level |
-| 1D | trigger faces the nearest | the trigger turns to the nearest of the objects, plus B & 0x1FF degrees, in (B >> 11) × 0.5 s |
+| 1D | trigger faces the nearest | the trigger turns to the nearest of the objects, plus B & 0x1FF degrees, in (B >> 11) × 0.5 s; the trigger's SF1 at the end, SF2 when blocked |
 | 20 26 32 | sound | the object's sound, B a *category*, looked up through property 6 and `sfxassoc.flx`, not a sound number (exe-research.md, section 10; 20 plays, 26 the same with a last argument 1 (looped), 32 stops the object's sound: 0x538170) †. Heard in the game: 20(51) on the Rune of Compassion, a shimmering "magic" sound (at the same moment as a 0A fade-in, so the sound could also belong to the fade) |
 | 22 24 25 | turn | round the upright axis (22), the object's x (24) or y axis (25): B & 0x1FF degrees, 0x200 the other way, in (B >> 11) × 0.5 s; 0 is at once, and then 0x400 makes it the new rotation instead of a turn (a timed turn with 0x400 ends in its constructor: no turn, no SF1 or SF2). SF1 at the end, SF2 when blocked. Live †: 22 on Britannia's windvane (script 1427) kept changing its rotation for the next 6 s |
 | 28 | run script | the object's OO1, OO2, SF1 or SF2 (B & 3) |
 | 29 | if has any flags | flag set when the object has any of B's mapped flags (B & 0x1FFF) |
 | 3B | if has all flags | flag set when it has all of them |
-| 2B | stop its processes † | 0x576E50(object, −1): every running process whose vf4C claims the object is ended (vf14), chained ones included. The engine calls it too when it teleports or moves an object and when an AI goes away. Watched in the game: at Yew's archery range the lever's OO A (script 2792, `1B` to the target) set the target sliding toward its marker (a mover's handle in record +0x1C). Its OO B (script 2793, `2B`) 1.5 s later stopped it about 74 units short and cleared +0x1C. Pulled again, it moved on |
+| 2B | stop its processes † | 0x576E50(object, −1): every running process whose vf4C claims the object is ended (vf14), chained ones included. The engine calls it too when it teleports or moves an object and when an AI goes away. Watched in the game: at Yew's archery range the lever's OO A (script 2792, `1B` to the target) set the target sliding toward its marker (record +0x1C, the property chain, went from 0 to a new property). Its OO B (script 2793, `2B`) 1.5 s later stopped it about 74 units short and took the property away again. Pulled again, it moved on |
 | 2E 54 | move along the axes † | an `AbsItemMover` (0x54B1D0): B & 3 x (1 +, 2 −), B & 0xC y (4, 8), B & 0x30 z (0x10, 0x20); (B >> 9) × 16 units less one step (the mover ends when its counter reaches 1; at least one step); 4 units every 100 ms, 0x100 twice as fast; 54 is 2E four times as fast. 0x40 goes through everything, 0x80 waits at an obstacle, else SF2 and end; SF1 at the end. Live: 2E (script 4997, B 0x1F60) lowered three objects 232 units within 2 s |
 | 38 | float † | the drawn model bobs (once in 3 s) and circles (0.0005 radians a ms) for good, from a random phase; the object itself stays where it is: radius (B & 0x7F) × 0.2 units, 0x80 the other way round, height ((B >> 8) & 0x7F) × 0.2 units |
 | 39 | follow a path † | along the class 1134 objects with links B & 0x7FF, + 1, + 2 ..., then round again; B >> 11: ms for each unit of the way. SF1 of marker and object at each, SF2 when blocked |
@@ -219,17 +220,37 @@ Property names are the editor's (`ObjectProperties.cs`).
 |---|---|---|---|---|---|---|---|---|---|---|
 | object flag | 0x2 | 0x40 | 0x8 | 0x100 | 0x400 | 0x4000 | 0x8000 | 0x10000 | 0x20000 | 0x40000 |
 
-B bits 0x10, 0x40 and 0x80 map to nothing. What most object flags mean is still open (0x10 is "has a live
-instance", 0x40000 is on markers and zones).
+B bits 0x10, 0x40 and 0x80 map to nothing. The flags of an object:
+
+| flag | meaning |
+|---|---|
+| 0x1 | fixed object: no properties, cannot be used or dragged |
+| 0x2 | solid |
+| 0x4 | in limbo, on no map (only while running) |
+| 0x8 | no reader found |
+| 0x10 | has a live instance (only while running) |
+| 0x20 | in the drawing list (only while running) |
+| 0x40 | cannot be pointed at; a lamp with it gives no light |
+| 0x80 | given or equipped by the game; deleted when its owner dies |
+| 0x100 | with 0x40000: hidden until a script shows it. Alone on a creature: friend only of others that have it |
+| 0x200 | inside a container |
+| 0x400 | temporary: deleted when its area is unloaded |
+| 0x800 | its window is open |
+| 0x1000 | translucent |
+| 0x2000 | does not block the camera (from type flag 0x08) |
+| 0x4000 | on, open, in use. Generator and fog area: switched off. Zone: nothing on entering. Light source 1510: lit only at night |
+| 0x8000 | locked (chest, door), under way (lift, gate). Zone: nothing on leaving |
+| 0x10000 | by type. Zone: does not count an arrival by map change. Teleporter: takes everybody |
+| 0x20000 | door open; a light that has burned before |
+| 0x40000 | not drawn |
+| 0x80000 | has a speech or sound playing |
+| 0x100000 | entered in several cells |
+| 0xFFC00000 | slot number while running; all set: none |
+
+A trigger zone runs OO A once when somebody comes in and OO B once when they leave, nothing in between (0x4CEE60, 0x632C40).
+The kinds of damage of command 50 (table 0x7931A8), 0 to 10: 0x1, 0x2, 0x4, 0x8, 0x10, 0x20, 0x40, 0x80, 0x100, 0x200, 0x400.
+The sizes of an effect (0F, table 0x793188), 0 to 7: 1, 8, 20, 40, 90, 170, 300, 500; each effect uses its two in its own way.
 
 ## Open
 
-- The meaning of object flags 0x100, 0x4000, 0x40000; what a timed turn (22, 24, 25) does with 0x400; the two sizes of
-  each effect (0F); 0x3C's 0x800; damage kinds 4, 5 and 9; the missile kinds (2A) above 5; 0x37's success test; the Tint channel order.
-- Whether a trigger zone runs its script once on entry or every frame while the Avatar is inside. Seen so far: a
-  zone (class 1111) runs its OO A as the Avatar arrives, even by teleport. The call comes from class 1111's usecode
-  event 4 handler (0x632C40, the call returning to 0x632EE2). Zones on Earth (script 3132) and on map 201 (script
-  1045) each ran once in the 10 s that followed, not every frame. A teleport 64 units above a zone that floats high
-  (Britannia's at z 5700) did not set it off.
-- The editor's `TriggerScripts.Describe` adds the link offset to 0x11, which the game ignores: fix with the
-  language work.
+- The missile kinds (2A) above 5.

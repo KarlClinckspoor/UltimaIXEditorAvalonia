@@ -27,9 +27,9 @@ Five programs were compared: 1.03, 1.05, 1.07, 1.18 and GOG's 1.19f, the officia
 | Not found | 1 | 1 | 1 | 0 | – |
 
 - One byte pattern for each of the two functions, with addresses left open, finds it exactly once in all five.
-- The one not found is 0x61A920 (give a character an amount of an item).
-- **Not known yet**: whether the global variables and the layout of the conversation object are the same in the older
-  versions. Equal function sizes make it likely for 1.18, not certain.
+- 0x61A920 (give a character an amount of an item) is another, shorter function there: it only adds to what the person has, gold for the
+  Avatar included.
+- The conversation object is the same in all five versions. The global variables have other addresses in each.
 
 ## How it works
 

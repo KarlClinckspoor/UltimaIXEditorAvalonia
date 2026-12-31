@@ -300,10 +300,10 @@ What the [manual](docs/MANUAL.md) leaves out: the rules behind the features, and
   in no subchunk list (a bag on Britannia holds coins, two silks and a white potion).
 - Trigger scripts (`TRIGGERS.FLX`, run by u9.exe's interpreter at 0x54F850 in the GOG exe): 6,708 scripts of 6-byte
   ops (u16 op, u16 A, u16 B) using about 90 commands. The op's high byte's low 5 bits minus 16 offset the script's
-  current link (0: no link); A's low 13 bits are the object type (0x1FFF any). The current link starts as the
+  current link (0: no link); A's low 13 bits are the usecode class (0x1FFF any). The current link starts as the
   triggering object's link; 0x11 sets it, 0x2C sets how far away targets may be (B x 128 object units, default 10
-  points), 0x1F changes map. Most commands are sent to each object of the type and link in range as an event of its
-  type's compiled usecode, with B: 0x01 activates (a camera point moves the camera; a timer starts), 0x28 makes the
+  points), 0x1F changes map. The interpreter does 38 commands itself; the others are done to each object of the
+  class and link in range: 0x01 activates by an event of its usecode (a camera point moves the camera; a timer starts), 0x28 makes the
   objects run their own script B & 3 (OO Trigger A, B, SF Trigger A, B) at once.
 - Usecode: `TYPES.DAT`'s +4 is a type's usecode class; u9.exe binds event handlers to classes from 16 tables of
   {u16 class, u8 event, u32 handler} at 0x7A2488-0x7A9C30 (536 classes), falling back along the classes' chain.
@@ -321,7 +321,8 @@ What the [manual](docs/MANUAL.md) leaves out: the rules behind the features, and
   distance from that centre to the farthest vertex, +0x1C / +0x28 the same centre and radius again, +0x30 / +0x3C the
   box. The box's maximum starts at FLT_MIN rather than -FLT_MAX in the original tool, so no maximum is below ~0
   (that reproduces 3,008 of 3,112 one-limb headers; the rest keep vertices no face uses). +0x58 repeats the centre;
-  +0x64 is not understood. LOD blocks repeat centre, radius and box at +0x0C / +0x18 / +0x1C. A face's plane is at
+  +0x64 is the mass for the physics (the program names it a volume, but 805 of 1,042 models looked at hold another
+  number than their mesh's volume). LOD blocks repeat centre, radius and box at +0x0C / +0x18 / +0x1C. A face's plane is at
   +0x5C (normal) and +0x68 (distance, n·p + d = 0). The four lists after the materials are for the collision
   test: the faces by lowest x rising, lowest y rising, highest x falling and highest y falling, with 0xFFFF before and
   after, padded to 4 bytes. It also reads each corner's +4 (signed distance in bytes from the corner to its vertex), a

@@ -25,12 +25,12 @@ namespace U9.Formats.Flx
     /// <para>Layout (all little-endian):</para>
     /// <list type="bullet">
     /// <item>0x00, 0x4C bytes: comment, blank (spaces) in every shipped file.</item>
-    /// <item>0x4C, u32: unknown, 0 in every shipped file.</item>
+    /// <item>0x4C, u32: not used, 0 in every shipped file.</item>
     /// <item>0x50, u32: number of directory slots.</item>
-    /// <item>0x54, u32: unknown, 2 in every shipped file (probably a version).</item>
-    /// <item>0x58, u32 and 0x5C, u32: both the total file size.</item>
-    /// <item>0x60, 0x20 bytes: unknown, the u32 at 0x68 is 1 in every shipped file.</item>
-    /// <item>0x80: directory, one (u32 offset, u32 length) per slot. Offset 0 means the slot is empty.</item>
+    /// <item>0x54, u32: version, 2.</item>
+    /// <item>0x58, u32: file size. 0x5C, u32: end of the records, the same.</item>
+    /// <item>0x60, u32: checksum, not checked. 0x68, u32: alignment, 1; the game divides by it, so never 0. The rest is not used.</item>
+    /// <item>0x80: directory, one (u32 offset, u32 length) per slot. Length 0 means the slot is empty.</item>
     /// </list>
     /// Records are read on demand from the source file, so the 300 MB bitmap archives open instantly.
     /// The archive keeps the source file open until it is disposed.

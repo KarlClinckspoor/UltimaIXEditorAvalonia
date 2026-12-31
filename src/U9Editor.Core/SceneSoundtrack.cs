@@ -63,7 +63,7 @@ namespace U9Editor.Core
                 {
                     // the last piece asked for is the one heard; it goes on in a loop
                     int fade = 0;
-                    if (events.Skip(i + 1).FirstOrDefault(n => n.Kind is SceneEventKind.Music or SceneEventKind.StopMusic) is { } next) { until = next.Ms; fade = next.Extra; }
+                    if (events.Skip(i + 1).FirstOrDefault(n => n.Kind == SceneEventKind.Music || n.Kind == SceneEventKind.StopMusic && n.Link == e.Link) is { } next) { until = next.Ms; fade = next.Extra; }
                     if (files.Music(e.Value) is not { } m) continue;
                     float Fade(double ms) => MusicVolume * (float)(Math.Clamp((ms - e.Ms) / Math.Max(1, e.Extra), 0, 1) * (ms < until ? 1 : Math.Clamp(1 - (ms - until) / Math.Max(1, fade), 0, 1)));
                     Add(m, e.Ms, until + fade, true, 1, ms => (Fade(ms), Fade(ms)));

@@ -14,7 +14,7 @@ namespace U9Editor.Core
         public TerrainTool Tool = TerrainTool.Raise;
         /// <summary>Radius in points; the height tools fade out towards it.</summary>
         public float Radius = 4;
-        /// <summary>Raise / Lower / Roughen: point heights (quarter world units) per dab at the centre. Smooth / Flatten: 0-1 of the way per dab.</summary>
+        /// <summary>Raise / Lower / Roughen: point heights (4 object units each) per dab at the centre. Smooth / Flatten: 0-1 of the way per dab.</summary>
         public float Strength = 8;
         /// <summary>Flatten: the height to flatten to; null takes the height under the first dab.</summary>
         public int? FlattenTo;

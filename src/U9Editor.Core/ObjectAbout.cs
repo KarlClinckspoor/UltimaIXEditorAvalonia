@@ -27,7 +27,7 @@ namespace U9Editor.Core
         public IReadOnlyList<SceneEntry> Scenes { get; init; } = Array.Empty<SceneEntry>();
         public Func<int, string> MapName { get; init; } = n => null;
 
-        const int Timer = 1094, Marker = 1134, Sound = 1255, LightArea = 5269, ColourField = 5609;
+        const int Timer = 1094, Marker = 1134, Sound = 1255, FogArea = 5269, SunRemover = 5609;
         const int Reveal = 0x0A, Conceal = 0x09;
         const int ScriptLines = 3;
 
@@ -41,7 +41,7 @@ namespace U9Editor.Core
             var lines = new List<string>();
             if (kind == ObjectFileKind.Fixed)
             {
-                lines.Add("Scenery: it cannot be moved, used or changed by scripts in the game.");
+                lines.Add("Scenery: scripts cannot find, move or change it, and it cannot be picked up.");
                 return (Title(o), lines);
             }
             var props = o.Map.PropertiesOf(o);
@@ -74,7 +74,8 @@ namespace U9Editor.Core
                 {
                     var (near, far) = Spawns.SensorOf(o);
                     lines.Add("Invisible. It runs a script when the Avatar comes near, and another when the Avatar goes away.");
-                    (first, second) = ($"Nearer than {Points(near)} points", $"Farther than {Points(far)} points");
+                    if (((props.Find(p => p.Id == PropertySegment.MiscUsecode1)?.A ?? 0) & 0x1000) == 0) lines.Add("It is off until a script starts it.");
+                    (first, second) = ($"Nearer than {Points(near)} points", far > 0 ? $"Farther than {Points(far)} points" : "Never by distance (no outer circle)");
                     break;
                 }
                 case Timer:
@@ -84,7 +85,7 @@ namespace U9Editor.Core
                     if (t == null) { lines.Add("It has no time (property Timer)."); break; }
                     double all = t.B / 100.0, pause = all * (t.A >> 4 & 15) / 10;
                     string S(double s) => s.ToString("0.##", CultureInfo.InvariantCulture) + " s";
-                    lines.Add(((t.A & 2) != 0 ? "Starts when a script starts it" : "Starts by itself") + ((t.A & 1) != 0 ? ", and begins again each time." : ", once."));
+                    lines.Add(((t.A & 2) != 0 ? "Starts when a script starts it" : "Starts by itself each time this part of the map is loaded, if it is not running already") + ((t.A & 1) != 0 ? ", and begins again each time it ends." : ", and runs through once."));
                     (first, second) = pause > 0 ? ($"After {S(pause)}", $"After {S(all)}") : ($"After {S(all)}", "Its second script");
                     break;
                 }
@@ -97,7 +98,7 @@ namespace U9Editor.Core
                 {
                     lines.Add("Invisible. A sound comes from here.");
                     int? P(int id) => props.Find(p => p.Id == id)?.A;
-                    if (P(0x92) is int sample) lines.Add($"Sound sample {sample}{(P(0x90) is int a && P(0x91) is int b ? $", range {a} to {b}" : "")}.");
+                    if (P(0x92) is int sample) lines.Add(sample == 0 ? "It has no sound." : $"Sound {sample - 1}{(P(0x90) is int a && P(0x91) is int b ? $", range {a} to {b}" : "")}.");
                     break;
                 }
                 case CameraPoint.Type:
@@ -118,8 +119,18 @@ namespace U9Editor.Core
                     if ((o.Flags & 0x4000) != 0) lines.Add("It is switched off now (flag 0x4000).");
                     break;
                 }
-                case LightArea: lines.Add("Invisible. It changes the light around it."); break;
-                case ColourField: lines.Add("An invisible helper of the game."); break;
+                case FogArea:
+                {
+                    var fog = props.Find(p => p.Id == 0x62);
+                    lines.Add(fog == null ? "Invisible. It colours and thickens the fog around it."
+                        : $"Invisible. It colours and thickens the fog while the camera is within {((fog.A & 0x7FFF) / 2.0).ToString("0.#", CultureInfo.InvariantCulture)} points, most in the middle ({fog.B & 0xFF} %).");
+                    if ((o.Flags & 0x4000) != 0) lines.Add("It is switched off now (flag 0x4000).");
+                    break;
+                }
+                case SunRemover:
+                    int dark = props.Find(p => p.Id == 0x52)?.A ?? 1000;
+                    lines.Add($"Invisible. It keeps daylight out: none within {Points(dark / 2)} points of it, all again from {Points(dark)} points on. Only the nearest one counts.");
+                    break;
                 default:
                     if (o.Type <= TypeCatalog.LastCreature) lines.Add("A character or creature.");
                     else if (Types != null) lines.Add(Kind(o));

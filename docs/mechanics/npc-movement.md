@@ -1,6 +1,6 @@
 # How NPCs and creatures find their way
 
-From reading the decompile (2026-11-25) and checking the data. The A* search itself is read but not audited. The
+From reading the decompile (2026-11-25) and checking the data. The A* search was checked against the source on 2026-12-30. The
 `highway.dat` layout is checked against the shipped file in full. Addresses are in
 [exe-research.md](../exe-research.md) section 7.
 
@@ -14,15 +14,16 @@ a pathfinder for that move. It lays a small grid along the straight line from th
 - cells about the creature's width (its radius × √2, at most 64 units);
 - at least 10 cells along the line, up to 15 across it.
 
-It then runs A* over the grid:
+The creature walks straight at first and uses the grid when something is in the way. The game then runs A* over it:
 - moves to the four neighbours cost 1 each;
 - the estimate is the number of cells to the goal (Manhattan distance);
 - the work is spread over several frames;
-- if the goal can't be reached, the creature heads for the closest cell it found.
+- if the goal can't be reached, the creature heads for the closest cell it found when the mover asks for that (strolls and
+  detours); otherwise the walk fails.
 
 **What blocks the way is the level itself.** To try a cell, the game puts the creature's own collision body there,
 asks the physics code how high the ground is, and takes the body back. A cell is open when:
-- the step up or down from the cell before is small enough, or a little larger on a gentle slope;
+- the step up or down from the cell before is small enough;
 - and the slope isn't too steep.
 
 These limits are the creature's own. The cell where the target object itself stands counts as open.
@@ -45,7 +46,7 @@ where Britannia's marker with link 53501 stands.
 |---|---|
 | Header | u32 point count (815), u32 highway count (149) |
 | Points | point count × 12 bytes: u32 id (a marker's link), u32 x, u32 y (object units, 128 per terrain point) |
-| Highways | u32 byte size (2,612), then highway count records of u16 words: from-point, to-point, point count, cost, 0, then the point ids in order (the first is from, the last to) |
+| Highways | u32 byte size (2,612), then highway count records: u16 from-point, u16 to-point, u16 point count, i32 cost, then the u16 point ids in order (the first is from, the last to) |
 
 - The cost is the path's length in object units divided by 16. For example, highway 53508 → 53501 has 8 points,
   1,318 units long, cost 82.

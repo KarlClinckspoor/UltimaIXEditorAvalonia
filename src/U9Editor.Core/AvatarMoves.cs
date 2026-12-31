@@ -21,8 +21,8 @@ namespace U9Editor.Core
         public const float None = float.NegativeInfinity;
         const int Cell = 128;
         const uint SolidFlag = 2;
-        /// <summary>Both set: a thing that is not there until a script shows it.</summary>
-        internal const uint AbsentFlags = 0x40100;
+        /// <summary>Both set: a thing that is not there until a script shows it. Hidden alone hides it as well, but no script can bring it back.</summary>
+        internal const uint AbsentFlags = 0x40100, Hidden = 0x40000;
         const int MeshCollision = 0x100, Immovable = 255, FaceNotTouched = 0x10, NpcTypes = 512;
 
         /// <summary>The links of the objects that come with the Avatar: a detector zone around a building shows its furniture when they walk in, and hides it when they leave.</summary>
@@ -32,7 +32,7 @@ namespace U9Editor.Core
         /// <summary>Whether an object holds the Avatar up and stands in the way. Characters do too, but they move about, so they do not count.</summary>
         public static bool Solid(MapObject o, HashSet<int> furnished) =>
             !o.Removed && o.Type >= NpcTypes && o.Type != TypeTable.PlaceholderType && (o.Flags & SolidFlag) != 0
-            && ((o.Flags & AbsentFlags) != AbsentFlags || furnished.Contains(o.Link));
+            && ((o.Flags & Hidden) == 0 || (o.Flags & AbsentFlags) == AbsentFlags && furnished.Contains(o.Link));
 
         /// <summary>Things that can be moved and have no mesh of their own count as the box around them (0x5650D0) when they are one part.</summary>
         static bool Movable(MapObject o, TypeTable types) =>
@@ -309,7 +309,7 @@ namespace U9Editor.Core
         public static AvatarMoves Of(MapEditor editor, SceneFiles files, TypeTable types, Func<int, byte[]> readModel)
         {
             float scale = files.Npcs is { } npcs ? npcs.ScaleOf(0).X / 100f : 0.8f;
-            var water = editor.Terrain == null ? null : types == null ? (x, y) => editor.Terrain.WaterLevel : LocalWater.HeightOf(editor.Terrain, editor.Nonfixed, types);
+            var water = editor.Terrain == null ? null : types == null ? (x, y) => editor.Terrain.WaterLevel : LocalWater.WavyHeightOf(editor.Terrain, editor.Nonfixed, types);
             return new AvatarMoves(editor.Raster, new[] { editor.Fixed, editor.Nonfixed }, types, readModel, files.Animation, water, scale);
         }
 
@@ -459,19 +459,37 @@ namespace U9Editor.Core
                 WayTrouble? now = null;
                 if (z == StandingGround.None) { now = WayTrouble.NoGround; z = at.Z; }
                 else if (swim > z) { now = WayTrouble.DeepWater; z = swim; }
-                else if (z - began > StepUp * Scale)
+                else if (z - began > StepUp * Scale && !Climbs(at, p, slope))
                 {
                     now = WayTrouble.StepTooHigh;
                     z = Math.Max(at.Z, terrain.HeightAt(p.X / 128, p.Y / 128) * 4);      // past a wall, not over it
                 }
                 else if (z > began && slope > Steep) now = WayTrouble.TooSteep;
                 else if (began - z > Drop * Scale) now = WayTrouble.Fall;
-                else if (z < began && slope > Steep) now = WayTrouble.Slide;
+                else if (z <= began && slope > Steep) now = WayTrouble.Slide;
                 p.Z = z;
                 if (now is { } trouble && now != had) troubles.Add((trouble, p));
                 had = now;
                 length += Vector3.Distance(at, p);
                 path.Add(at = p);
+            }
+            // a stride the game refuses it tries again with half, a quarter and an eighth of the length, each from its own start
+            bool Climbs(Vector3 a, Vector3 b, float steep)
+            {
+                for (int parts = 1; parts <= 4; parts *= 2)
+                {
+                    float z = a.Z;
+                    bool fits = true;
+                    for (int i = 1; i <= parts && fits; i++)
+                    {
+                        var q = Vector3.Lerp(a, b, i / (float)parts);
+                        var (up, slope) = ground.Under(q with { Z = z });
+                        fits = up != StandingGround.None && up - z <= StepUp * Scale && (up <= z || slope <= Steep);
+                        z = up;
+                    }
+                    if (fits) return true;
+                }
+                return false;
             }
             return new RunPlan(path, length, flat, length > 0 ? length / Speed + StartSeconds : 0, troubles, to.Z - at.Z);
         }

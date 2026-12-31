@@ -33,7 +33,7 @@ Contents
   (quest givers, shrines, scenery NPCs) never act on their own. **[H]** (also in `exe-research.md`)
 * An AI object is a **process-like object with a vtable** (about 90-140 slots). Its base class is `AI_Base` (vtable
   0x743E88, 92 slots, constructor `AI_Base_ctor_0043BFF0`). It holds pointers to its NPC record (+0x0C), to its world
-  object (+0x18), to the movement and animation controllers (+0x10 and +0x14), and the record number (+0x20). **[H]**
+  object (+0x18), to the animation and movement controllers (+0x10 and +0x14), and the record number (+0x20). **[H]**
 * **Updates and events.** The brain runs in virtual slot 0x150 (a per-frame update in most classes). Animation events
   (an attack animation reaching its hit frame) arrive in slot 0xB0, with the animation id and an event argument. Slot
   0x04 starts an attack (in `AI_Base` it only forgets who the last one hit). Save and load are slots 0xDC and
@@ -56,7 +56,7 @@ handler. Kind 43 shares kind 33's class. **[H]** (the switch; `exe-research.md` 
 | kind | class (vtable or constructor) | object size | examples (records) |
 |---|---|---|---|
 | -1 | none | - | Captain Wolford 4, Court Guard 105, shrines |
-| 0 | `Class_00741CA8` (Avatar controller, 138 slots, `ctor_00416300`) | 0x2D0 | Avatar 0, Castleguard1 154, Creeper 197, Door Mimic 199 |
+| 0 | `AI_Avatar` (`Class_00741CA8`, 138 slots, `ctor_00416300`) | 0x2D0 | Avatar 0, Castleguard1 154, Creeper 197, Door Mimic 199 |
 | 1 | `AI_GiantBat` (`AI_GiantBat_ctor_004A7570`) | 0x2A0 | Giant Bat 193 |
 | 2 | `AI_VampireBat` (`ctor_005B2B60`, calls the Giant Bat constructor) | 0x2B8 | Vampire Bat 35 |
 | 3 | `AI_Vulture` (`ctor_005B4380`) | 0x2B8 | Vulture 187 |
@@ -117,7 +117,7 @@ handler. Kind 43 shares kind 33's class. **[H]** (the switch; `exe-research.md` 
 | 60 | `AI_Chicken` (vtable 0x749E58) | 0x224 | Chicken 145 |
 | 61 | `Class_00746B78` (`ctor_004A72E0`, humanoid) | 0x258 | generic ghosts, Salvador 89 |
 | 62 | `Class_007506A8` (`ctor_005B5AF0`, humanoid) | 0x260 | guards, wyrmguards, Dupre 243 |
-| 63 | `Class_00750890` (`ctor_005B6080`, humanoid) | 0x23C | no template creature uses it in the data I looked at |
+| 63 | `Class_00750890` (`ctor_005B6080`, humanoid) | 0x23C | no template creature |
 
 The kind of each template is **[H]** from `runtime/NPC.FLX` (record +0x44); the class names for sizes and constructors
 are **[H]** from the switch; the creature each class "is" follows from the kinds that reach it.
@@ -155,6 +155,14 @@ fish share `AI_FishBase_ctor_0053FE80`; the spiders share `AI_Spider_ctor_004A85
 
 | slot | function | what it does |
 |---|---|---|
+| 0x08, 0x0C, 0x10 | | StartBlock, Stun, EndStun |
+| 0x18, 0x1C | | BlocksNaturalAttack, BlocksWeaponAttack |
+| 0x28, 0x2C, 0x30 | | OnHit, OnBlockedHit, OnIncomingAttack |
+| 0x38, 0x3C, 0x40, 0x60 | | OnHitLanded, OnAttackBlocked, OnNpcDied, OnKill |
+| 0x70, 0x90 | | FaceNpc, GetRadius |
+| 0xBC, 0xCC | | OnPathFinished, OnEffectEvent |
+| 0xD0, 0xD4, 0xEC, 0xF0 | | MoveToPoint, MoveToNpc, StartCombat, EndCombat |
+| 0x160 | | AcceptsTarget |
 | 0x04 | `vf004_0043DC80` | **StartAttack**: the base only forgets who the last attack hit |
 | 0x20 | `vf020_0043F0F0` | **OnDeath**: sets the dead flag (the mage versions cancel a running cast first) |
 | 0x64 | `vf064_0043EC70` | **one wander step** (section 4) |
@@ -165,12 +173,12 @@ fish share `AI_FishBase_ctor_0053FE80`; the spiders share `AI_Spider_ctor_004A85
 | 0xB0 | (per class) | animation-event handler |
 | 0xDC, 0xE0 | `vf0DC_0043C440`, `vf0E0_0043C760` | save, load |
 | 0xE4 | `AI_Base_InitCommon_0043CB00` | common initialiser, called from each class's init |
-| 0x100 | `vf100_0043D0B0` | helper of the target list |
-| 0x11C | `vf11C_0043CC50` | "is active" test (returns whether the AI may think this frame) |
+| 0x100 | `vf100_0043D0B0` | RemoveCandidate, of the target list |
+| 0x11C | `vf11C_0043CC50` | CanAct (returns whether the AI may think this frame) |
 | 0x124 | `vf124_00416B20` | **CanAttack** (always 1 in the base) |
 | 0x128 | `vf128_0043CF30` | **engage**: choose a target (below) |
 | 0x12C | `vf12C_0043CEF0` | return the candidate with the smallest score (99999 as the start value) |
-| 0x134 | `vf134_0043CC30` | clear the current target state |
+| 0x134 | `vf134_0043CC30` | ClearEnemyLists |
 | 0x13C | `vf13C_0043CD30` | **build the candidate list** (below) |
 | 0x140 | `vf140_0043CE60` | scale the stored scores of the enemy lists and the current target |
 | 0x148 | `vf148_0043EAB0` | **notice test** (below) |
@@ -181,8 +189,10 @@ The humanoid base `Class_007483E8` adds: slot 0x00 destructor, 0x04 (`vf004_004B
 current state and refreshes the target), 0x20, 0xB0 (`AI_HumanoidWeaponDispatch_004BAD10`, **the weapon dispatcher**),
 0x184 (`AI_Humanoid_ArmNothing_004B7F60`, an empty "arm" method that the classes override), 0x188
 (`AI_FindCarriedWeaponOfClass_004B7F70`), 0x1B8 (can attack), 0x1BC (`vf1BC_004B9520`, **ShootArrow**; what a humanoid
-does in a fight is in the FightStep of its class, for example the archer's 0x51C930 and the mage's 0x4DD2F0; it also calls `Combat_EnvironmentDamage_004F89E0`) and many movement helpers 0x170-0x1CC. **[H]** for the
-slots and names, **[M]** for the one-line meanings (only some bodies were read).
+does in a fight is in the FightStep of its class, for example the archer's 0x51C930 and the mage's 0x4DD2F0; it also calls `Combat_EnvironmentDamage_004F89E0`) and helpers for weapons and
+animations: 0x170 EquipWeapon, 0x174 IsDrawingWeapon, 0x178 IsSheathingWeapon, 0x17C PlayAttackVoice, 0x180 PlayWeaponSound, 0x18C
+LoadWeaponTrailParams, 0x190 TakeArrowFromQuiver, 0x194 ReturnArrowToQuiver, 0x198 TakeArrowFromInventory, 0x19C DrawWeapon, 0x1A0
+SheatheWeapon, 0x1A4 StopBlock, 0x1A8 KnockDown, 0x1AC StartGetUp, 0x1B0 IsBusy, 0x1B4 IsWeaponDrawn. **[H]** for the slots and names.
 
 ---
 
@@ -197,14 +207,15 @@ slots and names, **[M]** for the one-line meanings (only some bodies were read).
   `ActivityLeanOnWall`, `ActivityReadBook`, `ActivityShipPatrol`, `ActivityWalkToMarker`, `ActivityCreatureIdle`, ...),
   each driven by a coordinator (`ActivityCoordinator` and about 24 `MasterActivity...` classes). The property
   **0x44 "Default Activity"** on a placed NPC names the activity and its target (A, B). The activity list, not the
-  AI class, decides what an NPC does when nothing is hostile. What each activity does, and the schedules, are in [npc-schedules.md](npc-schedules.md). **[M]** (class names and the
+  AI class, decides what an NPC does when nothing is hostile. What each activity does, and the schedules, are in [npc-schedules.md](npc-schedules.md). A fight puts the combat activity in
+  its place, and the end of the fight gives the character back. **[H]** (class names and the
   property name; `PropertyHelp.cs`)
 * **Wander step** (`AI_Base::vf064_0043EC70`): each call picks a new heading and distance. Heading change = `25 +
   random(0..25)` degrees, to the left or right (a coin flip), so 25-50 degrees. The step length is `random(a, b)` between
   two bounds that come from the caller. A stuck counter (+0x168) counts consecutive steps that ended farther than twice
-  the step from the intended point; after **5** such steps the NPC turns around by `180 - random(0..50)` degrees. One
+  the body radius from the intended point; after more than **4** such steps, and when the caller allows curves, the NPC turns around by `180 - random(0..50)` degrees. One
   step in nine (`random(0..8) == 0`) starts a four-step curve of 45 degrees each (counter at +0x16C). The movement then
-  goes through a new pathfinder object (`NewPathfinder_____`, 0x1C0 bytes) or, if one exists, the old request. **[H]**
+  goes through a new pathfinder object (`NewPathfinder_____`, 0x1C0 bytes) or, when AI field +0x150 is set, the old straight mover. **[H]**
 * **Idle animation timers** for creatures: dragon 1000 ms re-check in state 0; the Slasher Demon and the dragon run a
   small state machine (below). **[M]**
 
@@ -233,11 +244,11 @@ is loaded (0x4F29D0). Either way they are data. **[H]**
   0x4000000 (looks for enemies: always set for monsters, bit 0x8000000; others get it when they are hit or drawn into a
   fight). An AI with a remembered attacker starts the fight at once, with or without the bit. It rebuilds the candidate list (the list is in chain order, not sorted by distance; `vf12C` is what picks the
   nearest) and walks it. A candidate is skipped when it is invulnerable-ish (record +0xC4 bit 7, or +0x48 bit
-  0x10000000, in conversation; the Avatar is also skipped while a story flag (`FUN_00498630`) says so). For the first candidate that is
+  0x10000000, in conversation; the Avatar is also skipped while a container window is open, `FUN_00498630`). For the first candidate that is
   not skipped:
   1. **Line of sight first.** If the AI's "check sight" flag (+0x171, set to 1 by `AI_Base_InitCommon_0043CB00`; the skeleton
      class `Class_0074C610` clears and sets it) is on, the test is rate-limited by a counter (+0x174, reloaded from +0x178 =
-     5; I did not find where it counts down) and calls `vf088_0043E0C0`. If that says "cannot see", **the whole test
+     5; it counts down once a frame, 0x4F72F0, so one candidate is tested every five frames) and calls `vf088_0043E0C0`. If that says "cannot see", **the whole test
      returns "not noticed"** (no other candidate is tried that frame). `vf088` is true when the target is not invisible
      (record +0x48 bit 0x200 clear) and either the looker's world object lacks the flag 0x02 (no ray is cast, everything
      is visible) or a ray between the two eye points (`FUN_00566880`) reaches the target first.
@@ -247,11 +258,12 @@ is loaded (0x4F29D0). Either way they are data. **[H]**
   On a notice the AI calls `FUN_004F97B0(manager, self, 0)`: it **starts fighting**. If the AI already has anyone on its
   remembered-enemy list (+0x10C non-empty) it engages at once. **[H]**
 * **An Avatar enclosed in walls** is therefore not noticed by a creature whose object has flag 0x02 and whose check-sight
-  flag is on (the usual case) *(the flag 0x02 meaning is inferred from the ray-test code)*. Once a creature has engaged,
+  flag is on (the usual case; flag 0x02 makes an object solid). Once a creature has engaged,
   `vf128` keeps choosing targets by distance within R only, with no line-of-sight test; whether it can reach the target is the
-  pathfinder's business (not read). **[M]**
+  pathfinder's business ([npc-movement.md](npc-movement.md)). **[H]**
 * **Invisibility** (spell 26, record flag +0x48 = 0x200) makes `vf088` return false, so creatures cannot notice an invisible
-  target (the close zone does not help, because the sight test comes first). **[M]**
+  target (the close zone does not help, because the sight test comes first). One that
+  already fights keeps its target. **[H]**
 
 ### Hostility
 
@@ -266,7 +278,7 @@ is set; this is the "link" field of the placed object in the map). If it is **no
 (+0x139) = **1**, team = that link number (+0x13A). If it is **zero**: mode **0** for creatures (mode **3** for the Avatar
 record 0), team = the **usecode id of the creature's type** (the u16 at +4 of its `TYPES.DAT` entry; "same class"). **[H]**
 
-**The rules in order** (`vf08C`, `this` = the one looking, `other` = the candidate). **[H]** for the order, **[M]** for names:
+**The rules in order** (`vf08C`, `this` = the one looking, `other` = the candidate). **[H]**
 1. `other` is itself, or has kind 54 (a ship): friend.
 2. If `this` is **charmed** (record +0x48 bit 0x1000 set): friend iff `other` is its leader (AI field +0x140) or the leader's own
    `vf08C` says friend; with no leader (+0x140 = -1) everyone is a friend. Done.
@@ -275,7 +287,7 @@ record 0), team = the **usecode id of the creature's type** (the u16 at +4 of it
 4. If `other` is on `this`'s first remembered list (+0x108, creatures that attacked it): **enemy**.
 5. By mode: mode 0, same usecode id: friend. Mode 1, same link number (`FUN_004BEE30` of both objects): friend. Mode 2 (charm
    mode), `other`'s link equals the id in +0x13A: friend. (Mode 3 with the Avatar as `other`: friend.)
-6. Otherwise, if `this`'s own **object flag 0x100** is clear (the normal case): if `this` is a kind-0 AI and `other`'s
+6. If both objects have **object flag 0x100**: friend. Otherwise, if `this`'s own flag 0x100 is clear (the normal case): if `this` is a kind-0 AI and `other`'s
    record has +0x48 bit **0x8000000** (all 64 monster templates have it): enemy; if `other` is kind 0 (the Avatar): **enemy**;
    if `other`'s **link number is non-zero**: **enemy**; else (link 0): **friend**. If `this`'s object flag 0x100 is set:
    `other` is a friend only when its type's usecode id is 0x12E, 0x3D, 0x51 or 0x4A (the guard types), otherwise an
@@ -287,8 +299,8 @@ So by default every monster is hostile to the Avatar (rule 6) and friends with e
 and NPC record**: saves the old mode (+0x13C) and team (+0x13E), sets mode 2, team (+0x13A) = the caster's record number,
 leader (+0x140) = the caster's record number, and ORs 0x1000 into the target record's +0x48. `FUN_004F9A50` undoes it. Nothing
 reads a charm from map data, so a charmed creature **cannot be placed as data**: the leader field is runtime state (it is
-saved in the AI save record). The Crook of Charming's 20 % charm (weapon special 15 in `exe-research.md`) was not traced to its
-call; the only caller of `FUN_004F99E0` that I found is the Charm spell class. **[H]** for the function, **[M]** for the Crook.
+saved in the AI save record). The Crook of Charming's 20 % charm (weapon special 15 in `exe-research.md`) casts spell 17
+on one hit in five (0x4F79D0). **[H]**
 Data alternatives: record +0x48 bit 0x1000 on an NPC.FLX template with no leader makes that creature friend of
 everyone (rule 2), that is, **peaceful**; record +0xC4 bit 0x2000 makes it friendly to the Avatar only.
 
@@ -298,16 +310,16 @@ part in fights and other characters do not attack it; the Avatar can still hit a
 **Making Crusty (kind 4, usecode 0x8E), Liche (kind 46, 0x12C) and Hellhound (kind 27, 0x2F) fight each other.** All three
 have different usecode ids, so rule 5 does not make them friends; they are friends today only because of rule 6's last step
 (`other`'s link is 0).
-* **Data only (M):** give each of the three placed objects a **different non-zero link number** that no trigger uses (the link
+* **Data only (H; only monsters, +0x48 bit 0x8000000, start the fight themselves):** give each of the three placed objects a **different non-zero link number** that no trigger uses (the link
   field of the placed object, +0x1A of the map record). Each one then runs in mode 1 with its own team, and rule 6 makes any
   other creature with a non-zero link an enemy. Giving only one creature a link makes the others hostile to it, one way. Notice
   range: Crusty 600, Liche 450 or 1000, Hellhound 1000 (record +0x54); they must stand within the notice range and have line of
   sight (and a Liche only if its object has flag 0x02). Risks: the link number is also what map triggers use to find an object;
-  an unused number avoids that; whether editing tools keep the link on a creature object was not tested.
+  an unused number avoids that. The editor's own creature fights use this method (`CreatureFights.cs`).
 * **Exe patch (M):** in `vf08C_0043E200` at **0x43E4AB** (file offset 0x3D8AB) the bytes `75 05` (JNZ to "enemy") become `EB 05`
   (JMP to "enemy"). Every non-Avatar creature of a different class or team then counts as an enemy, even with link 0. Side
-  effect: **all different creature types fight each other**, including townspeople of different types; same-usecode creatures
-  remain friends. To limit it use the data method instead. Neither the data nor the patched variant was tested in the game.
+  effect: **all different monster types fight each other** (only those with bit 0x8000000 start fights; others answer an attack);
+  same-usecode creatures remain friends. To limit it use the data method instead. The patched variant was not tested in the game.
 
 ### Choosing the target and holding it (`vf128_0043CF30`, `vf140_0043CE60`)
 
@@ -317,11 +329,10 @@ have different usecode ids, so rule 5 does not make them friends; they are frien
   (+0x104) by 0.5. `vf12C` picks the lowest score, so recent attackers and the current target are strongly preferred
   (hysteresis), the second list overwhelmingly. A candidate also has to pass `vf160` (a per-class acceptance test) and
   not be a friend. The chosen target's own list gets the AI's id added (`FUN_005DDE60`), so the two sides know each
-  other. **[M]** (the multipliers and the list roles are read; which list is which is inferred.)
+  other: the first list holds the attackers, the second the enemies it is engaged with. **[H]**
 * **Giving up:** if the candidate list is empty (nobody within range), the AI sets its target to -1, clears that
   flag unless it is a monster (0x43EA40) and calls `FUN_004041E0` (return to the activity system). There is no separate give-up timer in
-  `AI_Base`. **[M]** *(unsure for the classes that override `vf150`, for example the dragon, which has timers of
-  3000-10000 ms between state changes)*.
+  `AI_Base`, and the dragon's timers only change its state. **[H]**
 * **Calling for help** (0x4FACF0): only an attacked creature calls, not one that notices somebody (`FUN_004F97B0` gives the
   combat activity to that one NPC). Friends within 4 times its notice range (4000 when that is 0) that have the same link
   number, or have no link and are of the same type or kind, join the fight. Monsters always call. Others only with record
@@ -366,8 +377,8 @@ The numbers (natural rows, weapon defaults) are not repeated in full; see that f
   a creature does what its class and its animation events say. Creatures with a ranged effect (dragon, winged
   gargoyle, Slasher Demon, Zhah, Liche, Magic Dart) are in section 7. **[H]**
 * **When to attack:** the humanoid base asks `vf1B8` ("can attack") and, for the mage, `vf1B8`/`vf1E8` of the mage class,
-  which compare the distance to the target with a per-class range at +0x22C (a float written by the class); the mage
-  attacks when the distance is below that value. *(unsure: the numeric ranges per class were not collected)*
+  which compare the distance to the target with a range at +0x22C, set when the weapon is drawn from
+  the body size and the weapon's reach; the mage attacks when the distance is below that value. Bows use the archer's own range. **[M]**
 
 ---
 
@@ -379,12 +390,12 @@ The numbers (natural rows, weapon defaults) are not repeated in full; see that f
   scores, 40 % chance of skipping the last spell, cooldown `random(2000, 4000)` ms) is in
   [`spells.md`](spells.md#8-npcs-and-creatures-that-cast). **[H]**
 * **Which creatures use spells** (all via `FUN_005ED950`): kinds 39, 56 (masks); the **Slasher Demon** (Lightning Bolt, a
-  fixed spell); the **Liche** (Summon Undead or Lightning Bolt); **Zhah** (the big stone, spell 47); Gazers (kind 12), demons
-  (kind 5), hellhounds (kind 27), ice hounds (kind 44) and zombies (kind 8) also call the manager, the spell number was
-  not read. The **dragons** and **winged gargoyles** use effect objects, not spells. **[H]** for the calls, *(unsure)*
-  for the unread spell numbers.
-* Mana: mage NPCs pay mana from record +0x3A, so a mage with 128 mana (the Generic Mage) casts a few spells and then
-  stands still until it regenerates; the Liche and Zhah reset their mana to the maximum before each cast, so their
+  fixed spell); the **Liche** (Summon Undead or Lightning Bolt); **Zhah** (the big stone, spell 47); Gazers (kind 12: one
+  eye casts 15, one time in 50 spell 27; the others shoot bolts of 15 to 25 in radius 50); demons (kind 5: 21, a hellhound, 1 in 21 a
+  goat, and they cannot be hurt while helpers live); hellhounds (kind 27: 15); ice hounds (kind 44: 20). Zombies (kind 8) cast nothing in a
+  fight. The **dragons** and **winged gargoyles** use effect objects, not spells. **[H]**
+* Mana: mage NPCs pay mana from record +0x3A, so a mage with 128 mana (the Generic Mage) casts a few spells, then fights with a weapon or its fists (only one with object flag 0x4000 stands still),
+  until it regenerates; the Liche and Zhah reset their mana to the maximum before each cast, so their
   casts are effectively free. **[H]**
 
 ---
@@ -397,7 +408,7 @@ id and a variant 1-6) and **apply damage when that effect reports its hit event*
 area-damage call also used by spells. The damage is a literal range, and it reaches the target as environment damage
 (`Combat_EnvironmentDamage_004F89E0`): the defender's multiplier for the type bits applies, and the Avatar's armour and
 shield rolls are subtracted. Property 0x76 (Min/Max Damage) is **not** consulted on these paths (the range is a literal),
-so a placed dragon cannot be made stronger through 0x76. **[H]** for the numbers below, **[M]** that 0x76 is not used (it is
+so a placed dragon cannot be made stronger through 0x76. **[H]** (it is
 read only in the natural, melee and bow paths).
 
 | creature | trigger | effect | damage | radius | type bits |
@@ -428,41 +439,42 @@ read only in the natural, melee and bow paths).
   it is below R, and runs the state chosen. **[M]**
 * **Constants** the constructor writes: flight-phase timers 16000 ms and 40000 ms (+0x280, +0x284), 1500 ms and 3000 ms
   (+0x28C, +0x290), 30 and 120 degrees (+0x294, +0x298), a default height of 2000.0 (+0x250, 0x44FA0000), animation ids
-  0x345, 0x351, 0x355, 0x34C and a pitch factor 1.2 (+0x3C). The dragon flies: `vf180_00450FA0` keeps it at a height
-  relative to the target (values from the controller at +0x66C and +0x668) and adds random pitch steps of
+  0x345, 0x351, 0x355, 0x34C and a pitch factor 1.2 (+0x3C). `vf180_00450FA0` flies it to the chosen landing spot and corrects the height on
+  the way (values from the controller at +0x66C and +0x668) and adds random pitch steps of
   `random(10, 30)` degrees. **[M]**
 
 ### Winged gargoyles (`Class_007462B0`, 0x27C bytes, derived from `AI_Base`)
 
 * On animation event 0x384 the class takes the NPC manager's current target of this AI (`FUN_004F9B20`), creates
-  effect 0x0B (speed 24.0, scale 4.0) from itself to the target, binds it (`FUN_00515CB0`, 0x1E) and enters state 7. When
-  the effect reports its hit (event 0x0B), the AI deals **10-20 damage in radius 50** and enters state 8. A wing-flap
+  effect 0x0B (speed 24.0, scale 4.0) from itself to the target, binds it (`FUN_00515CB0`, 0x1E) and plays sound 7. When
+  the effect reports its hit (event 0x0B), the AI deals **10-20 damage in radius 50** and plays sound 8. A wing-flap
   behaviour uses coin flips (`random(0,1)`, `random(0,3)`) and 300-1200 ms waits (`random(300, 0x4B0)`) between moves.
-  **[H]** for the attack, **[M]** for the movement.
+  States: 0 wander, 1 forward, 2 approach, 3 attack, 4 back off, 5 dead. It attacks from 500 units in the air and from 100 on the ground;
+  the attack on the ground does no damage. **[H]** for the attack, **[M]** for the movement.
 
 ### Slasher Demon (`Class_0074CC70`, 0x3A0 bytes, parent `Class_00745360`)
 
-* Its brain (`vf150_00528FE0`) counts down timers, runs `vf11C` ("active?") and `vf128` (engage), and has a
-  cast window: while a deadline at +0x2EC has not passed (and +0x2F0 has), it spawns a flame effect (spell 23's effect
-  slot 3) every 200 ms. The cast itself happens on event 0x418 (see the table). It picks a spell from the category lists
+* Its brain (`vf150_00528FE0`) counts down timers, runs `vf11C` ("active?") and `vf128` (engage). A flame effect in it
+  never runs, because its deadline (+0x2EC) stays 0. Its ether cloud returns after 90 s of game time. The cast itself happens on event 0x418 (see the table). It picks a spell from the category lists
   the same way a mage does but then casts the constant spell 10. **[M]**
 
 ### Zhah (`Class_00745F38`, 0x29C bytes)
 
-* Event 0x364 shakes the camera (`random(15, 25)` strength) and sets its target to the Avatar's controller; event
+* Event 0x364 is a slam: it shakes the camera (`random(15, 25)` strength) and makes its target react to a hit of 0 damage at any
+  distance; event 0x380 throws a drone egg; event
   0x37B refills mana (`+0x3A = +0x3C`), makes a target marker and casts spell 0x2F with flag word `0x180004 | local`;
   a 3000 ms field is set. Zhah therefore throws a **big stone for 10-20 damage** (the Int bonus is 0) in radius 70, before
   armour and multipliers. **[H]**
 
 ### Liche (`Class_00748A40`, 0x268 bytes)
 
-* On event 0x359 (`vf004_004D4B20`) it refills mana, makes a target marker half the time and casts **Summon Undead (21)
-  with parameter 0xCE (Zombie, record 206)** when the controller state says it may, else **Lightning Bolt (10)**; the
+* Its attack starts at 0x4D4B20; at the event of the cast animation (0x359) it refills mana, makes a target marker half the time and casts **Summon Undead (21)
+  with parameter 0xCE (Zombie, record 206)** while it is visible and one of its three places for minions is free, else **Lightning Bolt (10)**; the
   cast spell object is kept at +0x258 and a Summon Undead result is also stored in a slot array at +0x25C so that it
   can be recalled. States: 8000-15000 ms between spell plans (`random(8000, 15000)`), 3000-10000 ms and 1000-5000 ms
-  waits elsewhere. `vf174_004D5280` is a **blink**: it picks a point `random(50..75) %` of R from the target, rotated by
-  `random(-45..45)` degrees, and starts the move (`vf0D0`). `vf020_004D4EF0` plays animation 0x35A, effect 0x3EA and a
-  4000 ms follow-up (`FUN_004B2A20`); it is probably the death or defeat handler *(unsure)*. **[M]**
+  waits elsewhere. `vf174_004D5280` looks like a blink but is a walk: it picks a point `random(50..75) %` of R from the target, rotated by
+  `random(-45..45)` degrees, and goes there with the pathfinder; its vanishing is a fade of 2 seconds. `vf020_004D4EF0` plays animation 0x35A, effect 0x3EA and a
+  4000 ms follow-up (`FUN_004B2A20`); it is the death handler. **[H]**
 
 ---
 
@@ -486,5 +498,5 @@ read only in the natural, melee and bow paths).
 | Damage resistance (multiplier table) | start-up code (`exe-research.md`) | via exe patch |
 | Perception and hostility rules (the 0.5 / 0.075 weights, faction modes) | code in `AI_Base` | No |
 
-Not covered here: the activities and schedules ([npc-schedules.md](npc-schedules.md)). Unread: the pathfinder, the humanoid controller `vf1BC`
-and the other 0x170-0x1CC movement helpers, the animation controller, and the detailed state machines of the animals.
+Not covered here: the activities and schedules ([npc-schedules.md](npc-schedules.md)). The pathfinder is in
+[npc-movement.md](npc-movement.md). Unread: the animation controller.

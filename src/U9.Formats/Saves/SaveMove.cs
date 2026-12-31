@@ -13,7 +13,7 @@ namespace U9.Formats.Saves
 
         /// <summary>
         /// Puts the Avatar elsewhere on the map they are on, in object units. The game lets them fall from the height given
-        /// to the ground below it, so a little too high is right; below the ground they fall out of the world.
+        /// to the ground below it, so a little too high is right; far below the ground they fall to height 0 and stay there, unharmed.
         /// </summary>
         public void MoveAvatar(int x, int y, int z)
         {

@@ -31,7 +31,8 @@ namespace U9Editor.Core
         static readonly HashSet<int> known = new() { 2, 3, 6, 8, 10, 21, 25, 27, 28, 47 };
         public static bool Knows(int number) => known.Contains(number);
         /// <summary>Effects that go to a marker near the object when there is one.</summary>
-        public static bool Aims(int number) => number is 3 or 11 or 13;
+        // a table of 16 bytes (0x7A35D8); for effects past 16 the game reads what lies behind it, so most of those aim too
+        public static bool Aims(int number) => number is 3 or 11 or 13 or 17 or 18 or 25 or 26 or 27 or 29 or 30 or 31 or 33 or 34 or 35 or 37 or 38 or 39 or 41 or 42 or 43 or 45 or 46 or 47;
 
         public int Number { get; private init; }
         public int Style { get; }

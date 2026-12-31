@@ -20,9 +20,13 @@ namespace U9Editor.Core
         public const int Usecode = 3030, BlockPoints = 8, BlockUnits = 1024;
         const int WaterArea = 0x60;
 
-        /// <param name="Kind">0 and 3 water, 1 sludge, 2 lava.</param>
+        /// <param name="Kind">0 water without a sound of its own, 1 sludge (swamp sound), 2 lava, 3 water with the sound of a river.</param>
         /// <param name="Heights">Object units (4 x a point height), 8 rows of 8 points from the block's south-west one.</param>
-        public sealed record Block(int X, int Y, int Kind, bool Always, short[] Heights);
+        public sealed record Block(int X, int Y, int Kind, bool Always, short[] Heights)
+        {
+            /// <summary>How high the waves are at each point, in object units.</summary>
+            public float[] Waves { get; init; }
+        }
 
         /// <summary>The water's height at a place, both in object units; worked out when first asked for.</summary>
         public static Func<int, int, int> HeightOf(TerrainMap terrain, ObjectMap nonfixed, TypeTable types)
@@ -30,6 +34,20 @@ namespace U9Editor.Core
             var blocks = new Lazy<Dictionary<(int, int), Block>>(() => Of(terrain, nonfixed, types).ToDictionary(b => (b.X, b.Y)));
             return (x, y) => x >= 0 && y >= 0 && blocks.Value.TryGetValue((x / BlockUnits, y / BlockUnits), out var b)
                 ? b.Heights[y % BlockUnits / 128 * BlockPoints + x % BlockUnits / 128] : terrain.WaterLevel;
+        }
+
+        /// <summary>The same with the waves: a pattern of 8 by 8 points that does not move, which the game counts as depth.</summary>
+        public static Func<int, int, int> WavyHeightOf(TerrainMap terrain, ObjectMap nonfixed, TypeTable types)
+        {
+            var blocks = new Lazy<Dictionary<(int, int), Block>>(() => Of(terrain, nonfixed, types).ToDictionary(b => (b.X, b.Y)));
+            return (x, y) =>
+            {
+                int tx = x / 128, ty = y / 128;
+                var b = x >= 0 && y >= 0 ? blocks.Value.GetValueOrDefault((x / BlockUnits, y / BlockUnits)) : null;
+                int k = ty % BlockPoints * BlockPoints + tx % BlockPoints;
+                float wave = b?.Waves[k] ?? terrain.WaveAmplitude;
+                return (int)MathF.Round((b?.Heights[k] ?? terrain.WaterLevel) + wave * (MathF.Sin(MathF.PI / 4 * tx) + MathF.Sin(MathF.PI / 4 * ty)) / 2);
+            };
         }
 
         /// <summary>The blocks some water object changes, row by row.</summary>
@@ -49,6 +67,7 @@ namespace U9Editor.Core
             {
                 var h = new float[64];
                 var near = new float[64];
+                var wave = new float[64];
                 var filled = new bool[64];
                 Array.Fill(near, 512f);
                 bool touched = false, always = false;
@@ -69,9 +88,10 @@ namespace U9Editor.Core
                                     if (filled[k]) continue;
                                     touched = true;
                                     always |= (o.Link & 0x1000) != 0;
-                                    float dz = z - terrain.WaterLevel, dx = px - x * 128, dy = py - y * 128, r = MathF.Sqrt(dx * dx + dy * dy);
-                                    if (r == 0) { h[k] = dz; near[k] = 0; continue; }
+                                    float dz = z - terrain.WaterLevel, dw = (o.Link & 0xFFF) - terrain.WaveAmplitude, dx = px - x * 128, dy = py - y * 128, r = MathF.Sqrt(dx * dx + dy * dy);
+                                    if (r == 0) { h[k] = dz; wave[k] = dw; near[k] = 0; continue; }
                                     h[k] += (dz - h[k]) * near[k] / (r + near[k]);
+                                    wave[k] += (dw - wave[k]) * near[k] / (r + near[k]);
                                     near[k] = Math.Min(near[k], r);
                                 }
                             kind = (o.Link >> 13) & 3;
@@ -88,7 +108,7 @@ namespace U9Editor.Core
                                 n = Math.Clamp(y + (int)(area >> 24) + 1, 0, 8);
                             }
                             for (int y = s; y < n; y++)
-                                for (int x = w; x < e; x++) { h[y * 8 + x] = z; filled[y * 8 + x] = true; }
+                                for (int x = w; x < e; x++) { h[y * 8 + x] = z; wave[y * 8 + x] = o.Link & 0xFFF; filled[y * 8 + x] = true; }
                         }
                     }
                 if (!touched && kind == 0 && !filled.Contains(true)) return null;
@@ -96,7 +116,9 @@ namespace U9Editor.Core
                 for (int k = 0; k < 64; k++)
                     heights[k] = (short)Math.Clamp((int)MathF.Round(filled[k] ? h[k]
                         : h[k] * MathF.Sqrt(Math.Max(0, (512f - near[k]) / 512f)) + terrain.WaterLevel), short.MinValue, short.MaxValue);
-                return new Block(bx, by, kind, always, heights);
+                for (int k = 0; k < 64; k++)
+                    if (!filled[k]) wave[k] = Math.Max(0, wave[k] * MathF.Sqrt(Math.Max(0, (512f - near[k]) / 512f)) + terrain.WaveAmplitude);
+                return new Block(bx, by, kind, always, heights) { Waves = wave };
             }
         }
     }

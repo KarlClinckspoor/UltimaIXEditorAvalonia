@@ -234,6 +234,7 @@ namespace U9Editor.Cli
         {
             var g = GameFolder.TryOpen(gamedata) ?? throw new IOException($"{gamedata} is not an Ultima IX folder");
             string path = Path.Combine(g.StaticFolder, "sappear.flx");
+            if (record is < 1 or > 7999) throw new InvalidDataException("A model number is 1 to 7999: the game has no room for more.");
             var tris = GltfModel.Import(File.ReadAllBytes(glbPath));
             if (tris.Count == 0) throw new InvalidDataException($"{glbPath} has no triangles");
             byte[] built;

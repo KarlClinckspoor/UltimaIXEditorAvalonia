@@ -165,6 +165,10 @@ original and the rebuilt program. File > Export changes as text mod writes three
   (minutes of the day) when new games start elsewhere. The port does not know these yet; it reports and skips them.
 - `texts/editor.txt`: `line N` (the number in `text.flx`), then `text ...` with `\n` for a new line.
 
+With text mods the port keeps saved games in a folder of their own, `savegame_NAME` (`savegame_NAME+NAME` with several). To go on
+with an old game, copy its `u9gameN.sav` there. A mod that is harmless for saves can hold a `mod.txt` with the line
+`saves = shared`.
+
 An export into the same folder replaces what the editor wrote there before. It refuses to overwrite a file it did not
 write. The port's `u9mods check`, started in the game folder, names mistakes in a mod.
 

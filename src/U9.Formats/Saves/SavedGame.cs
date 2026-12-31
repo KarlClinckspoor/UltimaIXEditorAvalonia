@@ -80,7 +80,7 @@ namespace U9.Formats.Saves
         void Locate()
         {
             if (I32(0) != 8 || I32(4) != 2) throw new InvalidDataException($"The state of the saved game has version {I32(0)}.{I32(4)}; the game reads 8.2 only.");
-            // behind the characters: the Avatar's place, armor levels, clocks, maps and touch lists; then the table of handles
+            // behind the characters: the Avatar's place, the armor levels and two clocks; then the table of handles
             handles = -1;
             for (int at = StartPlace + 40; at < Math.Min(state.Length - 16, StartPlace + 400000) && handles < 0; at++)
             {

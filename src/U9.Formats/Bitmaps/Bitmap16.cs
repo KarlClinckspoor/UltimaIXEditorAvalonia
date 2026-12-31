@@ -20,9 +20,10 @@ namespace U9.Formats.Bitmaps
     /// A record of static/bitmap16.flx: terrain and model textures, 16 bits per pixel.
     /// <para>Record header (little-endian):</para>
     /// <list type="bullet">
-    /// <item>0x00 u16: largest frame width. 0x02 u16: unknown (3-5 for 32-128 pixel textures, maybe a mip count).</item>
+    /// <item>0x00 u16: largest frame width. 0x02 u8: number of smaller pictures (mip levels below the full size).</item>
     /// <item>0x04 u16: largest frame height. 0x06 u16: compression, 0 in every shipped bitmap16 record.</item>
-    /// <item>0x08 u32: frame count. 0x0C: 4 bytes, unknown.</item>
+    /// <item>0x08 u32: frame count. 0x0C u32: bits 0-2 how the frames run (1 once, 2 round, 3 there and back, 4 random, 5 by facing, 6 switched), 4-11
+    /// frames a second, 12-15 and 16-19 log2 of width and height, 20-23 first and 24-31 last frame.</item>
     /// <item>0x10: per frame, (u32 offset from the record start, u32 length).</item>
     /// </list>
     /// <para>Frame: 0x00 u16, 0x02 u16 (byte 1's low nibble is the pixel format, see below; the rest unknown), 0x04 u32 width, 0x08 u32 height,

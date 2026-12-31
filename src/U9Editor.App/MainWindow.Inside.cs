@@ -191,7 +191,10 @@ namespace U9Editor.App
             if (!ParseValue(PutCount.Text, out int n)) { StatusText.Text = "How many is a whole number up to 65535."; return; }
             var (owner, box, at) = (propOwner, insideOf, squarePicked);
             MapObject made = null;
-            if (!Edit(() => made = editor.PutInside(owner, box, t.Type, at, n > 1 ? n : 0))) return;
+            // only gold and arrows are heaps: of anything else the first use takes the whole object
+            bool heap = n < 2 || typeTable != null && NewGameItems.HeapLimit(typeTable[t.Type].Usecode) != null;
+            if (!heap && n > 60) { StatusText.Text = "Only gold and arrows come in heaps. Of other things put in 60 at most at once."; return; }
+            if (!Edit(() => made = heap ? editor.PutInside(owner, box, t.Type, at, n > 1 ? n : 0) : editor.PutInside(owner, box, t.Type, at, count: n))) return;
             squarePicked = null;
             propTarget = made;
             ShowContents(owner, sameObject: true);

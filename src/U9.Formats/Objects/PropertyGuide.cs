@@ -117,15 +117,15 @@ namespace U9.Formats.Objects
             [PropertyNames.Handle] = Own("The object's number in the running game."),
             [PropertyNames.Contents] = new(0, "Where in the file the things inside it are. The editor writes it: put things in or take them out below.", PropertyUse.Automatic, new[] { new PropertyField("File offset", 0, 32) }),
             [0x06] = Hand("The sounds it makes: a template of sounds instead of its type's own.", A("Template", "A number in SFXTMPL.FLX; 65535 with the tick is no sound at all"), Tick("Use it", 31, "Without it the type's own sounds are used")),
-            [0x07] = Hand("How long its light burns. 65535 is endless and 0 cannot be lit. Without this it has 20 seconds. In the Avatar's hand a torch is filled up the first time it is lit.", A("Seconds left")) with { On = "torches, candles and braziers with a limited life" },
+            [0x07] = Hand("How long its light burns. 65535 is endless and 0 cannot be lit. Without this it has 20 seconds. The first time the Avatar lights it in hand it is filled: 240 for a torch (576), 600 for a lantern. Candles, lamps and braziers never burn down.", A("Seconds left")) with { On = "torches (576, 951) and lanterns (574, 575, 863, 864)" },
             [0x08] = Own("Which opening between two rooms a door closes."),
             [0x09] = Own("The second opening a door closes."),
             [0x0A] = Own("Marks what was taken from the Avatar and is to be given back."),
-            [0x10] = Hand("On people and creatures: the health it starts with. It can only start wounded: more than its usual health changes nothing. On spikes, traps and missiles: the damage it does.",
-                          A("Hit points or damage", "Keep damage to 127 at most, a fire trap's to 42 (it does three times as much)")) with { On = "people, creatures, spikes, traps and missiles" },
-            [PropertyNames.Quantity] = Hand("How many there are. Without it, 1. A coin or arrow type that stands for several (5 gold, 10 arrows) has that many when this is below 2.", A("How many")),
+            [0x10] = Hand("On people and creatures: the health it starts with. It can only start wounded: more than its usual health changes nothing. On spikes, traps and missiles: the damage it does. On other things: the durability left. Hits lower it but never to 0, so it breaks nothing by itself; a script can test it.",
+                          A("Hit points or damage", "Keep damage to 127 at most, a fire trap's to 42 (it does three times as much)")) with { On = "people, creatures, spikes, traps, missiles and things with hit points" },
+            [PropertyNames.Quantity] = Hand("How many there are. Without it, 1. Only gold and arrows are real heaps. On other things the number shows in the name and scripts count it, but the first use takes the whole object: put in several objects instead. A coin or arrow type that stands for several (5 gold, 10 arrows) has that many when this is below 2.", A("How many")),
             [0x13] = None("Whose it is. Nothing in the game reads it."),
-            [0x14] = Hand("The spell held in an enchanted item. It works only on the type Enchanted item (5523).", new PropertyField("Spell", 16, 16) { Most = 45 }) with { On = "type 5523" },
+            [0x14] = Hand("The spell held in an enchanted item. It works only on the type Enchanted item (5523). Using it costs mana like a cast from the spellbook, and it is never used up.", new PropertyField("Spell", 16, 16) { Most = 45 }) with { On = "type 5523" },
             [0x15] = None("Two highway points. Nothing in the game reads it: the roads are in the Highways tab. The makers' own editor left it on 1,144 markers."),
             [0x20] = Hand("How much one sees through it: 1 is nearly solid, 128 half, 256 not drawn at all; 0 is its type's own. It works only when the object is marked as translucent (flag 0x1000).", new PropertyField("See-through", 0, 16) { Most = 256 }),
             [0x21] = Hand("The colour of the light." + LightNeedsBoth, new PropertyField("Colour", 0, 24, FieldKind.Colour)) with { On = "light sources (1510)" },
@@ -134,12 +134,12 @@ namespace U9.Formats.Objects
             [0x23] = Hand("How the light flickers. Light Range needs its Flickers tick, or this does nothing.", new PropertyField("Tenths of a flicker a second", 0, 8, Tip: "10 is once a second"),
                           new PropertyField("Percent lost at the darkest", 8, 7) { Most = 100 }, new PropertyField("In jumps, not a smooth wave", 15, 1, FieldKind.Tick)) with { On = "light sources (1510)" },
             [PropertySegment.SfTrigger] = Hand("Two more trigger scripts. On a path marker, script 3 runs when a walker reaches it. The object needs a link number, or no script runs.", Script("Script 3", 0), Script("Script 4", 16)),
-            [0x3C] = Hand("A number that scripts set, count up and test. It is forgotten when the object leaves the loaded area. On lifts and floating lanterns: the link number of the first marker of their track.", new PropertyField("Number", 0, 32)),
-            [PropertySegment.MiscUsecode1] = Own("Doors, gates, plates and lifts keep their state here. A level designer sets it only on camera points, proximity sensors and hanging things."),
+            [0x3C] = Hand("A number that scripts set, count up and test. A value below 32768 is forgotten when the object leaves the loaded area; from 32768 on it stays. On lifts and floating lanterns: the link number of the first marker of their track, which must be 32768 or more, or be the lift's own link number.", new PropertyField("Number", 0, 32)),
+            [PropertySegment.MiscUsecode1] = Own("Doors, gates, plates and lifts keep their state here. A level designer sets it only on camera points, proximity sensors, roasting spits (the milliseconds of one turn, 5000 without it) and hanging things."),
             [PropertySegment.OoTrigger] = Hand("The object's trigger scripts. What starts them depends on the type. A zone: 1 on entering, 2 on leaving. A light: 1 on, 2 off. A pressure plate: 1 pressed, 2 let go. Other things: 1 when used. The object needs a link number, or no script runs.", twoScripts),
             [0x3F] = Hand("When its scripts run: script 1 after the time. With a first part, script 1 at its end and script 2 at the end of the whole.", B("Hundredths of a second", "0: it does nothing"),
                           Tick("Repeats", 0), Tick("Waits for a script to start it", 1), Tick("Runs on when far away", 2), Tick("Then without scripts", 3),
-                          new PropertyField("First part, tenths of the time", 4, 4) { Most = 9 }, new PropertyField("Clock", 8, 3, Tip: "Which of the game's clocks it goes by; the maps mostly have 0")) with { On = "timers (1094)" },
+                          new PropertyField("First part, tenths of the time", 4, 4) { Most = 9 }, new PropertyField("Clock", 8, 3, Tip: "Leave it at 0. 1 goes on in real time when the picture stutters; the others are the same as 0")) with { On = "timers (1094)" },
             [PropertySegment.TriggerArea] = Hand("The size of the zone and who sets it off. The size is unit times number, in object units; the Zone fields above set it in points.",
                           Pick("Who", 0, 2, (0, "Anything"), (1, "The Avatar only"), (2, "The Avatar only (2)"), (3, "Only things with its link number")),
                           new PropertyField("Unit", 2, 6), new PropertyField("Width", 8, 8), new PropertyField("Depth", 16, 8), new PropertyField("Height", 24, 8)) with { On = "trigger zones (1111) and detectors (5608)" },
@@ -147,15 +147,15 @@ namespace U9.Formats.Objects
             [0x42] = Hand("The size of its model. 100 is as it is.", A("Percent")),
             [0x43] = Hand("Keeps it out of all fights: it does not fight and is not attacked.", Pick("Fights", 0, 32, (0, "As usual"), (1, "Never"), (65535, "Never (65535)"))) with { On = "people and creatures" },
             [0x44] = Hand("What it does when nothing else is due, such as 3 wander, 4 walk between markers, 24 a gesture, 31 sit.", A("Activity"), B("With", "A marker's link number, a gesture or a seat; 0 for the rest")) with { On = "people and creatures" },
-            [0x45] = Hand("When it notices enemies. 0 leaves that to its own way of fighting.", A("Within", "Object units, 128 are one point"), B("Sees degrees", "The whole angle; 0 is all round", 8)) with { On = "people and creatures" },
+            [0x45] = Hand("When it notices enemies. Both numbers count as soon as one is set: Within 0 then means never. Without the property it is its own way of fighting.", A("Within", "Object units, 128 are one point"), B("Sees degrees", "The whole angle; 0 is all round", 8)) with { On = "people and creatures" },
             [0x46] = Own("The place it goes back to."), [0x47] = Own("The place it goes back to, second half."),
             [0x48] = Own("The marker it was walking to when the game was saved."),
-            [0x49] = Hand("Its model's size along its own x, instead of Scale. 0 and 100 leave it to Scale.", A("Percent")) with { On = "things, not characters" },
-            [0x4A] = Hand("Its model's size along its own y, instead of Scale. 0 and 100 leave it to Scale.", A("Percent")) with { On = "things, not characters" },
-            [0x4B] = Hand("Its model's height, instead of Scale. 0 and 100 leave it to Scale.", A("Percent")) with { On = "things, not characters" },
-            [0x4C] = Hand("For scenery larger than 8 points: the game then finds it from every part of the map it covers, not only from its middle.", Pick("Covers all it touches", 0, 32, (0, "No"), (1, "Yes"))),
+            [0x49] = Hand("Its model's size along its own x, instead of Scale. 100 leaves it to Scale; 0 makes it 100, whatever Scale says.", A("Percent")) with { On = "things, not characters" },
+            [0x4A] = Hand("Its model's size along its own y, instead of Scale. 100 leaves it to Scale; 0 makes it 100, whatever Scale says.", A("Percent")) with { On = "things, not characters" },
+            [0x4B] = Hand("Its model's height, instead of Scale. 100 leaves it to Scale; 0 makes it 100, whatever Scale says.", A("Percent")) with { On = "things, not characters" },
+            [0x4C] = Hand("For scenery larger than 8 points: the game then finds it from every part of the map it covers, not only from its middle. Only for types with weight 255.", Pick("Covers all it touches", 0, 32, (0, "No"), (1, "Yes"))),
             [PropertyNames.BookNumber] = Hand("Which text it shows; the text itself is further down.", A("Text", "1 is the first, 4096 the last the game has room for") with { Most = 4096 }) with { On = "books, scrolls, signs and graves" },
-            [0x4E] = Hand("The model's colours are multiplied by this one, so it can only darken: white changes nothing.", new PropertyField("Colour", 0, 15, FieldKind.Tint)),
+            [0x4E] = Hand("The model's colours are multiplied by this one, so it can only darken: white changes nothing. 0 is no tint, so full black cannot be had.", new PropertyField("Colour", 0, 15, FieldKind.Tint)),
             [0x4F] = Hand("The ship or other thing it stands on and moves with.", A("Its link number"), new PropertyField("Its type", 16, 16, FieldKind.Type)),
             [0x50] = None("The distance to a marker. Nothing in the game reads it."), [0x51] = None("The place of a marker. Nothing in the game reads it."),
             [0x52] = Hand("How far from it there is no daylight, in object units: none within half of this, all of it again at the full. Without it 1000.", A("Radius")) with { On = "sun removers (5609)" },
@@ -164,16 +164,16 @@ namespace U9.Formats.Objects
             [0x55] = None("How long it takes to grow back. Nothing in the game reads it."),
             [0x56] = Hand("When it is there. With From later than Until it is there overnight. It counts when the Avatar comes near from far away.", new PropertyField("From", 0, 16, FieldKind.Time), new PropertyField("Until", 16, 16, FieldKind.Time)) with { On = "creatures, not characters with a name" },
             [0x57] = Hand("Used at once, without the Avatar's hand moving to it. It says nothing about how near one must be.", Pick("Used", 0, 32, (0, "As usual"), (1, "As usual (1)"), (2, "At once"))),
-            [0x58] = Hand("The player cannot drag it.", Pick("Fixed in place", 0, 32, (0, "No"), (1, "Yes"))),
+            [0x58] = Hand("The player cannot drag it. On a thing that can be used it works only until the first use: the game then clears it. For one that must stay, take a type with weight 255, or place it as a fixed object.", Pick("Fixed in place", 0, 32, (0, "No"), (1, "Yes"))),
             [0x59] = Own("Lets a thing talk as Hawkwind."),
             [0x5A] = Hand("A text that opens with a fanfare when the Avatar takes it, and goes into the journal. Once only.", A("Text", "1 is the first")),
             [0x60] = Hand("How far a pond reaches from its middle, in points. Its link number must be 32768 or more.", new PropertyField("West", 0, 8), new PropertyField("East", 8, 8), new PropertyField("South", 16, 8), new PropertyField("North", 24, 8)) with { On = "water (3030)" },
             [0x61] = Hand("The colour of the fog.", new PropertyField("Colour", 0, 24, FieldKind.Colour)) with { On = "fog areas (5269)" },
             [0x62] = Hand("How far the fog reaches, in half points, and how much it tints. It is strongest in the middle.", A("Radius in half points", bits: 15), new PropertyField("Percent", 16, 8) { Most = 100 }) with { On = "fog areas (5269)" },
-            [0x70] = Own("It hangs on the belt."), [0x71] = Own("Its place on the belt."), [0x74] = Own("It is worn, or in the purse or quiver."),
-            [0x72] = Hand("The spells it knows, by number. It casts only attacks (1, 10, 13, 15, 25, 27, 32), control spells (9, 20, 21) and movement spells (22, 30); the others are never chosen. Leave out healing (8, 12, 24): when wounded, it then often casts nothing at all. Stone (1) costs nothing and is used before every other attack. Death (25) also hurts the one who casts it. Not 23, which only the Avatar can cast.", new PropertyField("Spells", 0, 32, FieldKind.Spells) { Never = (1, "There is no spell 0 (the lowest bit): the game would read outside its table of spells and may crash.") }) with { On = "mages and slasher demons" },
+            [0x70] = Own("It hangs on the belt."), [0x71] = Own("How a scroll or enchanted item on the belt was used: 1 at the thing under the mouse, 0 the player picks a target."), [0x74] = Own("It is worn, or in the purse or quiver."),
+            [0x72] = Hand("The spells it knows, by number. It casts only attacks (1, 10, 13, 15, 25, 27, 32), control spells (9, 20, 21) and movement spells (22, 30); the others are never chosen. Leave out healing (8, 12, 24): when wounded, it then often casts nothing at all. Stone (1) costs nothing and is used before every other attack. Death (25) also hurts the one who casts it. Not 23, which only the Avatar can cast. A slasher demon always casts Lightning Bolt, whatever is ticked.", new PropertyField("Spells", 0, 32, FieldKind.Spells) { Never = (1, "There is no spell 0 (the lowest bit): the game would read outside its table of spells and may crash.") }) with { On = "mages and slasher demons" },
             [0x73] = Hand("More spells it knows, 33 to 46. 33 to 36 are attacks; the others do nothing.", new PropertyField("Spells", 0, 14, FieldKind.Spells) { Plus = 32 }) with { On = "mages and slasher demons" },
-            [0x75] = Hand("How long it stays shut down. 0 is 10 seconds.", A("Seconds")) with { On = "wyrmguards" },
+            [0x75] = Hand("How long it stays shut down. 0 is 10 seconds. Only a wyrmguard with flag 0x4000 can be shut down.", A("Seconds")) with { On = "wyrmguards" },
             [0x76] = Hand("The damage of its blows, instead of its weapon's. 0 and 0 is as usual.", A("From"), B("To")) with { On = "people and creatures" },
             [0x77] = Hand("What is taken off each hit on it, instead of 0 to its defence. Not against traps and spells. 0 and 0 is as usual.", A("From"), B("To")) with { On = "people and creatures" },
             [0x80] = Hand("What the generator makes: one, each time the Avatar comes near from far away.", new PropertyField("Creature", 0, 16, FieldKind.Creature)) with { On = "monster generators (3803)" },
@@ -192,8 +192,15 @@ namespace U9.Formats.Objects
         static readonly PropertyMeaning camera = Hand("How far the camera is from what it looks at, in object units.", A("Distance"));
         static readonly PropertyMeaning near = Hand("Two circles around it: script 1 runs when the Avatar comes into the inner one, script 2 when they leave the outer one. In object units; the Avatar must be within 100 in height.",
             new PropertyField("Inner circle", 0, 12), new PropertyField("Outer circle", 16, 12), Tick("On from the start", 12), Tick("Both must be passed in turn", 13), Tick("Also runs when it appears", 14));
-        static readonly PropertyMeaning swing = Hand("How it swings.", Tick("Swings", 0), new PropertyField("Tenths of a second for one swing", 1, 6), new PropertyField("Degrees", 7, 6), new PropertyField("Dies down", 13, 6, Tip: "0: never"));
-        static readonly PropertyMeaning twist = Hand("How it turns about itself.", new PropertyField("Turns", 0, 3), new PropertyField("Tenths of a second for one turn", 3, 6), Tick("The angle is in degrees", 9), new PropertyField("Angle", 10, 6), new PropertyField("Dies down", 16, 6, Tip: "0: never"));
+        static readonly PropertyMeaning swing = Hand("How it swings.", Tick("Swings", 0, "To hold it still write any other bit without this tick; 0 for the whole value is its type's own swing"), new PropertyField("Tenths of a second for one swing", 1, 6), new PropertyField("Degrees", 7, 6), new PropertyField("Dies down in seconds", 13, 6, Tip: "0: never"));
+        static readonly PropertyMeaning twist = Hand("How it turns about itself.", Pick("Turns", 0, 3, (0, "No"), (1, "Yes")), new PropertyField("Tenths of a second for one turn", 3, 6), Tick("The angle is in degrees", 9), new PropertyField("Angle", 10, 6), new PropertyField("Dies down in seconds", 16, 6, Tip: "0: never"));
+
+        const int Detector = 5608;
+        static readonly PropertyMeaning detector = meanings[PropertySegment.TriggerArea] with
+        {
+            Fields = meanings[PropertySegment.TriggerArea].Fields.Select(f => f.Label != "Who" ? f
+                : Pick("Who", 0, 2, (0, "The Avatar: runs its scripts"), (1, "Sets story flags 751 to 753, no script"), (2, "Nothing"), (3, "Nothing (3)"))).ToArray(),
+        };
 
         /// <summary>What a property means on a type.</summary>
         /// <param name="usecode">The type's behaviour class (TYPES.DAT +4).</param>
@@ -201,6 +208,7 @@ namespace U9.Formats.Objects
         {
             var m = id == PropertySegment.MiscUsecode1 && type == CameraPoint ? camera
                 : id == PropertySegment.MiscUsecode1 && type == Proximity ? near
+                : id == PropertySegment.TriggerArea && type == Detector ? detector
                 : id == PropertySegment.MiscUsecode1 && usecode == Hanging ? swing
                 : id == PropertySegment.MiscUsecode2 && usecode == Hanging ? twist
                 : id == 0x22 && type != LightSource && type != 0 ? lamp

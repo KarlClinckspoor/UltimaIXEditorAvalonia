@@ -165,6 +165,7 @@ namespace U9Editor.Core
                     if (t.Invisible) continue;
                     min = Vector3.Min(min, Vector3.Min(t.P0, Vector3.Min(t.P1, t.P2)));
                     max = Vector3.Max(max, Vector3.Max(t.P0, Vector3.Max(t.P1, t.P2)));
+                    if ((t.Flags & 0x400) != 0) continue;      // drawn from both sides: it has no front
                     // area-weighted normal of the side the game draws: its fronts wind the other way round
                     // (checked in the game: walls turned by the counter-clockwise normal showed their backs, unseen)
                     var n = Vector3.Cross(t.P2 - t.P0, t.P1 - t.P0) / 2;

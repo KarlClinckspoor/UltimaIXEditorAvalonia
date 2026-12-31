@@ -11,13 +11,13 @@ namespace U9.Formats.Terrain
     /// A terrain file, static/terrain.N.
     /// <para>Layout (all little-endian):</para>
     /// <list type="bullet">
-    /// <item>0x00, u32: width in height points (a multiple of 16; Britannia is 1024).</item>
+    /// <item>0x00, u32: width in height points (a power of two, at least 16; Britannia is 1024).</item>
     /// <item>0x04, u32: height in height points.</item>
     /// <item>0x08, 0x80 bytes: map name, NUL-terminated. The bytes after the NUL are leftovers and are kept.</item>
     /// <item>0x88, i32: water level, in quarter height units: Britannia's 2024 is height 506, where its coast is (-12 on the Abyss).</item>
     /// <item>0x8C, f32: wave amplitude.</item>
-    /// <item>0x90, u32: flags, meaning unknown.</item>
-    /// <item>0x94, u32: number of chunks.</item>
+    /// <item>0x90, u32: flags: bit 0 dungeon, bit 1 the map goes round at its edges, bits 2-8 the sound environment (EAX).</item>
+    /// <item>0x94, u32: number of chunks (the game does not use it).</item>
     /// <item>0x98: one u16 chunk number per tile, (width/16) x (height/16) tiles, row by row.</item>
     /// <item>Then the chunks, each 16 x 16 u32 <see cref="TerrainPoint"/>s. Tiles can share a chunk.</item>
     /// </list>
@@ -60,11 +60,12 @@ namespace U9.Formats.Terrain
 
         public TerrainMap() { }
 
-        /// <summary>A new, flat map of the given size in height points (multiples of 16), all tiles sharing one chunk.</summary>
+        /// <summary>A new, flat map of the given size in height points (powers of two, at least 16), all tiles sharing one chunk.</summary>
         public TerrainMap(int width, int height, string name)
         {
-            if (width < 0 || height < 0 || width % TileSize != 0 || height % TileSize != 0)
-                throw new ArgumentException("Terrain size must be a multiple of 16 points");
+            // the game finds a tile with a shift by the highest bit of the width and wraps places with width - 1
+            if (width < TileSize || height < TileSize || !System.Numerics.BitOperations.IsPow2(width) || !System.Numerics.BitOperations.IsPow2(height))
+                throw new ArgumentException("Terrain size must be a power of two, at least 16 points");
             Width = width;
             Height = height;
             Name = name;

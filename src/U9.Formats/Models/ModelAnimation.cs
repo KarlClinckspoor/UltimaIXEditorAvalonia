@@ -16,12 +16,13 @@ namespace U9.Formats.Models
     /// events (u32 count, 12 bytes each): i32 time in ms, i32 kind, i32 value.</para>
     /// <para>The limb ids are those of the submeshes of sappear.flx (1 BIP01, 2 PELVIS ... 24 RIGHT_HAND). The game takes
     /// only the rotation of a key; a limb keeps the place its model gives it, but for the hips, which take the key's
-    /// position too, and the root, whose way from its place in the model moves the whole object (u9.exe 0x55A8B0).</para>
+    /// position too, and the root, whose way from its place in the model moves the whole object (u9.exe 0x55A8B0).
+    /// For 197 animations u9.exe has a table (0x411020) that leaves out this way on single axes.</para>
     /// </summary>
     public sealed class ModelAnimation
     {
         public readonly record struct Key(int Ms, Quaternion Rotation, Vector3 Position);
-        /// <summary>Kinds: 1 go back to frame Value (a loop), 2 contact, 3 a sound, 4 a footstep; 8 is not known.</summary>
+        /// <summary>Kinds: 1 go back to frame Value (a loop), 2 contact, 3 a sound, 4 a footstep; 8 does nothing in the game.</summary>
         public readonly record struct Event(int Ms, int Kind, int Value);
         public sealed record Track(int Limb, string Name, Key[] Keys);
 

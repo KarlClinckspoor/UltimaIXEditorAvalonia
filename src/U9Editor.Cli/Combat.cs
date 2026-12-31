@@ -91,7 +91,7 @@ namespace U9Editor.Cli
                         break;
                     case "mult":
                     {
-                        int bit = int.TryParse(field, out int b) ? b : Array.FindIndex(CombatTables.BitNames, x => x.Replace(" ", "") == field);
+                        int bit = int.TryParse(field, out int b) ? b : CombatTables.BitOf(field);
                         if (bit < 0 || bit >= CombatTables.Bits) throw new InvalidDataException($"damage type {field}");
                         changed = ed.SetMultiplier(W(), bit, (float)V());
                         break;

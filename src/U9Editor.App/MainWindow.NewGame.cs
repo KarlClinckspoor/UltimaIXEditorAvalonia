@@ -33,6 +33,7 @@ namespace U9Editor.App
             var time = new TextBox { Text = ScheduleGuide.Clock(now.Place.Minute), Width = 80, FontSize = 12 };
             var problem = Line("");
             problem.Foreground = Brushes.IndianRed;
+            if (File.Exists(Path.Combine(game.Root, "static", "u9game0.sav"))) problem.Text = "The game has a ready made start (static/u9game0.sav). New Game in the menu loads that one.";
             Button B(string text) => new() { Content = text, Margin = new Thickness(0, 0, 8, 0) };
             var set = B("Start here");
             var own = B("As the game came");

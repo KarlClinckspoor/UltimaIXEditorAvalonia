@@ -23,7 +23,7 @@ Some dungeons use a little terrain anyway: Wrong (45), spread 175; Covetous leve
 Shame (27) and Son of Covetous 2 (33) reuse a single 16×16 terrain block for the whole map.
 
 The terrain header's flags split the two groups as well. Dungeons have bit 0x1 set (0x15, 0x35, 0x55, 0x1D); towns
-have 0, Britannia 0x4E. That bit plausibly means "underground, no sky", but this hasn't been checked in the code.
+have 0, Britannia 0x4E. The lowest bit means a dungeon: its fog, no sky and weather, and footsteps with an echo. Bit 1: the map goes round at its edges.
 
 ## The pieces are a kit, reused
 
@@ -70,7 +70,8 @@ items", "high-poly count", "20 polys per"), which fits levels assembled from man
 
 ## Pieces are one-sided
 
-The game draws a face from its front only, and kit pieces have only the faces you are meant to see:
+The game draws a face only when the camera is in front of its stored plane (+0x5C, +0x68), unless the face has flag 0x400
+(both sides). Kit pieces have only the faces you are meant to see:
 - Shame's wall 666 has a single drawn side, plus its top and bottom.
 - Its corner pillar 664 has two drawn sides, at a right angle: a block for the inside corner of a room.
 
@@ -142,6 +143,5 @@ round the start point, on a flat new map, to look at in the game.
 - **Walls drawn freehand face whichever way the run goes.** Only the Room tool turns pieces to face the room. With
   the Wall tool, check which side shows ("Other face out" turns it) until the editor can draw only front faces as
   the game does.
-- What terrain-header bit 0x1 does.
 - Joins between sections at different angles (where Shame's sections meet) aren't learned. Those seams need hand
   placement.

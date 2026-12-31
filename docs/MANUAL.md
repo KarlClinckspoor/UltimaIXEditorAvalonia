@@ -48,7 +48,7 @@ their own Save, undo and redo.
 - The first save of a file keeps the original beside it as `.orig`.
 - Saved games have their own copy of the nonfixed objects of every map visited in them, the creatures' numbers, and the type
   values of people and creatures (types below 512). Try such changes in a **new game**. Terrain, fixed objects and the types
-  of things change in old saves too.
+  of things change in old saves too. After moving or deleting fixed scenery, go on in a new game if an old save near it misbehaves.
 - If you close the editor or open another game folder with unsaved work, the editor asks once whether to save, discard or
   cancel. The question covers the maps, script text not applied yet, dialogue and combat.
 - After an unexpected error the editor offers to save, and writes the error to `errors.txt` in its settings folder.
@@ -225,14 +225,14 @@ put into chests, crates and barrels: opening a chest only lifts its lid, and a b
 add one, click a free square, pick the thing in the list below, give the number and press **Put in**. **Take out** removes the
 one picked. Pick a thing to see and change its properties, such as the number of coins; **Back to the object** returns.
 
-**The type's values** (from `TYPES.DAT`) apply to every object of the type on every map: hit points, weight (objects of 254 and
-255 cannot be picked up), volume, book, model, usecode class (which code in the game runs it) and nine flags. Hold the mouse
+**The type's values** (from `TYPES.DAT`) apply to every object of the type on every map: hit points, weight (254 can be
+pushed but not picked up, 255 cannot be moved), volume, book, model, usecode class (which code in the game runs it) and nine flags. Hold the mouse
 over a field or flag to see what it does. The type's name comes from `TYPENAME.FLX`.
 **Set type** writes them.
 
 **Book text:** anything with a Book Number (books, plaques, signs, grave markers) shows its title and text. **Set text**
 keeps your change, and every object with that number shows it. If the number has no text yet, this makes one; the numbers go up to 4096. Only Western
-European (Latin-1) letters work, and `` `f1 `` and `` `f2 `` in a text change the font. To give an object another text,
+European (Latin-1) letters work, `` `f1 `` to `` `f5 `` in a text change the font (`` `f4 `` is runes, `` `f5 `` Gargish signs), and `` `p `` starts a new page. To give an object another text,
 change its Book Number.
 
 Each of these is one undo step.
@@ -323,7 +323,9 @@ came** undoes it. Saved games go on as before. **Play from the start** in the Pl
 - The fortune teller who gives the Avatar attributes and things is on map 14. On other maps the Avatar starts without them,
   so put what is needed near the start. That goes for clothes too: a zone with the script `avatar.wear_armor(1)` gives leather
   armour.
-- The opening film still plays first.
+- The opening film still plays when the game starts by itself with no saved game; New Game in the menu does not play it.
+- If the game folder has a file `static/u9game0.sav`, New Game in the menu loads that and passes over the start and things set
+  here. The game as sold has none.
 - The start reaches players through a mod, for the original program (version 1.19f). The Linux port's rebuilt program
   cannot use it yet; only **Play from the start** gets there in it too, after a moment in the Avatar's house. A text mod
   already names the start, so it will work once the port knows these settings.
@@ -458,7 +460,7 @@ measurement in view until you press Close or Esc. After an edit the same two pla
 | Line | What it is |
 |---|---|
 | Orange | the jump: at most 360 units across and 160 up |
-| Blue | the jump with the Legs of Sentri on: at most 540 across and 200 up. No other item changes how far the Avatar jumps. |
+| Blue | the jump with the Legs of Sentri on: at most 540 across and 200 up. No other item changes how far the Avatar jumps. On maps 40 and 58 the Levitation Boots turn the jump key into hovering. |
 | Yellow | the run along the ground, 219 units a second, up and down slopes as fast as on the level |
 
 A line of a jump follows the Avatar's body as the game draws it. The body crouches before and after, so the line dips below
@@ -471,7 +473,7 @@ says which.
 The Avatar cannot stand right at the foot of a wall. A place clicked there moves to the nearest one with room.
 
 A run goes in a straight line. Red crosses mark what stops the Avatar on it: a wall or a step higher than 40 units, a slope
-over 48 degrees, a drop or deep water. The time then counts as if they were not there, so the real way takes longer.
+over 48 degrees or a drop; also water so deep that the Avatar swims, which is slower but does not stop them. The time then counts as if they were not there, so the real way takes longer.
 
 **What it does not know:**
 
@@ -508,7 +510,7 @@ builds the same into a folder of your choice.
 
 **Set up a fight…** lets creatures fight each other in the game while the Avatar looks on. It needs Linux and the Linux port.
 
-- **A single fight**: choose two different creatures, and 1 to 5 of each. Creatures of one kind do not fight each other, and of
+- **A single fight**: choose two different creatures (the editor cannot tell two of one kind apart), and 1 to 5 of each. Of
   the dragons only one fits on a side. The game stays open after the fight.
 - **A tournament**: tick who takes part. In a **knockout** the loser is out; in **everybody against everybody** each pair meets
   once and an undecided fight gives both half a point. Each fight is a new start of the game, and the window goes on to the next
@@ -649,9 +651,13 @@ A change to a script affects every object that runs it.
 
 Limits:
 
-- Characters walk in a straight line, so choose a place with nothing in the way.
+- The preview shows walks as a straight line. In the game characters go round what is in the way, so the walk can take longer:
+  choose a clear way if the time matters.
 - A character can only say the talks the game has for scripts.
 - The scene must last long enough. If it does not, make its last camera move longer first.
+- After a gesture, a turn or a walk over several markers a character goes back to the daily schedule and may walk away. After
+  a walk to one marker or a prayer they stay until something else is asked. While they stand at that marker, its script SF
+  Trigger A runs again and again.
 - For an entry of the original game, Set and Remove change its script for every object that runs it. Entries you add have
   scripts of their own.
 
@@ -676,6 +682,11 @@ New scenes use new scripts and objects, so the game's own stay as they are.
   game it keeps turning until it hits a wall or something else: between 89 and 175 degrees for the doors measured. When it
   starts, which way it turns and how fast are the same, and doors shut as in the game. If a scene's camera looks at an
   open door, or something stands behind one, check it in the game as well.
+- **Prayers:** the game takes one of three by chance; the editor always shows the first.
+- **Lifts that already run** (flag 0x4000) start here from where they stand on the map; where the game has them by then is not known.
+- **Between two camera moves**, when one ends and the next starts later, the game shows the player's own view; the editor holds
+  the last picture.
+- **Fades to black** can darken the corners at another rate than the middle in the game; here all of it changes alike.
 - **Spells:** only the two that characters cast in the game's scenes are shown, Fireball and Light Heal. A fireball flies
   through whatever is in its way and harms nobody.
 - **Ships** sail, turn, roll, cast off and moor, but what stands on deck does not move with them.
@@ -820,7 +831,8 @@ each creature needs to kill you in each armour set. Hold the mouse over a cell t
 
 Damage is a random number between the weapon's lowest and highest, times the defender's multiplier for the damage type,
 plus the Avatar's strength bonus (0, 2, 4 or 8) and 5 for the Gauntlets of Fury, less the defence. A creature's defence is
-random from 0 to its value. The Avatar's is the sum of a roll for each armour piece and a tenth of the shield's roll.
+random from 0 to its value. A character of kind -1 has no fighting AI: nothing hurts them and they never attack.
+On map 14, where a new game starts, nothing hurts the Avatar. After a hit a character cannot be hurt again for a moment. The Avatar's is the sum of a roll for each armour piece and a tenth of the shield's roll.
 Blocking, poison, spells, and damage or defence set on a single object are left out. Attack 4 of a one-handed weapon is a
 bash with the shield, by the shield's numbers, so without a shield there is none. Attack 2 of a staff is a kick.
 
@@ -878,7 +890,8 @@ The menu also sets how the game starts:
 - **Invulnerable** (on unless you turn it off) and **Start flying**.
 - **With text mods** (on unless you turn it off; Linux port only, with the original and the rebuilt program) loads the text mods in the game's `mods` folder, or in the
   folder you choose with **Where the text mods are…**. **Text mods from the game's own folder again** goes back to the
-  game's `mods` folder. The status bar reports problems in the mods.
+  game's `mods` folder. The status bar reports problems in the mods. With text mods on, the port keeps its saved games in a folder of their own,
+  `savegame_NAME` ([mod-format.md](mod-format.md#text-mods)).
 
 If the game does not start, or stops at once, a window says why.
 
@@ -924,11 +937,12 @@ Name faults behind the files to repair only those; a scene that loads well is be
 game's `static/anim.flx`. It finds it when the file is in the game's `savegame` folder; otherwise add `--game <gamedata>`.
 
 **Changing numbers.** Attributes and weapon skills go from 0 to 3. A new `maxhealth` or `maxmana` also fills up. In the game a point of
-strength gives 30 health and one of intelligence 10 mana; here only what you name changes. A story flag you set does not make
+strength gives 30 health and one of intelligence 10 mana; here only what you name changes. A later gain of strength or
+intelligence by the story sets the largest health to 30 for each point and mana to 10 again. A story flag you set does not make
 the game do what usually goes with it.
 
-**Moving the Avatar.** Give the map, x, row and height as the editor shows them, the height a little above the ground: below it they
-fall out of the world. Two things to know:
+**Moving the Avatar.** Give the map, x, row and height as the editor shows them, the height a little above the ground: far below it they
+fall to height 0 of the world and stay there, unharmed. Two things to know:
 
 - A place is refused when somebody stands in the same square of 8 by 8 points, because the game would crash. Take one a little
   further.

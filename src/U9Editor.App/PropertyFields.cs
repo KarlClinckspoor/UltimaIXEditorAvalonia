@@ -69,7 +69,7 @@ namespace U9Editor.App
             bool open = m.Use == PropertyUse.ByHand;
             if (open)
                 foreach (var f in m.Fields) Children.Add(Field(f));
-            rawA.IsEnabled = rawB.IsEnabled = m.Id is not (PropertyNames.Contents or PropertyNames.NextPropertyPointer);
+            rawA.IsEnabled = rawB.IsEnabled = m.Id is not (PropertyNames.Handle or PropertyNames.Contents or PropertyNames.NextPropertyPointer);
             foreach (var box in new[] { rawA, rawB }) (box.Parent as Panel)?.Children.Remove(box);
             var raw = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { Label("A"), rawA, Label("B"), rawB } };
             if (m.Id != PropertyNames.Contents) Children.Add(new Expander { Header = new TextBlock { Text = "As the two numbers in the file", FontSize = 11 }, Content = raw, IsExpanded = !open, HorizontalAlignment = HorizontalAlignment.Stretch });

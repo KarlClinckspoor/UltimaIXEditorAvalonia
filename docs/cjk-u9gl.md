@@ -125,10 +125,11 @@ public.
    | Subtitles | SayProcess |
    | Reply menus | TopicsProcessor; several lines share one raster |
    | Journal | FUN_0042E0A0 → 0x615DB0 |
-   | Books | `books-en.flx`, also UTF-16 converted to bytes |
+   | Books | `books-en.flx` (0x42E560): the whole text is converted once when it begins with FF FE, else its bytes are taken as they are |
+   | Shops | book texts with lines `#type "name" $price` |
    | Item names | `TYPENAME.FLX`; the label copy at 0x41AD54 |
-   | Interface strings | `misctext.flx`, read by index (FUN_00616120, 155 call sites) |
-   | Save-game names, map and shop text | Untraced |
+   | Interface strings | `misctext.flx`, read by index (FUN_00616120, 145 call sites) |
+   | Save-game names, diary | typed bytes; only 20-7E and A1-FF are taken |
 
    - The proof of concept has done subtitles, replies and one item name.
 2. **Reply matching.** With placeholder bytes, two different CJK replies of the same length would convert to the

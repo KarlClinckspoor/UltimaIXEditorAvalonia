@@ -48,9 +48,20 @@ namespace U9.Formats.Combat
         public const int Builder = 0x49440, BuilderEnd = 0x4A904;     // VA 0x44A040 .. 0x44B504
         public const uint MultiplierVa = 0x84E598, HelperVa = 0x449EB0, TextDelta = 0x400C00, DataDelta = 0x401A00;
         public const int Kinds = 64, Bits = 11;
+        /// <summary>The most damage a blow can do: hit points come off as a 16-bit number.</summary>
+        public const int MostDamage = 65535;
 
-        /// <summary>The damage-type bits (attack-mode flags) the multipliers follow, by bit. Three are not known.</summary>
-        public static readonly string[] BitNames = { "slash", "blunt", "thrust", "arrow", "bit 4", "bit 5", "fire", "cold", "magic", "bit 9", "lightning" };
+        /// <summary>The damage-type bits (attack-mode flags) the multipliers follow, by bit. Direct is harm from falls, drowning, poison and the spell Death; blast goes with what bursts.</summary>
+        public static readonly string[] BitNames = { "slash", "blunt", "thrust", "arrow", "air", "earth", "fire", "cold", "direct", "blast", "lightning" };
+
+        /// <summary>The bit a damage type's name stands for (also "bit 5", and "magic" for direct), or -1.</summary>
+        public static int BitOf(string name)
+        {
+            name = name.Trim().Replace(" ", "").ToLowerInvariant();
+            if (name == "magic") return 8;
+            if (name.StartsWith("bit") && int.TryParse(name[3..], out int n) && n is >= 0 and < 32) return n;
+            return Array.IndexOf(BitNames, name);
+        }
         public static readonly string[] ClassNames = { "fist", "one-handed", "two-handed", "staff", "bow", "shield", "light" };
         public static readonly string[] SlotNames = { "Helmet", "Gauntlets", "Leggings", "Arms", "Chest", "Boots" };
 
@@ -170,7 +181,7 @@ namespace U9.Formats.Combat
         /// <summary>The damage multiplier of a creature kind (0-63) for a damage-type bit (0-10).</summary>
         public float Multiplier(int kind, int bit) => multipliers[kind * Bits + bit];
 
-        /// <summary>The 11 multipliers of a kind; all 1 for kinds out of range (the game reads past the table for -1, see audit.md).</summary>
+        /// <summary>The 11 multipliers of a kind; all 1 for kinds out of range (kind -1 has no fighting AI and cannot be hurt: see CombatMath.AvatarHits).</summary>
         public float[] MultipliersOf(int kind)
         {
             if (kind < 0 || kind >= Kinds) return Enumerable.Repeat(1f, Bits).ToArray();

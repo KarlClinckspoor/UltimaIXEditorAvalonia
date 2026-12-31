@@ -5,8 +5,8 @@ namespace U9.Formats.Terrain
     /// <summary>
     /// One terrain height point, packed in a u32:
     /// <list type="bullet">
-    /// <item>bits 0-11: height, 0-4095, in steps of 0.25 world units.</item>
-    /// <item>bit 12: hole. The quad is dropped at full detail and does not block movement.</item>
+    /// <item>bits 0-11: height, 0-4095, in steps of 4 object units (1/32 of the distance between points).</item>
+    /// <item>bit 12: hole. The quad is not drawn and does not block movement; from far, the ground is drawn coarser and only the sampled points' holes show.</item>
     /// <item>bits 13-14: rotation of the quad's texture in quarter turns (see <see cref="Rotation"/>).</item>
     /// <item>bit 15: which way the quad is split into two triangles (see <see cref="Bit15"/>).</item>
     /// <item>bits 16-19: frame within the texture. Bits 20-21 are not used by the game (0x573800) and 0 in every shipped map; they are kept.</item>
@@ -21,7 +21,6 @@ namespace U9.Formats.Terrain
     public readonly struct TerrainPoint : IEquatable<TerrainPoint>
     {
         public const int MaxHeight = 0xFFF, MaxFrame = 0xF;
-        public const float HeightUnit = 0.25f;
 
         public readonly uint Raw;
 
@@ -44,8 +43,6 @@ namespace U9.Formats.Terrain
         public int Frame => (int)((Raw >> 16) & MaxFrame);
         public int Texture => (int)(Raw >> 22);
 
-        /// <summary>Height in world units.</summary>
-        public float WorldHeight => Height * HeightUnit;
 
         public TerrainPoint WithHeight(int height)
         {

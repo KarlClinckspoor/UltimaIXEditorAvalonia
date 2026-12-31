@@ -26,7 +26,7 @@ The names are only for the makers ("Sequence 1", "Loiter"). The lowest two bits 
 | 4 | starts activity A with target B for so many seconds (0: no end) |
 | 5 | uses the NPC with trigger code A |
 | 6 | uses the nearest object of usecode class A (TYPES.DAT +4, not the type) within 0x500 units |
-| 7, 8 | starts schedule A on top of this one; goes back to the one below |
+| 7, 8 | starts schedule A on top of this one; goes back to the one below (8 does nothing when there is none, and what follows runs) |
 | 9 | runs the NPC's own trigger script A (0, 1: OO Trigger A, B; 2, 3: SF Trigger A, B) |
 | 10 | goes on with schedule A instead |
 | 12 | goes to label A in this schedule |
@@ -41,12 +41,14 @@ The names are only for the makers ("Sequence 1", "Loiter"). The lowest two bits 
   from a script, a switch or a return, and after the last entry. If the first entry's time does not hold, the NPC does its
   Default Activity until it does, even when a later entry fits the present time.
 - **A jump back to a label must have something that takes time in between:** a trip, an activity or another schedule. The
-  game works through the other entries in one go (0x4043D0), so a round of only these never ends and the game freezes.
+  game works through the other entries in one go (0x4043D0), so a round of only these never ends and the game freezes. Tried in
+  the original on 2026-12-31: label, own script, jump to the label stopped it at once; the same start with the shipped schedule did not.
 - **An entry with a start time** runs from that minute of the day until the time of the next entry that has another one
   (after the last timed entry: the first one's). Reached outside that span, the NPC waits there and does its Default
   Activity (property 0x44). When a timed entry's span begins, the NPC breaks off what it does and goes on from that
   entry. Minute 0 means no time, and the clock counts midnight as minute 1. With only one time in the schedule the entry
   starts in that exact minute alone.
+- Besides the schedules themselves only script command 31 changes them; a conversation only pauses the schedule.
 - Activities, uses and scripts (4, 5, 6 and 9) only run while the NPC is loaded near the Avatar (object flag 0x10).
   Elsewhere, on the same map too, they are passed over at once; trips and jumps go on.
 - A trip on a highway that does not exist, or when 64 NPCs travel, stops the NPC: the travel flag is set before the

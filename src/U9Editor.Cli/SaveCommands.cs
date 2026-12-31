@@ -28,7 +28,7 @@ namespace U9Editor.Cli
             var g = Open(path, gamedata);
             var a = g.Character(0);
             var (x, y, z) = g.Place;
-            Console.WriteLine($"name         {g.Name}{(g.Description.Length > 0 ? $" ({g.Description})" : "")}");
+            Console.WriteLine($"name         {(g.Name.Length == 0 ? g.Description : g.Name + (g.Description.Length > 0 ? $" ({g.Description})" : ""))}");
             Console.WriteLine(string.Create(Inv, $"place        map {g.Map}, x {x / Point:0.0}, row {y / Point:0.0}, z {z}"));
             Console.WriteLine($"health       {a.Health} of {a.MaxHealth}");
             Console.WriteLine($"mana         {a.Mana} of {a.MaxMana}");
@@ -78,7 +78,7 @@ namespace U9Editor.Cli
             SaveFault.Armageddon => "saved while Armageddon was being cast: the game crashes when it loads this",
             SaveFault.Blow => "saved in a fight just before a blow lands: the game crashes, or may crash, when it loads this",
             SaveFault.WardrobeDoors => "saved while the doors of a wardrobe swung: the game crashes when it loads this",
-            SaveFault.TimeStop => "saved during Time Stop: the game crashes at the next Time Stop",
+            SaveFault.TimeStop => "saved during Time Stop: after loading the world may stand still, and the next Time Stop crashes the game",
             SaveFault.Seat => "saved on the way to a chair or bed, or on it: the Avatar does not move as they should, for good",
             SaveFault.Invulnerable => "the Avatar takes no damage, for good (saved just after a purple potion, or a cheat)",
             SaveFault.Invisible => "the Avatar is invisible without a spell that would end it",

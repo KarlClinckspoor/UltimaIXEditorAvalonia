@@ -209,7 +209,7 @@ namespace U9Editor.Core
 
         public static readonly HashSet<string> YesNo = new()
         {
-            "flag F", "P has item I", "P has item I quality K", "P in region N", "this is region N", "rain", "something to sell for list N", "journal carried",
+            "flag F", "P has item I", "P has item I quality K", "P in region N", "this is region N", "something to sell for list N", "journal carried",
             "Avatar wounded", "Avatar on moving ground", "P dead", "object of P has all bits N", "interface there", "interface part N on", "questions of the Gypsy",
         };
 

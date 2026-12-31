@@ -68,10 +68,19 @@ namespace U9Editor.Core
                     if (run == a.MoveRun && a.Asked == null && !a.Gone) Leg(link + 1);
                 });
             }
+            // one that already lies at its first marker runs the script there at once and sails for the next
+            if (Marker(a.Position.At(now), first, ShipReach) is { } here && new Vector2(here.Position.At(now).X - a.Position.At(now).X, here.Position.At(now).Y - a.Position.At(now).Y).Length() < 64)
+            {
+                RunScript(here, 2);
+                if (run == a.MoveRun && a.Asked == null && !a.Gone) Leg(first + 1);
+                return;
+            }
             if (first != MooringLink && Nearest(DockType, a, 64) != null && Nearest(OpenWaterType, a, OpenWaterReach) is { } open)
             {
                 Vector3 quay = a.Position.At(now), water = open.Position.At(now) with { Z = SeaLevel };
                 a.Position.Add(now, now + CastOffMs, f => Vector3.Lerp(quay, water, (float)f * CastOffMs / DockMs));
+                float heading = Yaw(a.Rotation.At(now)), off = MathF.IEEERemainder(Yaw(open.Rotation.At(now)) - heading, 2 * MathF.PI);
+                a.Rotation.Add(now, now + CastOffMs, f => Quaternion.CreateFromAxisAngle(Vector3.UnitZ, heading + off * (float)f * CastOffMs / DockMs));
                 At(now + CastOffMs, () => { if (run == a.MoveRun && !a.Gone) Leg(first); });
             }
             else Leg(first);

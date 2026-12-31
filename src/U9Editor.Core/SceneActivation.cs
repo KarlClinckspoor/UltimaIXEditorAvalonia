@@ -252,7 +252,13 @@ namespace U9Editor.Core
         /// </summary>
         bool OrderLift(SceneActor a, int order)
         {
-            var l = a.Lift ??= new SceneLift();
+            if (a.Lift == null)
+            {
+                a.Lift = new SceneLift();
+                // one with flag 0x4000 has been running since the map was loaded, where on its track is not known
+                if ((a.Flags & 0x4000) != 0) a.Lift.Runs = a.Lift.Take(a.Variable != 0 ? a.Variable : a.Link, a.Position.At(now), LiftMarkers(a.Position.At(now)));
+            }
+            var l = a.Lift;
             l.Stand(now);
             int how = order & 3;
             bool runs = l.Runs;

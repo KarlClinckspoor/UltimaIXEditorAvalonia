@@ -8,13 +8,13 @@ namespace U9.Formats.Triggers
     /// <summary>
     /// One trigger op: (u16 op, u16 a, u16 b). The op's low byte is the command; its high byte's low 5 bits minus 16
     /// are a signed offset added to the script's current link (0x10 = +0, 0x11 = +1, 0x0E = -2); 0 there means the op
-    /// is not limited to a link. For most commands A's low 13 bits are the object type the op works on (0x1FFF: any
-    /// type) and B its parameter.
+    /// is not limited to a link. For most commands A's low 13 bits are the usecode class of the objects it works on
+    /// (0x1FFF: any) and B its parameter.
     /// <para>How u9.exe runs a script (its trigger interpreter at 0x54F850 in the GOG exe): the current link starts as
-    /// the triggering object's link and op 0x11 sets it; op 0x2C sets the search range. A handful of commands are done
-    /// by the interpreter itself (0x11, 0x13, 0x14, 0x1F, 0x2C, 0x63 and others); every other command is sent to each
-    /// object of the type and link within the range of the triggering object, as an event its type's usecode handles
-    /// with B as the parameter (0x01 is "activate": a camera point, type 2218, then moves the camera, see
+    /// the triggering object's link and op 0x11 sets it; op 0x2C sets the search range. The interpreter does 38
+    /// commands itself (0x11, 0x13, 0x14, 0x1F, 0x2C, 0x63 and others); each other one is done to every object of the
+    /// class and link within the range of the triggering object, by one function (0x5510A0). Only 0x01 becomes an event
+    /// for the object's usecode, with B as the parameter (it is "activate": a camera point, type 2218, then moves the camera, see
     /// <see cref="CameraMove"/>).</para>
     /// </summary>
     public readonly struct TriggerOp
@@ -28,7 +28,7 @@ namespace U9.Formats.Triggers
         public int LinkOffset => UsesLink ? ((Op >> 8) & 0x1F) - 16 : 0;
         /// <summary>Whether the op only reaches objects with the current link plus <see cref="LinkOffset"/>.</summary>
         public bool UsesLink => ((Op >> 8) & 0x1F) != 0;
-        /// <summary>The object type the op works on (<see cref="AnyType"/> for any).</summary>
+        /// <summary>The usecode class the op works on (<see cref="AnyType"/> for any).</summary>
         public int TargetType => A & 0x1FFF;
         /// <summary>For op 0x2C: the search range in object units (B x 128, or B &amp; 0x7FFF when its top bit is set; 0x500 when that is 0).</summary>
         public int RangeUnits
@@ -58,7 +58,7 @@ namespace U9.Formats.Triggers
         public string Describe()
         {
             string link = UsesLink ? $"link {(LinkOffset >= 0 ? "+" : "")}{LinkOffset}" : "any link";
-            string type = TargetType == AnyType ? "any type" : $"type {TargetType}";
+            string type = TargetType == AnyType ? "any class" : $"class {TargetType}";
             return Command switch
             {
                 End => "end",

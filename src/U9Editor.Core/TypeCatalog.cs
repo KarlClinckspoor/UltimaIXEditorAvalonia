@@ -36,8 +36,8 @@ namespace U9Editor.Core
         /// <summary>What the invisible helper types do; they have no names in the game's files.</summary>
         static readonly Dictionary<int, string> helpers = new()
         {
-            [1094] = "timer", [1111] = "trigger zone", [1134] = "marker", [1255] = "sound emitter", [2218] = "camera point", [3803] = "Monster Generator",
-            [5113] = "proximity sensor", [5269] = "light area", [5608] = "detector zone", [5609] = "colour field",
+            [1094] = "timer", [1111] = "trigger zone", [1134] = "marker", [5454] = "ship's quay", [5455] = "open water", [5780] = "quay (Avatar's ship)", [5781] = "open water (Avatar's ship)", [1255] = "sound emitter", [2218] = "camera point", [3803] = "Monster Generator",
+            [5113] = "proximity sensor", [5269] = "fog area", [5608] = "detector zone", [5609] = "sun remover",
         };
 
         /// <summary>What an invisible helper type is, or null for every other type.</summary>

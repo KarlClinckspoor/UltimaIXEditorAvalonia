@@ -50,9 +50,11 @@ namespace U9.Formats.Models
     /// mount faces, vertices, mount vertices, max face, materials), +0x54 offsets (faces, mount faces, vertices, mount
     /// vertices, materials, 4 sorted face lists), all relative to L + 4.</para>
     /// <para>Face (0x7C): three corners of 0x1C bytes (+0 u32 vertex index, +4 i32 distance in bytes from the corner to its vertex, which the collision test goes by, +8 vec3 normal, +0x14
-    /// vec2 UV with v = 0 at the texture's top row; UVs wrap), +0x54 u32 flags (bit 3: not drawn), +0x60 vec3 face normal, +0x70 RGBA
+    /// vec2 UV with v = 0 at the texture's top row; UVs wrap), +0x54 u32 flags (0x8: not drawn, 0x400: drawn from both sides), +0x5C vec3 face normal, +0x68 f32 distance (n·p + d = 0), +0x70 RGBA
     /// colour. Vertex: vec3 f32. Material (0x18): +0 u16 texture (bitmap16.flx record, 0xFFFF = use the face colour),
     /// +8 u16 first face, +0xA u16 face count, +0xE u8 first animation frame, +0xF u8 last.</para>
+    /// <para>Face flags: 1 own colour, 8 not drawn, 0x10 walk-through, 0x400 two-sided, 0x800 the other corner order for the plane, 0x1000 to
+    /// 0x8000 the size class.</para>
     /// <para>Model space: x east, y north, z up, in object units (128 per terrain point); fronts face -y (south).
     /// 16 records begin with u32 169 and are something else; <see cref="IsModel"/> is false for them.</para>
     /// </summary>

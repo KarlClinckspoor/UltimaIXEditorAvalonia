@@ -287,18 +287,18 @@ namespace U9Editor.Core
             }
         }
 
-        /// <summary>The camera point an op reaches: with the link (any when null), the nearest to the scripted object of those in range (the game looks no further).</summary>
+        /// <summary>The camera point an op reaches: with the link (any when null), of those in range. The order goes to each that fits and the last ends the moves before it: the last in the game's walk over the cells of the map, by y and then x.</summary>
         internal static CameraPoint Target(IReadOnlyList<CameraPoint> points, MapObject owner, int? link, int range)
         {
             CameraPoint best = null;
-            long bestD = long.MaxValue;
+            long last = -1;
             foreach (var p in points)
             {
                 if (link is int l && p.Link != l) continue;
                 long dx = p.Object.MapX - owner.MapX, dy = p.Object.MapY - owner.MapY;
                 if (Math.Abs(dx) > range || Math.Abs(dy) > range) continue;
-                long d = dx * dx + dy * dy;
-                if (d < bestD) { bestD = d; best = p; }
+                long cell = (p.Object.MapY / 1024) * 1000L + p.Object.MapX / 1024;
+                if (cell >= last) { last = cell; best = p; }
             }
             return best;
         }

@@ -53,7 +53,7 @@ namespace U9Editor.Core
             }
         }
 
-        static bool Absent(byte[] nonfixed) => (BitConverter.ToUInt32(nonfixed, 0x14) & StandingGround.AbsentFlags) == StandingGround.AbsentFlags;
+        static bool Absent(byte[] nonfixed) => (BitConverter.ToUInt32(nonfixed, 0x14) & StandingGround.Hidden) != 0;
 
         /// <summary>A record of an object of the type in a file of that kind on any map, or null.</summary>
         public byte[] Find(ObjectFileKind kind, int type)

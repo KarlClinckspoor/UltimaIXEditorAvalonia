@@ -9,15 +9,17 @@ What it reports (addresses from docs/exe-research.md, docs/mechanics/ and docs/t
 loads at 0x400000):
   hp      HP (and mana) loss: who, how much, before/after, which damage path called. Npc_SubtractHP 0x4F1CC0 is a
           clamped u16 subtract on a record field: +0x34 HP from the damage paths, +0x3A mana from 0x5F0ED0.
+          A cast that empties the mana shows only in the mana events
   spell   every cast: SpellManager_Cast 0x5ED950, the spell number (2nd argument), the caster's code
   ai      a creature fighting (0x4F97B0, once each), target changes (AI +0x104 after vf128 0x43CF30)
   team    the friend test 0x43E200 (AI_Base::vf08C), each pair's answer when it first appears or changes
   mana    mana spent (0x5F0ED0), raw arguments
   script  trigger scripts: each run (Trigger_RunScript 0x54F850: the trigger object, which of its four scripts, the
           slot, the entry label), every op as it runs (loop head 0x54F9C3: op, A, B, and the flag it left), each
-          command sent to an object (0x5510A0), and the helpers behind the commands still marked ? in
-          docs/trigger-scripts.md, while a script runs: 3E 0x5B7220, 05 0x4CD290, 10 0x50C2D0, 2B 0x576E50,
-          30 0x4BDC60, 09/0B 0x54F350, 0A/0C 0x54EC00 (registers, stack arguments, return value). For a run asked
+          command sent to an object (0x5510A0), and the helpers of some commands
+          (docs/trigger-scripts.md) while a script runs: 3E wear an armour set 0x5B7220, 05 change the look 0x4CD290,
+          10 stop effects 0x50C2D0, 2B stop processes 0x576E50, 30 close its window 0x4BDC60, 09 conceal / 0B destroy
+          0x54F350, 0A reveal / 0C copy 0x54EC00 (registers, stack arguments, return value). For a run asked
           for with `run`: what changed (16-bit words of the object records it touched, the Avatar's NPC record,
           globals by number) at its end and 2 and 6 seconds later
 
@@ -241,8 +243,9 @@ if (only.has('script')) {
             snapObject(args[2]);
         }
     });
-    const helpers = { '0x5B7220': '3E', '0x4CD290': '05', '0x50C2D0': '10', '0x576E50': '2B', '0x4BDC60': '30',
-                      '0x54F350': '09/0B', '0x54EC00': '0A/0C' };
+    const helpers = { '0x5B7220': '3E wear armour set', '0x4CD290': '05 change look', '0x50C2D0': '10 stop effects',
+                      '0x576E50': '2B stop processes', '0x4BDC60': '30 close window', '0x54F350': '09 conceal / 0B destroy',
+                      '0x54EC00': '0A reveal / 0C copy' };
     for (const a in helpers) Interceptor.attach(ptr(a), {
         onEnter(args) {
             this.on = scriptDepth() > 0;
@@ -265,7 +268,6 @@ const WORLD = ptr('0x850228');
 const getManager = new NativeFunction(ptr('0x4DF250'), 'pointer', ['int'], 'fastcall');
 const changeMap = new NativeFunction(ptr('0x49ED20'), 'void', ['pointer', 'pointer', 'pointer', 'int', 'pointer', 'pointer', 'int'], 'thiscall');
 const terrainHeight = new NativeFunction(ptr('0x4E02A0'), 'int', ['pointer', 'uint', 'uint'], 'thiscall');
-const saveLoadEnable = new NativeFunction(ptr('0x522150'), 'void', ['pointer'], 'thiscall');
 const runScript = new NativeFunction(ptr('0x54F850'), 'void', ['pointer', 'pointer', 'int', 'uint'], 'thiscall');
 const queue = [];
 
@@ -312,8 +314,8 @@ const commands = {
         const t = (yaw || 0) * Math.PI / 360;                       // a turn about the vertical axis: (w, x, y, z)
         const rot = Memory.alloc(16); rot.writeFloat(Math.cos(t)); rot.add(4).writeFloat(0); rot.add(8).writeFloat(0); rot.add(12).writeFloat(Math.sin(t));
         changeMap(w, mgr, ptr(0), 0, loc, rot, 0);
-        // as MapChanger::vf004 0x54A590 does after the change: saving back on, the busy flag off
-        const sl = ptr('0xAD126C').readPointer(); if (!sl.isNull()) saveLoadEnable(sl);
+        // as MapChanger::vf004 0x54A590 does after the change: the busy flag off. Not the counter that forbids saving:
+        // it lowers that because it raised it before, and here nobody did
         const busy = ptr('0x131F668').readPointer(); if (!busy.isNull()) busy.add(0x50).writeU32(0);
         return { map: map, x: x, y: y, z: z, now: currentMap() };
     },

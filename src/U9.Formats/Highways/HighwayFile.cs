@@ -10,16 +10,12 @@ namespace U9.Formats.Highways
     public readonly record struct HighwayPoint(int Id, int X, int Y);
 
     /// <summary>A way from one point to another through others: the ids in order, the first <see cref="From"/>, the last <see cref="To"/>.</summary>
-    public sealed record Highway(int From, int To, int Cost, IReadOnlyList<int> Points)
-    {
-        /// <summary>The word after the cost: 0 in every shipped highway, not read by the game.</summary>
-        public int Unused { get; init; }
-    }
+    public sealed record Highway(int From, int To, int Cost, IReadOnlyList<int> Points);
 
     /// <summary>
     /// static/highway.dat: the ways NPCs travel by when their schedules send them somewhere (loaded by u9.exe at 0x4B5730).
     /// u32 point count, u32 highway count; the points, each u32 id, u32 x, u32 y; u32 bytes that follow; the highways, each u16
-    /// from, to, point count, cost, 0, then the point ids.
+    /// from, to, point count, i32 cost, then the point ids.
     /// </summary>
     public sealed class HighwayFile
     {
@@ -48,11 +44,11 @@ namespace U9.Formats.Highways
             var newHighways = new List<Highway>();
             for (int i = 0; i < count; i++)
             {
-                int from = U16(at), to = U16(at + 2), n = U16(at + 4), cost = U16(at + 6), unused = U16(at + 8);
+                int from = U16(at), to = U16(at + 2), n = U16(at + 4), cost = U32(at + 6);
                 at += 10;
                 var ids = new int[n];
                 for (int k = 0; k < n; k++, at += 2) ids[k] = U16(at);
-                newHighways.Add(new Highway(from, to, cost, ids) { Unused = unused });
+                newHighways.Add(new Highway(from, to, cost, ids));
             }
             points.Clear();
             foreach (var p in newPoints) points[p.Id] = p;
@@ -72,7 +68,7 @@ namespace U9.Formats.Highways
             U32(size);
             foreach (var h in highways)
             {
-                U16(h.From); U16(h.To); U16(h.Points.Count); U16(h.Cost); U16(h.Unused);
+                U16(h.From); U16(h.To); U16(h.Points.Count); U32(h.Cost);
                 foreach (int id in h.Points) U16(id);
             }
             return d;
@@ -99,7 +95,7 @@ namespace U9.Formats.Highways
         }
 
         /// <summary>What the file holds as a way's cost: its length over 16. The game divides it by the time a schedule gives, for the speed of characters far from the Avatar.</summary>
-        public int CostOf(IEnumerable<int> ids) => (int)Math.Clamp(Math.Round(LengthOf(ids) / 16), 1, 65535);
+        public int CostOf(IEnumerable<int> ids) => (int)Math.Clamp(Math.Round(LengthOf(ids) / 16), 1, int.MaxValue);
 
         /// <summary>Adds a point or moves it; the highways through it get their cost anew.</summary>
         public void SetPoint(HighwayPoint p)

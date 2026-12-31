@@ -19,7 +19,7 @@ namespace U9.Formats.Saves
         Blow,
         /// <summary>Saved while the doors of a wardrobe swing: crashes at every load.</summary>
         WardrobeDoors,
-        /// <summary>Saved during Time Stop: crashes at the next Time Stop after loading.</summary>
+        /// <summary>Saved during Time Stop: after loading the world may stand still, and the next Time Stop crashes the game.</summary>
         TimeStop,
         /// <summary>Saved on the way to a chair or bed, or on it: the Avatar steps over 15 units only instead of 50, or keeps the marks of one who lies, for good.</summary>
         Seat,

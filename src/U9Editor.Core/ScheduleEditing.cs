@@ -114,6 +114,9 @@ namespace U9Editor.Core
                 foreach (var (_, jump, perhaps) in EndlessRounds(s))
                     Say(jump, $"nothing between the label and this takes time: the game {(perhaps ? "may freeze" : "freezes")} here. Put an activity, a trip or another schedule between them.");
                 int last = 0;
+                // the day turns once: a second step back, the one from the last time to the first counted, is a fault
+                var times = s.Entries.Where(x => x.Minute > 0).Select(x => x.Minute).ToList();
+                bool twice = times.Where((t, k) => times[(k + 1) % times.Count] < t).Count() > 1;
                 bool onlyTime = s.Entries.Where(x => x.Minute > 0).Select(x => x.Minute).Distinct().Count() == 1;
                 for (int i = 0; i < s.Entries.Count; i++)
                 {
@@ -125,18 +128,19 @@ namespace U9Editor.Core
                         if (!highways.Has(e.A)) Say(i, $"there is no highway point {e.A}. The entry does nothing.");
                         else if (e.B > 0 && places != null && places.MapOf(e.A) is >= 0 and int on && on != e.B) Say(i, $"point {e.A} is on map {on}, not {e.B}.");
                     }
-                    if (e.Tag == 4 && ActivityOf(e.A) == null) Say(i, $"the game has no activity {e.A}. The entry does nothing.");
+                    if (e.Tag == 4 && e.A is 65534 or 65535) Say(i, "the game uses this number itself for fights and talks. Do not use it.");
+                    else if (e.Tag == 4 && ActivityOf(e.A) == null) Say(i, $"the game has no activity {e.A}. The entry does nothing.");
                     if (e.Tag is 7 or 10 && !list.Any(x => x.Number == e.A)) Say(i, $"this character has no schedule {e.A}. The game goes back to schedule 1.");
                     if (e.Tag == 12 && !s.Entries.Any(x => x.Tag == 11 && x.A == e.A)) Say(i, $"there is no label {e.A} in this schedule.");
                     if (KindOf(e.Tag) == null) Say(i, "the game does not know this kind of entry.");
-                    if (e.Minute > 0 && e.Minute < last) Say(i, "its time is earlier than the one before. Put entries in the order of the day.");
+                    if (twice && e.Minute > 0 && e.Minute < last) Say(i, "its time is earlier than the one before, and the round goes past midnight more than once. Put the entries in the order of the day.");
                     if (e.Minute > 0) last = e.Minute;
                     // what never ends keeps what follows from running, unless a time comes
                     if (i + 1 < s.Entries.Count && !s.Entries.Skip(i + 1).Any(x => x.Minute > 0) &&
                         (e.Tag is 8 or 10 or 12 || e.Tag == 4 && e.Seconds == 0 && ActivityOf(e.A) is { Number: not (0 or 24 or 25 or 26 or 27 or 28 or 37) }) &&
                         !(e.Tag == 12 || s.Entries.Skip(i + 1).Any(x => x.Tag == 11)))
                     {
-                        Say(i, e.Tag == 4 ? "it has no end, so what follows never runs. Give it seconds." : "what follows never runs.");
+                        Say(i, e.Tag == 4 ? "it has no end, so what follows never runs. Give it seconds." : e.Tag == 8 ? "what follows runs only when nothing started this schedule." : "what follows never runs.");
                         break;
                     }
                 }

@@ -43,7 +43,7 @@ namespace U9Editor.Core
             WayTrouble.TooSteep => "too steep to climb",
             WayTrouble.Slide => "so steep that the Avatar slides",
             WayTrouble.Fall => "a drop: the Avatar falls",
-            WayTrouble.DeepWater => "water too deep to run through",
+            WayTrouble.DeepWater => "water so deep that the Avatar swims",
             _ => "no ground",
         };
 

@@ -92,6 +92,7 @@ namespace U9Editor.Core
             int middle = chunks > 1 ? chunks / 2 - 1 : 0;
             Put(head + 4 * (middle * chunks + middle), 1);
             Put(table, ObjectMap.PageSize | 1);
+            int record = kind == ObjectFileKind.Fixed ? 24 : 32;
             for (int p = 0; p < Pages; p++)
             {
                 int at = start + p * ObjectMap.PageSize;
@@ -99,6 +100,8 @@ namespace U9Editor.Core
                 Put(at + 4, (uint)(p * ObjectMap.PageSize + ObjectMap.PageHeader));
                 Put(at + 12, (uint)(middle * ObjectMap.ChunkUnits));
                 Put(at + 16, (uint)(middle * ObjectMap.ChunkUnits));
+                // each free slot names the next; the last one ends the list
+                for (int s = ObjectMap.PageHeader; s + 2 * record <= ObjectMap.PageSize; s += record) Put(at + s, (uint)(p * ObjectMap.PageSize + s + record));
             }
             return b;
         }

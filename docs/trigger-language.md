@@ -91,6 +91,9 @@ The scripts of a globe's pedestal (type 4817) begin at a label: when a globe lan
 with the globe's type - 4818 (0 to 7; 0 is the first statement, and without the label nothing runs). Number those labels
 yourself (`earth #3:`).
 
+A run makes at most 50 jumps, counting each `goto` and each test that jumps, also to `end`; the next one ends the script (`once` has
+still worked). `goto L0` ends the script even when a label 0 is there.
+
 A jump to a name the script lacks is an error. A jump to `L<n>` that the script lacks is allowed with a
 warning, because some shipped scripts have one: in the game it ends the script.
 
@@ -204,20 +207,20 @@ and `cast` goes to the object itself. `fight_...` and `face_...` look 11 points 
 | `.scale = 1.5` `.scale_x += 0.1` | 42, 44 | all axes, or one or two (`scale_xy`), in steps of 0.01 up to 40.95 |
 | `.hit_points = 5` `.hint_level = 2` `.quantity = 1` `.owner = 3` | 03 | the four properties op 03 can set, 0 to 4,095 |
 | `.tint = rgb(31, 0, 0)` | 4E | the Tint (5 bits a channel, red highest) |
-| `.fade_tint(rgb(31, 0, 0))` | 4E | 10% of the way toward the colour each time the script runs |
+| `.fade_tint(rgb(31, 0, 0))` | 4E | one step of 10% toward the colour each time the script runs: from a zone once for each entry; run it from a timer to fade |
 | `.set_flags(F)` `.clear_flags(F)` `.toggle_flags(F)` | 06, 07, 08 | object flags, by name or number |
 | `.activity(n, target)` | 40 | NPCs: their activity and its target |
 | `.model = 1239` | 05 | the objects' model |
 | `.conceal(FADE_2S, sound: 7)` `.reveal(FADE_2S \| ANYWAY)` | 09, 0A | hides the objects, brings them back. `FADE_4S`, `FADE_2S`; `SIZE_4S`, `SIZE_2S` shrink or grow; sounds 1 to 8. For `reveal` and `create_copy`: `ANYWAY` even where something stands, `WAIT` until the place is free |
 | `.destroy(...)` `.create_copy(...)` | 0B, 0C | deletes the objects; makes a visible copy of concealed ones |
-| `.glide_to(7, 2.5s, LEVEL)` | 1B | slides to the marker with link 7. `LEVEL` keeps the height, `THROUGH` goes through everything, `WAIT` waits at an obstacle. SF1 at the end (the marker's too), SF2 when blocked |
+| `.glide_to(7, 2.5s, LEVEL)` | 1B | slides to the marker with link 7. `LEVEL` keeps the height, `THROUGH` goes through everything, `WAIT` waits at an obstacle. SF1 at the end (the marker's too), SF2 when blocked. A time of 0 is 0.5 s. A thing that is not solid goes through everything |
 | `.put_at(1168, IF_FREE)` | 1C | is at once at the marker with that link: `IF_FREE` (else SF2), `FREE_NEARBY`, `TURN` as the marker, `LEVEL`. With `IF_FREE` see "What takes the script's place" below |
 | `.push_to(14, SPIN)` | 1E | a push toward the marker with link 14: `SPIN`, `SPIN_FAST`, `LEVEL`; `push_to(0)` only lets it fall |
 | `.slide(160u, Z_PLUS)` `.slide_fast(160u, Z_PLUS \| X_MINUS)` | 2E, 54 | along the axes, in steps of 16 units, at 40 or 160 units a second (`DOUBLE`: twice that); `THROUGH`, `WAIT`. It goes one step less than written: 4 units, 8 with `DOUBLE`; `slide_fast` 16, and 32 with `DOUBLE` (an odd number of 16s loses 16 more) |
 | `.turn(90, time: 2s)` `.tilt_x(-30)` `.tilt_y(30, ABSOLUTE)` | 22, 24, 25 | round the upright axis, the object's x or y; without a time at once, and then `ABSOLUTE` sets the rotation (with a time it would do nothing, so that is an error). SF1 at the end, SF2 when blocked. Without a time see "What takes the script's place" below |
-| `.trigger_faces(180, time: 1s)` | 1D | the **trigger** turns to the nearest of the objects, plus 180 degrees |
-| `.float(circle: 1.6u, height: 2u)` | 38 | bobs and circles for good (`REVERSE`) |
-| `.follow_path(107, slowness: 13)` | 39 | along the markers 107, 108 ... and round again; ms for each unit |
+| `.trigger_faces(180, time: 1s)` | 1D | the **trigger** turns to the nearest of the objects, plus 180 degrees; then runs its SF1, or SF2 when blocked |
+| `.float(circle: 1.6u, height: 2u)` | 38 | bobs and circles until it is unloaded (`REVERSE`) |
+| `.follow_path(107, slowness: 13)` | 39 | along the markers 107, 108 ... and round again; ms for each unit, 0 is 1. When it is stopped the next marker is kept in property 0x48, and a later `follow_path` goes on from there |
 | `.stop()` | 2B | ends all of these |
 | `.effect(21, style: 4, first: SIZE_20, second: SIZE_40)` `.stop_effects()` | 0F, 10 | an effect at the object, or from it to the marker with its link + 1; two sizes the effect uses in its own way; `OWN_MODEL` |
 | `.sound(51)` `.loop_sound(51)` `.stop_sound()` | 20, 26, 32 | the object's own sound of a category (0 to 255, `sfxcat.flx`: Open, Idle, Use ...); silent when the object's kind has none of that category |
@@ -358,8 +361,5 @@ Game > Trigger scripts (Ctrl+T) in the main window, or Script editor in the sect
 
 ## Open questions
 
-- Names for most object flags.
-- Whether a trigger zone runs its script once when entered or every frame while the Avatar is inside: that
-  decides whether `fade_tint` fades in one visit.
 - Whether to show `if (test) goto L1 ... L1:` patterns as `if (!test) { ... }` blocks once the language can be
   trusted to compile them back exactly.

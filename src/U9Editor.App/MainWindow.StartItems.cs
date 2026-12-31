@@ -38,7 +38,7 @@ namespace U9Editor.App
             };
             var search = new TextBox { Width = 210, FontSize = 12, PlaceholderText = "Add: part of a name, or a number" };
             var count = new TextBox { Width = 60, FontSize = 12, PlaceholderText = "1" };
-            ToolTip.SetTip(count, "How many: for gold, arrows and other things that come in heaps");
+            ToolTip.SetTip(count, "How many. Gold and arrows go in as one heap, other things one by one.");
             var found = new ListBox { Height = 130, FontSize = 12, ItemTemplate = PutList.ItemTemplate };
             var problem = Line("");
             problem.Foreground = Brushes.IndianRed;
@@ -59,8 +59,10 @@ namespace U9Editor.App
                     if (n > most) { problem.Text = kind == NewGameItems.GoldClass ? $"The Avatar can carry {most} gold." : $"The quiver holds {most} arrows."; return; }
                     if (at >= 0) things.RemoveAt(at);
                 }
+                else if (things.Count + n > NewGameItems.Most) { problem.Text = $"New games can start with {NewGameItems.Most} things at most."; return; }
                 problem.Text = "";
-                things.Add(new StartItem(t.Type, n > 1 ? n : 0));
+                if (NewGameItems.HeapLimit(kind) != null) things.Add(new StartItem(t.Type, n > 1 ? n : 0));
+                else for (int i = 0; i < n; i++) things.Add(new StartItem(t.Type, 0));
                 count.Text = "";
             }
             Button B(string text, Action act) { var b = new Button { Content = text, FontSize = 12 }; b.Click += (s, a) => act(); return b; }

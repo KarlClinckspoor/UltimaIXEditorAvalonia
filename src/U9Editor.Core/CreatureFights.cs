@@ -33,7 +33,7 @@ namespace U9Editor.Core
         /// <summary>The most creatures on one side.</summary>
         public const int Most = 5;
         const int MapSize = 128, Half = MapSize / 2 * 128, Ground = 1024;
-        /// <summary>Between the sides, and from the Avatar to them. The Red Dragon notices nothing beyond 500 of the Avatar.</summary>
+        /// <summary>Between the sides, and from the Avatar to them. Dragons attack only while the Avatar is within 0.8 of their notice range: 400 for the Red Dragon.</summary>
         const int Gap = 280, DragonGap = 520, TwoDragonsGap = 1100, Away = 420;
         /// <summary>The creature numbers of generators (u32 each, from 0), of which the script sets the first ones.</summary>
         const uint GeneratorTypes = 0x785BE4;
@@ -65,7 +65,7 @@ namespace U9Editor.Core
         public static string Problem(CreatureFight f)
         {
             if (f.A == null || f.B == null) return "Choose two creatures.";
-            if (f.A.Type == f.B.Type) return "Creatures of one kind do not fight each other: choose two different ones.";
+            if (f.A.Type == f.B.Type) return "Choose two different creatures: the editor tells the sides apart by name.";
             if (f.CountA is < 1 or > Most || f.CountB is < 1 or > Most) return $"A side has 1 to {Most} creatures.";
             if (f.A.Dragon && f.CountA > 1 || f.B.Dragon && f.CountB > 1) return "Dragons need so much room that only one fits on a side.";
             return f.Seconds is < 10 or > 600 ? "A fight lasts 10 to 600 seconds." : null;

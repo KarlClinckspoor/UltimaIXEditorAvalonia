@@ -28,12 +28,12 @@ namespace U9.Mods
         /// </summary>
         public static readonly (uint Va, int Length, string What)[] U9glSignature =
         {
-            (0x004163F0, 3, "Actor_NeedsRebuild"),
-            (0x0043CB5C, 6, "Actor_ResetTransientState"),
-            (0x004DD0F0, 6, "Actor_Tick_PruneRefs entry"),
-            (0x0064975D, 6, "SpellTeleport_Tick (F-5 site)"),
-            (0x00649747, 5, "SpellTeleport_Tick (second F-5 site)"),
-            (0x004F6250, 1, "Actor_Create"),
+            (0x004163F0, 3, "AI_Avatar slot that returns 0"),
+            (0x0043CB5C, 6, "AI_Base::Init"),
+            (0x004DD0F0, 6, "AI_Mage::Update (entry)"),
+            (0x0064975D, 6, "SpellTeleport::Run (second site)"),
+            (0x00649747, 5, "SpellTeleport::Run"),
+            (0x004F6250, 1, "NpcManager::CreateAI"),
         };
 
         /// <summary>The patches that turn <paramref name="original"/> into <paramref name="edited"/> (same length): runs of changed bytes, joined when under 8 bytes apart.</summary>

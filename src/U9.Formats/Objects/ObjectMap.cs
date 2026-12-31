@@ -17,8 +17,8 @@ namespace U9.Formats.Objects
     /// <summary>
     /// The objects of one map: static/fixed.N or runtime/nonfixed.N. Both share one layout:
     /// <list type="bullet">
-    /// <item>Header. Fixed: 0x1C bytes (0x08 data size, 0x0C 0x00C00000, 0x10 width, 0x14 height in chunks).
-    /// Nonfixed: 0x20 bytes (0x0C data size, 0x10 0x00C00000, 0x14 width, 0x18 height, 0x1C 1).</item>
+    /// <item>Header. Fixed: 0x1C bytes (0x08 data size, 0x0C the memory set aside, 0x00C00000, 0x10 width, 0x14 height in chunks, 0x18 kind 0).
+    /// Nonfixed: 0x20 bytes (0x00 list of objects off the map, 0x0C data size, 0x10 0x00C00000, 0x14 width, 0x18 height, 0x1C kind 1).</item>
     /// <item>Chunk table: width x height u32, x + y * width: the chunk's first page | 1 (offset from the data
     /// start), 0 for an empty chunk. A chunk is 4096 object units (32 points) square.</item>
     /// <item>u32 free page list: the first unused page | 1, 0 for none; an unused page's +0x00 holds the next.

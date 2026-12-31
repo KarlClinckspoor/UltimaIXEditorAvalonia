@@ -81,7 +81,8 @@ Names are those of `NPC.FLX`.
   rating depends on where the Avatar is. From under the fight, "towards the Avatar" is roughly "towards the opponent". The same 29
   pairs fought once each way: 14 fights were decided with the Avatar about 700 units aside, 22 with them below, and none only
   aside. In 30 pairs of other creatures that had mostly stayed undecided it did not help (8 aside, 4 below).
-- **The Red Dragon (212)** notices nothing beyond 500 units of the Avatar (the Blue Dragon 1000, the Dragon 1800). With the
+- **The Red Dragon (212)** attacks only while the Avatar is within 400 units (0.8 of its notice range of 500), the Blue Dragon
+  within 800, the Dragon within 1440. With the
   Avatar further away it hardly fights; its rating holds for the Avatar close by.
 - **The Chest Mimic (186) has no rating:** it stays a closed chest until somebody opens it. All its fights were draws.
 - **Hardly ever hurt anybody:** the opponents of the Goblin Commander, Winged Gargoyle, Generic Mage, Leggy, Torsoid and the

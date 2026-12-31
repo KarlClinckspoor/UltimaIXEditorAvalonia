@@ -263,7 +263,8 @@ namespace U9Editor.App
             parts.AddRange(r.Notes);
             warnings.Foreground = r.Errors.Count > 0 ? Brushes.DarkRed : r.Warnings.Count > 0 ? Brushes.DarkOrange : Brushes.DimGray;
             warnings.Text = string.Join("  ", parts);
-            preview.Text = string.Join("\n", r.Wrapped.Select((l, i) => (i > 0 && i % DialogueCheck.LinesPerPage == 0 ? "--- page " + (i / DialogueCheck.LinesPerPage + 1) + " ---\n" : "") + l));
+            preview.Text = string.Join("\n", r.Wrapped.Select((l, i) => (i > 0 && i % DialogueCheck.LinesPerPage == 0 ? "--- page " + (i / DialogueCheck.LinesPerPage + 1) + " ---\n" : "") + l))
+                + (r.Wrapped.Count > DialogueCheck.LinesPerPage ? "\n(The game may end a page earlier, at the end of a sentence.)" : "");
         }
 
         async System.Threading.Tasks.Task ImportWav()

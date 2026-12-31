@@ -93,9 +93,11 @@ namespace U9Editor.Core
         /// <summary>The activity asked for in this moment (command 40), its target; the last one asked for counts.</summary>
         internal (int Activity, int Target)? Asked;
         internal bool TimerOn;
+        /// <summary>What it took (activity 26) and will put down.</summary>
+        internal SceneActor Holds;
         internal SceneTimerStart StartedBy;
         internal bool IsDormant => (Flags & Dormant) == Dormant;
-        internal int TimerRun, ScheduleRun;
+        internal int TurnRun, TimerRun, ScheduleRun;
         // activated: the timer that shuts a door, how it stands when shut, and a lift's track
         internal int DoorTimer;
         internal bool DoorTimed;
@@ -121,5 +123,9 @@ namespace U9Editor.Core
     /// <summary>Something of a scene that is heard or that the view does not draw: a sound, talk, an effect.</summary>
     /// <param name="Actor">The object it comes from; null for what is heard everywhere.</param>
     /// <param name="Extra">Sounds heard everywhere: the channel (0 for none of its own); music: how long it fades in or out, in ms.</param>
-    public sealed record SceneEvent(int Ms, SceneEventKind Kind, SceneActor Actor, int Value, string Text, int Extra = 0);
+    public sealed record SceneEvent(int Ms, SceneEventKind Kind, SceneActor Actor, int Value, string Text, int Extra = 0)
+    {
+        /// <summary>For music: the link of the script that asks, since only its own piece is stopped.</summary>
+        public int Link { get; init; }
+    }
 }

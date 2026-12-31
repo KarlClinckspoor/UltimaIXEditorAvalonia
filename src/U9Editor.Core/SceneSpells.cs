@@ -6,7 +6,7 @@ using System.Numerics;
 namespace U9Editor.Core
 {
     // The spells characters cast in scenes (command 49; docs/exe-research.md, "Spells in scenes"). A character whom a script
-    // tells to cast needs no mana and makes no gesture: what is seen is the spell's effect, run by the same engine as others.
+    // tells to cast needs no mana, and for these two spells makes no gesture: what is seen is the spell's effect, run by the same engine as others.
     public sealed partial class SceneRun
     {
         /// <summary>A spell's sound: the event's text is "template/category".</summary>

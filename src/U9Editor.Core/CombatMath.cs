@@ -205,12 +205,24 @@ namespace U9Editor.Core
             int bonus = bow ? 0 : AvatarBonus(t, a);
             var dmg = Odds.Uniform(attack.Min, attack.Max).Map(v => (int)(v * 1.0f * m) + bonus).Minus(CreatureDefence(target));
             int extra = attack.Special == 13 && target.UndeadOrDemon ? 10 : 0;
-            if (extra != 0) dmg = dmg.Map(v => v + extra);
-            if (target.Invulnerable) dmg = Odds.Exactly(0);
+            bool safe = target.Invulnerable || target.Kind < 0;      // kind -1 has no AI object, and all damage goes through that
+            if (safe) dmg = Odds.Exactly(0);
+            if (extra != 0 && target.Kind >= 0) dmg = dmg.Map(v => v + extra);      // after the test, so it hurts the invulnerable too
             string how = $"{attack.Label}: {attack.Min}-{attack.Max} x{m:0.###}" + (bonus != 0 ? $" +{bonus}" : "") +
-                         $" - defence 0-{target.Defence}" + (extra != 0 ? " +10 (undead/demon)" : "") + (target.Invulnerable ? " (invulnerable)" : "");
+                         $" - defence 0-{target.Defence}" + (extra != 0 ? " +10 (undead/demon)" : "") + (target.Invulnerable ? " (invulnerable)" : safe ? " (no fighter: cannot be hurt)" : "");
             return Result(dmg, Math.Max(1, (int)target.MaxHp), how);
         }
+
+        static readonly string[] Bare = { "Punch", "Kick", "Headbutt" };
+        /// <summary>
+        /// The Avatar's three blows with nothing in the hand, by strength (0x4F82F0): a record of class 0 only stands for them,
+        /// since the game does not look at the table of weapons then.
+        /// </summary>
+        public static List<(Attack Attack, string Name)> BareHands(CombatTables t, AvatarSetup a) => Bare.Select((n, i) =>
+        {
+            int d = CreatureAttacks.UnarmedDamage(i, Math.Max(0, a.Strength));
+            return (new Attack($"{n} ({FlagNames(t.NaturalAttacks()[i].Flags)})", d, d, t.NaturalAttacks()[i].Flags, 0), n);
+        }).ToList();
 
         /// <summary>The best of a weapon's attacks against a creature (fewest expected hits), or the chosen one.</summary>
         public static HitsToKill AvatarHits(CombatTables t, AvatarSetup a, Weapon w, string name, NpcRecord target)
@@ -226,6 +238,8 @@ namespace U9Editor.Core
             float m = CombatTables.Combine(t.MultipliersOf(0), attack.Flags);
             var dmg = Odds.Uniform(attack.Min, attack.Max).Map(v => (int)(v * 1.0f * m));
             if (attacker.HitsHarder) dmg = dmg.Map(v => (int)(v * 1.1f));
+            if (attack.Special == CreatureAttacks.Direct)
+                return Result(Odds.Uniform(attack.Min, attack.Max), Math.Max(1, a.Hp), $"{attacker.Name}, {attack.Label}: {attack.Min}-{attack.Max}, no armour counts (one that hits the ground is resisted)");
             var def = AvatarDefence(t, a);
             dmg = dmg.Minus(def);
             if (attack.Special == 14) dmg = Odds.Exactly(0);      // drains mana instead of HP

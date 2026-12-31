@@ -11,6 +11,23 @@ namespace U9Editor.Core.Tests
     public class CombatTests
     {
         [Fact]
+        public void EveryAttackACreatureHasByItselfIsKnown()
+        {
+            using var g = new TempGame();
+            var t = CombatTables.Load(Path.Combine(g.Root, "u9.exe"));
+            var offered = CreatureAttacks.All(t, null).Select(a => a.Choice).ToHashSet();
+            foreach (var c in CreatureAttacks.DefaultsByKind.Values.SelectMany(x => x))
+            {
+                Assert.Contains(c, offered);
+                Assert.True(c == "none" || CreatureAttacks.Resolve(t, c, null) != null, c);
+            }
+            Assert.Equal((70, 100), CreatureAttacks.Resolve(t, "s:754", null) is { } bash ? (bash.Min, bash.Max) : default);
+            Assert.Equal(new[] { 8, 5, 4, 8 }, new[] { "magic", "Earth", "bit 4", "direct" }.Select(CombatTables.BitOf));
+            var nobody = new NpcRecord(5, "Nobody", 10, 10, 10, 0, 0, -1, 0, 0);
+            Assert.Equal(0, CombatMath.AvatarHits(t, new AvatarSetup(), CombatMath.BareHands(t, new AvatarSetup())[0].Attack, false, nobody).Damage.Max);
+        }
+
+        [Fact]
         public void ThereAreNoNaturalAttacksPastTheTable()
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => CombatTables.NaturalMin(CombatTables.NaturalCount));

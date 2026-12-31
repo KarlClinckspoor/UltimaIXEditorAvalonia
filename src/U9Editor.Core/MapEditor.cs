@@ -363,11 +363,11 @@ namespace U9Editor.Core
         {
             var map = kind == ObjectFileKind.Fixed ? Fixed : Nonfixed;
             if (map == null) return null;
-            bool Shown(MapObject o) => (o.Flags & StandingGround.AbsentFlags) != StandingGround.AbsentFlags;
+            bool Shown(MapObject o) => (o.Flags & StandingGround.Hidden) == 0;
             var like = map.Objects.FirstOrDefault(o => o.Type == type && Shown(o)) ?? map.Objects.FirstOrDefault(o => o.Type == type);
             var r = like?.Raw ?? Templates?.Find(kind, type);
             // a thing a link zone brings in later is a poor model: the copy would never show
-            if (r != null && kind == ObjectFileKind.Nonfixed && TypeCatalog.HelperName(type) == null && (BitConverter.ToUInt32(r, 0x14) & StandingGround.AbsentFlags) == StandingGround.AbsentFlags)
+            if (r != null && kind == ObjectFileKind.Nonfixed && TypeCatalog.HelperName(type) == null && (BitConverter.ToUInt32(r, 0x14) & StandingGround.Hidden) != 0)
                 BitConverter.TryWriteBytes(r.AsSpan(0x14), BitConverter.ToUInt32(r, 0x14) & ~StandingGround.AbsentFlags);
             if (r != null && r.Length != map.RecordSize) r = null;
             if (r == null)

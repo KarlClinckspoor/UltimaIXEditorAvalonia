@@ -24,8 +24,8 @@ namespace U9.Formats.Objects
     }
 
     /// <summary>
-    /// The names u9.exe gives property ids: a table of 69 name pointers followed by a parallel table of the ids
-    /// (file offsets 0x38D310 and 0x38D440 in the GOG u9.exe). Checked against the shipped objects: Book Number on books,
+    /// The names u9.exe gives property ids: a table of 70 name pointers followed by a parallel table of the ids
+    /// (file offsets 0x38D310 and 0x38D428 in the GOG u9.exe). Checked against the shipped objects: Book Number on books,
     /// plaques and grave markers; Quantity on coins and arrows; Light Color / Range / Flicker on light sources; Creature
     /// Type, Spawn Percent and Max Of Type on monster generators; Contents on bags and NPCs carrying things.
     /// </summary>
@@ -47,7 +47,7 @@ namespace U9.Formats.Objects
             [0x52] = "SunRemover Range", [0x53] = "Hint Level", [0x54] = "Regeneration", [0x55] = "Regeneration time",
             [0x56] = "Npc Alive Time", [0x57] = "Use Distance", [0x58] = "Non Moveable", [0x59] = "Npc Data is Hawkwind",
             [0x5A] = "Ribbon Text Override", [0x60] = "Water Area", [0x61] = "Fog Color", [0x62] = "Fog Range/Dist",
-            [0x70] = "Exclude from Backpack", [0x71] = "Belt Place", [0x72] = "Spell List1", [0x73] = "Spell List2", [0x74] = "Exclude from Contents",
+            [0x70] = "Exclude from Backpack", [0x71] = "Cast At Mouse", [0x72] = "Spell List1", [0x73] = "Spell List2", [0x74] = "Exclude from Contents",
             [0x75] = "Stun Time (in sec.)", [0x76] = "Min/Max Damage", [0x77] = "Min/Max Defense", [0x80] = "Creature Type",
             [0x81] = "Spawn Percent", [0x82] = "Max Of Type", [0x83] = "Creature Link Num", [0x90] = "Ambiance Min Range",
             [0x91] = "Ambiance Max Range", [0x92] = "Ambiance Sample ID", [0x93] = "Ambiance Sound ID", [0x94] = "Ambiance Max VolPct",
@@ -83,15 +83,16 @@ namespace U9.Formats.Objects
 
         /// <summary>
         /// How much bigger the object's model is drawn along its own x, y and z axes, in percent, before it is turned
-        /// (u9.exe 0x4D06A0): Scale (0x42) sets all three, then Scale X, Y and Z (0x49-0x4B) replace one each. 0 and 100
-        /// leave the value as it was, so an axis's 100 does not undo Scale. The first of a repeated property counts.
+        /// (u9.exe 0x4D06A0): Scale (0x42) sets all three, then Scale X, Y and Z (0x49-0x4B) replace one each. An
+        /// axis's 100 leaves it to Scale; its 0 makes it 100, whatever Scale says. The first of a repeated property counts.
         /// </summary>
         public (int X, int Y, int Z) ScaleOf(MapObject o)
         {
             var props = PropertiesOf(o);
             int Of(int id, int otherwise) => props.Find(p => p.Id == id)?.Offset32 is int v && v != 0 && v != 100 ? v : otherwise;
             int all = Of(0x42, 100);
-            return (Of(0x49, all), Of(0x4A, all), Of(0x4B, all));
+            int Axis(int id) => props.Find(p => p.Id == id)?.Offset32 == 0 ? 100 : Of(id, all);
+            return (Axis(0x49), Axis(0x4A), Axis(0x4B));
         }
 
         /// <summary>
