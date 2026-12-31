@@ -3,10 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using U9.Formats.Flx;
-using U9.Formats.Models;
 using U9.Formats.Saves;
-using U9.Mods;
 using U9Editor.Core;
 
 namespace U9Editor.Cli
@@ -47,49 +44,14 @@ namespace U9Editor.Cli
         {
             var g = SavedGame.Load(path);
             string root = gamedata ?? Path.GetDirectoryName(Path.GetDirectoryName(Path.GetFullPath(path)));
-            string file = root == null ? null : GamePaths.Find(root, "static/anim.flx");
-            if (file == null)
-            {
-                if (gamedata != null) throw new FileNotFoundException($"static/anim.flx is not in {gamedata}.");
-                Console.WriteLine("(Blows about to land are not looked for: add --game <gamedata>, the game's folder.)");
-                return g;
-            }
-            if (GamePaths.Find(root, "static/types.dat") is string typeFile)
-            {
-                var types = TypeTable.Load(typeFile);
-                g.ClassOf = t => t >= 0 && t < types.Count ? types[t].Usecode : 0;
-            }
-            var read = new Dictionary<int, ModelAnimation>();
-            g.Animations = n =>
-            {
-                if (read.TryGetValue(n, out var a)) return a;
-                using var flx = FlxArchive.Open(file);
-                try { a = n < flx.Count && flx.Read(n) is { Length: > 40 } r ? ModelAnimation.Read(r) : null; }
-                catch (InvalidDataException) { a = null; }
-                return read[n] = a;
-            };
+            if (SaveFiles.Attach(g, root)) return g;
+            if (gamedata != null) throw new FileNotFoundException($"static/anim.flx is not in {gamedata}.");
+            Console.WriteLine("(Blows about to land are not looked for: add --game <gamedata>, the game's folder.)");
             return g;
         }
 
-        static string Describe(SavedGame g, SaveFault f) => f switch
-        {
-            SaveFault.SerpentVenom => "saved while silver serpent venom worked: the game crashes when it loads this",
-            SaveFault.ArmorFade => "saved just after a white potion (Infernal Armor): the game crashes when it loads this",
-            SaveFault.Armageddon => "saved while Armageddon was being cast: the game crashes when it loads this",
-            SaveFault.Blow => "saved in a fight just before a blow lands: the game crashes, or may crash, when it loads this",
-            SaveFault.WardrobeDoors => "saved while the doors of a wardrobe swung: the game crashes when it loads this",
-            SaveFault.TimeStop => "saved during Time Stop: after loading the world may stand still, and the next Time Stop crashes the game",
-            SaveFault.Seat => "saved on the way to a chair or bed, or on it: the Avatar does not move as they should, for good",
-            SaveFault.Invulnerable => "the Avatar takes no damage, for good (saved just after a purple potion, or a cheat)",
-            SaveFault.Invisible => "the Avatar is invisible without a spell that would end it",
-            SaveFault.CameraFlight => "saved while the camera flew by itself: may crash, or leave the interface hidden",
-            SaveFault.InvisibilityRunning => "saved while an invisibility spell worked: it may never end after loading",
-            SaveFault.PoisonEdge => g.PoisonStopsLoading ? "saved while poisoned: the game cannot load this" : "saved while poisoned: it loads, but the green edge of the screen is wrong",
-            SaveFault.UsedDoor => "the door save-move put on another map is still there, and would take the Avatar away again",
-            SaveFault.WizardEye => "saved while the Wizard Eye flew: the mouse does nothing in the world",
-            SaveFault.ShipUnderWay => "a ship is under way: loading hands it to the player. If the Avatar was steering it, leave this; else name ShipUnderWay to repair it",
-            _ => f.ToString(),
-        };
+        static string Describe(SavedGame g, SaveFault f) =>
+            SaveFiles.Describe(g, f) + (SavedGame.OnlyWhenNamed(f) ? $"; to repair it, name {f}" : "");
 
         /// <param name="only">The faults to take out, by the names save-info gives them; none for all.</param>
         public static int Repair(string input, string output, IReadOnlyList<string> only, string gamedata)
@@ -108,10 +70,9 @@ namespace U9Editor.Cli
                 faults = faults.Where(f => !SavedGame.OnlyWhenNamed(f)).ToList();
             }
             if (faults.Count == 0) { Console.WriteLine("Nothing to repair; nothing was written."); return 0; }
-            foreach (var f in faults) { string what = Describe(g, f); g.Repair(f); Console.WriteLine("repaired: " + what); }
-            if (faults.Contains(SaveFault.Seat))
-                Console.WriteLine(g.SeatFreed ? "The chair or bed is free again." : "The chair or bed may stay marked as in use, which nobody can sit or lie on; use another one.");
-            if (faults.Contains(SaveFault.CameraFlight)) Console.WriteLine("The scene the camera was flying for is over; what it would have started at its end does not happen.");
+            var what = faults.Select(f => "repaired: " + SaveFiles.Describe(g, f)).ToList();
+            var notes = SaveFiles.Repair(g, faults);
+            foreach (string line in what.Concat(notes)) Console.WriteLine(line);
             return Write(g, output);
         }
 

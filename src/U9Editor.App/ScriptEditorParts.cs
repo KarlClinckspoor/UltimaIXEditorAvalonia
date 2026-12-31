@@ -186,7 +186,7 @@ namespace U9Editor.App
             else if (Ends(@"avatar\.")) foreach (var w in new[] { "quantity", "mana", "max_mana", "attribute" }.Concat(TriggerForm.OfAvatar)) list.Add(new ScriptCompletion(w, Said("avatar." + w, true, "the Avatar")));
             else if (Ends(@"npc\[\d+\]\.")) Add(new[] { "schedule", "push_schedule" }, "NPC schedule");
             else if (Ends(@"class\s*==\s*") || Ends(@"\[A=")) { Add(new[] { "any" }, "every class"); foreach (var kv in names.Classes.OrderBy(k => k.Value)) list.Add(new ScriptCompletion(kv.Value, $"class {kv.Key}")); }
-            else if (Ends(@"global\[")) foreach (var kv in names.Globals.OrderBy(k => k.Value)) list.Add(new ScriptCompletion(kv.Value, $"global {kv.Key}"));
+            else if (Ends(@"global\[")) foreach (var kv in names.ScriptGlobals.OrderBy(k => k.Value)) list.Add(new ScriptCompletion(kv.Value, $"global {kv.Key}"));
             else if (Ends(@"move\([^)]*,\s*(\w+\s*\|\s*)*")) Add(TriggerNames.Groups["move"].Select(x => x.Name), "camera move part");
             else if (Ends(@"options\(\s*(\w+\s*\|\s*)*")) Add(TriggerNames.Groups["options"].Select(x => x.Name), "option");
             else if (Ends(@"run_script\(")) Add(TriggerNames.Groups["script"].Select(x => x.Name), "trigger script slot");

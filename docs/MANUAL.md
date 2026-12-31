@@ -929,9 +929,24 @@ start.
 
 ## Saved games
 
-The command line looks at saved games, changes and repairs them, for the original game as it was sold. It reads
-`savegame/u9gameN.sav` and always writes a new file, never over another one. To use the new file, put the old one away and give
-the new one its name.
+**Game > Saved games…** shows the saved games of the open game folder, the newest first, with their picture, title and place. It
+changes and repairs them for the original game as it was sold. **Open a file…** opens one from another folder.
+
+- **Faults** at the top says what would crash the game or keep it in a wrong state. Tick the faults to take out and press
+  **Repair**. The table below lists them.
+- **Avatar**: health, mana, attributes, weapon skills and the spells in the book.
+- **Story flags**: what the story remembers. The filter takes a number or a part of a name. Flags 0 to 480 have the game's own names,
+  read from its `u9.exe`. Those above have names the editor gives them, by what the conversations and scripts do with them:
+  `JOURNAL_…` says that this entry is in the journal already, `…_HOSTILE` that somebody attacks from now on instead of talking.
+- **Move the Avatar**: to another place, typed in or taken from the middle of the 3D view.
+- **Journal**: the entries, to read.
+
+Nothing is written before you save. Undo and Redo (Ctrl+Z, Ctrl+Y) work until then and after. **Save** (Ctrl+S) writes the file and keeps the
+one before beside it, as `u9gameN.sav.before-edit-1`, `-2` and so on. **Save as new** writes a file with the next free number, which the
+game's journal lists too. When the game has written the file in the meantime, the editor refuses to save over it.
+
+The command line does the same. It always writes a new file, never over another one. To use the new file, put the old one away
+and give the new one its name.
 
 ```
 u9 save-info u9game3.sav

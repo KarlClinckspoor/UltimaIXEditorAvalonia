@@ -57,8 +57,10 @@ Class names come from three places, the later winning:
 1. The game's own type names (`static/TYPENAME.FLX`) of the classes' lead types, in PascalCase: `"Altara's
    Sceptre"` becomes `AltarasSceptre`. Where several classes would share a name, each gets its number:
    `Statue_1051`.
-2. The editor's names file, `names/trigger-names.txt` (shipped with the program), for classes the game leaves
-   unnamed.
+   The names of the globals 0 to 480 come from a table in the game's `u9.exe` (the GOG build).
+2. The editor's names file, `names/trigger-names.txt` (shipped with the program), for classes and globals the game leaves
+   unnamed. It also names globals above 511, which only the game's own code uses: they show in a saved game, but a script
+   that names one is refused.
 3. The user's names file, `%APPDATA%\U9Editor\trigger-names.txt`, which the script editor writes when you
    rename something (F2).
 

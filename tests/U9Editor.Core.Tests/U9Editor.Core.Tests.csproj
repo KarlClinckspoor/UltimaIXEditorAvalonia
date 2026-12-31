@@ -11,6 +11,9 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="../U9.Formats.Tests/MadeSave.cs" Link="MadeSave.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../../src/U9Editor.Core/U9Editor.Core.csproj" />
   </ItemGroup>
 </Project>

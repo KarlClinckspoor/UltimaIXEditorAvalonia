@@ -1011,6 +1011,72 @@ def windows(c):
     raise Look("window-*.png: nothing cut off, empty or overlapping")
 
 
+@check("Game > Saved games: numbers changed, a wrong one refused, undone and done again, a fault repaired, saved with a copy kept, saved as new, moved")
+def saves(c):
+    """Needs a saved game: the first in the folder U9_SAVES, else in the game folder's own."""
+    folders = [Path(p) for p in (os.environ.get("U9_SAVES"), c.gamedata / "savegame") if p]
+    source = next((f for p in folders if p.is_dir() for f in sorted(p.glob("*.sav"))), None)
+    if not source:
+        raise Skipped("no saved game: set U9_SAVES to a folder with some")
+    g = c.game()
+    path = g / "savegame/u9game3.sav"
+    # one fault only, so that the page is always as high: the source's own out, then the flag a Wizard Eye leaves
+    cli("save-repair", source, c.work / "clean.sav", "--game", g)
+    clean = c.work / "clean.sav"
+    cli("save-set", clean if clean.is_file() else source, c.work / "one.sav", "flag:766=1", "flag:2=1", "flag:750=1", "maxhealth=120")
+    shutil.copyfile(c.work / "one.sav", path)
+    was = path.read_bytes()
+
+    def told(f):
+        return cli("save-info", f, "--game", g)
+    need("WizardEye" in told(path), "the fault is not in the saved game to begin with")
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 46)
+        e.menu("g", "g")
+        w = Window(d, e.p, "Saved games")
+
+        def shot(name):
+            time.sleep(0.8)
+            return pixels(d.picture(name))
+        time.sleep(1)
+        w.click(120, 60)
+        shot("1-opened")
+        w.click(570, 250, times=3)                      # the largest health
+        w.type("150")
+        w.key("Return")
+        good = shot("2-changed")
+        w.click(570, 250, times=3)
+        w.type("many")
+        w.key("Return")
+        shot("3-refused")
+        w.click(1000, 700)
+        w.key("ctrl+z")
+        need(shot("4-undone") != good, "Ctrl+Z did nothing")
+        w.key("ctrl+y")
+        w.key("ctrl+s")
+        shot("5-saved")
+        need("150 of 150" in told(path), "the health is not in the saved file")
+        copy = Path(str(path) + ".before-edit-1")
+        need(copy.is_file() and copy.read_bytes() == was, "the file as it was is not beside the saved one")
+        w.click(615, 149)                               # Repair, below the fault
+        shot("6-repaired")
+        w.click(130, 19)                                # Save as new
+        shot("7-saved-as-new")
+        new = g / "savegame/u9game4.sav"
+        need(new.is_file() and "WizardEye" not in told(new) and "WizardEye" in told(path), "the repaired one is not in a file of its own")
+        w.click(416, 207)                               # Story flags
+        shot("8-flags")
+        w.click(520, 207)                               # Move the Avatar
+        w.click(420, 250, times=3)
+        w.type("46" if "place        map 46" not in told(new) else "9")
+        w.click(395, 313)
+        shot("9-sent-to-another-map")
+        w.key("ctrl+s")
+        shot("a-saved")
+        need(new.read_bytes() != Path(str(new) + ".before-edit-1").read_bytes(), "the move changed nothing")
+    raise Look("1 to a: nothing cut off; 3 says why; 6 no Wizard Eye among the faults; 8 the flags have names; 9 names the map and place the Avatar goes to")
+
+
 @check("sections dragged to the left and bottom edges and out into a window of their own; the arrangement is there after a restart")
 def layout(c):
     g = c.game()

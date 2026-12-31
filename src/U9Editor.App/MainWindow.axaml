@@ -86,6 +86,8 @@
         <MenuItem Header="Trigger _scripts…" InputGesture="Ctrl+T" Click="OnOpenScriptEditor" ToolTip.Tip="Every script in TRIGGERS.FLX, in the trigger language" />
         <MenuItem Header="Combat _balance…" InputGesture="Ctrl+B" Click="OnOpenCombat" ToolTip.Tip="How many hits each fight takes, and the numbers behind it: weapons, armour and creatures (u9.exe's tables and NPC.FLX)" />
         <Separator />
+        <MenuItem Header="Saved _games…" Click="OnOpenSaves" ToolTip.Tip="Repairs saved games that crash the game or keep something that should have ended, and changes the Avatar's numbers, spells, story flags and place" />
+        <Separator />
         <MenuItem Header="Object _viewer…" InputGesture="F3" Click="OnOpenViewer" ToolTip.Tip="Shows any object type or model by itself, and where the game uses it. Opens at the selected object." />
         <Separator />
         <MenuItem Header="Where a _new game starts…" Click="OnNewGameStart" ToolTip.Tip="The map, place and time a new game begins with; for the original program and mods" />

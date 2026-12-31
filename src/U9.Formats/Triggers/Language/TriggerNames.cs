@@ -92,7 +92,11 @@ namespace U9.Formats.Triggers.Language
         /// <summary>Whether the game has a map with this number; null: not known.</summary>
         public Func<int, bool> HasMap { get; set; }
 
-        public static TriggerNames Build(TypeNames typeNames, TypeTable types, params string[] namesFiles)
+        public static TriggerNames Build(TypeNames typeNames, TypeTable types, params string[] namesFiles) =>
+            Build(typeNames, types, (IReadOnlyDictionary<int, string>)null, namesFiles);
+
+        /// <param name="storyFlags">The game's own names of the story flags (<see cref="Saves.StoryFlagNames"/>), or null; the names files win.</param>
+        public static TriggerNames Build(TypeNames typeNames, TypeTable types, IReadOnlyDictionary<int, string> storyFlags, params string[] namesFiles)
         {
             var n = new TriggerNames();
             if (types != null)
@@ -116,6 +120,7 @@ namespace U9.Formats.Triggers.Language
                 foreach (var kv in byName)
                     foreach (int t in kv.Value) n.SetClass(t, kv.Value.Count == 1 ? kv.Key : kv.Key + "_" + t);
             }
+            foreach (var kv in storyFlags ?? new Dictionary<int, string>()) n.SetGlobal(kv.Key, kv.Value);
             foreach (string f in namesFiles ?? Array.Empty<string>())
                 if (!string.IsNullOrEmpty(f) && File.Exists(f)) n.Read(File.ReadAllLines(f), f);
             return n;
@@ -197,10 +202,16 @@ namespace U9.Formats.Triggers.Language
             return true;
         }
 
+        /// <summary>The highest global a script can set or test; the game's own code uses more of them, up to <see cref="LastGlobal"/>.</summary>
+        public const int LastScriptGlobal = 0x1FF, LastGlobal = 0x3FF;
+
+        /// <summary>The named globals a script can reach.</summary>
+        public IEnumerable<KeyValuePair<int, string>> ScriptGlobals => globalNames.Where(k => k.Key <= LastScriptGlobal);
+
         public void SetGlobal(int n, string name)
         {
             if (!IsName(name) || name.Any(char.IsLower)) throw new ArgumentException($"global name '{name}' must be UPPER_SNAKE");
-            if (n < 0 || n > 0x1FF) throw new ArgumentException("globals run from 0 to 511");
+            if (n < 0 || n > LastGlobal) throw new ArgumentException("globals run from 0 to 1023");
             if (globalNames.TryGetValue(n, out var old)) globalByName.Remove(old);
             if (globalByName.TryGetValue(name, out int other)) globalNames.Remove(other);
             globalNames[n] = name; globalByName[name] = n;

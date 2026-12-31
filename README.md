@@ -6,7 +6,7 @@ It reads and writes the game's own files, so changes show up in the real game.
 > Fan project, not affiliated with or endorsed by Electronic Arts or Origin Systems. Ultima is a trademark of
 > Electronic Arts. No game files are included: you need your own copy of the game (the GOG release works).
 
-![Castle British on Britannia in the editor, with an object selected and the map links listed](docs/images/main.jpg)
+![The hall of Castle British in the editor, with an object selected and its properties beside it](docs/images/main.jpg)
 
 **[The manual](docs/MANUAL.md)** says how to use it; in the program, press F1. More pictures: [Screenshots](#screenshots).
 
@@ -17,7 +17,8 @@ It reads and writes the game's own files, so changes show up in the real game.
   view picks what a drag does (Select, Move, Rotate, Place, Terrain), so looking round never moves anything.
 - **Objects**: select, move (keeping height above the ground), turn, raise, copy, delete and place new ones of
   any of the game's types, with undo and redo. Saves `fixed.N` and `nonfixed.N`.
-- **Contents and search**: what an object carries (sections Properties and Inside): book texts, what containers hold, NPC and object
+- **Contents and search**: what an object carries (sections Properties and Inside): book texts, what containers hold, shown in the
+  game's own bag pictures with each thing where it lies, to drag about, add to and take from; NPC and object
   properties by the game's own names, and the type's `TYPES.DAT` values. Find objects by name, type number, id or
   link on one map or all of them, jump to where a link leads, and keep bookmarks.
 - **Map links**: retarget a door or cave to another map and arrival point, add new links and arrivals. Saves
@@ -35,7 +36,8 @@ It reads and writes the game's own files, so changes show up in the real game.
   object. Saves `TRIGGERS.FLX` and `nonfixed.N`.
 - **Trigger scripts** (Game > Trigger scripts, Ctrl+T): the scripts behind doors, levers, map links and scenes, read
   and written in a C-like language ([docs/trigger-language.md](docs/trigger-language.md)), with a live check,
-  completion, find and replace, renaming, and lists of globals and symbols. What each script command does:
+  completion, find and replace, renaming, and lists of globals and symbols. The story flags have names: the game's own,
+  read from its `u9.exe`, and the editor's for the rest. What each script command does:
   [docs/trigger-scripts.md](docs/trigger-scripts.md).
 - **Prefabs**: copy a group of objects with the ground under it and paste it elsewhere, on the same map or another,
   turned in quarter turns, its edge blended into the ground there. Objects come whole (properties, chained
@@ -57,6 +59,9 @@ It reads and writes the game's own files, so changes show up in the real game.
   clip (`sound/Speech.flx`, EA MicroTalk, decoded to play or save as WAV); edit lines with a live check of what the
   game will show (its code page, the subtitle font's glyphs, wrapping in the 600 px box, pages, timing) and replace
   a voice from a WAV.
+- **Saved games** (Game > Saved games): repairs saves that crash the original game or keep it in a wrong state, and
+  changes health, mana, attributes, skills, spells and story flags, or puts the Avatar elsewhere. The file as it was stays beside
+  the saved one. `u9 save-info`, `save-repair`, `save-set` and `save-move` do the same from the command line.
 - **Conversations** (Game > Conversations, Ctrl+Shift+G), for the Linux port: whole conversations as text, with new lines,
   replies and conditions, mistakes marked as you type, and a trial run in the window.
 - **Mods**: File > Export changes as mod… makes a `.u9mod` of what the editor saved (differences only, never the game's
@@ -96,16 +101,24 @@ the editor changes it there.
 
 | | |
 |---|---|
-| ![Britannia from above, with link zones and arrival points marked](docs/images/topdown.jpg) | ![The terrain brush over a river bank and bridge](docs/images/terrain.jpg) |
-| **Top-down map** of Britannia: Lord British's castle and Britain, with map-link zones (yellow) and arrival points (violet). | **Terrain**: brushes, texture palette and water height, over the bridge west of Britain. |
-| ![The opening scene in the Avatar's house, mid-move](docs/images/scene.jpg) | ![A wall of Shame's pieces built with the building kit](docs/images/kit.jpg) |
-| **Scenes**: the opening scene on Earth stopped 9 s in, with its camera moves listed. | **Kit building**: a wall of the Shame dungeon's own pieces, corners closed, built with clicks. |
-| ![A prefab from Moonglow about to be pasted onto another map](docs/images/prefab.jpg) | ![The trigger script editor with the symbols list](docs/images/scripts.jpg) |
-| **Prefabs**: 23 objects and their ground copied from Moonglow, its outline showing where it will land on another map, turned a quarter. | **Trigger scripts** as text, checked as you type, with the script's labels and classes beside it. |
+| ![The Saved games window with two faults found in a saved game](docs/images/saves.jpg) | ![The story flags of a saved game with their names](docs/images/saves-flags.jpg) |
+| **Saved games**: numbers and spells to change, and the faults that would crash the game or break it, to repair. | **Story flags** of a saved game, with the names the game itself has for them or, above 480, the editor's. |
+| ![A scene in which Hairam calls a gypsy, with the subtitle](docs/images/scene.jpg) | ![The trigger script editor offering story flags as you type](docs/images/scripts.jpg) |
+| **Scenes**: the game's cutscenes played in the view with their characters, subtitles and voices, and their moves to edit. | **Trigger scripts** as text, checked as you type, with completion and named story flags. |
+| ![A bag opened in the editor as the game shows it](docs/images/bag.jpg) | ![The object viewer showing a dragon](docs/images/viewer.jpg) |
+| **Bags** as the game shows them: drag, add and remove what is inside. | **Object viewer**: every type with its model, its values, and the maps and scripts that use it. |
+| ![The characters and schedules window](docs/images/schedules.jpg) | ![Highways drawn over a map](docs/images/highways.jpg) |
+| **Characters and schedules**: who lives where, and what they do through the day. | **Highways**: the ways characters travel by, their points to move and new ones to add. |
+| ![Britannia from above, with link zones and arrival points marked](docs/images/topdown.jpg) | ![The terrain brushes over a river bank and bridge](docs/images/terrain.jpg) |
+| **Top-down map** of Britannia, with map-link zones (yellow) and arrival points (violet). | **Terrain**: brushes, texture palette and water height, over the bridge west of Britain. |
+| ![The ground coloured by what it does](docs/images/ground.jpg) | ![A jump measured between two places](docs/images/measure.jpg) |
+| **Ground**: where the Avatar slides, and what footsteps sound like. | **Measuring**: whether the Avatar can jump from here to there. |
+| ![A wall of Shame's pieces built with the building kit](docs/images/kit.jpg) | ![A prefab from Moonglow about to be pasted onto another map](docs/images/prefab.jpg) |
+| **Kit building**: a wall of the Shame dungeon's own pieces, corners closed, built with clicks. | **Prefabs**: 23 objects and their ground copied from Moonglow, about to land on another map. |
 | ![The combat balance window's hits-to-kill table](docs/images/combat.jpg) | ![The dialogue editor on a line with a character the game can't show](docs/images/dialogue.jpg) |
-| **Combat balance**: hits for the Avatar in plate to kill each creature with each weapon, from the game's own tables and rules. | **Dialogue**: every line with its voice clip, and a live check of how the game will show it (here, a character it can't draw). |
-| ![The U9 Mod Manager with two mods applied](docs/images/modmanager.png) | |
-| **U9 Mod Manager**: two mods applied together, one patching weapons in `u9-mod.exe`, the other changing `NPC.FLX`; `u9.exe` stays untouched. | |
+| **Combat balance**: hits to kill each creature with each weapon, from the game's own tables and rules. | **Dialogue**: every line with its voice clip, and a live check of how the game will show it (here, a character it can't draw). |
+| ![The U9 Mod Manager with two mods applied](docs/images/modmanager.png) |  |
+| **U9 Mod Manager**: two mods applied together; `u9.exe` stays untouched. |  |
 
 ## Status and roadmap
 

@@ -998,6 +998,11 @@ by the Avatar's place, fight other creatures better with the Avatar down there: 
 lengths, the picture, the state of the program (`processes.dat`), the journal, and for each map visited its number and its
 `nonfixed.N`. The number -1 ends it. **High**: every file tried is written back byte for byte.
 
+**The picture** is 256 by 128 and laid out like a frame of `bitmap16.flx`: 24 bytes, 20 for the frame, the offsets of the 128 rows, then the
+pixels. Each is one byte, the number of a colour in `static/ankh.pal` (256 times red, green, blue and an unused byte). When the game draws in 16
+bits, it takes the nearest colour of that palette for each pixel (0x51CD70). A game saved outside the journal has no picture, and one saved without a screen
+an empty one. **High**: five saved games looked right with it.
+
 **The state** begins with the versions 8 and 2, 1,024 story flags of a byte each, and 512 characters of 316 bytes. The characters
 are in it a second time behind the processes, and that table is read last and counts. In a character: strength, dexterity and
 intelligence at +0x28, +0x2C and +0x30; health now, largest and base as 16-bit numbers from +0x34, mana from +0x3A; the place
@@ -1188,3 +1193,19 @@ its column and row, from 1. **High**: cheese, wine and a chalice lay in a bag's 
   door between two spaces, 0x40 detail scenery, 0x80 a container. No reader of 0x20 was found.
 - What a unique character carries is in map 0's file wherever the character stands (0x4C7250). On another map the offset means
   nothing, and the editor leaves alone what lies there.
+
+## 31. The names of the story flags (read from the program's data and in the decompile, 2026-12-31)
+
+The program keeps a name for each of the story flags 0 to 480: 481 pointers from 0x7A35F0, each to a text that begins with the flag's number
+in three digits. Most are in capitals with underscores. **High**: every number matches its place in the table.
+
+Flags 481 to 769 are used without a name there. What they are for was read from the conversations, spells and scripts, and
+the names in `names/trigger-names.txt` are the editor's own:
+
+- 512 to 731 and 760 are nearly all "this entry is in the journal": the routine that writes an entry once (0x61E160) sets
+  the flag with it. **High**.
+- 732 to 749, and 484, 516, 517 and 521, are set when somebody starts a fight, and make them attack at once instead of talking. **High**.
+- 751, 752 and 753 are set by the detector areas of the maps, for the Wizard Eye, for the Avatar and for the marker of the Teleport spell. 752 stops
+  Levitate, Wizard Eye and Teleport from being cast. **High**.
+- 755 and 756 are read but never set for the first time, so they stay 0. **High**.
+- 724 and most of 491 to 510 were not seen in use. The others are named by a single place each. **Medium**.

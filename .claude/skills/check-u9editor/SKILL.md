@@ -78,6 +78,7 @@ See in the picture which it is; correct the position in `checks.py`, or fix the 
 | `play_original`, `play_dungeon` | F5 with the original u9.exe under Wine (a prefix of its own): where the Avatar is, read from the game's memory. Needs MinGW |
 | `play_here` | A text mod exported, the port started with it by F5, its number read in the original and the rebuilt program |
 | `bag`, `generator` | A copied bag gives an item; a copied monster generator creates its monster, and nothing is there without it |
+| `saves` | Game > Saved games: numbers changed, a fault repaired, the flags with their names, saved with a copy kept, saved as new, the Avatar sent to another map; needs a saved game, from `U9_SAVES` or the game folder |
 | `savegame` | A changed map saved and loaded by the game's own functions |
 
 ## Trying something by hand

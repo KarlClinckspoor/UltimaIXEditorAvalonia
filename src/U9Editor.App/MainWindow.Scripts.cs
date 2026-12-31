@@ -20,8 +20,9 @@ namespace U9Editor.App
 
         void LoadTriggerNames()
         {
-            baseTriggerNames = TriggerNames.Build(typeNames, typeTable, ShippedNamesFile);
-            triggerNames = TriggerNames.Build(typeNames, typeTable, ShippedNamesFile, UserNamesFile);
+            var flags = U9.Formats.Saves.StoryFlagNames.Load(game == null ? null : U9.Mods.GamePaths.FindExe(game.Root));
+            baseTriggerNames = TriggerNames.Build(typeNames, typeTable, flags, ShippedNamesFile);
+            triggerNames = TriggerNames.Build(typeNames, typeTable, flags, ShippedNamesFile, UserNamesFile);
             triggerNames.HasMap = n => maps.Count == 0 || maps.Any(m => m.Number == n);
             if (triggerNames.Problems.Count > 0) StatusText.Text = "Names file: " + string.Join("; ", triggerNames.Problems.Take(3));
         }

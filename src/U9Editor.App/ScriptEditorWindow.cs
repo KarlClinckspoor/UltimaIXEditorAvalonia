@@ -647,7 +647,7 @@ namespace U9Editor.App
                             if (!d.TryGetValue(g, out var h)) d[g] = h = new HashSet<int>();
                             h.Add(s);
                         }
-                foreach (int g in sets.Keys.Union(tests.Keys).Union(names.Globals.Select(k => k.Key)).OrderBy(x => x))
+                foreach (int g in sets.Keys.Union(tests.Keys).Union(names.ScriptGlobals.Select(k => k.Key)).OrderBy(x => x))
                 {
                     string nm = names.GlobalName(g);
                     int ns = sets.TryGetValue(g, out var a) ? a.Count : 0, nt = tests.TryGetValue(g, out var b) ? b.Count : 0;

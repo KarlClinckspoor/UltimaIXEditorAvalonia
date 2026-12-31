@@ -373,6 +373,7 @@ namespace U9.Formats.Triggers.Language
                 if (n.Kind == TokenKind.Name)
                 {
                     if (!names.TryGlobal(n.Text, out g)) throw new ParseError(n, $"unknown global '{n.Text}'");
+                    if (g > TriggerNames.LastScriptGlobal) throw new ParseError(n, $"'{n.Text}' is flag {g}: scripts reach only 0 to 511");
                     p++;
                 }
                 else g = Int(0, 0x1FF, "a global number");

@@ -326,6 +326,7 @@ namespace U9Editor.Cli
             string F(string n) => Directory.EnumerateFiles(game.StaticFolder, n, opt).FirstOrDefault() ?? throw new IOException($"no {n} in {game.StaticFolder}");
             var names = U9.Formats.Triggers.Language.TriggerNames.Build(
                 U9.Formats.Objects.TypeNames.Load(F("typename.flx")), U9.Formats.Models.TypeTable.Load(F("types.dat")),
+                U9.Formats.Saves.StoryFlagNames.Load(U9.Mods.GamePaths.FindExe(game.Root)),
                 Path.Combine(AppContext.BaseDirectory, "names", "trigger-names.txt"),
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "U9Editor", "trigger-names.txt"));
             foreach (var p in names.Problems) Console.Error.WriteLine("names: " + p);

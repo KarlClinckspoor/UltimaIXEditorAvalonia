@@ -126,6 +126,8 @@ namespace U9.Formats.Saves
         public string Name => Text(name);
         public string Description => Text(description);
         public string Diary => Text(diary);
+        /// <summary>The picture the journal shows, 256 x 128 numbers of the palette static/ankh.pal behind 556 bytes; empty when the game had none to keep.</summary>
+        public byte[] Picture => (byte[])picture.Clone();
         /// <summary>The maps whose objects are in the saved game: those visited, and 0, which holds the characters' belongings.</summary>
         public IEnumerable<int> Maps => maps.Keys;
         public int Map => BinaryPrimitives.ReadInt32LittleEndian(head.AsSpan(40));
