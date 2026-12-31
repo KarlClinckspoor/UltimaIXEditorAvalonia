@@ -22,16 +22,22 @@ namespace U9Editor.Core
         /// <param name="zoom">0 fills the picture with the model as seen; otherwise the model keeps its size when turned, times this.</param>
         /// <param name="pan">Moves the picture, in parts of its size; only with a zoom.</param>
         /// <param name="samples">2 smooths the edges, 1 is quicker.</param>
+        /// <param name="animation">Shows the model as at <paramref name="ms"/> in this animation.</param>
+        /// <param name="box">Frames this box in model space instead of the model's own; only with a zoom.</param>
+        /// <param name="shift">Moves the model, as an animation's root does.</param>
         public static byte[] Render(byte[] model, Func<int, byte[]> readBitmap, int size,
                                     Dictionary<(int, int), BitmapFrame> textures = null, float azimuth = 30, float elevation = 35,
-                                    int lod = 0, int? frame = null, float zoom = 0, Vector2 pan = default, int samples = 2)
+                                    int lod = 0, int? frame = null, float zoom = 0, Vector2 pan = default, int samples = 2,
+                                    ModelAnimation animation = null, double ms = 0, (Vector3 Low, Vector3 High)? box = null, Vector3 shift = default)
         {
             if (model == null || !SappearModel.IsModel(model) || size < 4) return null;
             List<ModelTriangle> tris;
-            try { tris = SappearModel.Triangles(model, lod); }
+            try { tris = SappearModel.Triangles(model, lod, animation, ms); }
             catch (System.IO.InvalidDataException) { return null; }
             tris.RemoveAll(t => t.Invisible);
             if (tris.Count == 0) return null;
+            if (shift != default)
+                for (int i = 0; i < tris.Count; i++) { var t = tris[i]; t.P0 += shift; t.P1 += shift; t.P2 += shift; tris[i] = t; }
             textures ??= new Dictionary<(int, int), BitmapFrame>();
 
             // the camera: from the south-east, above
@@ -58,6 +64,7 @@ namespace U9Editor.Core
             float scale = s2 * 0.9f / span, cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
             if (zoom > 0)
             {
+                if (box is { } b) (low, high) = b;
                 // about the middle of its box, at a size that fits from every side
                 var middle = (low + high) / 2;
                 scale = s2 * 0.95f / Vector3.Distance(low, high) * zoom;

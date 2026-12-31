@@ -73,6 +73,8 @@ It reads and writes the game's own files, so changes show up in the real game.
   that others can read and change, for the mod-friendly Linux port. Maps, scripts, models, voices and damage multipliers
   do not fit in one; the export says what it left out, and a `.u9mod` carries the game files among them, except the voices.
   Play > With text mods starts the port with the mods in the game's `mods` folder, or in a folder of your choice. See [docs/mod-format.md](docs/mod-format.md).
+- **Animations** (in the object viewer, F3): every animation of the game on the models it was made for, with speed, a time slider
+  and marks for footsteps, sounds and blows.
 - **Look**: a light, compact, classic theme by default (framed lists and tabs, gradient buttons) and a dark one
   (View > Theme).
 - **Formats**: readers and writers for FLX archives, terrain, object files, types, models and bitmaps, tested
@@ -105,8 +107,8 @@ the editor changes it there.
 | **Saved games**: numbers and spells to change, and the faults that would crash the game or break it, to repair. | **Story flags** of a saved game, with the names the game itself has for them or, above 480, the editor's. |
 | ![A scene in which Hairam calls a gypsy, with the subtitle](docs/images/scene.jpg) | ![The trigger script editor offering story flags as you type](docs/images/scripts.jpg) |
 | **Scenes**: the game's cutscenes played in the view with their characters, subtitles and voices, and their moves to edit. | **Trigger scripts** as text, checked as you type, with completion and named story flags. |
-| ![A bag opened in the editor as the game shows it](docs/images/bag.jpg) | ![The object viewer showing a dragon](docs/images/viewer.jpg) |
-| **Bags** as the game shows them: drag, add and remove what is inside. | **Object viewer**: every type with its model, its values, and the maps and scripts that use it. |
+| ![A bag opened in the editor as the game shows it](docs/images/bag.jpg) | ![The object viewer playing a running animation on a pirate](docs/images/viewer.jpg) |
+| **Bags** as the game shows them: drag, add and remove what is inside. | **Object viewer**: every type with its model, its animations, its values, and the maps and scripts that use it. |
 | ![The characters and schedules window](docs/images/schedules.jpg) | ![Highways drawn over a map](docs/images/highways.jpg) |
 | **Characters and schedules**: who lives where, and what they do through the day. | **Highways**: the ways characters travel by, their points to move and new ones to add. |
 | ![Britannia from above, with link zones and arrival points marked](docs/images/topdown.jpg) | ![The terrain brushes over a river bank and bridge](docs/images/terrain.jpg) |

@@ -55,7 +55,7 @@ namespace U9Editor.App
             int keepShot = ShotsList.SelectedIndex;
             var keepAction = (ActionsList.SelectedItem as ActionItem)?.Action;
             scenes = editor?.Nonfixed != null && triggerScripts != null ? Cutscenes.Find(editor.Nonfixed, triggerScripts, View.Space) : new List<CameraPath>();
-            sceneFiles ??= game != null ? new SceneFiles(game.Root) { Edited = npcSchedules } : null;
+            _ = SceneData;
             ReadSceneWorld();
             MakeEntries();
             ListScenes(null);

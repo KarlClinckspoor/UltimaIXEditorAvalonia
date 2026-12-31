@@ -32,6 +32,8 @@ namespace U9.Formats.Models
         public int Number { get; private init; }
         /// <summary>The name of the file it was made from, without folders and ending.</summary>
         public string Name { get; private init; }
+        /// <summary>The body it was made for, from the folder of that file: humanoid, wolf, dragon; "" when it is not told.</summary>
+        public string Kind { get; private init; }
         public IReadOnlyList<Track> Tracks { get; private init; }
         public IReadOnlyList<Event> Events { get; private init; }
         public int FrameCount { get; private init; }
@@ -73,7 +75,10 @@ namespace U9.Formats.Models
             for (int i = 0; i < events.Length; i++) events[i] = new Event(Int(), Int(), Int());
             string file = path.Substring(path.LastIndexOfAny(new[] { '\\', '/' }) + 1);
             int dot = file.LastIndexOf('.');
-            var a = new ModelAnimation { Number = number, Name = dot > 0 ? file.Substring(0, dot) : file, Tracks = tracks, Events = events, FrameCount = frames, Milliseconds = end };
+            var folders = path.Split('\\', '/');
+            int motions = Array.FindIndex(folders, f => f.Equals("Motions", StringComparison.OrdinalIgnoreCase));
+            string kind = motions >= 0 && motions + 2 < folders.Length ? folders[motions + 1].ToLowerInvariant() : "";
+            var a = new ModelAnimation { Number = number, Kind = kind, Name = dot > 0 ? file.Substring(0, dot) : file, Tracks = tracks, Events = events, FrameCount = frames, Milliseconds = end };
             foreach (var t in tracks) a.byLimb.TryAdd(t.Limb, t);
             return a;
         }

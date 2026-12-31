@@ -258,6 +258,48 @@ def viewer(c):
     raise Look(f"placed at {new[0][2]},{new[0][3]} ({', '.join(files)}); 1-viewer shows the campfire turned, its values and the maps that have it")
 
 
+@check("the object viewer's animations: one picked for a pirate, played, paused, moved by hand; a mimic has its own")
+def animations(c):
+    with Display(c.work) as d:
+        e = Editor(d, c.gamedata, "--map", 46, section="Place")
+        e.key("F3")
+        w = Window(d, e.p, "Object viewer")
+        time.sleep(1.5)
+
+        def model(name):
+            """The model's picture alone: a text cursor blinks elsewhere."""
+            return pixels(d.picture(name), (430, 100, 530, 590))
+
+        def pick(text):
+            w.click(120, 17, times=3)
+            w.type(text)
+            time.sleep(1)
+            w.click(130, 78)
+            time.sleep(1)
+        pick("Pirate")
+        w.click(1010, 192)                              # Animations
+        time.sleep(3)
+        d.picture("1-list")
+        w.click(960, 219, times=3)
+        w.type("runfoward")
+        time.sleep(0.7)
+        w.click(960, 301)
+        time.sleep(0.6)
+        one = model("2-playing")
+        time.sleep(0.35)
+        need(model("3-playing-on") != one, "the picture stands still while it plays")
+        w.click(313, 672)                               # Pause
+        time.sleep(0.5)
+        held = model("4-paused")
+        time.sleep(0.5)
+        need(model("5-still-paused") == held, "it moves on although paused")
+        w.click(470, 667)                               # the slider
+        need(model("6-another-moment") != held, "the slider does nothing")
+        pick("chest")
+        d.picture("7-chest")
+    raise Look("1 the animations made for such a body; 2, 3 the pirate runs, whole and in the frame; 6 the marks above the slider; 7 a chest with legs has 12 of its own, none of this name")
+
+
 @check("what is near, from the Find tab: the nearest marker clicked in the list and deleted")
 def nearby(c):
     g = c.game()

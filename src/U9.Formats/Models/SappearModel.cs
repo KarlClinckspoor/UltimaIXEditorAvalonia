@@ -151,6 +151,14 @@ namespace U9.Formats.Models
             return ids;
         }
 
+        /// <summary>The limbs with their places on the limb each hangs on; empty when it is no model.</summary>
+        public static Dictionary<int, Vector3> LimbPlaces(byte[] r)
+        {
+            var places = new Dictionary<int, Vector3>();
+            if (IsModel(r)) foreach (var l in LimbsOf(r, null, 0).Item1) places[l.Id] = l.Position;
+            return places;
+        }
+
         /// <summary>Where a limb starts, in model space, at a moment of an animation (null: as the model stands); null without that limb.</summary>
         public static Vector3? LimbPlace(byte[] r, int limb, ModelAnimation animation = null, double ms = 0)
         {

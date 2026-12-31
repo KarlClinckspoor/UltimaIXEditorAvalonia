@@ -44,6 +44,28 @@ namespace U9Editor.App
         readonly DispatcherTimer clock = new() { Interval = TimeSpan.FromMilliseconds(100) };
         readonly DispatcherTimer settle = new() { Interval = TimeSpan.FromMilliseconds(180) };
 
+        // the animations
+        readonly TabControl tabs = new() { Padding = new Thickness(0) };
+        readonly TextBox animationFilter = new() { PlaceholderText = "Name, number or body", FontSize = 12 };
+        readonly CheckBox fitting = new() { Content = "Only those made for such a body", IsChecked = true, FontSize = 12 };
+        readonly TextBlock animationText = new() { FontSize = 12, TextWrapping = TextWrapping.Wrap };
+        readonly TextBlock animationFacts = new() { FontSize = 12, TextWrapping = TextWrapping.Wrap, MinHeight = 84, Margin = new Thickness(0, 6, 0, 0) };
+        readonly ListBox animationList = new() { FontSize = 12 };
+        readonly StackPanel player = new() { Spacing = 2, IsVisible = false, Margin = new Thickness(0, 6, 0, 0) };
+        readonly Button run = new() { FontSize = 12, Width = 86, HorizontalContentAlignment = HorizontalAlignment.Center };
+        readonly Slider time = new() { Minimum = 0, SmallChange = 33, LargeChange = 330 };
+        readonly Canvas marks = new() { Height = 9, Margin = new Thickness(10, 0) };
+        readonly TextBlock timeText = new() { FontSize = 12, Width = 96, VerticalAlignment = VerticalAlignment.Center };
+        readonly ComboBox speed = new() { FontSize = 12, ItemsSource = new[] { "¼ speed", "½ speed", "Full speed", "2 × speed" }, SelectedIndex = 2 };
+        readonly CheckBox again = new() { Content = "Over and over", IsChecked = true, FontSize = 12 }, travel = new() { Content = "Moves from its place", FontSize = 12 };
+        readonly DispatcherTimer motion = new() { Interval = TimeSpan.FromMilliseconds(33) };
+        readonly System.Diagnostics.Stopwatch sinceTick = new();
+        List<AnimationEntry> animations;
+        ModelAnimation animation;
+        (Vector3, Vector3)? box;
+        Dictionary<int, Vector3> limbs = new();
+        double playedMs;
+
         int type, model = -1;
         byte[] record;
         readonly Dictionary<(int, int), BitmapFrame> textures = new();
@@ -121,7 +143,7 @@ namespace U9Editor.App
             }
             TextBlock Label(string t) => new() { Text = t, FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
             ToolTip.SetTip(lod, "The game draws coarser models farther away");
-            lod.SelectionChanged += (s, e) => { if (!filling) { About(); Draw(); } };
+            lod.SelectionChanged += (s, e) => { if (!filling) { About(); Frame(); Draw(); } };
             bar.Children.Add(Group(Label("Detail"), lod));
             frameRow.Children.Add(Label("Texture frame"));
             frameRow.Children.Add(frames);
@@ -142,6 +164,9 @@ namespace U9Editor.App
             var middle = new DockPanel { Margin = new Thickness(0, 6) };
             DockPanel.SetDock(bar, Dock.Bottom);
             middle.Children.Add(bar);
+            MakePlayer();
+            DockPanel.SetDock(player, Dock.Bottom);
+            middle.Children.Add(player);
             middle.Children.Add(stage);
 
             var right = new DockPanel { Margin = new Thickness(8, 6) };
@@ -160,8 +185,6 @@ namespace U9Editor.App
             typeButtons.Children.Add(Do("Change values…", "The type's values, in the main window's section Every object of this type", () => main.EditType(type)));
             typeButtons.IsVisible = false;
             facts.Children.Add(typeButtons);
-            facts.Children.Add(new TextBlock { Text = "Where it is used", FontWeight = FontWeight.SemiBold, FontSize = 12, Margin = new Thickness(0, 6, 0, 0) });
-            facts.Children.Add(usesText);
             DockPanel.SetDock(facts, Dock.Top);
             right.Children.Add(facts);
             uses.DoubleTapped += (s, e) =>
@@ -170,7 +193,15 @@ namespace U9Editor.App
                 if (u.Script > 0) main.OpenScript(u.Script);
                 else if (u.Map >= 0) main.FindType(type);
             };
-            right.Children.Add(uses);
+            usesText.Margin = new Thickness(0, 6);
+            var where = new DockPanel();
+            DockPanel.SetDock(usesText, Dock.Top);
+            where.Children.Add(usesText);
+            where.Children.Add(uses);
+            tabs.Margin = new Thickness(0, 8, 0, 0);
+            tabs.Items.Add(new TabItem { Header = "Where it is used", Content = where, FontSize = 13 });
+            tabs.Items.Add(new TabItem { Header = "Animations", Content = AnimationsTab(), FontSize = 13 });
+            right.Children.Add(tabs);
 
             var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("270,*,300") };
             Grid.SetColumn(middle, 1);
@@ -180,7 +211,7 @@ namespace U9Editor.App
             grid.Children.Add(right);
             Content = grid;
             KeyDown += (s, e) => { if (e.Key == Key.Escape) { Close(); e.Handled = true; } };
-            Closed += (s, e) => { clock.Stop(); settle.Stop(); };
+            Closed += (s, e) => { clock.Stop(); settle.Stop(); motion.Stop(); };
             Fill();
             Opened += (s, e) =>
             {
@@ -214,6 +245,166 @@ namespace U9Editor.App
             ShowUses();
         }
 
+        Control AnimationsTab()
+        {
+            animationFilter.TextChanged += (s, e) => ListAnimations();
+            fitting.IsCheckedChanged += (s, e) => ListAnimations();
+            ToolTip.SetTip(fitting, "Other animations bend this model out of shape");
+            animationList.SelectionChanged += (s, e) => { if (!filling) ShowAnimation(animationList.SelectedItem as AnimationEntry); };
+            var top = new StackPanel { Spacing = 4, Margin = new Thickness(0, 6, 0, 4), Children = { animationFilter, fitting, animationText } };
+            DockPanel.SetDock(top, Dock.Top);
+            DockPanel.SetDock(animationFacts, Dock.Bottom);
+            var page = new DockPanel { Children = { top, animationFacts, animationList } };
+            tabs.SelectionChanged += (s, e) => { if (tabs.SelectedIndex == 1) ReadAnimations(); };
+            return page;
+        }
+
+        void MakePlayer()
+        {
+            run.Click += (s, e) => Run(!motion.IsEnabled);
+            time.PropertyChanged += (s, e) =>
+            {
+                if (e.Property != Avalonia.Controls.Primitives.RangeBase.ValueProperty) return;
+                TimeLabel();
+                if (filling) return;
+                playedMs = time.Value;           // moved by hand
+                Draw(quick: true);
+            };
+            motion.Tick += (s, e) =>
+            {
+                if (animation == null) { Run(false); return; }
+                double factor = speed.SelectedIndex switch { 0 => 0.25, 1 => 0.5, 3 => 2, _ => 1 };
+                playedMs += sinceTick.Elapsed.TotalMilliseconds * factor;
+                sinceTick.Restart();
+                double at = animation.Loop != null ? again.IsChecked == true ? animation.Wrap(playedMs) : Math.Min(playedMs, animation.Loop.Value.AtMs)
+                          : again.IsChecked == true ? playedMs % (animation.EndMs + 400.0) : playedMs;      // a rest at the end, to see how it ends
+                double last = animation.Loop is { } l ? l.AtMs : animation.EndMs;
+                filling = true; time.Value = Math.Min(at, time.Maximum); filling = false;
+                if (again.IsChecked != true && playedMs >= last) { Run(false); Draw(); return; }
+                Draw(quick: true, still: false);
+            };
+            travel.IsCheckedChanged += (s, e) => { if (!filling) { Frame(); Draw(); } };
+            ToolTip.SetTip(travel, "Carries the model along the way of its root, as in a jump, a fall or a walk");
+            marks.SizeChanged += (s, e) => Marks();
+            var row = new DockPanel();
+            DockPanel.SetDock(run, Dock.Left);
+            DockPanel.SetDock(timeText, Dock.Right);
+            run.VerticalAlignment = VerticalAlignment.Center;
+            run.Margin = new Thickness(0, 9, 0, 0);
+            timeText.Margin = new Thickness(8, 9, 0, 0);
+            row.Children.Add(run);
+            row.Children.Add(timeText);
+            row.Children.Add(new StackPanel { Margin = new Thickness(6, 0, 0, 0), Children = { marks, time } });
+            var none = new Button { Content = "Stand still", FontSize = 12 };
+            ToolTip.SetTip(none, "Shows the model without an animation");
+            none.Click += (s, e) => animationList.SelectedItem = null;
+            player.Children.Add(row);
+            player.Children.Add(new WrapPanel { Children = { speed, Space(again), Space(travel), Space(none) } });
+            static Control Space(Control c) { c.Margin = new Thickness(12, 0, 0, 0); return c; }
+        }
+
+        async void ReadAnimations()
+        {
+            if (animations != null) return;
+            string file = main.AnimationFile;
+            if (file == null) { animationText.Text = "This game folder has no static/anim.flx."; return; }
+            animationText.Text = "Reading the animations…";
+            try { animations = await System.Threading.Tasks.Task.Run(() => AnimationList.Read(file)); }
+            catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException) { animationText.Text = "The animations cannot be read: " + ex.Message; return; }
+            ListAnimations();
+        }
+
+        /// <summary>Lists the animations; the one shown stays while the model has such a body.</summary>
+        void ListAnimations()
+        {
+            if (animations == null) return;
+            string q = animationFilter.Text?.Trim() ?? "";
+            var made = animations.Where(a => a.Suits(limbs)).ToHashSet();
+            var shown = animations.Where(a => (fitting.IsChecked != true || made.Contains(a)) &&
+                (q.Length == 0 || a.Number.ToString() == q || a.Name.Contains(q, StringComparison.OrdinalIgnoreCase) || a.Kind.Contains(q, StringComparison.OrdinalIgnoreCase))).ToList();
+            var keep = shown.FirstOrDefault(a => a.Number == animation?.Number);
+            filling = true;
+            animationList.ItemsSource = shown;
+            animationList.SelectedItem = keep;
+            filling = false;
+            var own = main.MotionOf(type);
+            animationText.Text = made.Count == 0 ? "No animation is made for a body like this one."
+                : $"{made.Count} for a body like this one." + (own.Idle > 0 ? $" It stands with {own.Idle}" + (own.Walk != own.Idle ? $" and walks with {own.Walk}." : ".") : "");
+            if (keep == null) ShowAnimation(null); else Frame();
+        }
+
+        void ShowAnimation(AnimationEntry entry)
+        {
+            Run(false);
+            animation = entry != null ? main.AnimationOf(entry.Number) : null;
+            player.IsVisible = animation != null;
+            playedMs = 0;
+            if (animation != null)
+            {
+                filling = true;
+                time.Maximum = Math.Max(1, Math.Max(animation.EndMs, animation.Loop?.AtMs ?? 0));
+                time.Value = 0;
+                travel.IsChecked = animation.Loop == null;
+                filling = false;
+                Frame();
+                Marks();
+                Run(true);
+            }
+            else box = null;
+            AnimationFacts(entry);
+            Draw();
+        }
+
+        void AnimationFacts(AnimationEntry entry)
+        {
+            if (animation == null) { animationFacts.Text = ""; return; }
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            double pace = animation.ForwardSpeed;
+            var lines = new List<string>
+            {
+                (entry.Kind.Length > 0 ? $"Made for: {entry.Kind}. " : "") + $"It moves {entry.Bones.Count} limbs" + (animation.Loop != null && pace >= 1 ? string.Create(inv, $" and carries the body {pace:0} units a second.") : "."),
+            };
+            var events = animation.Events.Where(e => AnimationList.Say(e) != null).OrderBy(e => e.Ms).Select(e => string.Create(inv, $"{e.Ms / 1000.0:0.00} {AnimationList.Say(e)}")).ToList();
+            if (events.Count > 0) lines.Add("At second " + string.Join("; ", events.Take(6)) + (events.Count > 6 ? "; more above the slider." : "."));
+            animationFacts.Text = string.Join("\n", lines);
+        }
+
+        void Run(bool on)
+        {
+            if (on && animation == null) return;
+            if (on && again.IsChecked != true && time.Value >= time.Maximum - 1) playedMs = 0;
+            if (on) { sinceTick.Restart(); motion.Start(); } else motion.Stop();
+            run.Content = on ? "❚❚ Pause" : "▶ Play";
+        }
+
+        void Frame()
+        {
+            try { box = record != null && animation != null ? AnimationList.Box(record, Math.Max(0, lod.SelectedIndex), animation, travel.IsChecked == true) : null; }
+            catch (InvalidDataException) { box = null; }
+        }
+
+        void TimeLabel() => timeText.Text = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{time.Value / 1000:0.00} of {time.Maximum / 1000:0.00} s");
+
+        /// <summary>The events above the slider: footsteps, sounds, blows, where it goes back.</summary>
+        void Marks()
+        {
+            marks.Children.Clear();
+            TimeLabel();
+            if (animation == null || marks.Bounds.Width < 20) return;
+            foreach (var g in animation.Events.Where(e => AnimationList.Say(e) != null).GroupBy(e => e.Ms))
+            {
+                var first = g.First();
+                var tick = new Border
+                {
+                    Width = 6, Height = 9, CornerRadius = new CornerRadius(2),
+                    Background = first.Kind switch { 1 => Brushes.SteelBlue, 3 => Brushes.MediumPurple, 4 => Brushes.Peru, _ => first.Value == 999 ? Brushes.Gray : Brushes.Crimson },
+                };
+                ToolTip.SetTip(tick, string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{g.Key / 1000.0:0.00} s: ") + string.Join(", ", g.Select(AnimationList.Say)));
+                Canvas.SetLeft(tick, Math.Clamp(g.Key / time.Maximum, 0, 1) * marks.Bounds.Width - 3);
+                marks.Children.Add(tick);
+            }
+        }
+
         void ShowModelTyped()
         {
             if (!int.TryParse(modelBox.Text?.Trim(), out int m) || !main.ModelFile.Has(m)) { usesText.Text = "There is no model with that number."; return; }
@@ -232,6 +423,7 @@ namespace U9Editor.App
             try { record = number > 0 ? main.ModelFile.Read(number) : null; }
             catch (Exception ex) when (ex is IOException || ex is InvalidDataException) { record = null; }
             if (!SappearModel.IsModel(record)) record = null;
+            try { limbs = SappearModel.LimbPlaces(record); } catch (InvalidDataException) { limbs = new(); }
             textures.Clear();
             zoom = 1; pan = default;
             filling = true;
@@ -258,6 +450,7 @@ namespace U9Editor.App
             filling = false;
             nothing.IsVisible = record == null;
             nothing.Text = "It has no model.";
+            ListAnimations();
             About();
             Draw();
         }
@@ -325,16 +518,18 @@ namespace U9Editor.App
         float Side => (float)Math.Max(16, Math.Min(stage.Bounds.Width, stage.Bounds.Height));
 
         /// <summary>Draws the model; quick (without smoothing) while it is being turned, then once more properly.</summary>
-        void Draw(bool quick = false)
+        /// <param name="still">Whether to draw it properly when no other picture follows; not while an animation plays.</param>
+        void Draw(bool quick = false, bool still = true)
         {
             if (stage.Bounds.Width < 16) return;
             if (record == null) { picture.Source = null; return; }
             int side = (int)Side;
             var px = ModelThumbnail.Render(record, main.ReadBitmap, side, textures, azimuth, elevation, Math.Max(0, lod.SelectedIndex),
-                                           frames.Maximum > 0 && (frames.Value > 0 || play.IsChecked == true) ? (int)frames.Value : null, zoom, pan, quick ? 1 : 2);
+                                           frames.Maximum > 0 && (frames.Value > 0 || play.IsChecked == true) ? (int)frames.Value : null, zoom, pan, quick ? 1 : 2,
+                                           animation, time.Value, box, travel.IsChecked == true ? AnimationList.Way(animation, record, time.Value) : default);
             picture.Source = px != null ? MainWindow.ToBitmap(px, side) : null;
             settle.Stop();
-            if (quick) settle.Start();
+            if (quick && still && !motion.IsEnabled) settle.Start();
         }
     }
 }

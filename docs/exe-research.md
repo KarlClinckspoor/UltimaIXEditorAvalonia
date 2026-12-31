@@ -1209,3 +1209,20 @@ the names in `names/trigger-names.txt` are the editor's own:
   Levitate, Wizard Eye and Teleport from being cast. **High**.
 - 755 and 756 are read but never set for the first time, so they stay 0. **High**.
 - 724 and most of 491 to 510 were not seen in use. The others are named by a single place each. **Medium**.
+
+## 32. Animations: keys, events and what an editor has to respect (read in the decompile, and held against the shipped files, 2026-12-31)
+
+- **Keys.** The game looks for the first key at or after the time and turns the limb between it and the one before (0x5570C0, 0x557270), so keys
+  need no even distance and tracks may have different numbers of them. The shipped ones all have a key every 33 or 34 ms for each limb. Before the
+  first and after the last key the limb holds still. A limb without a track keeps the model's own turn. **High**.
+- **Size.** A record above 8 MB is not read (0x55D9D0). Scale is read and never used. **High**.
+- **Events** of kind 2 for people (0x4BAD10): 994 the sound of the swing, 995 blood trail off, 996 and 997 weapon trail off and on, 998 nothing, 999 the
+  end, 255 the weapon to the hand or away, 253 and 254 an arrow shot and taken. Any other number is the blow itself, and with a bow a
+  step of drawing it. **High**. Creatures have routines of their own, which were not read for this.
+- **Upper and lower body** can play different animations at once, by two lists of limbs (0x411180), and one is blended into the next. **High**.
+- **What the program decides, whatever the file says:** which animation is played when (tables and code, see section 9), the walking speed of the
+  known walks (0x582CA0), and for 197 animations on which axes the root moves the object (table 0x780188, its length at 0x780B4C, read by 0x411020). So a record can be changed, but
+  a new number is not played by anything without a change to the program. **High** for the tables; a changed animation was not tried in the game.
+- **Which body** an animation is for: its keys hold the places of the limbs of the skeleton it was made with, though the game ignores them but for the hips
+  and root. Compared with a model's own limbs they tell which animations suit it. **High**: most kinds of bodies, told by the source folders, match their own models alone; those built like people match one another.
+- The program still has routines to insert keys and events (0x556880, 0x556F00) and an empty debug page for animations (0x55BA60), left from the makers' tools.

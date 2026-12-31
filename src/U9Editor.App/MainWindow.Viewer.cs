@@ -22,6 +22,12 @@ namespace U9Editor.App
         internal ModelPictures Pictures => pictures;
         internal ModelStore ModelFile => models;
         internal TypeTable TypeValues => typeTable;
+        internal string AnimationFile => game == null ? null : U9.Mods.GamePaths.Find(game.Root, "static/anim.flx");
+        SceneFiles SceneData => sceneFiles ??= game != null ? new SceneFiles(game.Root) { Edited = npcSchedules } : null;
+        internal ModelAnimation AnimationOf(int number) => SceneData?.Animation(number);
+        /// <summary>What a character or creature stands and walks with; 0 for a type that has no such animation.</summary>
+        internal (int Idle, int Walk) MotionOf(int type) =>
+            type > 0 && SceneData?.Npcs is { } n && type < n.Count ? NpcMotion.Of(n.ControllerOf(type), n.IsFemale(type)) : (0, 0);
         internal byte[] ReadBitmap(int i) => bitmaps != null && i < bitmaps.Count ? bitmaps.Read(i) : null;
 
         void InitTypeLists()

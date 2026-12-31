@@ -280,6 +280,13 @@ Every object of this type opens it at a type.
   the view.
 - **Detail** picks one of the model's levels of detail. The game shows the coarser ones farther away.
 - **Texture frame** steps through the pictures of a texture that has several, and **Play** runs them.
+- **Animations**, the second tab on the right, lists the game's 857 animations by number and name. At first it shows only those made for
+  a body like the model's: others bend it out of shape. The filter takes a number, a part of a name or a body such as `wolf`. Pick one and it plays.
+  - Drag the slider to stop at a moment. The marks above it are the events: footsteps (brown), sounds (purple), blows, weapon trails and
+    arrows (red), the end (gray) and the place where it goes back to repeat (blue). Point at one to read it.
+  - **Moves from its place** carries the model along, as in a jump, a fall or a walk.
+  - **Stand still** shows the model without an animation.
+  - In the game a fighter may strike with the arms while the legs walk by another animation. Here one moves the whole body.
 - **Model** shows any model by its number, and the types that have it.
 - **Where it is used** counts the type on every map and inside containers, and lists the trigger scripts that name it and
   the properties its objects have. Double-click a map to list its objects in the section Find, or a script to open it.
