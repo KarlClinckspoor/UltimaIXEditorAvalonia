@@ -99,7 +99,9 @@ namespace U9Editor.App
             if (editor == null || prefabClip == null) return;
             var p = prefabClip.Turned(prefabTurns);
             PasteResult r = null;
-            Edit(() => r = editor.PastePrefab(p, x, row, PasteOptionsFromPanel()));
+            var how = PasteOptionsFromPanel();
+            if (prefabClip.Together) { how.Ground = PrefabGround.None; how.ObjectsFollowGround = false; how.NewLinks = true; }     // a building has no ground with it
+            Edit(() => r = editor.PastePrefab(p, x, row, how));
             if (r == null) return;
             AfterPaste(r);
             var parts = new List<string> { $"Pasted {r.Objects.Count} object{(r.Objects.Count == 1 ? "" : "s")} at ({x}, {row})" };

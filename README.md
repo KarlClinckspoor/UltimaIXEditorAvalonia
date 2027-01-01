@@ -40,6 +40,7 @@ It reads and writes the game's own files, so changes show up in the real game.
   many times with a step and a turn; favourite and recent types above the lists.
 - **Ready-made set-ups**: a lever that opens a locked door, a text that opens when a thing is picked up, a way there and back
   between two places or maps, and furniture that shows only while the Avatar is in the house.
+- **Houses of the game**: every building of the game to place in one go, with its furniture; or the roof and upper floor that belong to a wall.
 - **All map links**: which map leads where, as boxes and lines, with the ways in and out of each.
 - **What I changed**: everything that differs from the original game, map by map: objects new, moved, changed and gone, the
   ground, scripts. A double-click goes there. Also as `u9 changes`.

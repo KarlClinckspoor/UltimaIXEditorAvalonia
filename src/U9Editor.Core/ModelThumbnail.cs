@@ -35,6 +35,34 @@ namespace U9Editor.Core
             List<ModelTriangle> tris;
             try { tris = SappearModel.Triangles(model, lod, animation, ms); }
             catch (System.IO.InvalidDataException) { return null; }
+            return Draw(tris, readBitmap, size, textures, azimuth, elevation, frame, zoom, pan, samples, box, shift, fronts);
+        }
+
+        /// <summary>Several models together, each where it stands, such as the parts of a house.</summary>
+        public static byte[] Render(IEnumerable<(byte[] Model, Matrix4x4 Place)> models, Func<int, byte[]> readBitmap, int size,
+                                    Dictionary<(int, int), BitmapFrame> textures = null, float azimuth = 30, float elevation = 35, int samples = 2)
+        {
+            var all = new List<ModelTriangle>();
+            foreach (var (model, place) in models)
+            {
+                if (model == null || !SappearModel.IsModel(model)) continue;
+                try
+                {
+                    foreach (var one in SappearModel.Triangles(model, 0))
+                    {
+                        var t = one;
+                        (t.P0, t.P1, t.P2) = (Vector3.Transform(t.P0, place), Vector3.Transform(t.P1, place), Vector3.Transform(t.P2, place));
+                        all.Add(t);
+                    }
+                }
+                catch (System.IO.InvalidDataException) { }
+            }
+            return size < 4 ? null : Draw(all, readBitmap, size, textures, azimuth, elevation, null, 0, default, samples, null, default, false);
+        }
+
+        static byte[] Draw(List<ModelTriangle> tris, Func<int, byte[]> readBitmap, int size, Dictionary<(int, int), BitmapFrame> textures, float azimuth, float elevation, int? frame, float zoom, Vector2 pan, int samples,
+                           (Vector3 Low, Vector3 High)? box, Vector3 shift, bool fronts)
+        {
             tris.RemoveAll(t => t.Invisible);
             if (tris.Count == 0) return null;
             if (shift != default)

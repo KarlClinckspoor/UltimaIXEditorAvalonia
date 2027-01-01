@@ -65,6 +65,7 @@ See in the picture which it is; correct the position in `checks.py`, or fix the 
 | `hide_lock` | H, Shift+H, Ctrl+H, L and Shift+L: a roof hidden, clicked through, shown, locked, unlocked |
 | `what_changed` | Map > What I changed (F9) and `u9 changes` |
 | `small_helpers` | things turned out of walls, favourites and recent types, repeat, cut, paste in the same place |
+| `houses` | Map > Houses of the game: a hut placed with its furniture, its roof deleted and put back from the walls |
 | `all_links` | Map > All map links: the picture, a map picked, going to a way, an unsaved change counted |
 | `set_ups` | Map > Ready-made set-ups: lever and locked door, text on pick-up, there and back, only indoors; then all four used in the game (needs the port) |
 | `scatter` | the section Scatter: trees strewn by a drag, undone, taken away |

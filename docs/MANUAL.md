@@ -636,6 +636,22 @@ The settings in the section Prefabs:
 **The library** keeps prefabs as `.u9prefab` files in the settings folder. **Save** stores what is copied. **Paste this
 one** and **Delete** (press it twice) act on the prefab picked in the list, and **Open folder** shows the files.
 
+### Houses of the game
+
+**Map > Houses of the game** shows the buildings of the game's maps, each with its walls, upper floors, roof, doors and stairs put together. The size is in points.
+
+1. Pick a house. **Show where it stands** goes there; each press goes to the next place.
+2. Leave **With its furniture** on to get what is inside as well, with the zone that shows small things only to who is indoors. People are never copied.
+3. Press **Place it…** and click on the map. The house keeps its shape on a slope, so make the ground level first. Click again for another one; Esc ends it. Turn it as any [prefab](#prefabs); of the settings there only **Own copies of their scripts** and **Delete the objects already in its area** count for a house.
+
+The list "Walls, floors and walkways" has what is no building by itself: city walls, gates, terraces.
+
+**Parts for the selected one** is for a house of your own. Select its walls, a floor or a roof in the view. The tab then shows what stands with this model on the game's maps.
+"Made for it" means that both have exactly the same place, as parts of one house have. "5 of 5 times" says how many of these houses have it. Pick one or more and press
+**Put the picked ones there**: they come at the right height and turn. **Those it nearly always has** takes what at least three in four of them have. What is there already is pale.
+
+Both come from the files of the open game folder as they were when the window was first opened. A few houses on the makers' test maps have parts without a texture, and show them in pink.
+
 ## Highways
 
 Characters travel between places along highways: chains of points, each with a marker on the map. A character's daily

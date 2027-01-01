@@ -68,7 +68,7 @@ namespace U9Editor.App
             EndPanelClose.Click += (s, e) => LeaveEnds();
         }
 
-        string Called(int type) => TypeCatalog.Called(type, typeNames?[type]) is { } n ? $"{n} ({type})" : $"type {type}";
+        internal string Called(int type) => TypeCatalog.Called(type, typeNames?[type]) is { } n ? $"{n} ({type})" : $"type {type}";
         string InWords(PlacedEnd e) => $"{e.End.Width:0} × {e.End.Height:0}, of {Called(e.Object.Type)}";
 
         void EndsGameOpened()

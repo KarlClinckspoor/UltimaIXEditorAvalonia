@@ -98,6 +98,7 @@
         <MenuItem Header="Frame the whole _map" InputGesture="Home" Click="OnFrame" />
         <MenuItem Header="_Water height…" Click="OnWaterMenu" ToolTip.Tip="The map's sea level, in the section Terrain" />
         <Separator />
+        <MenuItem Header="_Houses of the game…" Click="OnHouses" ToolTip.Tip="Complete houses from the game's maps to place in one go, and the roof and upper floor that belong to a wall" />
         <MenuItem Header="All map _links…" Click="OnAllLinks" ToolTip.Tip="Which map leads where: all maps in one picture, with the ways in and out of each" />
         <MenuItem Header="Check for _problems…" InputGesture="F8" Click="OnCheckProblems" ToolTip.Tip="Looks through all maps for what will not work in the game: map changes that lead nowhere, scripts that never run, crowding, schedules, objects outside the map, open ends" />
         <MenuItem Header="Ready-made _set-ups…" Click="OnSetUps" ToolTip.Tip="A lever that opens a door, a text on picking up, a way there and back, furniture that shows only indoors" />

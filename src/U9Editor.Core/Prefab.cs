@@ -55,6 +55,8 @@ namespace U9Editor.Core
         /// them again, so their copies are visible. Counted when copied, not kept in files.
         /// </summary>
         public int MadeVisible;
+        /// <summary>A building: its parts keep their heights to each other wherever it is pasted. Not kept in the file.</summary>
+        public bool Together;
 
         public bool HasGround => Heights != null;
         public int QuadWidth => Width - 1;
