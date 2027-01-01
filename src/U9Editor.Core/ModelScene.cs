@@ -206,7 +206,8 @@ namespace U9Editor.Core
             int layer = Layer(t.Texture, t.Frame);
             uint own = t.DrawnColour;
             float cr = (own & 0xFF) / 255f, cg = ((own >> 8) & 0xFF) / 255f, cb = ((own >> 16) & 0xFF) / 255f;
-            float a = (t.Flags & 0x10) != 0 ? 2 : 1;
+            // for the shaders: 2 a face nothing stops at (else 1), and a quarter more when it is drawn from both sides
+            float a = ((t.Flags & 0x10) != 0 ? 2 : 1) + ((t.Flags & 0x400) != 0 ? 0.25f : 0);
             Add(v, t.P0, t.N0, t.T0, layer, cr, cg, cb, a);
             Add(v, t.P1, t.N1, t.T1, layer, cr, cg, cb, a);
             Add(v, t.P2, t.N2, t.T2, layer, cr, cg, cb, a);

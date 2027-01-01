@@ -34,6 +34,8 @@ namespace U9Editor.Render
         /// <summary>Draw object models (and markers only for objects without one, plus link zones), or markers for all.</summary>
         public bool ShowModels = true;
         public bool ShowTerrain = true;
+        /// <summary>Leave out what the game does not draw: the backs of the faces that have only one side.</summary>
+        public bool AsGame;
         /// <summary>Drop terrain quads with texture 29, which the game never shows.</summary>
         public bool HideUnseen = true;
         public int HoverObject = -1, SelectedObject = -1;
@@ -563,6 +565,7 @@ namespace U9Editor.Render
                     gl.Uniform4(U(modelProg, "uTint"), 1f, 1f, 1f, 1f);
                     gl.Uniform1(U(modelProg, "uPiece"), 0);
                     gl.Uniform1(U(modelProg, "uSlide"), st.Slide);
+                    gl.Uniform1(U(modelProg, "uAsGame"), st.AsGame ? 1 : 0);
                     Lights(modelProg);
                     gl.BindVertexArray(modelVao);
                     gl.BindBuffer(BufferTargetARB.ArrayBuffer, instVbo);

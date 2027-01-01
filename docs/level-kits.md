@@ -76,10 +76,11 @@ The game draws a face only when the camera is in front of its stored plane (+0x5
 - Its corner pillar 664 has two drawn sides, at a right angle: a block for the inside corner of a room.
 
 So which way a piece is turned matters. A wall turned round, or a pillar a quarter turn off, shows sky through the
-level in the game, although the editor (which draws both sides) shows it whole. `KitCatalog` works out each piece's
+level in the game, although the editor (which draws both sides at first) shows it whole. View > As the game draws it shows
+what the game would: the backs of faces without flag 0x400 are left out. `KitCatalog` works out each piece's
 facing from its model, the area-weighted direction of its drawn sides: 666 faces +y in its own frame, 664 (−1, 1)/√2.
 The front faces wind clockwise as seen, the opposite of the usual convention, which was found the hard way in the
-game.
+game. The stored plane and the winding agree in every one-sided face of the shipped models (391,894 faces, 2027-01-01).
 
 In the game (arena test, 2026-11-25), a room of Shame's pieces built on a new map behaves as it should:
 - the Avatar walks on its floor and is stopped by its walls, so placed pieces collide like the originals;
@@ -141,7 +142,6 @@ round the start point, on a flat new map, to look at in the game.
 ## Open
 
 - **Walls drawn freehand face whichever way the run goes.** Only the Room tool turns pieces to face the room. With
-  the Wall tool, check which side shows ("Other face out" turns it) until the editor can draw only front faces as
-  the game does.
+  the Wall tool, check which side shows with View > As the game draws it ("Other face out" turns it).
 - Joins between sections at different angles (where Shame's sections meet) aren't learned. Those seams need hand
   placement.

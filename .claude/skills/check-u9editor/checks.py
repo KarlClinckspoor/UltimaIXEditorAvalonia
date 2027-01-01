@@ -384,6 +384,30 @@ def ground(c):
     raise Look("1 steep roofs and banks red, the large roof at the right not; 2 also grass green, streets grey; 3 no red; 4 as 0, no list of colours")
 
 
+@check("View > As the game draws it: a room of Shame's pieces is whole from inside; with its walls the wrong way, they are gone")
+def one_sided(c):
+    g = c.game()
+    cli("new-map", g, 91, "Rooms", "--size", 128, "--ground", 265, "--underground")
+    for x, more in ((7000, ()), (9000, ("--flip",))):
+        cli("room", g, 91, "--kit", 10, "--types", 666, "--corner", 664, "--floor", 663, "--z", 1073, *more, f"{x},8000", f"{x + 1152},8000", f"{x},9152")
+    wall = (420, 190, 240, 60)                          # the far wall, seen from inside
+    with Display(c.work) as d:
+        for name, x, whole in (("right", 59, True), ("wrong", 74.8, False)):
+            e = Editor(d, g, "--map", 91, "--look", f"{x},67", "--distance", 4, "--pitch", 15, section="Properties")
+            before = pixels(d.picture(f"{name}-1-both-sides"), wall)
+            e.menu("v", "o")
+            e.settle()
+            after = pixels(d.picture(f"{name}-2-as-the-game"), wall)
+            need((before == after) == whole, f"the walls turned the {name} way {'changed' if whole else 'are still there'}")
+            if not whole:                               # what is not seen can still be picked
+                name_at = (1040, 95, 360, 16)
+                none = pixels(d.picture("wrong-2-as-the-game"), name_at)
+                e.click(540, 200)
+                need(none != pixels(d.picture("wrong-3-clicked"), name_at), "a click did not find the hidden wall")
+            stop(e.p)
+    return "walls turned right stay, walls turned wrong are gone"
+
+
 @check("highways: a point dragged, a highway made of a point there is and two on the ground, a point put in and one taken out")
 def highways(c):
     g = c.game()

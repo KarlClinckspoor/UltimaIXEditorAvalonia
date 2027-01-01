@@ -47,6 +47,7 @@
         <MenuItem x:Name="SlideItem" Header="What the Avatar _slides on, in red" ToggleType="CheckBox" Click="OnToggleSlide" ToolTip.Tip="Ground, roofs and rocks steeper than 48 degrees: the Avatar slides down them and cannot climb them" />
         <Separator />
         <MenuItem x:Name="ModelsItem" Header="Object _models (off: markers)" ToggleType="CheckBox" IsChecked="True" Click="OnToggleModels" />
+        <MenuItem x:Name="AsGameItem" Header="As the game draws it: n_o backs of walls" ToggleType="CheckBox" Click="OnToggleAsGame" ToolTip.Tip="Most faces have only one side. The game does not draw them from behind, so a wall turned the wrong way is a hole. Clicks still find both sides" />
         <MenuItem x:Name="FixedItem" Header="Fi_xed objects" ToggleType="CheckBox" IsChecked="True" Click="OnToggleFixed" />
         <MenuItem x:Name="NonfixedItem" Header="_Nonfixed objects" ToggleType="CheckBox" IsChecked="True" Click="OnToggleNonfixed" />
         <MenuItem x:Name="PeopleItem" Header="_Characters" ToggleType="CheckBox" IsChecked="True" Click="OnTogglePeople" ToolTip.Tip="Who lives on this map, where a new game puts them" />

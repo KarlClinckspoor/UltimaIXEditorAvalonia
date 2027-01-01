@@ -48,6 +48,30 @@ namespace U9Editor.Core.Tests
         }
 
         [Fact]
+        public void Every_one_sided_face_winds_clockwise_round_the_plane_it_is_drawn_by()
+        {
+            // the view tells fronts from backs by the winding, the game by the plane stored with the face
+            string root = Root();
+            using var sap = FlxArchive.Open(GamePaths.Find(root, "static/sappear.flx"));
+            int seen = 0, both = 0;
+            foreach (int model in new[] { 155, 4, 5, 634, 602, 616, 860 }.Where(m => m < sap.Count))
+            {
+                var r = sap.Read(model);
+                int L = BitConverter.ToInt32(r, 0x94), faces = BitConverter.ToInt32(r, L + 0x3C), at = L + 4 + BitConverter.ToInt32(r, L + 0x54);
+                var tris = SappearModel.Triangles(r);
+                for (int i = 0; i < faces; i++)
+                {
+                    var t = tris[i];
+                    if ((t.Flags & 0x400) != 0) { both++; continue; }
+                    var stored = new Vector3(BitConverter.ToSingle(r, at + 0x7C * i + 0x5C), BitConverter.ToSingle(r, at + 0x7C * i + 0x60), BitConverter.ToSingle(r, at + 0x7C * i + 0x64));
+                    Assert.True(Vector3.Dot(Vector3.Normalize(Vector3.Cross(t.P2 - t.P0, t.P1 - t.P0)), stored) > 0.9f, $"model {model} face {i}");
+                    seen++;
+                }
+            }
+            Assert.True(seen > 100, $"only {seen} faces, {both} drawn from both sides");
+        }
+
+        [Fact]
         public void Strings_walls_along_a_line_and_snaps_to_a_lone_wall()
         {
             string root = Root();

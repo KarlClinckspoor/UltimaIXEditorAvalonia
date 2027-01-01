@@ -236,6 +236,7 @@ out float vLayer;
 out vec4 vColour;
 flat out int vMark;
 flat out int vStoodOn;
+flat out int vSides;            // 0 drawn from both sides, 1 and -1 from one: as the corners run, or mirrored
 void main()
 {
     mat4 m = mat4(aM0, aM1, aM2, aM3);
@@ -249,6 +250,7 @@ void main()
     int id = int(aId + 0.5);
     uint what = id >= 0 && (id >> 10) < uGroupRows ? texelFetch(uGroup, ivec2(id & 1023, id >> 10), 0).r : 0u;
     vStoodOn = (what & 2u) != 0u && aColour.a < 1.5 ? 1 : 0;
+    vSides = fract(aColour.a) > 0.1 ? 0 : determinant(mat3(m)) < 0.0 ? 1 : -1;      // the editor's world is a mirror image, which the camera turns back
     vMark = id == uSelected || (what & 1u) != 0u ? 2 : (id == uHover ? 1 : 0);
 }";
 
@@ -281,6 +283,8 @@ in float vLayer;
 in vec4 vColour;
 flat in int vMark;
 flat in int vStoodOn;
+flat in int vSides;
+uniform int uAsGame;            // leave out the backs of faces, as the game does
 uniform float uSlide;           // tint faces steeper than this (the tangent) that the Avatar can come to stand on; 0 for not
 uniform sampler2DArray uTexA;
 uniform sampler2DArray uTexB;
@@ -290,6 +294,8 @@ uniform int uPiece;             // a piece of an effect: shines by itself, its t
 out vec4 fragColour;
 " + SlideColour + EffectLights + @"void main()
 {
+    // the corners of a front run clockwise as seen, the other way than in OpenGL
+    bool back = gl_FrontFacing == (vSides > 0);
     vec3 face = cross(dFdx(vAt), dFdy(vAt));     // the face itself: vNormal is rounded off
     vec4 c = vec4(vColour.rgb, 1.0);
     int layer = int(vLayer + 0.5);
@@ -302,6 +308,7 @@ out vec4 fragColour;
         c.rgb *= vColour.rgb;       // white where the game does not use the face's colour
     }
     if (uPiece == 1) { fragColour = vec4(c.rgb * uTint.rgb, c.a * uTint.a); return; }
+    if (uAsGame == 1 && vSides != 0 && back) discard;
     vec3 n = normalize(vNormal);
     vec3 sun = normalize(vec3(-0.45, 0.8, 0.35));
     float light = 0.4 + 0.6 * abs(dot(n, sun));

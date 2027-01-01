@@ -155,6 +155,9 @@ In the View menu:
 - **Ground colours:** its textures, or coloured by height, by texture number or by footstep sound.
 - **Object models**; off, every object is a marker. **Fixed objects** (scenery), **Nonfixed objects** (items,
   triggers), **Characters**, **Terrain** and **Water** can each be hidden.
+- **As the game draws it: no backs of walls.** Most walls, floors and roofs have only one side, and the game leaves them out when
+  seen from behind. With this on, the view does too: a wall turned the wrong way is a hole, as it would be in the game. From
+  above it also takes the roof off a dungeon. Clicks still find both sides, so you can pick what you do not see.
 - **Tile grid**: a line every 16 points.
 - **Highways** draws the routes characters travel, even when the section [Highways](#highways) is folded.
 - **What the Avatar slides on, in red**: see [What the ground does](#what-the-ground-does).
@@ -682,7 +685,7 @@ For walls, floors and rooms a preview shows what will be built. **Enter** builds
 - **Wall pattern** lists the types a wall repeats. Picking a piece fills it in. The **Corner** piece goes at each turn, and
   **Room floor** fills a room. For the dungeon Shame these are 666, 664 and 663.
 - **Other face out:** pieces are one-sided. The game draws only the side meant to be seen; the editor draws both. Room turns
-  its walls to face inwards. For a wall drawn by hand, look at it in the game, and use this if you can see through it.
+  its walls to face inwards. For a wall drawn by hand, switch on View > **As the game draws it**, and use this if the wall is gone.
 
 While this section is open, dragging a piece with the Move tool snaps it too.
 

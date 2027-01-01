@@ -1716,6 +1716,13 @@ namespace U9Editor.App
         void OnColourTexture(object sender, RoutedEventArgs e) => SetColour(ViewState.Colouring.TextureNumber);
         void OnColourFlags(object sender, RoutedEventArgs e) => SetColour(ViewState.Colouring.Flags);
         void OnToggleTerrain(object sender, RoutedEventArgs e) { View.State.ShowTerrain = TerrainItem.IsChecked; View.Redraw(); }
+        void OnToggleAsGame(object sender, RoutedEventArgs e)
+        {
+            View.State.AsGame = AsGameItem.IsChecked;
+            StatusText.Text = AsGameItem.IsChecked ? "As the game draws it: walls and floors are seen from their front only." : "Walls and floors are shown from both sides.";
+            View.Redraw();
+        }
+
         void OnToggleUnseen(object sender, RoutedEventArgs e) { View.State.HideUnseen = UnseenItem.IsChecked; View.Redraw(); }
         void OnToggleModels(object sender, RoutedEventArgs e) { View.State.ShowModels = ModelsItem.IsChecked; View.PeopleShown = PeopleItem.IsChecked; View.Redraw(); }
         void OnToggleFixed(object sender, RoutedEventArgs e) { View.State.ShowFixed = FixedItem.IsChecked; View.Redraw(); }
