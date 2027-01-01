@@ -84,6 +84,7 @@ namespace U9Editor.App
         /// <summary>After an edit: once for all that happens in the same moment.</summary>
         void AfterEdited()
         {
+            LinksEdited();
             if (afterShown.Count == 0 || afterAsked) return;
             afterAsked = true;
             Dispatcher.UIThread.Post(() => { afterAsked = false; ShowAfter(); }, DispatcherPriority.Background);

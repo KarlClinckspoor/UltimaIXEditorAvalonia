@@ -29,7 +29,7 @@ namespace U9Editor.App
         public Vector3 EyeOnMap => space == null ? default : Gizmo.ToMap(Camera.Eye, space);
 
         /// <summary>The middle of what is seen of an object, in map points.</summary>
-        Vector3 MiddleOf(SceneObject o) => Gizmo.ToMap(ModelsDrawn && o.Model >= 0 ? o.BoundCentre : o.World, space);
+        public Vector3 MiddleOf(SceneObject o) => Gizmo.ToMap(ModelsDrawn && o.Model >= 0 ? o.BoundCentre : o.World, space);
 
         Vector3 GizmoCentre(bool rings)
         {

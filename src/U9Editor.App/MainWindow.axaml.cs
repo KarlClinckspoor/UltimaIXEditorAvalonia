@@ -228,6 +228,7 @@ namespace U9Editor.App
             View.SetMap(raster, space, MapSpace.WorldY(0) + terrain.WaterHeight / MapSpace.HeightUnitsPerPoint);
             var objects = LoadObjects(m.Number, space, raster);
             afterShown.Clear();
+            LinksEdited();
             View.SetObjects(objects);
             ShowLinks(m, objects);
             if (sceneTimer != null || viewBeforeScene != null) StopScene(restore: false);
@@ -416,6 +417,7 @@ namespace U9Editor.App
         {
             if (o != selected) stepped = null;
             selected = o;
+            ShowLinks();
             bool on = o != null && editor != null;
             ObjectFields.IsEnabled = ObjectButtons.IsEnabled = on;
             ShowContents(on ? o : null, sameObject: propOwner == o);
@@ -1276,6 +1278,7 @@ namespace U9Editor.App
                 case Key.L: if (shift) OnUnlockAll(null, null); else OnLock(null, null); return true;
                 case Key.C: ToggleCut(); return true;
                 case Key.J: OnToggleAfter(null, null); return true;
+                case Key.K: OnToggleLinks(null, null); return true;
                 case Key.F3: OnOpenViewer(null, null); return true;
                 case Key.Delete: OnDelete(null, null); return true;
                 case Key.End: OnDropToGround(null, null); return true;

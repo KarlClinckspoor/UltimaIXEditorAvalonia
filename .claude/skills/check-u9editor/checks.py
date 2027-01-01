@@ -1246,6 +1246,44 @@ def after_script(c):
     raise Look("2, 4, 5: a boulder to each side, \"As after 1 script\" at the bottom; 7, 8: one boulder gone")
 
 
+@check("script lines: orange from Lantern Isle's lever to its boulders, blue at a boulder; an edit takes them along; a lever on map 9")
+def script_lines(c):
+    g = c.game()
+    cli("sample", g)
+    lever, boulder, view = (842, 427), (410, 420), (60, 130, 980, 560)
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 91, "--look", "45,57", "--distance", 9, "--pitch", 75, section="Find")
+        e.move(600, 200)
+        time.sleep(1)
+        start = pixels(d.picture("1-start"), view)
+        e.key("k")
+        e.move(*lever)
+        time.sleep(3)
+        from_lever = pixels(d.picture("2-from-the-lever"), view)
+        need(from_lever != start, "no lines at the lever")
+        e.move(*boulder)
+        time.sleep(1)
+        need(pixels(d.picture("3-to-a-boulder"), view) not in (start, from_lever), "the boulder shows the lever's lines")
+        e.click(*lever)
+        e.key("Page_Up")
+        e.move(600, 200)
+        time.sleep(3)
+        d.picture("4-selected-and-raised")
+        e.key("ctrl+z")
+        e.key("Escape")
+        e.key("k")
+        e.move(600, 205)
+        time.sleep(1)
+        d.picture("5-off")
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 9, "--look", "429.2,141.8", "--distance", 14, "--pitch", 60, section="Find")
+        e.key("k")
+        e.click(528, 466)
+        time.sleep(3)
+        d.picture("6-map-9")
+    raise Look("2: orange arrows from the lever to two boulders and their markers, the counts at the bottom right; 3: one blue arrow from the lever; 4: as 2, for the selected lever; 5: none; 6: blue ones to the Shrine of Honor")
+
+
 @check("height cut: roofs away, a click finds what is below, the slider and Alt+wheel move it, C puts all back")
 def height_cut(c):
     g = c.game()

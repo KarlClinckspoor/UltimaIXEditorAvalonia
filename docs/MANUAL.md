@@ -262,6 +262,22 @@ For other objects it tells what they hold, whether the game hides them and until
 what near them has the same link number. View > **Describe the selected object** turns the card off and on. It makes room while you
 measure and while a scene is shown.
 
+### Script lines: what works on what
+
+The button **Script lines** at the left (key **K**) draws straight arrows between objects while you point at them:
+
+- **Orange** arrows go from the object under the mouse to everything its scripts work on: the door a lever opens, the stones a timer
+  shows, the markers a thing slides to.
+- **Blue** arrows come from every object whose scripts work on it.
+
+With nothing under the mouse, the arrows are those of the selected object, so you can select a lever and then look around. The corner at the bottom right
+counts both. A dashed arrow means that the script only looks at the object, for example whether a door is open.
+
+- Every way through a script counts, also those that depend on a story flag.
+- The arrows show one step. A lever that starts a timer points to the timer; point at the timer to see what that does.
+- The Avatar has no arrows, as they can be anywhere. Conversations and the game's own program also work on objects; those do not show.
+- A thing with scripts but link number 0 never runs them in the game; the corner says so.
+
 **Flags…** in the section Selected object has a tick for each switch an object carries, such as solid, translucent, locked or not drawn.
 A tick changes all selected objects and is one undo step.
 
@@ -1541,6 +1557,7 @@ F1 opens this manual, in the main window and in the script, dialogue, combat and
 | F9 | compare with the original game: what you changed |
 | H, Shift+H, Ctrl+H | hide the selected objects, hide all others, show everything (again: hide the same) |
 | J | show things as after the script of the selected object, or the one that moves it |
+| K | script lines: what the scripts of the object under the mouse work on, and whose scripts work on it |
 | L, Shift+L | lock the selected objects, unlock everything |
 | C, Alt+wheel | cut away what is above a height, move the cut |
 | Ctrl+R | replace the type of the selected objects |

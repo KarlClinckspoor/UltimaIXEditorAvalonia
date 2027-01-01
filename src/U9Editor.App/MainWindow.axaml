@@ -885,6 +885,13 @@
             <Path Classes="solid" Data="M0.8,15 A2.2,2.2 0 1 1 5.2,15 A2.2,2.2 0 1 1 0.8,15 M14.8,15 A2.2,2.2 0 1 1 19.2,15 A2.2,2.2 0 1 1 14.8,15" />
           </Grid>
         </ToggleButton>
+        <ToggleButton x:Name="LinksButton" Classes="tool" Click="OnToggleLinks"
+                      ToolTip.Tip="Script lines (K): point at a lever, a zone, a door: orange lines go to all that its scripts work on, blue ones come from all whose scripts work on it. With nothing under the mouse, those of the selected object.">
+          <Grid>
+            <Path Classes="line" StrokeThickness="1.6" Data="M4,10 L16,4 M4,10 L16,16" />
+            <Path Classes="solid" Data="M1,10 A3,3 0 1 1 7,10 A3,3 0 1 1 1,10 M13.5,4 A2.5,2.5 0 1 1 18.5,4 A2.5,2.5 0 1 1 13.5,4 M13.5,16 A2.5,2.5 0 1 1 18.5,16 A2.5,2.5 0 1 1 13.5,16" />
+          </Grid>
+        </ToggleButton>
       </StackPanel>
     </Border>
     <Border x:Name="BottomEdge" DockPanel.Dock="Bottom" />
@@ -893,6 +900,7 @@
       <local:HighwayOverlay x:Name="HighwayLines" IsVisible="False" />
       <local:MeasureOverlay x:Name="MeasureLines" IsVisible="False" />
       <local:FitOverlay x:Name="FitFacesShown" IsVisible="False" />
+      <local:LinksOverlay x:Name="LinkLines" IsVisible="False" />
       <local:EndsOverlay x:Name="EndArrows" />
       <local:GizmoOverlay x:Name="GizmoLines" />
       <Canvas IsHitTestVisible="False" ClipToBounds="True">
@@ -913,6 +921,14 @@
       </Border>
       <Border x:Name="GroundLegend" IsVisible="False" IsHitTestVisible="False" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10" Padding="10,8" CornerRadius="6" Background="#D0202020">
         <StackPanel x:Name="GroundLegendText" Spacing="2" />
+      </Border>
+      <Border x:Name="LinksKey" IsVisible="False" IsHitTestVisible="False" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="10" Padding="10,6" CornerRadius="6" Background="#D0202020">
+        <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="Auto,Auto">
+          <Rectangle Width="22" Height="3" Fill="#FF9628" Margin="0,0,8,0" />
+          <TextBlock x:Name="LinksUses" Grid.Column="1" Foreground="White" FontSize="12" />
+          <Rectangle Grid.Row="1" Width="22" Height="3" Fill="#46BEFF" Margin="0,0,8,0" />
+          <TextBlock x:Name="LinksUsedBy" Grid.Row="1" Grid.Column="1" Foreground="White" FontSize="12" />
+        </Grid>
       </Border>
       <Border x:Name="AboutPanel" IsVisible="False" IsHitTestVisible="False" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10" Padding="10,8" MaxWidth="420" CornerRadius="6" Background="#D0202020">
         <StackPanel Spacing="3">

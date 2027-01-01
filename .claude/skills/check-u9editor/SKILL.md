@@ -74,6 +74,7 @@ See in the picture which it is; correct the position in `checks.py`, or fix the 
 | `set_ups` | Map > Ready-made set-ups: lever and locked door, text on pick-up, there and back, only indoors; then all four used in the game (needs the port) |
 | `scatter` | the section Scatter: trees strewn by a drag, undone, taken away |
 | `join_parts` | Building kit: a copied section, the selected group and a saved prefab at an open end |
+| `script_lines` | the lines between objects that name each other in scripts (K): under the mouse, selected, after an edit |
 | `after_script` | View > Jump to after its script (J) on Lantern Isle's lever and boulder; Ctrl+H on and off |
 | `height_cut` | View > Cut away what is above: roofs away for the view and clicks, Alt+wheel, C |
 | `replace_type` | Edit > Replace its type: one type on all the maps that have it, one undo step a map |
