@@ -834,6 +834,16 @@ first piece from the list.
 - With a **Build height** set, only the ends near that height have arrows.
 - Untick **Open ends** to hide the arrows.
 
+**Several pieces at once.** A stretch of tunnel or a whole room joins in the same way, at any turn. Its open ends are those that nothing of its own meets. The panel offers, when they have an end of this size:
+
+- **Move the selected objects here**, first in the list, when two or more are selected. The group leaves its old place.
+- **What was copied** with Ctrl+C. It stays offered, so a section can go on and on with a click each time.
+- **From the prefab library**, after the single pieces; the button at the top goes there. So a ready room is a prefab you saved once.
+
+In their pictures, seen from above, the green line is the end that meets and red arrows show those that stay open. A prefab takes the settings of the section
+Prefabs for scripts and links. Its ground comes along only when it is turned by a quarter, a half or not at all, because ground cannot turn in between; the status bar says
+when it was left out. Objects already on the map keep their places.
+
 Turned pieces go 3 units into each other, as in the original maps; otherwise you could see out through the join.
 
 ## Scenes

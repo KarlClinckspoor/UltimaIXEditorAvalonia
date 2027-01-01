@@ -57,7 +57,7 @@ It reads and writes the game's own files, so changes show up in the real game.
   that map joins them (a ghost follows the mouse). Or draw walls along clicked points with square corners and corner
   pillars, fill floors, or paint a whole room in squares (walls, pillars, floor and ceiling stay closed), with doorways, corridors and
   rooms below, at a build height for empty space. Tunnels and corridors join by their open ends: click an arrow, pick one of the pieces that fit,
-  and go on at the next end. `u9 kit`, `u9 wall`, `u9 floor`, `u9 room` and `u9 join` do the same from the command line. See
+  and go on at the next end; a copied stretch, a selected group or a saved room joins the same way. `u9 kit`, `u9 wall`, `u9 floor`, `u9 room` and `u9 join` do the same from the command line. See
   [docs/level-kits.md](docs/level-kits.md).
 - **Combat balance** (Game > Combat balance, Ctrl+B): how many hits the Avatar needs to kill each creature with each
   weapon, and how many each creature needs to kill the Avatar in each armour set, worked out from the game's own

@@ -212,20 +212,23 @@ namespace U9Editor.Core
         }
 
         /// <summary>How much of a piece would stand in others, from 0 to 1 of the squares it covers.</summary>
-        public float Overlap(KitPlacement p)
+        public float Overlap(KitPlacement p) => Overlap(library.ModelOf(p.Type), p.Position, p.Yaw);
+
+        /// <summary>The same for a model at a place. <paramref name="but"/>: objects that do not count.</summary>
+        public float Overlap(int model, Vector3 position, float yaw, IReadOnlySet<MapObject> but = null)
         {
-            var plan = library.PlanOf(library.ModelOf(p.Type));
+            var plan = library.PlanOf(model);
             if (plan.Cells.Count == 0) return 0;
-            var others = Near(p.Position, Square).Select(t => (t, library.PlanOf(t.Model))).Where(t => t.Item2.Cells.Count > 0).ToList();
+            var others = Near(position, Square).Where(t => but == null || !but.Contains(t.Object)).Select(t => (t, library.PlanOf(t.Model))).Where(t => t.Item2.Cells.Count > 0).ToList();
             int hit = 0;
             foreach (var ((x, y), (low, high)) in plan.Cells)
             {
-                var at = p.Position + KitCatalog.ToMap(new Vector3((x + 0.5f) * FloorPlan.Cell, (y + 0.5f) * FloorPlan.Cell, 0), p.Yaw);
-                foreach (var ((o, yaw, _), plan2) in others)
+                var at = position + KitCatalog.ToMap(new Vector3((x + 0.5f) * FloorPlan.Cell, (y + 0.5f) * FloorPlan.Cell, 0), yaw);
+                foreach (var ((o, yaw2, _), plan2) in others)
                 {
-                    var l = KitCatalog.ToLocal(at - new Vector3(o.MapX, o.MapY, o.Z), yaw);
+                    var l = KitCatalog.ToLocal(at - new Vector3(o.MapX, o.MapY, o.Z), yaw2);
                     if (!plan2.Cells.TryGetValue(((int)MathF.Floor(l.X / FloorPlan.Cell), (int)MathF.Floor(l.Y / FloorPlan.Cell)), out var c)) continue;
-                    if (Math.Min(p.Position.Z + high, o.Z + c.High) - Math.Max(p.Position.Z + low, o.Z + c.Low) <= 16) continue;
+                    if (Math.Min(position.Z + high, o.Z + c.High) - Math.Max(position.Z + low, o.Z + c.Low) <= 16) continue;
                     hit++;
                     break;
                 }
@@ -308,7 +311,11 @@ namespace U9Editor.Core
         /// Where building goes on after a piece was put at an end: its open end that leads on most nearly straight; null when it has none.
         /// </summary>
         public PlacedEnd NextOf(MapObject piece, float direction) =>
-            Ends.Where(e => e.Object == piece && e.Open).OrderBy(e => e.Blocked).ThenBy(e => MathF.Abs(KitBuilding.Wrap(e.Direction - direction))).FirstOrDefault();
+            NextOf(new HashSet<MapObject> { piece }, direction);
+
+        /// <summary>The same for several pieces put there as one.</summary>
+        public PlacedEnd NextOf(IReadOnlySet<MapObject> pieces, float direction) =>
+            Ends.Where(e => pieces.Contains(e.Object) && e.Open).OrderBy(e => e.Blocked).ThenBy(e => MathF.Abs(KitBuilding.Wrap(e.Direction - direction))).FirstOrDefault();
 
         /// <summary>An open end that faces this one and almost meets it, and by how much it misses; null for none.</summary>
         public (PlacedEnd End, Vector3 Miss)? AlmostMet(PlacedEnd e, float within = 160)

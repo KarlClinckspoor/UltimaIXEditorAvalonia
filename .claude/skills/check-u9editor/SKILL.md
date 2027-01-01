@@ -63,6 +63,7 @@ See in the picture which it is; correct the position in `checks.py`, or fix the 
 | `room_below` | Building kit: a hole picked for a room's floor, and the room below made at the height where the shafts touch |
 | `bring_room` | Building kit: a room brought to the corridor that misses it; its wall opens, and closes when the corridor is deleted |
 | `hide_lock` | H, Shift+H, Ctrl+H, L and Shift+L: a roof hidden, clicked through, shown, locked, unlocked |
+| `join_parts` | Building kit: a copied section, the selected group and a saved prefab at an open end |
 | `after_script` | View > Jump to after its script (J) on Lantern Isle's lever and boulder; Ctrl+H on and off |
 | `height_cut` | View > Cut away what is above: roofs away for the view and clicks, Alt+wheel, C |
 | `replace_type` | Edit > Replace its type: one type on all the maps that have it, one undo step a map |

@@ -206,6 +206,7 @@ namespace U9Editor.App
             var todo = new List<CardPicture>();
             ShowMiss(end);
             EndScroll.Offset = default;
+            AddOwnParts(end);
             foreach (var (c, closes) in choices.Take(120))
             {
                 int azimuth = ((int)MathF.Round(up - c.Placement.Yaw - 90) % 360 + 360) % 360;
@@ -219,6 +220,7 @@ namespace U9Editor.App
                         stands, () => TryPiece(c), () => PutPiece(c));
             }
             AddRoomCards(end, todo);
+            AddSavedParts(end);
             DrawCards(todo);
             EndPanel.IsVisible = true;
             PlaceEndPanel();
@@ -289,19 +291,27 @@ namespace U9Editor.App
         /// <summary>The end that meets, as a line, and arrows at the others.</summary>
         Control Marks(EndChoice c, int azimuth)
         {
-            var canvas = new Canvas { Width = CardSize, Height = CardSize, IsHitTestVisible = false };
             var (right, up, scale, middle) = CardView(library.PlanOf(library.ModelOf(c.Type)), azimuth);
-            Vector2 On(Vector2 v) => new(CardSize / 2f + Vector2.Dot(v, right) * scale, CardSize / 2f - Vector2.Dot(v, up) * scale);
-            var ends = library.EndsOf(c.Type);
+            return Marks(library.EndsOf(c.Type), c.Number, p =>
+            {
+                var v = new Vector2(p.X - middle.X, p.Y - middle.Y);
+                return new Vector2(CardSize / 2f + Vector2.Dot(v, right) * scale, CardSize / 2f - Vector2.Dot(v, up) * scale);
+            }, scale);
+        }
+
+        /// <param name="on">Where a place of the piece is in the picture.</param>
+        static Control Marks(IReadOnlyList<PieceEnd> ends, int number, Func<Vector3, Vector2> on, float scale)
+        {
+            var canvas = new Canvas { Width = CardSize, Height = CardSize, IsHitTestVisible = false };
             for (int i = 0; i < ends.Count; i++)
             {
                 var e = ends[i];
-                var at = On(new Vector2(e.Place.X - middle.X, e.Place.Y - middle.Y));
+                var at = on(e.Place);
                 float r = e.Direction * MathF.PI / 180;
-                var way = new Vector2(Vector2.Dot(new(MathF.Cos(r), MathF.Sin(r)), right), -Vector2.Dot(new(MathF.Cos(r), MathF.Sin(r)), up));
+                var way = Vector2.Normalize(on(e.Place + 100 * new Vector3(MathF.Cos(r), MathF.Sin(r), 0)) - at);
                 var n = new Vector2(-way.Y, way.X);
                 static Point P(Vector2 v) => new(v.X, v.Y);
-                if (i == c.Number)
+                if (i == number)
                     canvas.Children.Add(new Avalonia.Controls.Shapes.Line { StartPoint = P(at - n * e.Width * scale / 2), EndPoint = P(at + n * e.Width * scale / 2), Stroke = Brushes.LimeGreen, StrokeThickness = 3 });
                 else
                     canvas.Children.Add(new Avalonia.Controls.Shapes.Polygon

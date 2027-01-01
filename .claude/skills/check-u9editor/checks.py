@@ -604,6 +604,56 @@ def hide_lock(c):
     raise Look("3: the room under the roof, \"1 hidden\" at the bottom; 6: only the roof and the ground; 8: Unlock in the menu")
 
 
+@check("several pieces join by an open end: a copied section, the selected group, a prefab of the library; undo goes back to the end before")
+def join_parts(c):
+    g = c.game()
+    cli("new-map", g, 91, "Parts", "--size", 128, "--ground", 265, "--underground")
+    cli("join", g, 91, "--at", "8000,8000,1073,35", "1422", "1422:2")
+    cli("join", g, 91, "--at", "9600,8000,1073,0", "1410", "1422")
+    saved = c.work / "config/U9Editor/prefabs"
+    saved.mkdir(parents=True)
+    cli("prefab-copy", g, 91, 73, 60, 77, 68, saved / "Two pieces.u9prefab")
+    count = lambda: cli("ends", g, "--map", 91, "--all").splitlines()[0]
+    need("8 ends, 4 joined, 0 at something else, 4 open" in count(), count())
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 91, "--kit", 21, "--look", "68,62", "--distance", 22, "--pitch", 65, section="Building kit")
+        time.sleep(6)                                       # the ends of the pieces are read
+        d.xdo("keydown", "ctrl")
+        e.drag(640, 250, 870, 560)
+        d.xdo("keyup", "ctrl")
+        e.key("ctrl+c")
+        e.click(511, 443)
+        time.sleep(2)
+        e.click(790, 222)                                   # From the prefab library
+        e.settle()
+        d.picture("1-library")
+        e.move(790, 350)
+        d.xdo("click", "--repeat", "30", "4")
+        e.move(775, 440)
+        e.settle()
+        d.picture("2-copied")
+        e.click(775, 440)                                   # the copied section
+        time.sleep(1)
+        d.picture("3-joined")
+        e.save()
+        need("12 ends, 8 joined, 0 at something else, 4 open" in count(), count())
+        e.key("ctrl+z")
+        time.sleep(1)
+        d.picture("4-undone")
+        e.key("Escape")
+        d.xdo("keydown", "ctrl")
+        e.drag(640, 250, 870, 560)
+        d.xdo("keyup", "ctrl")
+        e.click(511, 443)
+        time.sleep(2)
+        e.click(875, 307)                                   # the selected group, by its other end
+        time.sleep(1)
+        d.picture("5-moved")
+        e.save()
+        need("8 ends, 6 joined, 0 at something else, 2 open" in count(), count())
+    raise Look("1: \"From the prefab library\" with two pictures of the saved stretch; 2: a second stretch tried at the left one; 5: one tunnel of four pieces")
+
+
 @check("as after its script: Lantern Isle's boulders aside, from the lever and from a boulder, a click through them, an edit meanwhile; Ctrl+H hides the same again")
 def after_script(c):
     g = c.game()

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using U9.Formats.Objects;
 using U9.Formats.Terrain;
 using U9.Formats.Triggers;
@@ -25,6 +26,13 @@ namespace U9Editor.Core
         public bool ClearArea;
         /// <summary>Without pasted ground: each object keeps its own height above the ground (off: all move by one height, as a building's parts must).</summary>
         public bool ObjectsFollowGround = true;
+        /// <summary>
+        /// Exactly where the prefab's corner goes (at its height 0) and its turn in degrees, for a part that joins another by an open
+        /// end: x and row then do not count, no object of the map moves, and the ground comes along only at quarter turns.
+        /// </summary>
+        public (Vector3 Position, float Yaw)? Exact;
+        /// <summary>The name of the undo step; null for the usual one.</summary>
+        public string Description;
     }
 
     public sealed class PasteResult
@@ -57,10 +65,26 @@ namespace U9Editor.Core
             if (InStroke) EndStroke();
             opt ??= new PasteOptions();
             var res = new PasteResult();
+            var exact = opt.Exact;
+            var objects = p.Objects;
+            bool square = true;
+            if (exact is { } to)
+            {
+                int quarters = (int)MathF.Round(to.Yaw / 90);
+                square = MathF.Abs(to.Yaw - quarters * 90) < 0.01f;
+                foreach (var o in objects)
+                    if (!OnMap(o.Kind == ObjectFileKind.Nonfixed && Nonfixed != null ? Nonfixed : Fixed, ExactPlace(o))) throw new InvalidOperationException("A part of it would be outside the map.");
+                // the ground's corner after the turn, at the nearest point
+                var corner = new Vector2(to.Position.X, to.Position.Y) - (((quarters % 4) + 4) % 4) switch { 1 => new Vector2((p.Height - 1) * 128, 0), 2 => new Vector2((p.Width - 1) * 128, (p.Height - 1) * 128), 3 => new Vector2(0, (p.Width - 1) * 128), _ => default };
+                (x, row) = ((int)MathF.Round(corner.X / 128), (int)MathF.Round(corner.Y / 128));
+                if (square) p = p.Turned(quarters);
+                else if (p.HasGround && opt.Ground != PrefabGround.None) res.Notes.Add("its ground was left out, as ground turns by quarter turns only");
+            }
+            Vector3 ExactPlace(PrefabObject o) => exact.Value.Position + KitCatalog.ToMap(new Vector3(o.X, o.Y, o.Z), exact.Value.Yaw);
             int W = p.Width, H = p.Height, rw = Raster.Width, rh = Raster.Height;
-            if (x + W <= 0 || row + H <= 0 || x >= rw || row >= rh) throw new InvalidOperationException("The prefab would land outside the map.");
+            if (exact == null) if (x + W <= 0 || row + H <= 0 || x >= rw || row >= rh) throw new InvalidOperationException("The prefab would land outside the map.");
 
-            bool ground = p.HasGround && opt.Ground != PrefabGround.None && Terrain != null;
+            bool ground = p.HasGround && square && opt.Ground != PrefabGround.None && Terrain != null;
             if (p.HasGround && opt.Ground != PrefabGround.None && Terrain == null) res.Notes.Add("this map's terrain cannot be edited, so the ground was left out");
             var change = new TerrainChange();
             if (ground) PasteGround(p, x, row, opt, change, res);
@@ -73,11 +97,11 @@ namespace U9Editor.Core
             try
             {
                 int ux0 = (x + p.Margin) * 128, uy0 = (row + p.Margin) * 128, ux1 = (x + W - 1 - p.Margin) * 128, uy1 = (row + H - 1 - p.Margin) * 128;
-                if (opt.ClearArea)
+                if (opt.ClearArea && exact == null)
                     foreach (var m in maps)
                         foreach (var o in m.Objects.Where(o => !o.Removed && o.MapX >= ux0 && o.MapX <= ux1 && o.MapY >= uy0 && o.MapY <= uy1).ToList())
                         { m.Remove(o); res.Cleared++; }
-                if (!change.IsEmpty)
+                if (!change.IsEmpty && exact == null)
                     foreach (var m in maps)
                         foreach (var (o, z) in FollowMoves(change, new TerrainBrush(), m)) o.MoveTo(o.MapX, o.MapY, z);
 
@@ -116,18 +140,20 @@ namespace U9Editor.Core
                     var inside = p.Objects.Where(o => In(o.X / 128, o.Y / 128)).ToList();
                     if (inside.Count > 0) dz = (int)Math.Round(inside.Average(o => GroundZ(x * 128 + o.X, row * 128 + o.Y) - o.GroundZ));
                 }
-                foreach (var po in p.Objects)
+                foreach (var po in objects)
                 {
                     var map = po.Kind == ObjectFileKind.Fixed ? Fixed : Nonfixed;
                     if (po.Kind == ObjectFileKind.Nonfixed && (po.Tree.Type == 0 || WhyOneBody(Characters, po.Tree.Type) != null)) { res.People++; continue; }
                     int mx = x * 128 + po.X, my = row * 128 + po.Y;
+                    if (exact != null) (mx, my) = ((int)MathF.Round(ExactPlace(po).X), (int)MathF.Round(ExactPlace(po).Y));
                     if (map == null || mx < 0 || my < 0 || mx >= map.Width * ObjectMap.ChunkUnits || my >= map.Height * ObjectMap.ChunkUnits ||
                         mx >= rw * 128 || my >= rh * 128) { res.Skipped++; continue; }
                     var t = po.Tree.Clone();
                     if (po.Kind == ObjectFileKind.Nonfixed && shift != 0) ShiftLinks(t, links, shift);
                     foreach (var s in Prefab.SlotsOf(t).ToList())
                         if (slotMap.TryGetValue(s.Slot, out int ns)) t.SetParam(s.Segment, s.Place, s.Which, ns);
-                    int z = ground || opt.ObjectsFollowGround ? po.Z - po.GroundZ + GroundZ(mx, my) : po.Z + dz;
+                    if (exact != null) Prefab.SetRotation(t.Record, Turned(Prefab.RotationOf(t.Record), exact.Value.Yaw));
+                    int z = exact != null ? (int)MathF.Round(ExactPlace(po).Z) : ground || opt.ObjectsFollowGround ? po.Z - po.GroundZ + GroundZ(mx, my) : po.Z + dz;
                     added.Add(map.AddTree(t, mx, my, Math.Clamp(z, MapObject.MinZ, MapObject.MaxZ)));
                 }
             }
@@ -146,7 +172,7 @@ namespace U9Editor.Core
             if (edits.Count == 0 && change.IsEmpty && scripts.Count == 0) return res;
             undo.Add(new Step
             {
-                Description = $"paste {Count(added.Count)}", Terrain = change.IsEmpty ? null : change,
+                Description = opt.Description ?? $"paste {Count(added.Count)}", Terrain = change.IsEmpty ? null : change,
                 Follow = edits.Count > 0 ? edits : null, Scripts = scripts.Count > 0 ? scripts : null,
             });
             redo.Clear();
@@ -205,7 +231,8 @@ namespace U9Editor.Core
             int W = p.Width, H = p.Height, rw = Raster.Width, rh = Raster.Height;
             bool In(int i, int j) => x + i >= 0 && row + j >= 0 && x + i < rw && row + j < rh;
             int offset = 0;
-            if (opt.FitHeights)
+            if (opt.Exact is { } to) offset = (int)MathF.Round(to.Position.Z / 4);          // 4 object units are one of the ground's
+            else if (opt.FitHeights)
             {
                 // the patch's outer ring against the ground it lands on
                 double here = 0, there = 0; int n = 0;

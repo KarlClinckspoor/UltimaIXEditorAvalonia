@@ -157,7 +157,7 @@ namespace U9Editor.Core
             BinaryPrimitives.ReadInt16LittleEndian(rec.AsSpan(0x0C)) / 32767f, BinaryPrimitives.ReadInt16LittleEndian(rec.AsSpan(0x0E)) / 32767f,
             BinaryPrimitives.ReadInt16LittleEndian(rec.AsSpan(0x10)) / 32767f, BinaryPrimitives.ReadInt16LittleEndian(rec.AsSpan(0x12)) / 32767f);
 
-        static void SetRotation(byte[] rec, Quaternion q)
+        internal static void SetRotation(byte[] rec, Quaternion q)
         {
             q = q.LengthSquared() < 1e-8f ? Quaternion.Identity : Quaternion.Normalize(q);
             if (q.W < 0) q = -q;
