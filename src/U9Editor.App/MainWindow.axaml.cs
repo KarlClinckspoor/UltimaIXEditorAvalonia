@@ -1227,6 +1227,7 @@ namespace U9Editor.App
             if (HighwayKey(e.Key)) return true;
             if (EndKey(e.Key)) return true;
             if (KitKey(e.Key)) return true;
+            if (ScatterKey(e.Key)) return true;
             switch (e.Key)
             {
                 case Key.B:

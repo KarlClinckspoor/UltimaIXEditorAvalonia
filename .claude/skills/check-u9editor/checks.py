@@ -604,6 +604,39 @@ def hide_lock(c):
     raise Look("3: the room under the roof, \"1 hidden\" at the bottom; 6: only the roof and the ground; 8: Unlock in the menu")
 
 
+@check("scatter: three types mixed along a drag, one undo step, Ctrl+drag takes them away, saved")
+def scatter(c):
+    g = c.game()
+    cli("new-map", g, 91, "Meadow", "--size", 128, "--ground", 300)
+    count = lambda: sum(f"type  {t}" in l or f"type   {t}" in l for l in cli("objects", g, 91).splitlines() for t in (736, 1025, 1026))
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 91, "--look", "64,64", "--distance", 40, "--pitch", 45, section="Scatter")
+        for y in (617, 580, 543):                           # rows of the list; it stays where it is
+            e.click(1200, y)
+        e.click(1074, 350)                                  # Scatter
+        e.click(300, 300)
+        e.drag(200, 500, 820, 600)
+        time.sleep(1)
+        d.picture("1-scattered")
+        e.save()
+        both = count()
+        need(both > 15, f"{both} objects after a click and a drag")
+        e.key("ctrl+z")
+        e.save()
+        first = count()
+        need(0 < first < 15, f"{first} objects after undoing the drag")
+        d.xdo("keydown", "ctrl")
+        e.click(300, 300)
+        d.xdo("keyup", "ctrl")
+        time.sleep(1)
+        d.picture("2-taken-away")
+        e.save()
+        need(count() < first, "Ctrl+click took nothing away")
+        e.key("Escape")
+        d.picture("3-stopped")
+    raise Look("1: small trees and stumps along the drag, none close together, a yellow circle; 3: no circle")
+
+
 @check("several pieces join by an open end: a copied section, the selected group, a prefab of the library; undo goes back to the end before")
 def join_parts(c):
     g = c.game()
@@ -1716,8 +1749,8 @@ def layout(c):
 
     with Display(c.work) as d:
         e = Editor(d, g, "--map", 46)
-        e.drag(1100, 675, 60, 400)                      # Characters here
-        e.drag(1100, 596, 500, 850)                     # Scenes
+        e.drag(1100, 701, 60, 400)                      # Characters here
+        e.drag(1100, 622, 500, 850)                     # Scenes
         e.drag(1100, 544, 600, 200)                     # Terrain
         time.sleep(1)
         d.picture("1-arranged")

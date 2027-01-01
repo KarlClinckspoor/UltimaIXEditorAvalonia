@@ -392,6 +392,19 @@ namespace U9Editor.App
             return true;
         }
 
+        /// <summary>The radius of a circle on the ground under the mouse, for a tool of the window's own (<see cref="ToolPress"/>); 0 for none.</summary>
+        public float Circle
+        {
+            get => circle;
+            set { circle = value; State.BrushRadius = value == 0 ? 0 : State.BrushRadius > 0 ? value : State.BrushRadius; Redraw(); }
+        }
+        float circle;
+        /// <summary>The wheel with Shift or Ctrl held while the circle shows.</summary>
+        public event Action<double> CircleWheel;
+        public void ShowCircle(Vector2 at) { State.BrushRadius = circle; State.BrushX = at.X; State.BrushRow = at.Y; Redraw(); }
+        /// <summary>The ground under a point of the view: point and row, with fractions.</summary>
+        public Vector2? GroundAt(Point p) => PointOf(p, out float x, out float row) ? new Vector2(x, row) : null;
+
         void StartStroke(Point p)
         {
             if (Editor?.Terrain == null) { StrokeRefused?.Invoke("This map's terrain cannot be edited here."); return; }
@@ -928,9 +941,9 @@ namespace U9Editor.App
             }
             LightAxis(p);
             var hit = PickAt(p);
-            if (brush != null)
+            if (brush != null || circle > 0)
             {
-                State.BrushRadius = hit.Hit ? brush.Radius : 0;
+                State.BrushRadius = hit.Hit ? brush?.Radius ?? circle : 0;
                 if (hit.Hit) { State.BrushX = hit.World.X; State.BrushRow = space.Row(hit.World.Z); }
                 Redraw();
                 Hovered?.Invoke(hit);
@@ -1091,6 +1104,7 @@ namespace U9Editor.App
             e.Handled = true;
             if ((e.KeyModifiers & KeyModifiers.Alt) != 0 && State.Cut < float.PositiveInfinity) { CutWheel?.Invoke(e.Delta.Y); return; }
             bool radius = (e.KeyModifiers & KeyModifiers.Shift) != 0, strength = (e.KeyModifiers & KeyModifiers.Control) != 0;
+            if (circle > 0 && (radius || strength)) { CircleWheel?.Invoke(e.Delta.Y != 0 ? e.Delta.Y : e.Delta.X); return; }
             if (brush != null && (radius || strength))
             {
                 // some systems turn a wheel with Shift sideways; a stroke keeps the brush it began with

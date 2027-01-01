@@ -53,7 +53,7 @@ namespace U9Editor.App
 
         void InitLayout()
         {
-            sections = new[] { ObjectSection, PropertiesSection, InsideSection, TypeSection, PlaceSection, KitSection, PrefabSection, TerrainSection, HighwaySection,
+            sections = new[] { ObjectSection, PropertiesSection, InsideSection, TypeSection, PlaceSection, KitSection, PrefabSection, TerrainSection, ScatterSection, HighwaySection,
                 ScenesSection, FindSection, LinksSection, PeopleSection };
             openAtFirst = new[] { ObjectSection, PropertiesSection, InsideSection };
             leftDock = new SectionDock(Dock.Left, 300);

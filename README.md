@@ -36,6 +36,8 @@ It reads and writes the game's own files, so changes show up in the real game.
 - **Ground**: what the Avatar slides on in red, and the ground coloured by the sound of footsteps on it.
 - **Terrain**: brushes to raise, lower, smooth, flatten, roughen, paint textures (with the map's own blended
   edges) and cut holes; objects on the ground follow it. Change the sea level. Saves `terrain.N`.
+- **Scatter**: trees, rocks, flowers and grass strewn with a brush, with a distance between them, a slope limit, and never in
+  water or inside other things.
 - **Scenes**: the game's in-engine scenes (camera moves chained by trigger scripts), listed per map and played
   in the 3D view with their characters walking and gesturing, subtitles, voices, sound effects and music; change a move's duration and style, put a camera point where the view is, tell
   characters where to walk, what gesture to make and what to say at which second, edit any script as text, and make new scenes: a trigger zone and camera points from the view, move by move, or a camera circling an

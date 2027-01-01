@@ -112,7 +112,7 @@ namespace U9Editor.Core
         // ---- runs of small steps
 
         /// <summary>The newest step on the undo stack; 0 for none.</summary>
-        long TopStep => undo.Count > 0 ? undo[^1].Id : 0;
+        internal long TopStep => undo.Count > 0 ? undo[^1].Id : 0;
 
         /// <summary>
         /// Does an edit in place of the last one, when that is the one given: turning a wheel by ten notches is then one undo step.

@@ -30,7 +30,7 @@ namespace U9Editor.App
             { "Selected object", "Selecting and moving objects" },
             { "Map links", "Map links" },
             { "Place", "Placing objects" },
-            { "Building kit", "Kit building" },
+            { "Building kit", "Kit building" }, { "Scatter", "Scattering trees, rocks and grass" },
             { "Properties", "What objects carry" },
             { "Inside", "What objects carry" },
             { "Every object of this type", "What objects carry" },

@@ -77,6 +77,7 @@ namespace U9Editor.App
             cardsJob?.Cancel();
             CloseEndPanel();
             endsForReplace = null;
+            ScatterGameOpened();
             (library, joinUse, allPassages, endMap) = (null, null, null, null);
             cardPictures.Clear();
             joinedAt.Clear();

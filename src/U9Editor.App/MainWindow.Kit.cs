@@ -123,6 +123,7 @@ namespace U9Editor.App
             View.DragSnap = KitDragSnap;
             InitEnds();
             InitRooms();
+            InitScatter();
             // the source map's kit is read when the section is first open (Britannia's takes a second)
             KitSection.Changed += s =>
             {

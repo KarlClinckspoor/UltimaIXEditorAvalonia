@@ -732,6 +732,50 @@
               </StackPanel>
             </ScrollViewer>
           </local:Section>
+          <local:Section x:Name="ScatterSection" Title="Scatter" Fill="True" Least="420">
+            <DockPanel Margin="6,4">
+              <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,4">
+                <Panel MinHeight="44">
+                  <TextBlock x:Name="ScatterNone" Text="Click types in the list; they are scattered mixed." FontSize="12" Opacity="0.7" TextWrapping="Wrap" VerticalAlignment="Center" />
+                  <WrapPanel x:Name="ScatterChosen" />
+                </Panel>
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <ToggleButton x:Name="ScatterToggle" Content="Scatter" Click="OnScatterToggle" ToolTip.Tip="While it is on, a left drag strews the types above over the ground, and Ctrl+drag takes them away. Esc stops." />
+                  <Button Content="Add the selected" FontSize="12" Click="OnScatterSelected" ToolTip.Tip="Adds the types of the objects selected on the map" />
+                  <Button Content="Clear" FontSize="12" Click="OnScatterClear" />
+                </StackPanel>
+                <ComboBox x:Name="ScatterKind" FontSize="12" HorizontalAlignment="Stretch" SelectionChanged="OnScatterKind" />
+              </StackPanel>
+              <StackPanel DockPanel.Dock="Bottom" Spacing="4" Margin="0,6,0,0">
+              <Grid ColumnDefinitions="Auto,*,40" RowDefinitions="Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Text="Radius" VerticalAlignment="Center" FontSize="12" Margin="0,0,6,0" />
+                <Slider x:Name="ScatterRadius" Grid.Row="0" Grid.Column="1" Minimum="0.5" Maximum="32" Value="6" ValueChanged="OnScatterSlider" ToolTip.Tip="Of the circle, in points. [ and ] or Shift+wheel change it too" />
+                <TextBlock x:Name="ScatterRadiusText" Grid.Row="0" Grid.Column="2" VerticalAlignment="Center" FontSize="12" Margin="6,0,0,0" />
+                <TextBlock Grid.Row="1" Text="Apart" VerticalAlignment="Center" FontSize="12" Margin="0,0,6,0" />
+                <Slider x:Name="ScatterApart" Grid.Row="1" Grid.Column="1" Minimum="0.5" Maximum="16" Value="3" ValueChanged="OnScatterSlider" ToolTip.Tip="The least distance between two of them, in points: smaller is denser" />
+                <TextBlock x:Name="ScatterApartText" Grid.Row="1" Grid.Column="2" VerticalAlignment="Center" FontSize="12" Margin="6,0,0,0" />
+                <TextBlock Grid.Row="2" Text="Steepest" VerticalAlignment="Center" FontSize="12" Margin="0,0,6,0" />
+                <Slider x:Name="ScatterSteep" Grid.Row="2" Grid.Column="1" Minimum="5" Maximum="90" Value="35" ValueChanged="OnScatterSlider" ToolTip.Tip="None stands on ground steeper than this" />
+                <TextBlock x:Name="ScatterSteepText" Grid.Row="2" Grid.Column="2" VerticalAlignment="Center" FontSize="12" Margin="6,0,0,0" />
+              </Grid>
+              <WrapPanel>
+                <CheckBox x:Name="ScatterTurn" Content="Random turn" IsChecked="True" FontSize="12" Margin="0,0,10,0" />
+                <CheckBox x:Name="ScatterDry" Content="Not in water" IsChecked="True" FontSize="12" Margin="0,0,10,0" />
+                <CheckBox x:Name="ScatterClear" Content="Not in other things" IsChecked="True" FontSize="12" Margin="0,0,10,0" ToolTip.Tip="Keeps half a point away from houses, walls, rocks and all else that stands on the ground" />
+                <CheckBox x:Name="ScatterSame" Content="Only on this ground" FontSize="12" ToolTip.Tip="Stays on the ground texture where the drag begins: off the path when you begin on grass" />
+              </WrapPanel>
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Text="File" VerticalAlignment="Center" FontSize="12" />
+                <ComboBox x:Name="ScatterFile" SelectedIndex="0" FontSize="12">
+                  <ComboBoxItem Content="as the map has it" />
+                  <ComboBoxItem Content="fixed (scenery)" />
+                  <ComboBoxItem Content="nonfixed (items)" />
+                </ComboBox>
+              </StackPanel>
+              </StackPanel>
+              <ListBox x:Name="ScatterList" FontSize="12" />
+            </DockPanel>
+          </local:Section>
           <local:Section x:Name="HighwaySection" Title="Highways" Fill="True" Least="480">
             <DockPanel Margin="6,4">
               <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,4">

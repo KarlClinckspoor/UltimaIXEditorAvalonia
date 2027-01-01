@@ -289,7 +289,7 @@ class Window:
 CENTRE = (528, 466)                             # where --look points, in a window of 1400x900
 
 
-SECTIONS = ("Selected object", "Properties", "Inside", "Every object of this type", "Place", "Building kit", "Prefabs", "Terrain", "Highways",
+SECTIONS = ("Selected object", "Properties", "Inside", "Every object of this type", "Place", "Building kit", "Prefabs", "Terrain", "Scatter", "Highways",
             "Scenes", "Find", "Map links", "Characters here")
 
 

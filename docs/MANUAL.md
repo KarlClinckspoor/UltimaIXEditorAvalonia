@@ -108,7 +108,7 @@ the minutes between copies (0 for none) and how many are kept (20).
 - **Left:** the tool bar. It sets what a left drag in the view does and, at the bottom, which camera is used.
 - **Middle:** the 3D view, with a compass at the top right.
 - **Right:** the sections, one under the other: Selected object, Properties, Inside, Every object of this type, Place,
-  Building kit, Prefabs, Terrain, Highways, Scenes, Find, Map links and Characters here. They can also stand at the left, at
+  Building kit, Prefabs, Terrain, Scatter, Highways, Scenes, Find, Map links and Characters here. They can also stand at the left, at
   the bottom or in windows of their own; see [Arranging the sections](#arranging-the-sections).
 - **Bottom:** the status bar. It shows what just happened, what is under the mouse (point, height, texture, tile and
   chunk) and how long a frame takes to draw.
@@ -523,6 +523,27 @@ Each tool is a button with a picture; its tooltip has the name.
 - **Water height** sets the map's sea level, in the same heights as the status bar shows. Enter or Set writes it.
 
 A stroke and the objects that followed it are one undo step.
+
+## Scattering trees, rocks and grass
+
+The section Scatter strews objects over the ground with a brush:
+
+1. Pick a kind, such as Trees, Rocks, Flowers or Bushes and grass, and click the types you want in the list. Their pictures appear at the top; a click there takes one out.
+   **Add the selected** takes the types of objects selected on the map.
+2. Press **Scatter** and drag over the ground. The types come mixed, each equally often.
+3. **Ctrl+drag** takes these same types away again, wherever they came from. Esc stops. One Ctrl+Z undoes a whole stroke.
+
+| Setting | What it does |
+|---|---|
+| Radius | the size of the circle; `[` and `]` or Shift+wheel change it too |
+| Apart | the least distance between two of them. Going over a place again fills only what room is left |
+| Steepest | none stands on ground steeper than this |
+| Random turn | each is turned another way |
+| Not in water | none below the water level |
+| Not in other things | half a point away from houses, walls, rocks and anything else there. Under the crown of a tree there is room |
+| Only on this ground | stays on the ground texture where the drag began, so that paths stay free |
+
+Every object costs the game something. After a dense forest, look at **Map > Check for problems**.
 
 ## Prefabs
 
