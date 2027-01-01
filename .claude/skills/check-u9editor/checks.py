@@ -301,6 +301,80 @@ def animations(c):
     raise Look("1 the animations made for such a body; 2, 3 the pirate runs, whole and in the frame; 6 the marks above the slider; 7 a chest with legs has 12 of its own, none of this name")
 
 
+@check("an animation changed in the object viewer: twice as fast, cut, an event added, undone and done again, saved")
+def animation_edit(c):
+    g = c.game()
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 46, section="Place")
+        e.key("F3")
+        w = Window(d, e.p, "Object viewer")
+        time.sleep(1.5)
+        w.click(120, 17, times=3)
+        w.type("Pirate")
+        time.sleep(1)
+        w.click(130, 78)
+        time.sleep(1)
+        w.click(1010, 192)                              # Animations
+        time.sleep(3)
+        w.click(960, 219, times=3)
+        w.type("runfoward")
+        time.sleep(0.7)
+        w.click(960, 301)
+        time.sleep(0.6)
+        w.click(1082, 192)                              # Change
+        time.sleep(0.6)
+        w.click(313, 672)                               # Pause
+        d.picture("1-change")
+
+        def frames():
+            said = cli("anim-export", g, 3303, 173, c.work / "now.glb")
+            return int(re.search(r"(\d+) frames", said)[1])
+
+        w.click(866, 259, times=3)
+        w.type("200")
+        w.click(970, 259)                               # Set
+        time.sleep(0.7)
+        d.picture("2-fast")
+        w.key("ctrl+z")
+        time.sleep(0.7)
+        d.picture("3-undone")
+        w.key("ctrl+y")
+        time.sleep(0.7)
+        w.click(470, 667)                               # the slider
+        w.click(873, 517)                               # Add here
+        time.sleep(0.5)
+        d.picture("4-menu")
+        w.key("Down")
+        w.key("Return")
+        time.sleep(0.7)
+        d.picture("5-added")
+        was = frames()
+        e.save()
+        need((was, frames()) == (35, 18), f"frames before and after saving: {was}, {frames()}")
+        need((g / "static/anim.flx.orig").exists() and not (g / "static/anim.flx").is_symlink(), "no copy was kept")
+        w.focus()
+        w.click(895, 650)                               # As the game has it
+        time.sleep(0.7)
+        d.picture("6-original")
+        e.save()
+        need(frames() == 35, f"{frames()} frames after putting it back")
+        glb = c.work / "dance.glb"
+        cli("anim-export", g, 3303, 174, c.work / "walk.glb")
+        w.focus()
+        w.click(877, 623)                               # To Blender
+        e.choose("Animation 173 for Blender", glb.with_suffix(""))
+        time.sleep(1.5)
+        need(glb.exists() and glb.stat().st_size > 50000, "To Blender wrote no file")
+        w.focus()
+        w.click(978, 623)                               # From Blender, with the walk's file
+        e.choose("A movement for animation 173", c.work / "walk.glb")
+        time.sleep(1.5)
+        d.picture("7-from-blender")
+        e.save()
+        need(frames() == 53, f"{frames()} frames after the walk came in from Blender's file")
+    raise Look("1: the tab Change; 2: 0.57 s long, events moved along; 3: as before; 4: the kinds of events; 5: one more event; 6: 1.13 s again; 7: the walk in its place")
+
+
 @check("what is near, from the Find tab: the nearest marker clicked in the list and deleted")
 def nearby(c):
     g = c.game()

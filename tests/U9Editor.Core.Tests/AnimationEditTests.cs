@@ -140,5 +140,119 @@ namespace U9Editor.Core.Tests
             Assert.All(made.Events, e => Assert.InRange(e.Ms, 0, made.Milliseconds));
             Assert.Contains(notes, n => n.Contains("after the end"));
         }
+
+        static ModelAnimation Get(int number) { using var anim = FlxArchive.Open(Static("anim.flx")); return ModelAnimation.Read(anim.Read(number)); }
+
+        static float Apart(byte[] body, ModelAnimation a, double atA, ModelAnimation b, double atB) =>
+            SappearModel.Triangles(body, 0, a, atA).Zip(SappearModel.Triangles(body, 0, b, atB), (x, y) => (x.P0 - y.P0).Length()).Max();
+
+        [Theory]
+        [InlineData(173, 2)]
+        [InlineData(173, 0.5)]
+        [InlineData(596, 1.3)]
+        public void Another_speed_moves_the_same_way_in_another_time(int number, double speed)
+        {
+            using var sap = FlxArchive.Open(Static("sappear.flx"));
+            var body = sap.Read(3303);
+            var a = Get(number);
+            var b = ModelAnimation.Read(AnimationEditing.Speed(a, speed).Write());
+            Assert.InRange(b.Milliseconds, a.Milliseconds / speed - 34, a.Milliseconds / speed + 34);
+            Assert.All(b.Tracks, t => Assert.Equal(b.FrameCount, t.Keys.Length));
+            foreach (double f in new[] { 0, 0.25, 0.5, 0.9, 1 }) Assert.InRange(Apart(body, a, f * a.Milliseconds, b, f * b.Milliseconds), 0, 6);
+            Assert.Equal(a.Events.Select(e => e.Kind), b.Events.Select(e => e.Kind));
+            Assert.All(b.Events, e => Assert.InRange(e.Ms, 0, b.Milliseconds));
+            Assert.Equal(a.Loop == null, b.Loop == null);
+            if (a.Loop is { } l) Assert.InRange(b.Loop.Value.BackMs, l.BackMs / speed - 34, l.BackMs / speed + 34);
+        }
+
+        [Fact]
+        public void Every_animation_can_be_made_faster_and_cut()
+        {
+            using var anim = FlxArchive.Open(Static("anim.flx"));
+            foreach (int i in anim.UsedIndices())
+            {
+                var a = ModelAnimation.Read(anim.Read(i));
+                if (a.FrameCount < 4) continue;
+                var fast = AnimationEditing.Speed(a, 1.5);
+                var part = AnimationEditing.Cut(a, a.Milliseconds * 0.3, a.Milliseconds, out _);
+                foreach (var b in new[] { fast, part })
+                {
+                    Assert.True(a.Loop == null == (b.Loop == null), $"{i} {a.Name} {string.Join(" ", a.Events)} -> {string.Join(" ", b.Events)}");
+                    Assert.Equal(b == fast ? a.Events.Count(e => e.Ms > a.Milliseconds) : 0, b.Events.Count(e => e.Ms > b.Milliseconds));
+                    Assert.Equal(b.Write(), ModelAnimation.Read(b.Write()).Write());
+                }
+                var whole = AnimationEditing.Cut(a, 0, a.Milliseconds, out int lost);
+                Assert.Equal(0, lost);
+                Assert.Equal(a.FrameCount, whole.FrameCount);
+                Assert.InRange(whole.Events.Count, a.Events.Count(e => e.Ms <= a.Milliseconds), a.Events.Count);
+            }
+        }
+
+        [Fact]
+        public void A_part_is_kept_with_its_events_and_begins_where_the_object_stands()
+        {
+            var run = Get(173);      // steps at 300, 699 and 1066 ms, back to 400 at 1133
+            var part = AnimationEditing.Cut(run, 400, 1133, out int lost);
+            Assert.Equal(1, lost);
+            Assert.Equal(new[] { 4, 4, 1 }, part.Events.Select(e => e.Kind));
+            Assert.Equal(299, part.Events[0].Ms);
+            Assert.Equal((part.Milliseconds, 0), part.Loop);
+            Assert.InRange((run.At(1, 0).Value.Position - part.At(1, 0).Value.Position).Length(), 0, 0.01f);
+            var way = run.At(1, 400).Value.Position - run.At(1, 0).Value.Position;
+            var was = run.At(1, 900).Value.Position - way - part.At(1, 500).Value.Position;
+            Assert.InRange(was.Length(), 0, 0.5f);
+            Assert.Throws<InvalidDataException>(() => AnimationEditing.Cut(run, 400, 410, out _));
+        }
+
+        [Fact]
+        public void Events_are_added_moved_and_taken_away()
+        {
+            var a = Get(173);
+            var b = AnimationEditing.Add(a, new(5000, 2, 994));
+            Assert.Equal(a.Milliseconds, b.Events.Single(e => e.Value == 994).Ms);       // one after the end would never come
+            int i = b.Events.ToList().FindIndex(e => e.Value == 994);
+            b = AnimationEditing.Put(b, i, b.Events[i] with { Ms = 100 });
+            Assert.Equal((100, 994), (b.Events[0].Ms, b.Events[0].Value));
+            Assert.Equal(a.Events, AnimationEditing.Remove(b, 0).Events);
+            var r = AnimationEditing.Repeat(a, 1000, 200);
+            Assert.Equal((1000, 200), r.Loop);
+            Assert.Single(r.Events, e => e.Kind == ModelAnimation.LoopEvent);
+            Assert.Throws<InvalidDataException>(() => AnimationEditing.Repeat(a, 200, 1000));
+        }
+
+        [Fact]
+        public void A_change_is_undone_saved_and_put_back_and_a_linked_file_stays()
+        {
+            string dir = Directory.CreateTempSubdirectory("u9anim").FullName, shipped = Static("anim.flx"), path = Path.Combine(dir, "anim.flx");
+            try
+            {
+                Assert.SkipWhen(OperatingSystem.IsWindows(), "links need rights there");
+                File.CreateSymbolicLink(path, shipped);
+                var size = new FileInfo(shipped).Length;
+                using var store = new AnimationStore(path);
+                var ed = new MapEditor(0, null, null, null, null, null) { Animations = store };
+                var heard = new List<int>();
+                ed.AnimationEdited += heard.Add;
+                var was = store.Read(173);
+                var fast = AnimationEditing.Speed(ModelAnimation.Read(was), 2).Write();
+                Assert.True(ed.ChangeAnimation(173, fast, "change the speed of"));
+                Assert.False(ed.ChangeAnimation(173, fast, "change the speed of"));
+                Assert.True(ed.HasChanges);
+                ed.Undo();
+                Assert.Equal(was, store.Read(173));
+                Assert.False(ed.HasChanges);
+                ed.Redo();
+                Assert.Equal(new[] { 173, 173, 173 }, heard);
+                Assert.Equal(new[] { path }, ed.Save(null, null));
+                Assert.False(ed.HasChanges);
+                Assert.Null(new FileInfo(path).LinkTarget);
+                Assert.Equal(size, new FileInfo(shipped).Length);
+                using (var a = FlxArchive.Open(path)) { Assert.Equal(fast, a.Read(173)); Assert.Equal(store.Read(174), a.Read(174)); }
+                Assert.Equal(was, store.Original(173));
+                Assert.True(ed.ChangeAnimation(173, store.Original(173), "put back"));
+                Assert.Throws<InvalidOperationException>(() => ed.ChangeAnimation(7999, fast, "x"));
+            }
+            finally { Directory.Delete(dir, true); }
+        }
     }
 }

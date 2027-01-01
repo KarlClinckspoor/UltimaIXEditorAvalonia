@@ -33,6 +33,12 @@ namespace U9Editor.Core
         /// <summary>The schedules as edited; without it they are read from the game folder.</summary>
         public NpcScheduleFile Edited { get; init; }
 
+        /// <summary>The animations as edited; without them they are read from the game folder.</summary>
+        public AnimationStore EditedAnimations { get; init; }
+
+        /// <summary>An animation changed: it is read again when it is next asked for.</summary>
+        public void Forget(int animation) { lock (clips) clips.Remove(animation); }
+
         public SceneFiles(string gameRoot)
         {
             root = gameRoot;
@@ -60,7 +66,7 @@ namespace U9Editor.Core
             lock (clips)
             {
                 if (clips.TryGetValue(number, out var a)) return a;
-                try { a = animations.Value?.Read(number) is { Length: > 40 } r ? ModelAnimation.Read(r) : null; }
+                try { a = (EditedAnimations != null ? EditedAnimations.Read(number) : animations.Value?.Read(number)) is { Length: > 40 } r ? ModelAnimation.Read(r) : null; }
                 catch (Exception e) when (e is IOException or InvalidDataException) { a = null; }
                 return clips[number] = a;
             }

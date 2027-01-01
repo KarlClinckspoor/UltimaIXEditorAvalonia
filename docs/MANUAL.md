@@ -461,11 +461,27 @@ Every object of this type opens it at a type.
   - **Moves from its place** carries the model along, as in a jump, a fall or a walk.
   - **Stand still** shows the model without an animation.
   - In the game a fighter may strike with the arms while the legs walk by another animation. Here one moves the whole body.
+- **Change**, the third tab, changes the animation picked: see [Changing an animation](#changing-an-animation).
 - **Model** shows any model by its number, and the types that have it.
 - **Where it is used** counts the type on every map and inside containers, and lists the trigger scripts that name it and
   the properties its objects have. Double-click a map to list its objects in the section Find, or a script to open it.
 - **Place** goes to the section Place with the type picked, **Find all** lists its objects on every map, and **Change values…**
   goes to its values in the section Every object of this type.
+
+### Changing an animation
+
+Pick an animation in the tab Animations of the object viewer, then open the tab **Change**. Most buttons work at the moment where the slider stands.
+
+- **Speed**: 200 percent is twice as fast, 50 half as fast. Footsteps, blows and sounds move along.
+- **Keep only a part**: put the slider where the part begins and press **From here**, then where it ends and **To here**, then **Cut**.
+- **Events**: click one to go to its moment. **Add here** puts in a footstep, a blow or a sound, **Move here** moves the one picked, **Remove** takes it away.
+- **Repeat from here**: at its end the animation goes back to this moment, and goes on so.
+- **Another movement in its place**: type the number of another animation and press **Take it**. For a movement of your own, use **To Blender…** and **From Blender…**
+  ([Animations in Blender](#animations-in-blender)).
+- **As the game has it** takes back everything, also what was saved.
+
+Everyone who uses the animation gets the change. Ctrl+Z and Ctrl+S work in this window too. The game decides which animation is played when. It also has walking speeds
+of its own: a walk made faster moves the legs faster, and the Avatar gets no further.
 
 ## Ready-made set-ups
 
@@ -1306,8 +1322,8 @@ A new body moves by the game's animations when it is built on the skeleton of on
 ### Animations in Blender
 
 `u9 anim-export`, as above, takes the movement along. Set the scene to 30 frames a second first, then import the file, pose the bones, and export as
-.glb. `u9 anim-import GAME ANIMATION in.glb` puts the result in place of one of the game's animations. There is no button for this yet, and no
-animation can be added: the program decides which number is played when.
+.glb. `u9 anim-import GAME ANIMATION in.glb` puts the result in place of one of the game's animations. The object viewer has buttons for both, in its tab
+[Change](#changing-an-animation). No animation can be added: the program decides which number is played when.
 
 - Turn bones only. The game ignores a moved bone, but for the hips (`PELVIS`) and the root; the command names those that were moved.
 - Inverse kinematics and other constraints work, as Blender writes the finished poses into the file.

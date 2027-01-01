@@ -102,7 +102,8 @@ It reads and writes the game's own files, so changes show up in the real game.
   ([manual](docs/MANUAL.md#adding-a-piece-from-blender)).
 - **Bodies with moving limbs from Blender:** a new body built on one of the game's skeletons walks, fights and gestures by the game's own
   animations ([manual](docs/MANUAL.md#bodies-with-moving-limbs)).
-- **Animations through Blender** (command line): a character with their skeleton out, a changed or new movement back in the place of one of the game's
+- **Changing animations** in the object viewer: speed, cutting, footsteps and blows, repeating ([manual](docs/MANUAL.md#changing-an-animation)).
+- **Animations through Blender**: a character with their skeleton out, a changed or new movement back in the place of one of the game's
   ([manual](docs/MANUAL.md#animations-in-blender)).
 - **Which characters are free to change:** `u9 characters` lists everyone with their body and what leads to them. 27 are used by nothing a player can
   get to, and can become someone new ([docs/characters.md](docs/characters.md)).
@@ -203,8 +204,8 @@ Usable for object, link, terrain, contents and model editing on any map. Work is
 15. **Saved games** (done): Game > Saved games, and `u9 save-info`, `save-repair`, `save-set` and `save-move`, repair saved games that crash the
     original game, change health, skills, spells and story flags, and move the Avatar
     ([manual](docs/MANUAL.md#saved-games)). Checked in the original program.
-16. **Animations and new characters** (begun): the viewer, and movements and bodies through Blender, are done and were checked in the game. Still
-    missing: small changes to an animation in the editor itself (its events, speed and length), and buttons for what only the command line does.
+16. **Animations and new characters** (done): the viewer, changes to speed, length and events, and movements and bodies through Blender. What came
+    through Blender was checked in the game.
     A new character takes the place of a free one, as the program holds no more than its 352.
 
 ## Getting started

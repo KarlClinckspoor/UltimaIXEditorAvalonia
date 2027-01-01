@@ -68,7 +68,7 @@ namespace U9Editor.Core
     public sealed partial class MapEditor
     {
         internal static readonly string[] MapParts = { "fixed", "nonfixed", "terrain", "groups", "rooms" };
-        static readonly string[] SharedParts = { "scripts", "books", "types", "typenames", "characters", "schedules", "textures", "models", "pieces", "highways" };
+        static readonly string[] SharedParts = { "scripts", "books", "types", "typenames", "characters", "schedules", "textures", "models", "animations", "pieces", "highways" };
 
         /// <summary>What <see cref="Save"/> would write for this map alone, without what all maps share.</summary>
         public List<RecoveryPart> UnsavedOfMap(string fixedPath, string nonfixedPath)
@@ -125,6 +125,8 @@ namespace U9Editor.Core
             if (any.Pieces != null && editors.Any(e => e.PiecesChanged)) parts.Add(new("pieces", null, JsonSerializer.SerializeToUtf8Bytes(any.Pieces.All)));
             if (any.ModelFile != null && editors.Any(e => e.ModelsChanged))
                 Entries("models", any.ModelFile.Path, any.ModelFile.Replaced.OrderBy(m => m.Key).Select(m => (m.Key, new[] { m.Value })));
+            if (any.Animations != null && editors.Any(e => e.AnimationsChanged))
+                Entries("animations", any.Animations.Path, any.Animations.Changed.OrderBy(a => a.Key).Select(a => (a.Key, new[] { a.Value })));
             if (any.Highways?.Path != null && editors.Any(e => e.HighwaysChanged)) parts.Add(new("highways", any.Highways.Path, any.Highways.ToBytes()));
             return parts;
         }
@@ -245,6 +247,18 @@ namespace U9Editor.Core
                 if (changed.Count == 0) return;
                 foreach (var (number, _, after) in changed) TextureFile.Set(number, after);
                 Done(new Step { Textures = changed });
+                return;
+            }
+            if (kind == "animations")
+            {
+                if (Animations == null) return;
+                foreach (var (number, p) in entries)
+                {
+                    var before = Animations.Read(number);
+                    if (before == null || p[0] == null || SameBytes(before, p[0])) continue;
+                    PutAnimation(number, p[0]);
+                    Done(new Step { Animation = (number, before, p[0]) });
+                }
                 return;
             }
             if (kind == "scripts" && Scripts != null)

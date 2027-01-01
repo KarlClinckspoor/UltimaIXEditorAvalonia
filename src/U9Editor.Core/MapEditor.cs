@@ -54,6 +54,8 @@ namespace U9Editor.Core
             public List<(int Type, TypeField Field, int Before, int After)> Types;
             /// <summary>A model's sappear.flx record before and after.</summary>
             public (int Number, byte[] Before, byte[] After)? Model;
+            /// <summary>An animation's record of anim.flx before and after.</summary>
+            public (int Number, byte[] Before, byte[] After)? Animation;
             /// <summary>Textures before and after.</summary>
             public List<(int Number, U9.Formats.Bitmaps.TextureRecords Before, U9.Formats.Bitmaps.TextureRecords After)> Textures;
             /// <summary>The list of the user's own pieces before and after.</summary>
@@ -118,7 +120,7 @@ namespace U9Editor.Core
         public bool FixedChanged => FixedTop != fixedSavedAt;
         public bool NonfixedChanged => NonfixedTop != nonfixedSavedAt;
         public bool ScriptsChanged => ScriptsTop != scriptsSavedAt;
-        public bool HasChanges => FixedChanged || NonfixedChanged || ScriptsChanged || TerrainChanged || BooksChanged || TypesChanged || ModelsChanged || HighwaysChanged || SchedulesChanged || CharactersChanged || TypeNamesChanged || GroupsChanged || RoomsChanged;
+        public bool HasChanges => FixedChanged || NonfixedChanged || ScriptsChanged || TerrainChanged || BooksChanged || TypesChanged || ModelsChanged || AnimationsChanged || HighwaysChanged || SchedulesChanged || CharactersChanged || TypeNamesChanged || GroupsChanged || RoomsChanged;
         public string UndoDescription => undo.Count > 0 ? undo[^1].Description : null;
         public string RedoDescription => redo.Count > 0 ? redo[^1].Description : null;
 
@@ -314,6 +316,7 @@ namespace U9Editor.Core
                 foreach (var g in s.Types.GroupBy(x => (x.Type, x.Field)))
                     if (Types.Get(g.Key.Type, g.Key.Field) != (undoing ? g.Last().After : g.First().Before)) stale = $"{g.Key.Field} of type {g.Key.Type}";
             if (s.Model is { } m && !SameBytes(ModelFile.Read(m.Number), undoing ? m.After : m.Before)) stale = $"Model {m.Number}";
+            if (s.Animation is { } an && !SameBytes(Animations.Read(an.Number), undoing ? an.After : an.Before)) stale = $"Animation {an.Number}";
             if (s.Textures != null) foreach (var t in s.Textures) if (!TextureFile.Records(t.Number).Same(undoing ? t.After : t.Before)) stale = $"Texture {t.Number}";
             if (s.Pieces is { } pc && Pieces.All != (undoing ? pc.After : pc.Before)) stale = "The list of your own pieces";
             if (s.Highways is { } w && !SameBytes(Highways.ToBytes(), undoing ? w.After : w.Before)) stale = "The highways";
@@ -353,6 +356,7 @@ namespace U9Editor.Core
             // textures first: a model that changes is drawn with them
             if (s.Textures != null) foreach (var t in s.Textures) TextureFile.Set(t.Number, t.Before);
             if (s.Model is { } mu) PutModel(mu.Number, mu.Before);
+            if (s.Animation is { } au) PutAnimation(au.Number, au.Before);
             if (s.Highways is { } hu) Highways.Put(hu.Before);
             if (s.Schedules is { } nu) PutSchedules(nu.Npc, nu.Before);
             if (s.Character is { } cu) PutCharacter(cu.Npc, cu.After, cu.Before);
@@ -402,6 +406,7 @@ namespace U9Editor.Core
             if (s.Book is { } br) PutBook(br.Number, br.After);
             if (s.Textures != null) foreach (var t in s.Textures) TextureFile.Set(t.Number, t.After);
             if (s.Model is { } mr) PutModel(mr.Number, mr.After);
+            if (s.Animation is { } ar) PutAnimation(ar.Number, ar.After);
             if (s.Types != null) foreach (var t in s.Types) PutType(t.Type, t.Field, t.After);
             if (s.Pieces is { } pr) { Pieces.All = pr.After; PiecesEdited?.Invoke(); }
             if (s.Follow != null)
@@ -702,6 +707,12 @@ namespace U9Editor.Core
             {
                 written.Add(Pieces.Save());
                 piecesSavedAt = PiecesTop;
+            }
+            if (AnimationsChanged && Animations != null)
+            {
+                Animations.Save();
+                written.Add(Animations.Path);
+                animationsSavedAt = AnimationsTop;
             }
             if (ModelsChanged && ModelFile != null)
             {

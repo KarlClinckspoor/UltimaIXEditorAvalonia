@@ -50,11 +50,14 @@ namespace U9Editor.Core
                 try
                 {
                     var a = ModelAnimation.Read(flx.Read(i));
-                    list.Add(new(i, a.Name, a.Kind, a.EndMs, a.Loop != null, a.Tracks.Where(t => t.Keys.Length > 0).GroupBy(t => t.Limb).ToDictionary(g => g.Key, g => g.First().Keys[0].Position)));
+                    list.Add(EntryOf(i, a));
                 }
                 catch (InvalidDataException) { }
             return list;
         }
+
+        public static AnimationEntry EntryOf(int number, ModelAnimation a) =>
+            new(number, a.Name, a.Kind, a.EndMs, a.Loop != null, a.Tracks.Where(t => t.Keys.Length > 0).GroupBy(t => t.Limb).ToDictionary(g => g.Key, g => g.First().Keys[0].Position));
 
         /// <summary>What an event of an animation does in the game (u9.exe 0x4BAD10 for people); null for one that does nothing.</summary>
         public static string Say(ModelAnimation.Event e) => e.Kind switch

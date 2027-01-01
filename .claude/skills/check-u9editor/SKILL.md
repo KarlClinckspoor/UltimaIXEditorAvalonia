@@ -66,6 +66,7 @@ See in the picture which it is; correct the position in `checks.py`, or fix the 
 | `what_changed` | Map > What I changed (F9) and `u9 changes` |
 | `small_helpers` | things turned out of walls, favourites and recent types, repeat, cut, paste in the same place |
 | `fit_faces` | Fit by faces (T): three walls made flush and in line, two at once |
+| `animation_edit` | The object viewer's tab Change: speed, undo, an event, saved, put back, out to a .glb and in from one |
 | `own_piece` | A piece from Blender (two small huts in `pieces/`): added, placed, saved, read again in red, refused to go while it stands, taken out without a trace |
 | `own_piece_game` | The same in the game: in by its door, stopped by its wall, also after saving and loading; needs `--port` |
 | `houses` | Map > Houses of the game: a hut placed with its furniture, its roof deleted and put back from the walls |

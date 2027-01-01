@@ -21,7 +21,7 @@ namespace U9Editor.App
     /// The object viewer: every object type in a list, its model by itself at every level of detail and texture frame, its values,
     /// and where the game uses it.
     /// </summary>
-    public sealed class ObjectViewerWindow : Window
+    public sealed partial class ObjectViewerWindow : Window
     {
         readonly MainWindow main;
         readonly TextBox filter = new() { PlaceholderText = "Name or number", FontSize = 12 };
@@ -201,6 +201,8 @@ namespace U9Editor.App
             tabs.Margin = new Thickness(0, 8, 0, 0);
             tabs.Items.Add(new TabItem { Header = "Where it is used", Content = where, FontSize = 13 });
             tabs.Items.Add(new TabItem { Header = "Animations", Content = AnimationsTab(), FontSize = 13 });
+            tabs.Items.Add(new TabItem { Header = "Change", Content = ChangeTab(), FontSize = 13 });
+            ShowChanges(another: true);
             right.Children.Add(tabs);
 
             var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("270,*,300") };
@@ -210,7 +212,12 @@ namespace U9Editor.App
             grid.Children.Add(middle);
             grid.Children.Add(right);
             Content = grid;
-            KeyDown += (s, e) => { if (e.Key == Key.Escape) { Close(); e.Handled = true; } };
+            KeyDown += (s, e) =>
+            {
+                if (e.Key == Key.Escape) { Close(); e.Handled = true; }
+                else if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.S) { changeSaid.Text = main.SaveFromWindow(); e.Handled = true; }
+                else if (e.KeyModifiers == KeyModifiers.Control && (e.Key is Key.Z or Key.Y) && e.Source is not TextBox) { changeSaid.Text = main.UndoFromWindow(e.Key == Key.Y); e.Handled = true; }
+            };
             Closed += (s, e) => { clock.Stop(); settle.Stop(); motion.Stop(); };
             Fill();
             Opened += (s, e) =>
@@ -255,7 +262,7 @@ namespace U9Editor.App
             DockPanel.SetDock(top, Dock.Top);
             DockPanel.SetDock(animationFacts, Dock.Bottom);
             var page = new DockPanel { Children = { top, animationFacts, animationList } };
-            tabs.SelectionChanged += (s, e) => { if (tabs.SelectedIndex == 1) ReadAnimations(); };
+            tabs.SelectionChanged += (s, e) => { if (tabs.SelectedIndex >= 1) ReadAnimations(); };
             return page;
         }
 
@@ -311,6 +318,8 @@ namespace U9Editor.App
             animationText.Text = "Reading the animations…";
             try { animations = await System.Threading.Tasks.Task.Run(() => AnimationList.Read(file)); }
             catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException) { animationText.Text = "The animations cannot be read: " + ex.Message; return; }
+            foreach (int n in main.Animations?.Changed.Keys.ToList() ?? new())       // not saved yet
+                if (animations.FindIndex(a => a.Number == n) is >= 0 and var i && main.AnimationOf(n) is { } now) animations[i] = AnimationList.EntryOf(n, now);
             ListAnimations();
         }
 
@@ -352,6 +361,7 @@ namespace U9Editor.App
             }
             else box = null;
             AnimationFacts(entry);
+            ShowChanges(another: true);
             Draw();
         }
 

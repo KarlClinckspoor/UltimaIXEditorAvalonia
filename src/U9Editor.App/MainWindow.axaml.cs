@@ -113,7 +113,7 @@ namespace U9Editor.App
             InitRecovery();
             Opened += async (s, e) => { OpenAtStart(); ShowBookmarks(); await OfferLeftBehind(); };
             Closing += OnClosing;
-            Closed += (s, e) => { Dispatcher.UIThread.UnhandledException -= OnUnexpected; textureFile?.Dispose(); models?.Dispose(); pictures?.Dispose(); };
+            Closed += (s, e) => { Dispatcher.UIThread.UnhandledException -= OnUnexpected; textureFile?.Dispose(); animationStore?.Dispose(); models?.Dispose(); pictures?.Dispose(); };
             Dispatcher.UIThread.UnhandledException += OnUnexpected;
         }
 
@@ -168,6 +168,11 @@ namespace U9Editor.App
             textureFile?.Dispose();
             textureFile = null;
             if (U9.Mods.GamePaths.Find(g.Root, "static/bitmap16.flx") is { } bmpPath && File.Exists(bmpPath)) textureFile = new TextureStore(g.StaticFolder);
+            animationStore?.Dispose();
+            animationStore = null;
+            if (U9.Mods.GamePaths.Find(g.Root, "static/anim.flx") is { } animPath && File.Exists(animPath))
+                try { animationStore = new AnimationStore(animPath); }
+                catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException) { }     // the viewer says that they cannot be read
             ownPieces = new OwnPieces(g.Root);
             models?.Dispose();
             models = null;
@@ -315,6 +320,7 @@ namespace U9Editor.App
             ed.Books = books;
             ed.ModelFile = models;
             ed.TextureFile = textureFile;
+            ed.Animations = animationStore;
             ed.Pieces = ownPieces;
             ed.Highways = highways;
             ed.Schedules = npcSchedules;
@@ -347,10 +353,10 @@ namespace U9Editor.App
         void Listen(MapEditor ed, bool on)
         {
             ed.Changed -= OnObjectsChanged; ed.TerrainEdited -= OnTerrainEdited; ed.WaterEdited -= OnWaterEdited; ed.BookEdited -= OnBookEdited;
-            ed.HighwaysEdited -= OnHighwaysEdited; ed.SchedulesEdited -= OnSchedulesEdited; ed.CharacterEdited -= OnCharacterEdited; ed.TypeRenamed -= OnTypeRenamed; ed.ScriptsEdited -= OnScriptsEdited; ed.TypeEdited -= OnTypeEdited; ed.ModelReplaced -= OnModelReplaced; ed.PiecesEdited -= OnPiecesEdited;
+            ed.HighwaysEdited -= OnHighwaysEdited; ed.SchedulesEdited -= OnSchedulesEdited; ed.CharacterEdited -= OnCharacterEdited; ed.TypeRenamed -= OnTypeRenamed; ed.ScriptsEdited -= OnScriptsEdited; ed.TypeEdited -= OnTypeEdited; ed.ModelReplaced -= OnModelReplaced; ed.PiecesEdited -= OnPiecesEdited; ed.AnimationEdited -= OnAnimationEdited;
             if (!on) return;
             ed.Changed += OnObjectsChanged; ed.TerrainEdited += OnTerrainEdited; ed.WaterEdited += OnWaterEdited; ed.BookEdited += OnBookEdited;
-            ed.HighwaysEdited += OnHighwaysEdited; ed.SchedulesEdited += OnSchedulesEdited; ed.CharacterEdited += OnCharacterEdited; ed.TypeRenamed += OnTypeRenamed; ed.ScriptsEdited += OnScriptsEdited; ed.TypeEdited += OnTypeEdited; ed.ModelReplaced += OnModelReplaced; ed.PiecesEdited += OnPiecesEdited;
+            ed.HighwaysEdited += OnHighwaysEdited; ed.SchedulesEdited += OnSchedulesEdited; ed.CharacterEdited += OnCharacterEdited; ed.TypeRenamed += OnTypeRenamed; ed.ScriptsEdited += OnScriptsEdited; ed.TypeEdited += OnTypeEdited; ed.ModelReplaced += OnModelReplaced; ed.PiecesEdited += OnPiecesEdited; ed.AnimationEdited += OnAnimationEdited;
         }
 
         // ---- editing

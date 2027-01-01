@@ -23,7 +23,7 @@ namespace U9Editor.App
         internal ModelStore ModelFile => models;
         internal TypeTable TypeValues => typeTable;
         internal string AnimationFile => game == null ? null : U9.Mods.GamePaths.Find(game.Root, "static/anim.flx");
-        SceneFiles SceneData => sceneFiles ??= game != null ? new SceneFiles(game.Root) { Edited = npcSchedules } : null;
+        SceneFiles SceneData => sceneFiles ??= game != null ? new SceneFiles(game.Root) { Edited = npcSchedules, EditedAnimations = animationStore } : null;
         internal ModelAnimation AnimationOf(int number) => SceneData?.Animation(number);
         /// <summary>What a character or creature stands and walks with; 0 for a type that has no such animation.</summary>
         internal (int Idle, int Walk) MotionOf(int type) =>
