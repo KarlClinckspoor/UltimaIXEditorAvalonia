@@ -28,7 +28,7 @@ namespace U9Editor.Core
         public Vector2 Facing { get; init; }
         /// <summary>The joins from this piece to others (or to itself), most used first.</summary>
         public List<KitJoin> Joins { get; } = new List<KitJoin>();
-        public string Label => Name != null ? $"{Name} ({Type})" : $"type {Type}";
+        public string Label => TypeCatalog.Called(Type, Name) is string called ? $"{called} ({Type})" : $"type {Type}";
         public override string ToString() => Label;
     }
 

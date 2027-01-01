@@ -249,12 +249,12 @@ def viewer(c):
         e.click(1002, 216)
         time.sleep(1)
         e.key("Escape")
-        e.click(1226, 809)
+        e.click(1226, 781)
         e.click(620, 600)
         d.picture("2-placed")
         files = e.save()
         gone, new = changed(c, g, 9)
-        need(not gone and len(new) == 1 and new[0][1] == 1701, f"not one new campfire: {gone} -> {new}")
+        need(not gone and len(new) == 1 and new[0][1] == 1681, f"not one new campfire: {gone} -> {new}")
     raise Look(f"placed at {new[0][2]},{new[0][3]} ({', '.join(files)}); 1-viewer shows the campfire turned, its values and the maps that have it")
 
 
@@ -306,17 +306,17 @@ def nearby(c):
     x, row = 719, 424
     with Display(c.work) as d:
         e = Editor(d, g, "--map", 9, "--look", f"{x},{row}", "--distance", 12, section="Find")
-        e.click(1140, 249)
+        e.click(1140, 305)
         e.type("1134")
-        e.click(1343, 249)
+        e.click(1343, 305)
         time.sleep(0.7)
-        e.click(1340, 316)
+        e.click(1340, 372)
         time.sleep(1)
         d.picture("1-near")
-        e.click(1150, 326)
+        e.click(1150, 382)
         time.sleep(1)
         d.picture("2-selected")
-        e.click(1275, 169)
+        e.click(1275, 202)
         e.save()
         gone, new = changed(c, g, 9)
         nearest = min((o for o in objects(c.gamedata, 9, "nonfixed") if o["type"] == 1134), key=lambda o: (o["x"] - x) ** 2 + (o["row"] - row) ** 2)
@@ -390,12 +390,14 @@ def highways(c):
     points, ways = highway_file(c.gamedata)
     with Display(c.work) as d:
         e = Editor(d, g, "--map", 140, "--look", "27,107", "--distance", 14, section="Highways")
-        e.click(1150, 329)
+        e.click(1150, 385)
         d.picture("1-picked")
         e.click(592, 481)
         d.picture("1b-point")
         e.key("2")
-        e.drag(592, 484, 652, 520)
+        e.drag(592, 484, 652, 520)      # by its middle: over the ground, not along an arrow
+        d.picture("1c-dragged")
+        e.drag(712, 520, 742, 520)      # by the arrow east
         d.picture("2-moved")
         e.key("1")
         e.key("Escape")                 # nothing selected: the panel is as tall as before
@@ -561,12 +563,12 @@ def zone(c):
         e.focus()
         d.picture("2-contents")
         for x, text in ((1073, 6), (1140, 5), (1209, 2)):
-            Window.click(e, x, 295)             # without waiting for the 3D view, which stays as it is
+            Window.click(e, x, 359)             # without waiting for the 3D view, which stays as it is
             Window.key(e, "ctrl+a")
             e.type(str(text))
         Window.key(e, "Return")
         time.sleep(1)
-        Window.click(e, 1119, 269)
+        Window.click(e, 1119, 333)
         Window.key(e, "ctrl+a")
         e.type("4321")
         Window.key(e, "Return")
@@ -777,6 +779,9 @@ def example(c):
                 need(math.dist((x, row), (61, 88)) < 1.5, f"the Avatar began at {x:.1f},{row:.1f}, not on the shore at 61,88")
                 need(list((c.work / "cache/U9Editor/play").glob("play-*/mods/lantern-isle/dialogue/orla.txt")), "the game ran without the sample's conversations")
                 time.sleep(2)
+                if d.windows("^The game stopped$"):     # so short a run is reported
+                    Window(d, e.p, "^The game stopped$").key("Return")
+                    e.focus()
             press("Return", "4-back", g.name)
             press("Return", "5-again", "lantern-isle")
             d.picture("6-opened-again")
@@ -1129,9 +1134,9 @@ def layout(c):
 
     with Display(c.work) as d:
         e = Editor(d, g, "--map", 46)
-        e.drag(1100, 617, 60, 400)                      # Characters here
-        e.drag(1100, 538, 500, 850)                     # Scenes
-        e.drag(1100, 486, 600, 200)                     # Terrain
+        e.drag(1100, 675, 60, 400)                      # Characters here
+        e.drag(1100, 596, 500, 850)                     # Scenes
+        e.drag(1100, 544, 600, 200)                     # Terrain
         time.sleep(1)
         d.picture("1-arranged")
         e.focus()
@@ -1187,7 +1192,7 @@ def manual(c):
         w.type("combat-armour")
         seen.append(shot("4-start-options"))
         close()
-        e.click(1200, 311)                              # a scene in the list
+        e.click(1200, 367)                              # a scene in the list
         e.key("F1")
         seen.append(shot("5-scenes-tab"))
         close()
@@ -1215,18 +1220,18 @@ def scene(c):
     state = {f.name: f.read_bytes() for f in before if f.is_file()}
     with Display(c.work) as d:
         e = Editor(d, g, "--map", 43, "--look", "63,80", "--distance", 40, "--pitch", 65, section="Scenes")
-        e.click(1200, 311)                          # Hairam's scene: he speaks at 8, 12, 20 and 28 s
+        e.click(1200, 367)                          # Hairam's scene: he speaks at 8, 12, 20 and 28 s
         e.settle()
         d.picture("1-before")
-        Window.click(e, 1054, 458)                  # Play; the editor's own click would wait for a still picture
+        Window.click(e, 1054, 515)                  # Play; the editor's own click would wait for a still picture
         time.sleep(8)
         d.picture("2-first-line")
-        Window.click(e, 1242, 458)                  # the slider, to about 28 s
+        Window.click(e, 1242, 515)                  # the slider, to about 28 s
         time.sleep(0.8)
         a = pixels(d.picture("3-hound"), view)
         time.sleep(0.4)
         need(pixels(d.picture("4-hound-later"), view) != a, "nothing moved while the scene played")
-        e.click(1054, 458)                          # Stop
+        e.click(1054, 515)                          # Stop
         e.settle()
         need(still(pixels(d.picture("5-after"), view), pixels(c.work / "1-before.png", view)), "the view is not as it was before the scene")
         e.key("ctrl+s")
@@ -1245,25 +1250,25 @@ def scene_list(c):
     names = c.work / "config/U9Editor/scene-names.json"
     with Display(c.work) as d:
         e = Editor(d, g, "--map", 9, "--look", "289,171", "--distance", 12, section="Scenes")
-        e.click(1120, 265)                          # the filter
+        e.click(1120, 321)                          # the filter
         e.type("#10")
         e.settle(6)
-        e.click(1200, 291)                          # the only one left; the zone that starts it is selected
+        e.click(1200, 347)                          # the only one left; the zone that starts it is selected
         d.picture("1-found")
-        e.click(1200, 418)                          # its name
+        e.click(1200, 476)                          # its name
         e.type("Sir Eris wakes")
         Window.key(e, "Return")
         time.sleep(1)
         need(names.is_file(), "the name was not kept")
         kept = json.loads(names.read_text())
         need([(k["Map"], k["Type"], k["Link"], k["Name"]) for k in kept] == [(9, 1111, 3, "Sir Eris wakes")], f"kept: {kept}")
-        e.click(1120, 278)
+        e.click(1120, 336)
         Window.key(e, "ctrl+a")
         e.type("eris wakes")
         e.settle(6)
         d.picture("2-by-name")
         Window.key(e, "ctrl+a", "BackSpace")
-        e.click(1228, 278)                          # Within 20 points
+        e.click(1228, 336)                          # Within 20 points
         d.picture("3-near")
     raise Look("1: only #10, and the card says it is a trigger zone that starts it; 2: only the scene with its new name; 3: a few scenes with how far they are, the nearest first")
 
@@ -1281,9 +1286,9 @@ def effects(c):
             e = Editor(d, g, "--map", number, section="Scenes")
             e.settle()
             d.picture(f"{number}-before")
-            e.click(1200, 291)                      # the first scene
+            e.click(1200, 347)                      # the first scene
             for s in moments:
-                Window.click(e, 1094 + 180 * s / total, 458)        # the slider
+                Window.click(e, 1094 + 180 * s / total, 515)        # the slider
                 time.sleep(2)
                 d.picture(f"{number}-at-{s}")
     before, burning = fire(c.work / "60-at-3.png"), fire(c.work / "60-at-8.png")
@@ -1297,12 +1302,12 @@ def activated(c, number, row, total, moments):
     with Display(c.work) as d:
         e = Editor(d, c.game(), "--map", number, section="Scenes")
         e.settle()
-        e.click(1200, 291)                      # the first scene, then down to the one wanted
+        e.click(1200, 347)                      # the first scene, then down to the one wanted
         for _ in range(row):
             Window.key(e, "Down")
         time.sleep(2)
         for s in moments:
-            Window.click(e, 1094 + 180 * s / total, 458)        # the slider
+            Window.click(e, 1094 + 180 * s / total, 515)        # the slider
             time.sleep(2)
             d.picture(f"at-{s}")
     before, after = (pixels(c.work / f"at-{s}.png", view) for s in moments)
@@ -1373,8 +1378,8 @@ def actions(c):
 
     with Display(c.work) as d:
         e = Editor(d, g, "--map", 43, "--look", "63,80", "--distance", 40, "--pitch", 65, section="Scenes")
-        e.click(1200, 311)                          # Hairam's scene
-        e.click(1171, 541)                          # Characters
+        e.click(1200, 367)                          # Hairam's scene
+        e.click(1171, 599)                          # Characters
         need(said() == [], "the scene already has a gesture")
 
         def at_second(t):

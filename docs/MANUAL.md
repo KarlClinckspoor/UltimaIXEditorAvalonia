@@ -174,7 +174,7 @@ Esc during a drag puts it back.
 - **The arrows** at its middle move it along one line only: red X east and west, green Y north and south, blue Z up and down. The status bar
   says how far. Hold Shift for steps of 1/8 point.
 - **The rings** of the Rotate tool (3) turn it about one of the same three lines, by whole degrees; with Shift in steps of 15°.
-- **Dragging the object itself** moves it across the map. If it stands on the ground it follows the ground, up and down. If it hangs, lies on
+- **Dragging the object itself**, also by its middle where the arrows meet, moves it across the map. If it stands on the ground it follows the ground, up and down. If it hangs, lies on
   something or is sunk into the ground, it keeps its height. With **What stands on the ground follows it** off, everything keeps its height.
   The arrows and rings never follow the ground.
 

@@ -186,6 +186,7 @@ namespace U9Editor.Core.Tests
                 Assert.Equal(3, g.Along(g.Screen(c + Gizmo.Axes[a] * 3).Value, c, a).Value, 2);
             }
             Assert.Equal(-1, g.ArrowAt(new Vector2(5, 5), c));
+            Assert.Equal(-1, g.ArrowAt(g.Screen(c).Value + new Vector2(3, -5), c));       // the object itself, however small
         }
 
         [Theory]

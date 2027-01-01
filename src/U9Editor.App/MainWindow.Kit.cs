@@ -244,7 +244,7 @@ namespace U9Editor.App
             var list = kit.ByUse.Where(p => p.Size.X > 0);
             if (q.Length > 0)
                 list = int.TryParse(q, out _) ? list.Where(p => p.Type.ToString().StartsWith(q, StringComparison.Ordinal))
-                                              : list.Where(p => p.Name != null && p.Name.Contains(q, StringComparison.OrdinalIgnoreCase));
+                                              : list.Where(p => p.Label.Contains(q, StringComparison.OrdinalIgnoreCase));
             // each row: the model's picture (drawn in the background) and the piece's name, use and size
             var rows = new List<(KitPiece, Image)>();
             var controls = new List<Control>();
@@ -361,7 +361,7 @@ namespace U9Editor.App
             if (selected == null) { StatusText.Text = "Select an object to take its height."; return; }
             KitHeight.Text = selected.Source.Z.ToString(CultureInfo.InvariantCulture);
             View.WorkHeight = selected.Source.Z;
-            StatusText.Text = $"Building at height {selected.Source.Z} (that of {selected.Name ?? "type " + selected.Source.Type}).";
+            StatusText.Text = $"Building at height {selected.Source.Z} (that of {selected.Called ?? "type " + selected.Source.Type}).";
         }
 
         void OnKitShow(object sender, RoutedEventArgs e)

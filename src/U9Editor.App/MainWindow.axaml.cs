@@ -648,7 +648,7 @@ namespace U9Editor.App
                 return;
             }
             var props = editor.PropertiesOf(propTarget);
-            string name = propTarget == o.Source ? (o.Name ?? $"type {o.Source.Type}") : (typeNames?[propTarget.Type] ?? $"type {propTarget.Type}");
+            string name = propTarget == o.Source ? (o.Called ?? $"type {o.Source.Type}") : (typeNames?[propTarget.Type] ?? $"type {propTarget.Type}");
             PropHeader.Text = props.Count == 0 ? $"{name}: no properties." : $"{name}{(propTarget == o.Source ? "" : $" (inside {o.Name ?? "the object"})")}: {(props.Count == 1 ? "1 property" : props.Count + " properties")}. Pick one to change it.";
             if (AllOf(propTarget) is { } every) PropHeader.Text += $" Changes go to all {every.Count(x => x.Kind == ObjectFileKind.Nonfixed)} nonfixed objects selected.";
             PropList.ItemsSource = props.Where(p => p.Id != PropertyNames.Contents).Select(p => new PropItem { Property = p, Text = PropertyInWords(p) }).ToList();
@@ -771,11 +771,11 @@ namespace U9Editor.App
             {
                 View.LookAt(f.X, f.Row, Math.Min(View.Camera.Distance, 30));
                 View.SelectObject(f.Object);
-                StatusText.Text = $"{f.Name ?? "type " + f.Type} at ({f.X:0.##}, {f.Row:0.##}) z {f.Z}, selected.";
+                StatusText.Text = $"{TypeCatalog.Called(f.Type, f.Name) ?? "type " + f.Type} at ({f.X:0.##}, {f.Row:0.##}) z {f.Z}, selected.";
                 return;
             }
             GoTo(f.Map, f.X, f.Row, null);
-            StatusText.Text = $"{f.Name ?? "type " + f.Type} on map {f.Map} at ({f.X:0.##}, {f.Row:0.##}) z {f.Z}.";
+            StatusText.Text = $"{TypeCatalog.Called(f.Type, f.Name) ?? "type " + f.Type} on map {f.Map} at ({f.X:0.##}, {f.Row:0.##}) z {f.Z}.";
         }
 
         void OnSelectFound(object sender, RoutedEventArgs e)
@@ -1645,7 +1645,7 @@ namespace U9Editor.App
             {
                 var bmp = bitmaps;
                 var glb = GltfModel.Export(models.Read(model), t => bmp != null && t >= 0 && t < bmp.Count && bmp.Has(t) ? bmp.Read(t) : null, 0,
-                                           $"sappear {model} ({selected.Name ?? "type " + selected.Source.Type})");
+                                           $"sappear {model} ({selected.Called ?? "type " + selected.Source.Type})");
                 File.WriteAllBytes(path, glb);
                 StatusText.Text = $"Model {model} exported to {path}. In Blender: File > Import > glTF. Export it with Include > Custom Properties on.";
             }

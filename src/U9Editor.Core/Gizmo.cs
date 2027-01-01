@@ -60,10 +60,10 @@ namespace U9Editor.Core
             return Vector2.Distance(p, a + d * t);
         }
 
-        /// <summary>The arrow under the mouse (0 X, 1 Y, 2 Z), or -1. One that points at the viewer cannot be dragged.</summary>
+        /// <summary>The arrow under the mouse (0 X, 1 Y, 2 Z), or -1. The middle is left to the object itself, which may be as small as a marker. One that points at the viewer cannot be dragged.</summary>
         public int ArrowAt(Vector2 p, Vector3 centre)
         {
-            if (Screen(centre) is not { } c) return -1;
+            if (Screen(centre) is not { } c || Vector2.Distance(p, c) < 12) return -1;
             int best = -1;
             float near = 8;
             for (int a = 0; a < 3; a++)

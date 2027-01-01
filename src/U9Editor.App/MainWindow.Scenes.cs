@@ -291,7 +291,7 @@ namespace U9Editor.App
             int cz = o.Model >= 0 ? (int)Math.Round(o.BoundCentre.Y * MapSpace.HeightUnitsPerPoint * 4) : o.Source.Z;
             SceneObject zone = null;
             Edit(() => zone = editor.NewOrbitScene(rec, seg, mx, my, editor.GroundZ(mx, my), (float)o.Source.PointX, (float)o.Source.PointRow, cz, r, h, n, lap));
-            if (zone != null) AfterSceneMade(zone, $"Orbit scene round {o.Name ?? "type " + o.Source.Type}: {n} camera points, radius {r:0.#}, {lap:0.#} s a lap, started by the zone at ({mx / 128.0:F1}, {my / 128.0:F1}).");
+            if (zone != null) AfterSceneMade(zone, $"Orbit scene round {o.Called ?? "type " + o.Source.Type}: {n} camera points, radius {r:0.#}, {lap:0.#} s a lap, started by the zone at ({mx / 128.0:F1}, {my / 128.0:F1}).");
         }
 
         // ---- playing
