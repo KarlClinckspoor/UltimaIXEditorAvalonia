@@ -35,7 +35,15 @@ namespace U9Editor.Core
             groupsPath = Path.Combine(gameRoot, GroupsFile);
             groups.Clear();
             GroupsChanged = false;
-            if (!ReadGroups(groupsPath).TryGetValue(MapNumber.ToString(CultureInfo.InvariantCulture), out var saved) || saved == null) return;
+            if (ReadGroups(groupsPath).TryGetValue(MapNumber.ToString(CultureInfo.InvariantCulture), out var saved) && saved != null) TakeGroups(saved);
+        }
+
+        /// <summary>This map's groups as they are kept: for each, the marks of what is in it.</summary>
+        string[][] GroupMarks() => groups.Select(g => g.Where(o => !o.Removed).Select(Mark).ToArray()).Where(g => g.Length > 1).ToArray();
+
+        void TakeGroups(string[][] saved)
+        {
+            groups.Clear();
             var here = new Dictionary<string, Queue<MapObject>>();
             foreach (var o in Objects.All)
             {
@@ -58,7 +66,7 @@ namespace U9Editor.Core
             if (groupsPath == null) return null;
             var all = ReadGroups(groupsPath);
             string key = MapNumber.ToString(CultureInfo.InvariantCulture);
-            var now = groups.Select(g => g.Where(o => !o.Removed).Select(Mark).ToArray()).Where(g => g.Length > 1).ToArray();
+            var now = GroupMarks();
             string Text() => JsonSerializer.Serialize(all, new JsonSerializerOptions { WriteIndented = true });
             string before = Text();
             if (now.Length > 0) all[key] = now; else all.Remove(key);

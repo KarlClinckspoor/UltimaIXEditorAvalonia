@@ -130,7 +130,7 @@ namespace U9Editor.Core
     /// One saved game being changed: undo and redo, and writing it. The file as it was always stays beside the changed one, under
     /// a name the game does not list; saves are written over by the game itself, so each writing keeps a copy of its own.
     /// </summary>
-    public sealed class SaveEditing
+    public sealed partial class SaveEditing
     {
         sealed record State(byte[] Bytes, string Bound);
 

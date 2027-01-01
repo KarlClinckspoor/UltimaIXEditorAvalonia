@@ -11,6 +11,7 @@
         <MenuItem Header="_Find installed game…" Click="OnFindGame" ToolTip.Tip="Looks where GOG and Wine put games, and makes a copy to work on" />
         <Separator />
         <MenuItem Header="_Save" InputGesture="Ctrl+S" Click="OnSave" ToolTip.Tip="Saves the changes on every map: objects, terrain, scripts, highways, books, types and models. The dialogue and combat windows have their own Save." />
+        <MenuItem Header="Recovery _copies…" Click="OnRecoveryCopies" ToolTip.Tip="Every few minutes the editor keeps a copy of what is not saved, in its own folder. After a crash it offers the copy; here you find all of them." />
         <Separator />
         <MenuItem Header="Save _picture of the view…" Click="OnSavePicture" />
         <MenuItem Header="Export changes as _text mod…" Click="OnExportTextMod" ToolTip.Tip="Writes the saved combat numbers and dialogue lines as text files, for the mods folder of the mod-friendly Linux port" />

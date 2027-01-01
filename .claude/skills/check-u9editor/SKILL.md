@@ -64,6 +64,7 @@ See in the picture which it is; correct the position in `checks.py`, or fix the 
 | `scripts` | Completion and a new line in the script window, applied, undone, done again, saved |
 | `names` | A class named with F2 in the script window, and its name taken away again |
 | `mods_folder` | The Play menu goes back from a chosen folder of text mods to the game's own |
+| `recovery`, `recovery_texts`, `recovery_list` | The editor killed with unsaved work: the offer at the next start, what comes back, saved and compared (`recovery_texts`: a conversation and a saved game, needs `--port` and a save); File > Recovery copies |
 | `sections`, `more_sections`, `windows` | Every section, opened and closed by the Window menu's keys, and every window opens and draws |
 | `layout` | Sections dragged to the left and bottom edges and into a window of their own, there again after a restart, then Layout as it came |
 | `manual` | The manual opened with F1 and the Help menu, at the chapter of the section Scenes and of each window, and searched |

@@ -11,6 +11,7 @@ display with these options and does the steps: click:X,Y rclick:X,Y dclick:X,Y d
 wait:SECONDS save shot:NAME. Needs Xvfb, xdotool, ffmpeg and a built solution; the game checks need the Linux port's u9linux.
 """
 import argparse
+import gzip
 import json
 import math
 import os
@@ -1146,6 +1147,191 @@ def saves(c):
         shot("a-saved")
         need(new.read_bytes() != Path(str(new) + ".before-edit-1").read_bytes(), "the move changed nothing")
     raise Look("1 to a: nothing cut off; 3 says why; 6 no Wizard Eye among the faults; 8 the flags have names; 9 names the map and place the Avatar goes to")
+
+
+def cut_off(d, e, work, parts):
+    """Waits for a recovery copy with these parts, then ends the editor by force. Returns the copy: name -> content."""
+    end, found = time.time() + 40, {}
+    while time.time() < end and not parts <= found.keys():
+        time.sleep(0.5)
+        for about in sorted((work / "config/U9Editor/recovery").glob("*/*/copy.json"))[-1:]:
+            found = {p["Name"]: about.parent / f"{i:03}.gz" for i, p in enumerate(json.loads(about.read_text())["Parts"])}
+    need(parts <= found.keys(), f"the recovery copy holds {sorted(found)}, not {sorted(parts)}")
+    time.sleep(1)
+    e.p.kill()
+    e.p.wait()
+    return {n: gzip.decompress(f.read_bytes()) for n, f in found.items()}
+
+
+def take_offer(d, e):
+    w = Window(d, e.p, "The editor was cut off")
+    time.sleep(0.5)
+    d.picture("2-offer")
+    w.key("Return")
+    w = Window(d, e.p, "Recovery copy", wait=60)
+    e.settle(10, 1)
+    d.picture("3-restored")
+    w.key("Return")
+    time.sleep(1)
+    d.xdo("windowraise", e.id)
+    e.focus()
+    e.settle()
+
+
+@check("the editor killed with unsaved work on a map, in a script's text, the dialogue and the combat window: the next start offers it back, and it can be saved")
+def recovery(c):
+    g = c.game()
+    was = fingerprint(g)
+    (c.work / "typed.txt").write_text("// typed, not applied\neach(class == 1029, link).glide_to(7, 4.5s, LEVEL)\n")
+    line = "And what if I do not?"
+    with Display(c.work) as d:
+        d.env["U9EDITOR_RECOVERY_SECONDS"] = "3"
+        thing = next(o for o in objects(g, 46, "nonfixed") if o["type"] > 600)
+        look = ("--map", 46, "--select", f"{thing['x']},{thing['row']}")
+        e = Editor(d, g, *look, "--scripts", 617, "--scripts-text", c.work / "typed.txt")
+        d.xdo("windowraise", e.id)
+        e.focus()
+        e.key("Prior", "Prior")                         # twice 16 up
+        e.key("ctrl+g")
+        w = Window(d, e.p, "Dialogue")
+        time.sleep(1)
+        w.click(500, 46)                                # the search
+        w.type("do not plan to destroy")
+        w.key("Return")
+        time.sleep(0.7)
+        w.click(500, 92)                                # the one line found
+        w.click(500, 685)
+        w.key("ctrl+a")
+        w.type(line)
+        w.key("Return")
+        e.focus()
+        e.key("ctrl+b")
+        w = Window(d, e.p, "Combat balance")
+        time.sleep(1)
+        w.click(115, 42)
+        time.sleep(0.5)
+        w.click(510, 190, times=3)
+        w.type("99")
+        w.key("Return")
+        d.picture("1-changed")
+        kept = cut_off(d, e, c.work, {"nonfixed.46", "script-text.617", "dialogue", "combat"})
+        need(fingerprint(g) == was, "something was written into the game folder")
+
+        e = Editor(d, g, *look)
+        take_offer(d, e)
+        d.picture("4-the-map")
+        need(fingerprint(g) == was, "restoring wrote into the game folder")
+        need("nonfixed.46" in {f.lower() for f in e.save()}, "the map was not unsaved again")
+        saved = next(f for f in (g / "runtime").iterdir() if f.name.lower() == "nonfixed.46")      # in capitals in the game
+        need(saved.read_bytes() == kept["nonfixed.46"], "the saved map is not the one of the copy")
+        gone, new = changed(c, g, 46, "nonfixed")
+        need(len(gone) == len(new) == 1 and new[0][4] - gone[0][4] == 32, f"changed on the map: {gone} -> {new}")
+        for title, name, key in (("script", "5-script", "ctrl+Return"), ("Dialogue", "6-dialogue", "ctrl+s"), ("Combat balance", "7-combat", "ctrl+s")):
+            w = Window(d, e.p, title)
+            d.xdo("windowraise", w.id)
+            time.sleep(1)
+            d.picture(name)
+            w.key(key)
+            time.sleep(1)
+        e.focus()
+        e.save()
+        need("glide_to(7, 4.5s, LEVEL)" in cli("script", g, 617), "the script does not hold what was typed")
+        text = next(f for f in (g / "static").iterdir() if f.name.lower() == "text.flx").read_bytes()
+        need(line.encode("utf-16-le") in text, "the line is not in text.flx")
+        need((g / "u9.exe.patches.json").is_file(), "the combat change was not saved")
+    raise Look("2 and 3: the offer and what was restored, nothing cut off; 4: the map is drawn; 5 to 7: the typed text, line and number")
+
+
+@check("File > Recovery copies: one made by hand, the change undone, the copy restored and saved; no question after a run that ended as it should")
+def recovery_list(c):
+    g = c.game()
+    thing = next(o for o in objects(g, 46, "nonfixed") if o["type"] > 600)
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 46, "--select", f"{thing['x']},{thing['row']}")
+        e.key("Prior", "Prior")                         # twice 16 up
+        e.menu("f", "c")
+        w = Window(d, e.p, "Recovery copies")
+        w.click(70, 471)                                # Make one now
+        time.sleep(1.5)
+        d.picture("1-made")
+        e.focus()
+        e.key("ctrl+z", "ctrl+z")
+        w.focus()
+        w.click(300, 180)
+        w.click(170, 471)                               # Restore
+        time.sleep(2)
+        d.picture("2-restored")
+        e.focus()
+        e.save()
+        gone, new = changed(c, g, 46, "nonfixed")
+        need(len(gone) == len(new) == 1 and new[0][4] - gone[0][4] == 32, f"saved after restoring: {gone} -> {new}")
+        e.menu("f", "x")
+        end = time.time() + 15
+        while e.p.poll() is None and time.time() < end:
+            time.sleep(0.2)
+        need(e.p.poll() is not None, "File > Exit did not end the editor")
+        need(not list((c.work / "config/U9Editor").glob("running-*")), "the mark of a run under way stayed behind")
+        e = Editor(d, g, "--map", 46)
+        need(not d.windows("The editor was cut off"), "it asks after a run that ended as it should")
+    raise Look("1 and 2: the list with one copy, what was done below it, nothing cut off")
+
+
+@check("the editor killed with a changed conversation and an open saved game: both come back", port=True)
+def recovery_texts(c):
+    folders = [Path(p) for p in (os.environ.get("U9_SAVES"), c.gamedata / "savegame") if p]
+    source = next((f for p in folders if p.is_dir() for f in sorted(p.glob("*.sav"))), None)
+    if not source:
+        raise Skipped("no saved game: set U9_SAVES to a folder with some")
+    g = c.game()
+    cli("save-repair", source, c.work / "clean.sav", "--game", g)
+    path = g / "savegame/u9game3.sav"
+    clean = c.work / "clean.sav"
+    cli("save-set", clean if clean.is_file() else source, c.work / "one.sav", "maxhealth=120", "flag:766=1", "flag:2=1", "flag:750=1")
+    shutil.copyfile(c.work / "one.sav", path)
+    was = fingerprint(g)
+    with Display(c.work) as d:
+        d.env["U9EDITOR_RECOVERY_SECONDS"] = "3"
+        e = Editor(d, g, "--map", 140, port=c.port)
+        e.key("ctrl+shift+g")
+        w = Window(d, e.p, "Conversations")
+        time.sleep(1)
+        w.click(100, 47)
+        w.type("91")
+        time.sleep(0.7)
+        w.click(60, 100)
+        time.sleep(1)
+        w.click(400, 330)
+        w.key("End", "Return")
+        w.type("    set flag 900")
+        time.sleep(1)
+        e.focus()
+        e.menu("g", "g")
+        w = Window(d, e.p, "Saved games")
+        time.sleep(1)
+        w.click(120, 60)
+        time.sleep(1)
+        w.click(570, 250, times=3)
+        w.type("150")
+        w.key("Return")
+        time.sleep(1)
+        d.picture("1-changed")
+        kept = cut_off(d, e, c.work, {"conversation.Altara", "saved-game"})
+        now = fingerprint(g)
+        need(now == was or {k: v for k, v in now.items() if "extracted" not in k} == was, "something was written into the game folder")
+        e = Editor(d, g, "--map", 140, port=c.port)
+        take_offer(d, e)
+        w = Window(d, e.p, "Conversations")
+        d.xdo("windowraise", w.id)
+        time.sleep(1)
+        d.picture("4-conversation")
+        w = Window(d, e.p, "Saved games")
+        d.xdo("windowraise", w.id)
+        w.key("ctrl+s")
+        time.sleep(1)
+        d.picture("5-saved-game")
+    need("150 of 150" in cli("save-info", path, "--game", g), "the health is not in the saved file")
+    need(b"set flag 900" in kept["conversation.Altara"], "the copy has not what was typed")
+    raise Look("3: what was restored; 4: the line set flag 900 is in the text; 5: the largest health is 150")
 
 
 @check("sections dragged to the left and bottom edges and out into a window of their own; the arrangement is there after a restart")

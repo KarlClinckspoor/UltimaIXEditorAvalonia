@@ -22,6 +22,8 @@ namespace U9.Formats.Books
 
         public string Path { get; private set; }
         public bool HasChanges => changed.Count > 0;
+        /// <summary>The books set or taken away since the file was read or saved.</summary>
+        public IEnumerable<int> ChangedNumbers { get { foreach (int i in changed) yield return i + 1; } }
 
         public static BookTexts Load(string path)
         {

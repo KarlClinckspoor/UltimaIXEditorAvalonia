@@ -108,7 +108,8 @@ namespace U9Editor.App
             View.FrameDrawn += OnFrameDrawn;
             AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
             AddHandler(KeyUpEvent, (s, e) => View.CameraKeyUp(e), RoutingStrategies.Tunnel);
-            Opened += (s, e) => { OpenAtStart(); ShowBookmarks(); };
+            InitRecovery();
+            Opened += async (s, e) => { OpenAtStart(); ShowBookmarks(); await OfferLeftBehind(); };
             Closing += OnClosing;
             Closed += (s, e) => { Dispatcher.UIThread.UnhandledException -= OnUnexpected; bitmaps?.Dispose(); models?.Dispose(); pictures?.Dispose(); };
             Dispatcher.UIThread.UnhandledException += OnUnexpected;
@@ -189,6 +190,7 @@ namespace U9Editor.App
             var pick = maps.FirstOrDefault(m => m.Number == mapNumber) ?? maps.FirstOrDefault(m => m.Number == 9) ?? maps.FirstOrDefault();
             MapBox.SelectedItem = pick;
             Title = $"U9 Editor — {g.Root}";
+            RecoveryForGame();
         }
 
         void OnMapChanged(object sender, SelectionChangedEventArgs e)
@@ -553,6 +555,7 @@ namespace U9Editor.App
             UpdateTitle();
             StatusText.Text = written.Count == 0 ? "No changes to save." :
                 $"Saved {string.Join(", ", written.Select(Path.GetFileName))} (the first save keeps the original as .orig). Start a new game to see nonfixed changes.";
+            MarkRun();
         }
 
         void ShowLinks(MapEntry m, SceneObjects objects)

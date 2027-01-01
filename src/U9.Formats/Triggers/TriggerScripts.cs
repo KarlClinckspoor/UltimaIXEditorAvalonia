@@ -123,6 +123,8 @@ namespace U9.Formats.Triggers
         /// <summary>The file it was read from.</summary>
         public string Path { get; private set; }
         public bool HasChanges => changed.Count > 0;
+        /// <summary>The slots set since the file was read or saved.</summary>
+        public IReadOnlyCollection<int> ChangedSlots => changed;
 
         public static TriggerScripts Load(string path)
         {

@@ -169,6 +169,9 @@ namespace U9Editor.App
         readonly Dictionary<int, string> original = new();
 
         public bool HasChanges => ed.HasChanges;
+        public System.Collections.Generic.List<RecoveryPart> UnsavedParts() => ed.UnsavedParts();
+        /// <summary>Takes a recovery copy's changes, unsaved.</summary>
+        public void PutBack(System.Collections.Generic.IReadOnlyCollection<RecoveryPart> parts) => ed.PutBack(parts);
 
         string Describe(int i)
         {

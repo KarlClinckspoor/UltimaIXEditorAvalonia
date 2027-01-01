@@ -156,6 +156,17 @@ namespace U9.Formats.Combat
         /// <summary>Whether something differs from the file as loaded or last saved.</summary>
         public bool Changed => !data.AsSpan().SequenceEqual(saved);
 
+        /// <summary>The records that differ from the file as loaded or last saved: as they were there, and as they are.</summary>
+        public IEnumerable<(int Index, byte[] Saved, byte[] Now)> ChangedRecords()
+        {
+            for (int i = 0; i < Count; i++)
+            {
+                var was = saved.AsSpan(i * RecordSize, RecordSize).ToArray();
+                var now = RecordBytes(i);
+                if (!was.AsSpan().SequenceEqual(now)) yield return (i, was, now);
+            }
+        }
+
         /// <summary>The longest name: one byte of its field ends it.</summary>
         public const int MaxName = NameLength - 1;
 

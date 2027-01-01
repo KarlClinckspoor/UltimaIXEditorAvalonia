@@ -21,7 +21,7 @@ namespace U9Editor.Core
     /// The game's conversation lines (static/text.flx) with their voice clips (sound/Speech.flx: the record of the
     /// same number). Text edits and voice replacements are undo steps; saving keeps a .orig of each file the first time.
     /// </summary>
-    public sealed class DialogueEditing
+    public sealed partial class DialogueEditing
     {
         public TextTable Text { get; }
         public string TextPath { get; }

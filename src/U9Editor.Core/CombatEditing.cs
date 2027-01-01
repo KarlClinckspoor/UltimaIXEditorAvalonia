@@ -12,7 +12,7 @@ namespace U9Editor.Core
     /// written into u9.exe) and runtime/NPC.FLX (saved with a .orig copy, like the editor's other files). Undo and redo
     /// cover both.
     /// </summary>
-    public sealed class CombatEditing
+    public sealed partial class CombatEditing
     {
         public CombatTables Tables { get; }
         public NpcTable Npcs { get; }

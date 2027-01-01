@@ -42,6 +42,8 @@ namespace U9.Formats.Objects
         /// <summary>The type's name, or null when it has none.</summary>
         public string this[int type] => names.TryGetValue(type, out var s) ? s : null;
         public int Count => names.Count;
+        /// <summary>How many types the file has room for, named or not.</summary>
+        public int Slots => flx.Count;
 
         /// <summary>A type's record as stored; null without one.</summary>
         public byte[] Record(int type) => type >= 0 && flx.Has(type) ? flx.Read(type) : null;

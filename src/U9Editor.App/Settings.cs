@@ -34,6 +34,9 @@ namespace U9Editor.App
         public string TextModsFolder { get; set; }
         /// <summary>The text mod whose conversations were edited last.</summary>
         public string TalkMod { get; set; }
+        /// <summary>File > Recovery copies: minutes between two copies of what is not saved (0: none), and how many are kept.</summary>
+        public int RecoveryMinutes { get; set; } = U9Editor.Core.RecoveryCopies.DefaultMinutes;
+        public int RecoveryKeep { get; set; } = U9Editor.Core.RecoveryCopies.DefaultKeep;
         /// <summary>Named places; null until first used, then filled with a few starting ones.</summary>
         public List<Bookmark> Bookmarks { get; set; }
         /// <summary>Where the main window's sections are; null for the arrangement the editor comes with.</summary>

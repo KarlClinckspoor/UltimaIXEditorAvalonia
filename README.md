@@ -63,6 +63,8 @@ It reads and writes the game's own files, so changes show up in the real game.
   clip (`sound/Speech.flx`, EA MicroTalk, decoded to play or save as WAV); edit lines with a live check of what the
   game will show (its code page, the subtitle font's glyphs, wrapping in the 600 px box, pages, timing) and replace
   a voice from a WAV.
+- **Recovery copies** (File > Recovery copies): every few minutes what is not saved is kept outside the game folder, and after a crash the
+  next start offers it back.
 - **Saved games** (Game > Saved games): repairs saves that crash the original game or keep it in a wrong state, and
   changes health, mana, attributes, skills, spells and story flags, or puts the Avatar elsewhere. The file as it was stays beside
   the saved one. `u9 save-info`, `save-repair`, `save-set` and `save-move` do the same from the command line.

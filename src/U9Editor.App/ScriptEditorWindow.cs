@@ -224,6 +224,7 @@ namespace U9Editor.App
         /// <summary>The text differs from the script it was loaded from.</summary>
         public bool Unapplied => dirty;
         public int Slot => slot;
+        public string Text => ed.Document.Text;
         /// <summary>Applies the text; false when it cannot be (the window says why).</summary>
         public bool ApplyNow() { Apply(); return !dirty; }
         /// <summary>Closes without asking: the main window has.</summary>

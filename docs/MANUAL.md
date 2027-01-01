@@ -74,13 +74,32 @@ their own Save, undo and redo.
   of things change in old saves too. After moving or deleting fixed scenery, go on in a new game if an old save near it misbehaves.
 - If you close the editor or open another game folder with unsaved work, the editor asks once whether to save, discard or
   cancel. The question covers the maps, script text not applied yet, dialogue and combat.
-- After an unexpected error the editor offers to save, and writes the error to `errors.txt` in its settings folder.
+- After an unexpected error the editor offers to save, and writes the error to `errors.txt` in its settings folder. It also
+  makes a [recovery copy](#recovery-copies).
 - Version 0.0.6 and older could store objects in space that the game needs for its own new objects, so the game could damage the map while
   running. The editor repairs such a map when you open it. The next save writes the repair and keeps the old file beside it as `.before-repair`.
 
 The editor's own files are in its **settings folder**: `%AppData%\U9Editor` on Windows, `~/.config/U9Editor` on Linux.
-It holds `settings.json` (with the bookmarks), `prefabs/`, `trigger-names.txt` (your names for the script language) and
-`errors.txt`.
+It holds `settings.json` (with the bookmarks), `prefabs/`, `trigger-names.txt` (your names for the script language),
+`recovery/` (the recovery copies) and `errors.txt`.
+
+### Recovery copies
+
+Every 5 minutes, if something has changed, the editor keeps a copy of everything that is not saved. The copies are in its
+settings folder; the game folder is not written to. If the editor or the computer stops with unsaved work, the next start
+says what was unsaved and offers the newest copy. **Restore** brings the changes back unsaved, so you can look at them, undo
+them or save them. **Not now** leaves the copy in the list.
+
+**File > Recovery copies** lists the copies of the open game. There you can make one at once, restore or delete one, and set
+the minutes between copies (0 for none) and how many are kept (20).
+
+- A copy holds objects, groups, ground, scripts, highways, schedules, characters, books, types, models, the text of a script
+  that is not applied yet, dialogue, voices, combat, conversations and an open saved game.
+- It does not hold the undo steps, or what is typed into a field but not applied yet.
+- After a crash, a file that was saved later than the copy was made is left as it is, and the editor names it. Restoring from
+  the list brings back all of the copy.
+- Before it restores from the list, the editor keeps what is unsaved now in a copy of its own. What the chosen copy does not
+  hold stays as it is.
 
 ## The window
 
@@ -1342,4 +1361,5 @@ dotnet run --project src/U9ModManager.Cli -- help
 - **An imported body is white in the game:** its materials are not named after the game's textures (see [Bodies with moving limbs](#bodies-with-moving-limbs)).
 - **An imported body does not move:** the file had no armature of the game's. Export the armature along with the body, and keep its name.
 - **A game started with Play from here stopped:** the status bar names the log of that run.
+- **The editor or the computer stopped before you saved:** start the editor again and take the [recovery copy](#recovery-copies) it offers.
 - **To undo everything ever saved:** put the `.orig` files in place of the changed ones, and delete `u9.exe.patches.json`.

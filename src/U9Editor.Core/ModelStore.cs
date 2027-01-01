@@ -19,6 +19,9 @@ namespace U9Editor.Core
         public bool Has(int model) => model >= 0 && model < Count && archive.Has(model);
         public byte[] Read(int model) => model >= 0 && model < Count ? archive.Read(model) : null;
 
+        /// <summary>The models replaced since the file was read or saved.</summary>
+        public IReadOnlyDictionary<int, byte[]> Replaced => replaced;
+
         /// <summary>Puts a record in place of a model's (null: none); <see cref="Save"/> writes it.</summary>
         public void Set(int model, byte[] record)
         {

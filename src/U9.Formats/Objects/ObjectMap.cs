@@ -189,6 +189,7 @@ namespace U9.Formats.Objects
         public void Undo(ObjectEdit e)
         {
             if (journal != null) throw new InvalidOperationException("An edit is open.");
+            if (Data.Length < e.OldLength) Grow(e.OldLength);       // only a whole file put in place of another gets shorter
             for (int i = e.Writes.Count - 1; i >= 0; i--) e.Writes[i].Old.CopyTo(Data.AsSpan(e.Writes[i].At));
             if (Data.Length != e.OldLength) Grow(e.OldLength);
             Restore(e.Before, e.PagesBefore);
@@ -197,8 +198,9 @@ namespace U9.Formats.Objects
         public void Redo(ObjectEdit e)
         {
             if (journal != null) throw new InvalidOperationException("An edit is open.");
-            if (Data.Length != e.NewLength) Grow(e.NewLength);
+            if (Data.Length < e.NewLength) Grow(e.NewLength);
             foreach (var w in e.Writes) w.New.CopyTo(Data.AsSpan(w.At));
+            if (Data.Length != e.NewLength) Grow(e.NewLength);
             Restore(e.After, e.PagesAfter);
         }
 

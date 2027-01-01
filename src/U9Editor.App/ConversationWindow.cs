@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Avalonia;
@@ -215,6 +216,26 @@ namespace U9Editor.App
         /// <summary>Saves for the main window; false when there is no mod yet, or it cannot be written.</summary>
         public bool SaveNow() => mod != null && Write();
         public void CloseNow() { closeAnyway = true; Close(); }
+
+        /// <summary>The changed texts, each with what was in the mod when it was opened, and the mod.</summary>
+        public List<RecoveryPart> UnsavedParts()
+        {
+            static byte[] B(string s) => s == null ? null : Encoding.UTF8.GetBytes(s);
+            return unsaved.OrderBy(u => u.Key, StringComparer.Ordinal).Select(u => new RecoveryPart("conversation." + u.Key,
+                mod == null ? null : Path.Combine(host.Talks.DialogueFolder(mod), u.Key + ".txt"), RecoveryEntries.Pack(new[] { (0, new[] { B(u.Value.Text), B(u.Value.Was), B(mod) }) }))).ToList();
+        }
+
+        /// <summary>Takes a recovery copy's texts, unsaved, with the mod they were written for.</summary>
+        public void PutBack(IReadOnlyList<RecoveryPart> parts)
+        {
+            static string S(byte[] b) => b == null ? null : Encoding.UTF8.GetString(b);
+            var texts = parts.Select(p => (Name: p.Name["conversation.".Length..], Pieces: RecoveryEntries.Unpack(p.Data)[0].Pieces)).ToList();
+            unsaved.Clear();
+            foreach (var (name, p) in texts) unsaved[name] = (S(p[0]), S(p[1]));
+            FillMods(S(texts[0].Pieces[2]));
+            Show(texts[0].Name);
+            status.Text = "Restored from a recovery copy. Not saved yet.";
+        }
 
         /// <summary>Opens the conversation of a character; false when they have none.</summary>
         public bool OpenPerson(int number)

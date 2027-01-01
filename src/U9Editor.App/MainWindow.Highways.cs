@@ -69,7 +69,7 @@ namespace U9Editor.App
                         if (highways != file) return;      // another game was opened meanwhile
                         places.Take(npcSchedules?.All);        // as edited meanwhile
                         highwayPlaces = places;
-                        foreach (var ed in editors.Values.Append(editor).Where(x => x != null)) ed.HighwayPlaces = places;
+                        foreach (var ed in editors.Values.Append(editor).Where(x => x != null)) { ed.HighwayPlaces = places; ed.NoteNewPoints(); }
                         ShowHighways();
                     });
                 }

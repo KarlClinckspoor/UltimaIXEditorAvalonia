@@ -61,6 +61,9 @@ namespace U9Editor.Core
             public (int Type, byte[] Before, byte[] After)? TypeName;
             /// <summary>An NPC's record of activity.flx.</summary>
             public (int Npc, byte[] Before, byte[] After)? Schedules;
+            /// <summary>Changes of several kinds that are one step (a recovery copy taken back), in order.</summary>
+            public List<Step> Parts;
+            public bool Any(Func<Step, bool> which) => which(this) || Parts != null && Parts.Any(p => p.Any(which));
         }
 
         readonly List<Step> undo = new List<Step>(), redo = new List<Step>();
@@ -97,7 +100,7 @@ namespace U9Editor.Core
         long fixedSavedAt, nonfixedSavedAt, scriptsSavedAt, terrainSavedAt;
         long TopTouching(Func<Step, bool> touches)
         {
-            for (int i = undo.Count - 1; i >= 0; i--) if (touches(undo[i])) return undo[i].Id;
+            for (int i = undo.Count - 1; i >= 0; i--) if (undo[i].Any(touches)) return undo[i].Id;
             return 0;
         }
         bool Touches(Step s, ObjectMap m) => m != null && (s.Map == m || (s.Follow?.Any(f => f.Map == m) ?? false));
@@ -292,6 +295,7 @@ namespace U9Editor.Core
         void CheckCurrent(Step s, bool undoing)
         {
             string stale = null;
+            foreach (var p in s.Parts ?? new List<Step>()) CheckCurrent(p, undoing);
             if (s.Scripts != null)
                 foreach (var g in s.Scripts.GroupBy(x => x.Slot))
                     if (!(undoing ? g.Last().After : g.First().Before ?? Array.Empty<TriggerOp>()).AsSpan().SequenceEqual(Scripts[g.Key])) stale = $"Script {g.Key}";
@@ -319,6 +323,15 @@ namespace U9Editor.Core
             var s = undo[^1];
             CheckCurrent(s, undoing: true);
             undo.RemoveAt(undo.Count - 1);
+            TakeBack(s);
+            redo.Add(s);
+            if (s.Any(x => x.Highways != null)) HighwaysEdited?.Invoke();
+            return s.Description;
+        }
+
+        void TakeBack(Step s)
+        {
+            if (s.Parts != null) foreach (var p in Enumerable.Reverse(s.Parts)) TakeBack(p);
             if (s.Follow != null)
                 foreach (var f in Enumerable.Reverse(s.Follow)) { f.Map.Undo(f.Edit); Bump(f.Map, -1); Publish(f.Edit); }
             if (s.Terrain != null) { ApplyTerrain(s.Terrain, after: false); terrainVersion--; }
@@ -338,9 +351,6 @@ namespace U9Editor.Core
                 Bump(s.Map, -1);
                 Publish(s.Edit);
             }
-            redo.Add(s);
-            if (s.Highways != null) HighwaysEdited?.Invoke();
-            return s.Description;
         }
 
         public string Redo()
@@ -350,6 +360,15 @@ namespace U9Editor.Core
             var s = redo[^1];
             CheckCurrent(s, undoing: false);
             redo.RemoveAt(redo.Count - 1);
+            DoAgain(s);
+            undo.Add(s);
+            if (s.Any(x => x.Highways != null)) HighwaysEdited?.Invoke();
+            return s.Description;
+        }
+
+        void DoAgain(Step s)
+        {
+            if (s.Parts != null) foreach (var p in s.Parts) DoAgain(p);
             if (s.Highways is { } hr) Highways.Put(hr.After);
             if (s.Schedules is { } nr) PutSchedules(nr.Npc, nr.After);
             if (s.Character is { } cr) PutCharacter(cr.Npc, cr.Before, cr.After);
@@ -368,9 +387,6 @@ namespace U9Editor.Core
             if (s.Types != null) foreach (var t in s.Types) PutType(t.Type, t.Field, t.After);
             if (s.Follow != null)
                 foreach (var f in s.Follow) { f.Map.Redo(f.Edit); Bump(f.Map, +1); Publish(f.Edit); }
-            undo.Add(s);
-            if (s.Highways != null) HighwaysEdited?.Invoke();
-            return s.Description;
         }
 
         // ---- new objects and map links

@@ -169,6 +169,23 @@ namespace U9Editor.App
         async void Pick(string path)
         {
             if (!await MayLeave("opening another")) { FillList(); return; }
+            OpenFile(path);
+        }
+
+        public List<RecoveryPart> UnsavedParts() => ed?.UnsavedParts() ?? new();
+
+        /// <summary>Opens the file a recovery copy's saved game came from and puts its changes in, unsaved.</summary>
+        public void PutBack(RecoveryPart part)
+        {
+            if (!File.Exists(part.File)) throw new InvalidOperationException($"{part.File} is not there any more");
+            OpenFile(part.File);
+            if (ed?.Path != part.File) throw new InvalidOperationException($"{part.File} cannot be opened");
+            ed.PutBack(part.Data);
+            Show("Restored from a recovery copy. Not saved yet.");
+        }
+
+        void OpenFile(string path)
+        {
             try
             {
                 ed = SaveEditing.Open(path, host.GameRoot);

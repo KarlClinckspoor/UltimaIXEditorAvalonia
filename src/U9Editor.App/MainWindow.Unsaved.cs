@@ -140,12 +140,13 @@ namespace U9Editor.App
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { log = null; }
             var error = e.Exception;
+            string kept = CopyAfterError();
             Dispatcher.UIThread.Post(async () =>
             {
                 try
                 {
                     var what = Unsaved();
-                    string text = $"The editor ran into an unexpected error:\n{error.Message}" + (log != null ? $"\n\nThe details are in {log}." : "");
+                    string text = $"The editor ran into an unexpected error:\n{error.Message}" + (log != null ? $"\n\nThe details are in {log}." : "") + (kept != null ? "\n\n" + kept : "");
                     if (what.Count == 0) await Ask("Unexpected error", text, ("Continue", null));
                     else
                     {
