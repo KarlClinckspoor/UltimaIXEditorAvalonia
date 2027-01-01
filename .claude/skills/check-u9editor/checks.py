@@ -409,6 +409,60 @@ def one_sided(c):
     return "walls turned right stay, walls turned wrong are gone"
 
 
+@check("Building kit, open ends: a ring with a gap closed by a click on an arrow and on a piece, from any piece, a group and back by undo")
+def join_ends(c):
+    g = c.game()
+    cli("new-map", g, 91, "Joins", "--size", 128, "--ground", 265, "--underground")
+    cli("join", g, 91, "--at", "8000,8000,1073,35", "1422", "1422:2", "1422:2")
+    cards, first = (44, 62, 312, 390), (100, 165)
+    cli("join", g, 91, "--at", "9100,8000,1073,0", "1410")  # one with another across its way, a little off
+    cli("join", g, 91, "--at", "9100,8600,1073,90", "1410")
+    def ends():
+        return cli("ends", g, "--map", 91, "--all").splitlines()[0]
+    need("10 ends, 4 joined, 0 at something else, 6 open" in ends(), ends())
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 91, "--kit", 21, "--look", "62.5,62.5", "--distance", 16, "--pitch", 60, section="Building kit")
+        time.sleep(6)                                       # the ends of all pieces are read
+        closed = pixels(d.picture("1-two-arrows"), cards)
+        e.click(897, 357)                                   # the way is barred here
+        time.sleep(2)
+        e.move(*first)
+        e.settle()
+        d.picture("1b-stands-in-another")
+        e.key("Escape")
+        e.move(528, 700)
+        e.click(598, 532)
+        time.sleep(3)
+        of_map = pixels(d.picture("2-fit-from-the-map"), cards)
+        need(of_map != closed, "a click on an arrow opened no panel")
+        e.click(1142, 346)                                  # Any piece that fits
+        time.sleep(4)
+        any_piece = pixels(d.picture("3-any-piece"), cards)
+        need(any_piece != of_map, "any piece that fits shows the same")
+        e.click(*first)                                     # the bend that closes the ring
+        time.sleep(1)
+        d.picture("5-closed")
+        e.key("ctrl+z")
+        e.settle()
+        need(pixels(d.picture("6-undone"), cards) != closed, "undo did not go back to the end before")
+        e.move(528, 700)                                    # off the cards, so that Tab begins with the first
+        e.click(1142, 346)                                  # back to the map's pieces
+        e.click(1240, 302)                                  # a group instead of the map: the panel stays
+        e.key("End")
+        e.key("Up")
+        for _ in range(14): e.key("Up")
+        e.key("Return")
+        time.sleep(2)
+        d.picture("7-cave-parts")
+        e.click(*first)
+        e.settle()
+        d.picture("8-closed-again")
+        e.save()
+    need("12 ends, 8 joined" in ends(), "after closing the ring: " + ends())
+    need(len(objects(g, 91)) == 6, "there are not six pieces")
+    raise Look("2, 3: pictures from above, green where they meet, red arrows at other ends; 1b: an orange outline; 5: the status line says the loop is closed")
+
+
 @check("highways: a point dragged, a highway made of a point there is and two on the ground, a point put in and one taken out")
 def highways(c):
     g = c.game()

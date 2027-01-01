@@ -144,6 +144,16 @@ namespace U9Editor.Core
             return cat;
         }
 
+        /// <summary>A kit of certain types that no one map gives, such as a named group: it has pieces but knows no joins.</summary>
+        public static KitCatalog OfTypes(IEnumerable<int> kinds, TypeTable types, Func<int, byte[]> readModel, Func<int, string> name)
+        {
+            var cat = new KitCatalog { Map = -1 };
+            foreach (int t in kinds.Distinct())
+                if (Shape(types[t].DefaultModel, readModel) is { } box)
+                    cat.Pieces[t] = new KitPiece { Type = t, Name = name?.Invoke(t), Model = types[t].DefaultModel, BoxMin = box.Min, BoxMax = box.Max, Facing = box.Facing };
+            return cat;
+        }
+
         /// <summary>A model's bounds (visible triangles, object units), or null.</summary>
         public static (Vector3 Min, Vector3 Max)? Bounds(int model, Func<int, byte[]> readModel) =>
             Shape(model, readModel) is { } s ? (s.Min, s.Max) : null;

@@ -708,6 +708,36 @@ For walls, floors and rooms a preview shows what will be built. **Enter** builds
 
 While this section is open, dragging a piece with the Move tool snaps it too.
 
+### Joining tunnels and corridors
+
+![A ring of cave tunnels about to be closed by a bend picked from the panel](images/join.jpg)
+
+Tunnels and corridors fit end to end. While the section Building kit is open, each end that leads nowhere has an arrow, in the
+3D view and on the top-down map: red when the way is free, grey when something stands there. To start on an empty map, place a
+first piece from the list.
+
+1. Click an arrow. A panel opens with every piece that fits, seen from above and turned as it would stand. The green line is
+   where it joins, and red arrows are its other ends.
+2. Point at a picture to see the piece in the map.
+3. Click to place it. The panel goes on at the new piece's next end, so a tunnel takes one click a piece.
+
+| Key | What it does |
+|---|---|
+| Tab | the same piece by its next end, or else the next piece |
+| Enter | places the piece shown |
+| Ctrl+Z | takes the last piece out and goes back to the end before |
+| Esc | closes the panel |
+
+- **The order:** pieces that close a loop come first and say "loop". Then come those the original maps put at such an end, with
+  how often (×22). Dead ends are last.
+- **Pieces of** also lists named groups after the maps, such as Cave parts. Tick **Any piece that fits** to choose from the whole game.
+- **An orange outline** means the piece would stand in another one. You can still place it.
+- The status bar says when a loop closes, or by how much an end misses another.
+- With a **Build height** set, only the ends near that height have arrows.
+- Untick **Open ends** to hide the arrows.
+
+Turned pieces go 3 units into each other, as in the original maps; otherwise you could see out through the join.
+
 ## Scenes
 
 A scene is a chain of camera moves that trigger scripts start, such as the opening in the Avatar's house (map 14).
@@ -1309,7 +1339,7 @@ copies, as the editor does.
 |---|---|
 | Look at a map | `objects`, `links`, `scenes`, `terrain-info` |
 | Prefabs | `prefab-copy`, `prefab-paste` |
-| Kit building | `kit`, `wall`, `floor`, `room` |
+| Kit building | `kit`, `wall`, `floor`, `room`, `join`, `ends` |
 | Jumps and running times | `way` |
 | An adventure of its own | `new-map`, `start`, `start-items`, `character`, `sample` (builds Lantern Isle) |
 | Conversations | `conversation` (checks files for the Linux port) |
@@ -1333,6 +1363,7 @@ u9 objects <gamedata> <map> [fixed|nonfixed] [--type n] [--props] [--contents]
 u9 prefab-copy <gamedata> <map> <x0> <row0> <x1> <row1> <out.u9prefab> [--margin n] [--no-ground]
 u9 wall <gamedata> <map> --types 666 --corner 664 --z 1073 [--kit N] [--dry-run] x,y x,y ...
 u9 room <gamedata> <map> --types 666 --corner 664 --floor 663 --z 1073 a b c
+u9 join <gamedata> <map> --at 8000,8000,1073 1422 1422 1410 1442
 u9 way <gamedata> <map> <x,row[,z]> <x,row[,z]>
 u9 scene-do <gamedata> <map> <scene> <second> <npc> walk X ROW
 u9 new-map <gamedata> 91 "The Isle" --size 256

@@ -17,8 +17,24 @@ namespace U9Editor.Core
             var map = kind == ObjectFileKind.Fixed ? Fixed : Nonfixed;
             if (map == null) throw new InvalidOperationException($"This map has no {(kind == ObjectFileKind.Fixed ? "fixed" : "nonfixed")} object file.");
             var made = Apply(map, description ?? (plan.Count == 1 ? "place piece" : $"build {plan.Count} pieces"),
-                             () => KitBuilding.AddAll(map, source, plan));
+                             () => KitBuilding.AddAll(map, source, plan, t => TemplateFor(kind, t)));
             return made.Select(o => Objects.Of(o)).Where(o => o != null).ToList();
+        }
+
+        /// <summary>Puts one piece down, turned, in the fixed file (one undo step), as the game's maps hold its type.</summary>
+        public SceneObject PlacePiece(KitPlacement p, string description = "join piece")
+        {
+            if (Fixed == null) throw new InvalidOperationException("This map has no fixed object file.");
+            CheckPlaceable(ObjectFileKind.Fixed, p.Type);
+            var record = TemplateFor(ObjectFileKind.Fixed, p.Type);
+            int x = Math.Clamp(p.MapX, 0, Fixed.Width * ObjectMap.ChunkUnits - 1), y = Math.Clamp(p.MapY, 0, Fixed.Height * ObjectMap.ChunkUnits - 1);
+            var made = Apply(Fixed, description, () =>
+            {
+                var o = Fixed.Add(record, null, x, y, Math.Clamp(p.Z, MapObject.MinZ, MapObject.MaxZ));
+                o.SetRotation(p.Rotation);
+                return o;
+            });
+            return Objects.Of(made);
         }
 
         /// <summary>Clears the redo list (a temporary edit, such as a ghost piece, was just undone and must not come back).</summary>

@@ -48,7 +48,7 @@ namespace U9Editor.App
             public override string ToString()
             {
                 var s = Piece.Size;
-                return FormattableString.Invariant($"{Piece.Label}  ×{Piece.Count}   {s.X:0}×{s.Y:0}×{s.Z:0}");
+                return FormattableString.Invariant($"{Piece.Label}{(Piece.Count > 0 ? "  ×" + Piece.Count : "")}   {s.X:0}×{s.Y:0}×{s.Z:0}");
             }
         }
 
@@ -120,6 +120,7 @@ namespace U9Editor.App
             View.KitClick += OnKitClick;
             View.ModeChanged += () => { if (kitTool != KitTool.None && View.Mode != ViewMode.Place) StopKit("Kit building stopped."); };
             View.DragSnap = KitDragSnap;
+            InitEnds();
             // the source map's kit is read when the section is first open (Britannia's takes a second)
             KitSection.Changed += s =>
             {
@@ -132,7 +133,7 @@ namespace U9Editor.App
         {
             if (Program.KitAtStart < 0) return;
             ShowSection(KitSection);
-            KitSource.SelectedItem = (KitSource.ItemsSource as IEnumerable<MapEntry>)?.FirstOrDefault(m => m.Number == Program.KitAtStart);
+            KitSource.SelectedItem = (KitSource.ItemsSource as IEnumerable<object>)?.OfType<MapEntry>().FirstOrDefault(m => m.Number == Program.KitAtStart);
             if (kit == null) return;
             if (Program.KitPieceAtStart >= 0)
                 KitList.SelectedItem = (KitList.ItemsSource as IEnumerable<Control>)?.FirstOrDefault(c => (c.Tag as KitItem)?.Piece.Type == Program.KitPieceAtStart);
@@ -203,8 +204,9 @@ namespace U9Editor.App
             kitSource = null;
             // the sample adventure comes without the game's own maps: their pieces are read in the game it was made from
             string own = GroundTextures.OwnMaps(game.Root);
-            KitSource.ItemsSource = own == game.Root ? maps
-                : maps.Concat((GameFolder.TryOpen(own)?.Maps() ?? new List<MapEntry>()).Where(m => maps.All(h => h.Number != m.Number))).ToList();
+            var from = own == game.Root ? maps : maps.Concat((GameFolder.TryOpen(own)?.Maps() ?? new List<MapEntry>()).Where(m => maps.All(h => h.Number != m.Number)));
+            KitSource.ItemsSource = from.Cast<object>().Concat(TypeCatalog.Groups.Where(g => g.EndsWith(" parts", StringComparison.Ordinal)).Select(g => new KitGroup(g))).ToList();
+            EndsGameOpened();
             KitList.ItemsSource = null;
             KitSummary.Text = "";
         }
@@ -214,6 +216,10 @@ namespace U9Editor.App
 
         void OnKitSource(object sender, SelectionChangedEventArgs e)
         {
+            // the panel stays, with what fits of the new set
+            if (endPicked is { } at) Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (EndsOn && library != null && Find(at.Place, at.Direction) is { } end) OpenEndPanel(end); });
+            CloseEndPanel();
+            if (KitSource.SelectedItem is KitGroup group && game != null && typeTable != null) { UseKitGroup(group); return; }
             if (KitSource.SelectedItem is not MapEntry m || game == null) return;
             try
             {
@@ -235,6 +241,14 @@ namespace U9Editor.App
             {
                 KitSummary.Text = "Could not read that map: " + ex.Message;
             }
+        }
+
+        void UseKitGroup(KitGroup group)
+        {
+            kitSource = null;
+            kit = KitCatalog.OfTypes(Enumerable.Range(512, Math.Max(0, typeTable.Loaded - 512)).Where(t => TypeCatalog.GroupsOf(t, typeNames?[t]).Contains(group.Name)), typeTable, r => models?.Read(r), t => typeNames?[t]);
+            KitSummary.Text = $"{kit.Pieces.Count} kinds of piece. A group knows no joins but those of open ends.";
+            OnKitSearch(null, null);
         }
 
         void OnKitSearch(object sender, TextChangedEventArgs e)
@@ -346,11 +360,12 @@ namespace U9Editor.App
         /// <summary>The build height typed in the tab (object units), or null for "whatever is under the mouse".</summary>
         int? KitFixedHeight => int.TryParse(KitHeight.Text?.Trim(), out int z) && z >= 0 ? z : null;
 
-        void OnKitHeight(object sender, RoutedEventArgs e) => View.WorkHeight = KitFixedHeight;
+        void OnKitHeight(object sender, RoutedEventArgs e) { View.WorkHeight = KitFixedHeight; RefreshEnds(); }
         void OnKitHeightKey(object sender, KeyEventArgs e)
         {
             if (e.Key != Key.Enter) return;
             View.WorkHeight = KitFixedHeight;
+            RefreshEnds();
             StatusText.Text = View.WorkHeight is { } z ? $"Building at height {z}, in empty space too." : "Building on whatever is under the mouse.";
             View.Focus();
             e.Handled = true;

@@ -58,6 +58,7 @@ See in the picture which it is; correct the position in `checks.py`, or fix the 
 | `play_start` | Play > Play from the start with a moved start; needs `--port` |
 | `schedules` | The NPC schedules window: entries added, undone, redone, saved; with `--port`, the character walks the way in the game |
 | `measure` | The Measure tool: two places clicked, both jumps and the run, Backspace, another tool, Esc |
+| `join_ends` | Building kit, open ends: arrows, the panel of pieces that fit, a ring closed by one click, undone and closed again |
 | `one_sided` | View > As the game draws it: a room is whole from inside, and walls turned the wrong way are gone |
 | `ground` | View > What the Avatar slides on, and Ground colours > Colour by footstep sound, each alone, both, and off again |
 | `highways` | The section Highways: a point dragged, a highway made with its way back, a point put in and one taken out |

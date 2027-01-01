@@ -367,15 +367,17 @@ namespace U9Editor.Core
             return r;
         }
 
+        static bool Has(ObjectMap map, int type) => map.Objects.Any(o => !o.Removed && o.Type == type);
+
         /// <summary>Adds the pieces to a file (inside an edit the caller opened); returns the new objects.</summary>
-        public static List<MapObject> AddAll(ObjectMap target, ObjectMap source, IEnumerable<KitPlacement> plan)
+        public static List<MapObject> AddAll(ObjectMap target, ObjectMap source, IEnumerable<KitPlacement> plan, Func<int, byte[]> otherwise = null)
         {
             var made = new List<MapObject>();
             foreach (var p in plan)
             {
                 int x = Math.Clamp(p.MapX, 0, target.Width * ObjectMap.ChunkUnits - 1);
                 int y = Math.Clamp(p.MapY, 0, target.Height * ObjectMap.ChunkUnits - 1);
-                var o = target.Add(Template(target, source, p.Type), null, x, y, Math.Clamp(p.Z, MapObject.MinZ, MapObject.MaxZ));
+                var o = target.Add(otherwise != null && !Has(target, p.Type) && !(source != null && Has(source, p.Type)) ? otherwise(p.Type) : Template(target, source, p.Type), null, x, y, Math.Clamp(p.Z, MapObject.MinZ, MapObject.MaxZ));
                 o.SetRotation(p.Rotation);
                 made.Add(o);
             }

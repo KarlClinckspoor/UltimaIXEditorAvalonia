@@ -50,6 +50,8 @@ namespace U9Editor.Cli
                     case "floor" when args.Length >= 3: return KitCommands.Floor(args[1], int.Parse(args[2]), args.Skip(3).ToArray());
                     case "room" when args.Length >= 3: return KitCommands.Room(args[1], int.Parse(args[2]), args.Skip(3).ToArray());
                     case "kit" when args.Length >= 3: return KitCommands.Print(args[1], int.Parse(args[2]), args.Skip(3).ToArray());
+                    case "ends" when args.Length >= 2: return EndCommands.Print(args[1], args.Skip(2).ToArray());
+                    case "join" when args.Length >= 4: return EndCommands.Join(args[1], int.Parse(args[2]), args.Skip(3).ToArray());
                     case "script-places" when args.Length >= 3: return ScriptPlaces.Run(args[1], args.Skip(2).ToArray());
                     case "script-uses" when args.Length >= 3: return ScriptUses.Run(args[1], args[2], args.Skip(3).ToArray());
                     case "script-compile" when args.Length == 4: return ScriptCompile(args[1], int.Parse(args[2]), args[3]);
@@ -169,6 +171,11 @@ namespace U9Editor.Cli
                                              a rectangular room: first side from a towards b, depth towards c,
                                              both made whole wall steps so the walls close; corner pieces on the
                                              corners, floor tiles inside (Shame: --types 666 --corner 664 --floor 663)
+  u9 ends <gamedata> [type ...]              the open ends of tunnel and corridor pieces: place, direction, size
+  u9 ends <gamedata> --map N [--all]         a map's ends: how many meet, and the open ones (--all: every end)
+  u9 join <gamedata> <map> [--at x,y,z[,turn]] [--dry-run] type[:end] ...
+                                             pieces joined end to end: the first at a place, or at the map's last open end;
+                                             'back' goes on at the newest other open end
   u9 kit ... --thumbs DIR                    also writes a picture of each listed piece's model (and sheet.png)
   u9 scenes <gamedata> <map>                the map's in-engine scenes: camera points (type 2218) and the moves
                                              the trigger scripts chain between them, what is said, heard and done

@@ -252,9 +252,16 @@
                 <Grid ColumnDefinitions="Auto,*">
                   <TextBlock Text="Pieces of" VerticalAlignment="Center" FontSize="12" Margin="0,0,6,0" />
                   <ComboBox x:Name="KitSource" Grid.Column="1" FontSize="12" HorizontalAlignment="Stretch" SelectionChanged="OnKitSource"
-                            ToolTip.Tip="The map whose pieces you build with, joined as they are there" />
+                            ToolTip.Tip="The map whose pieces you build with, joined as they are there; or, at the end of the list, a named group of pieces" />
                 </Grid>
                 <TextBlock x:Name="KitSummary" FontSize="11" Opacity="0.7" TextWrapping="Wrap" />
+                <WrapPanel>
+                  <CheckBox x:Name="KitEnds" Content="Open ends" IsChecked="True" FontSize="12" Margin="0,0,10,0" Click="OnKitEnds"
+                            ToolTip.Tip="Arrows at the open ends of tunnels and corridors: red where nothing meets the end, grey where something else stands. Click one for the pieces that fit. With a build height, only those near it show." />
+                  <CheckBox x:Name="KitAnyPiece" Content="Any piece that fits" FontSize="12" Click="OnKitAnyPiece"
+                            ToolTip.Tip="Offers the tunnels and corridors of the whole game at an open end, not only those of the map or group above" />
+                </WrapPanel>
+                <TextBlock x:Name="KitEndsText" FontSize="11" Opacity="0.7" TextWrapping="Wrap" />
                 <TextBox x:Name="KitSearch" Watermark="Filter by name or type number" FontSize="12" TextChanged="OnKitSearch" />
               </StackPanel>
               <StackPanel DockPanel.Dock="Bottom" Spacing="4" Margin="0,6,0,0">
@@ -796,6 +803,7 @@
       <local:MapView x:Name="View" />
       <local:HighwayOverlay x:Name="HighwayLines" IsVisible="False" />
       <local:MeasureOverlay x:Name="MeasureLines" IsVisible="False" />
+      <local:EndsOverlay x:Name="EndArrows" />
       <local:GizmoOverlay x:Name="GizmoLines" />
       <Canvas IsHitTestVisible="False" ClipToBounds="True">
         <Rectangle x:Name="SelectBox" IsVisible="False" Stroke="#FFFF33E6" StrokeThickness="1.5" Fill="#22FF33E6" StrokeDashArray="4,3" />
@@ -824,6 +832,17 @@
       </Border>
       <Border x:Name="MeasurePanel" IsVisible="False" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10" Padding="10,8" Width="350" CornerRadius="6" Background="#D0202020">
         <StackPanel x:Name="MeasureText" Spacing="5" />
+      </Border>
+      <Border x:Name="EndPanel" IsVisible="False" HorizontalAlignment="Left" VerticalAlignment="Top" Width="312" Padding="8" CornerRadius="6"
+              Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" BorderBrush="#80808080" BorderThickness="1" BoxShadow="0 2 8 0 #60000000">
+        <DockPanel>
+          <DockPanel DockPanel.Dock="Top" Margin="0,0,0,2">
+            <Button x:Name="EndPanelClose" DockPanel.Dock="Right" Content="✕" FontSize="11" Padding="6,2" />
+            <TextBlock x:Name="EndPanelTitle" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
+          </DockPanel>
+          <TextBlock x:Name="EndPanelNote" DockPanel.Dock="Top" FontSize="11" Opacity="0.75" TextWrapping="Wrap" Margin="0,0,0,4" />
+          <ScrollViewer><WrapPanel x:Name="EndCards" /></ScrollViewer>
+        </DockPanel>
       </Border>
     </Grid>
   </DockPanel>

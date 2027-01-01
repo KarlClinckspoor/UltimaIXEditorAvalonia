@@ -51,7 +51,8 @@ It reads and writes the game's own files, so changes show up in the real game.
   its own turned grid. Pick a map's pieces (its "kit", with pictures of the models) and place them so they snap where
   that map joins them (a ghost follows the mouse). Or draw walls along clicked points with square corners and corner
   pillars, fill floors, or build a whole room in three clicks (walls that close, pillars, floor and ceiling), at a
-  build height for empty space. `u9 kit`, `u9 wall`, `u9 floor` and `u9 room` do the same from the command line. See
+  build height for empty space. Tunnels and corridors join by their open ends: click an arrow, pick one of the pieces that fit,
+  and go on at the next end. `u9 kit`, `u9 wall`, `u9 floor`, `u9 room` and `u9 join` do the same from the command line. See
   [docs/level-kits.md](docs/level-kits.md).
 - **Combat balance** (Game > Combat balance, Ctrl+B): how many hits the Avatar needs to kill each creature with each
   weapon, and how many each creature needs to kill the Avatar in each armour set, worked out from the game's own
@@ -136,8 +137,8 @@ the editor changes it there.
 | **Combat balance**: hits to kill each creature with each weapon, from the game's own tables and rules. | **Dialogue**: every line with its voice clip, and a live check of how the game will show it (here, a character it can't draw). |
 | ![A horned creature made in Blender walks past the Avatar in the game](docs/images/new-body.jpg) | ![The Avatar dancing in the game](docs/images/dance.jpg) |
 | **A new body** made in Blender, walking through Britain in the game by the game's own animation. | **A new animation** made in Blender: the Avatar dances in the game. |
-| ![The U9 Mod Manager with two mods applied](docs/images/modmanager.png) |  |
-| **U9 Mod Manager**: two mods applied together; `u9.exe` stays untouched. |  |
+| ![The U9 Mod Manager with two mods applied](docs/images/modmanager.png) | ![A ring of cave tunnels about to be closed](docs/images/join.jpg) |
+| **U9 Mod Manager**: two mods applied together; `u9.exe` stays untouched. | **Joining tunnels** by their open ends: the panel has the pieces that fit. |
 
 ## Status and roadmap
 

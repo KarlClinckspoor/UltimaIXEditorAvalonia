@@ -332,6 +332,7 @@ namespace U9Editor.App
             editors[editor.MapNumber] = editor;
             EndSceneForEdit();
             View.RefreshEdited(touched, structural);
+            EndsEdited();
             // zones, arrivals and scripts make the link list: rebuild it when one of them changed (undo included)
             if (current != null && (structural || touched.Any(o => o.IsLinkZone || o.IsArrival || o.Source.Type == 1111)))
             {
@@ -1194,6 +1195,7 @@ namespace U9Editor.App
             }
             if (MeasureKey(e.Key)) return true;
             if (HighwayKey(e.Key)) return true;
+            if (EndKey(e.Key)) return true;
             if (KitKey(e.Key)) return true;
             switch (e.Key)
             {

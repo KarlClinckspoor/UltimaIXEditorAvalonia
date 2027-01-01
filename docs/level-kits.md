@@ -139,6 +139,22 @@ A spatial hash keeps it fast: Britannia's 17,618 pieces take under a second.
 Arena tests `04-kit-wall` and `05-kit-room` (in the private `analysis/arena-tests`) put such a wall, and such a room
 round the start point, on a flat new map, to look at in the game.
 
+## Open ends
+
+Tunnels and corridors are cut to a few sizes of opening. `PieceEnds` (`src/U9Editor.Core/PieceEnds.cs`) finds them in the model: a
+closed outline of edges in an upright plane at the outer side, with a floor, seen from inside. `names/piece-ends.txt` corrects what
+it gets wrong. 183 types have such ends. Two ends fit when width and height are the same within 12 units.
+
+- `EndMap` (`EndJoining.cs`) says which ends of a map are joined: they face each other within 6° and are at most 24 units apart.
+  In the four levels of Covetous 414 of 439 are.
+- **Depth of a join:** on the grid the original pieces touch exactly. Turned ones mostly go 1 to 3 units into each other (the
+  median of the corridor bend 515 is 3.1). The reason is that places are whole units: a turned piece that only touches leaves a slit
+  at the join, seen in the game with a ring of 516. The editor uses 3.
+- Tested in the game (Linux port): rings of 1422 and 516, straight and at 35° and 45°, a T with dead ends, and a rise with 1448.
+  The Avatar walks through, and a goblin chased them through a run of eleven pieces over the rise.
+
+`u9 ends` lists the ends of types or of a map, `u9 join` puts pieces end to end.
+
 ## Open
 
 - **Walls drawn freehand face whichever way the run goes.** Only the Room tool turns pieces to face the room. With

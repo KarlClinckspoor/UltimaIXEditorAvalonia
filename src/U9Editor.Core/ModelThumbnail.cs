@@ -24,11 +24,12 @@ namespace U9Editor.Core
         /// <param name="samples">2 smooths the edges, 1 is quicker.</param>
         /// <param name="animation">Shows the model as at <paramref name="ms"/> in this animation.</param>
         /// <param name="box">Frames this box in model space instead of the model's own; only with a zoom.</param>
+        /// <param name="fronts">Leaves out the faces seen from behind, as the game does.</param>
         /// <param name="shift">Moves the model, as an animation's root does.</param>
         public static byte[] Render(byte[] model, Func<int, byte[]> readBitmap, int size,
                                     Dictionary<(int, int), BitmapFrame> textures = null, float azimuth = 30, float elevation = 35,
                                     int lod = 0, int? frame = null, float zoom = 0, Vector2 pan = default, int samples = 2,
-                                    ModelAnimation animation = null, double ms = 0, (Vector3 Low, Vector3 High)? box = null, Vector3 shift = default)
+                                    ModelAnimation animation = null, double ms = 0, (Vector3 Low, Vector3 High)? box = null, Vector3 shift = default, bool fronts = false)
         {
             if (model == null || !SappearModel.IsModel(model) || size < 4) return null;
             List<ModelTriangle> tris;
@@ -82,6 +83,7 @@ namespace U9Editor.Core
                 float area = (b.X - a.X) * (c.Y - a.Y) - (b.Y - a.Y) * (c.X - a.X);
                 if (Math.Abs(area) < 1e-6f) continue;
                 var n = Vector3.Cross(t.P1 - t.P0, t.P2 - t.P0);
+                if (fronts && (t.Flags & 0x400) == 0 && Vector3.Dot(n, toEye) >= 0) continue;      // fronts run clockwise
                 float shade = n.LengthSquared() > 0 ? 0.35f + 0.65f * Math.Abs(Vector3.Dot(Vector3.Normalize(n), light)) : 0.7f;
                 BitmapFrame tex = null;
                 if (t.Texture >= 0 && readBitmap != null && !textures.TryGetValue((t.Texture, frame ?? t.Frame), out tex))

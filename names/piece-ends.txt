@@ -1,0 +1,4 @@
+# Open ends of pieces that cannot be read from the model itself. An end belongs to the model, whatever type uses it.
+# model <tab> add <tab> x y z of the middle of its floor line <tab> direction out, in degrees <tab> width height
+# model <tab> drop <tab> x y z: the end read there is none
+610	add	0 -256 -16	270	256 290
