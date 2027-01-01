@@ -37,11 +37,15 @@ namespace U9Editor.App
         List<int> allPassages;
         CancellationTokenSource endsJob, cardsJob;
         EndMap endMap;
-        readonly Dictionary<(int Model, int Turn), WriteableBitmap> cardPictures = new();
+        readonly Dictionary<(int Model, int Turn, float Up), WriteableBitmap> cardPictures = new();
+        /// <summary>A type seen from a side: how far round, and from how high up.</summary>
+        sealed record CardPicture(int Type, int Azimuth, float Elevation) { public Image Image; }
         /// <summary>The ends joined at, the last one last: where to go on when a piece is undone.</summary>
         readonly List<(Vector3 Place, float Direction)> joinedAt = new();
         PlacedEnd endPicked;
-        List<(EndChoice Choice, Border Card)> cards = new();
+        /// <summary>A card of the panel: what pointing at it shows and a click does.</summary>
+        sealed record PanelCard(int Type, Border Card, Action Try, Action Put);
+        List<PanelCard> cards = new();
         int cardShown = -1;
 
         bool EndsOn => KitSection.IsOpen && KitEnds.IsChecked == true && editor?.Fixed != null && View.Stage == null;
@@ -53,13 +57,13 @@ namespace U9Editor.App
             KitSection.Changed += s => RefreshEnds();
             View.PointerMoved += (s, e) =>
             {
-                var at = EndsOn && kitTool == KitTool.None ? EndArrows.At(e.GetPosition(View)) : null;
+                var at = EndsOn && kitTool is KitTool.None or KitTool.Room ? EndArrows.At(e.GetPosition(View)) : null;
                 if (at == EndArrows.Lit) return;
                 EndArrows.Lit = at;
                 EndArrows.InvalidateVisual();
                 if (at != null) HoverText.Text = $"open end, {InWords(at)}{(at.Blocked ? ", something stands there" : "")}: click for the pieces that fit";
             };
-            View.PointerExited += (s, e) => { EndArrows.Lit = null; EndArrows.InvalidateVisual(); };
+            View.PointerExited += (s, e) => { EndArrows.Lit = null; if (roomStroke == null) EndArrows.Floor = null; EndArrows.InvalidateVisual(); };
             EndPanel.PointerExited += (s, e) => ShowCard(-1);
             EndPanelClose.Click += (s, e) => LeaveEnds();
         }
@@ -136,6 +140,7 @@ namespace U9Editor.App
         {
             if (!EndsOn || library == null || ghosting) return;
             var at = endPicked;
+            if (wallPicked?.Source.Removed == true) CloseEndPanel();
             RefreshEnds();
             if (at == null && (joinedAt.Count == 0 || Find(joinedAt[^1].Place, joinedAt[^1].Direction) == null)) return;
             // the same end when it is still open; else, after an undo, the one before, also when the last piece had closed the panel
@@ -149,8 +154,13 @@ namespace U9Editor.App
 
         bool OnEndClick(Point at)
         {
-            if (!EndsOn || kitTool != KitTool.None || library == null) return false;
-            if (EndArrows.At(at) is not { } end) { LeaveEnds(); return false; }
+            if (!EndsOn || kitTool is not (KitTool.None or KitTool.Room) || library == null) return false;
+            if (EndArrows.At(at) is not { } end)
+            {
+                LeaveEnds();
+                if (kitTool == KitTool.None && View.Mode is ViewMode.Select or ViewMode.Move) Dispatcher.UIThread.Post(WallClicked);       // once the click has selected what it hit
+                return false;
+            }
             joinedAt.Clear();
             OpenEndPanel(end);
             return true;
@@ -169,6 +179,7 @@ namespace U9Editor.App
             cardsJob?.Cancel();
             ShowCard(-1);
             endPicked = null;
+            wallPicked = null;
             EndArrows.Picked = null;
             cards = new();
             EndPanel.IsVisible = false;
@@ -178,6 +189,7 @@ namespace U9Editor.App
         void OpenEndPanel(PlacedEnd end)
         {
             ShowCard(-1);
+            wallPicked = null;
             endPicked = EndArrows.Picked = end;
             // what closes a loop comes first, and of that what opens nothing new
             var choices = EndMap.Choices(library, end, PieceSet(), joinUse).Select(c => (Choice: c, Closes: endMap.Closes(end, c))).OrderByDescending(c => c.Closes).ThenBy(c => c.Closes ? library.EndsOf(c.Choice.Type).Count(PieceLibrary.IsPassageEnd) : 0).ThenByDescending(c => c.Closes && c.Choice.Type == end.Object.Type).ToList();
@@ -190,40 +202,59 @@ namespace U9Editor.App
             cards = new();
             // as the map is seen: what is up on the screen is up in the picture
             float up = View.UpOnMap();
-            var todo = new List<(EndChoice Choice, Image Picture, int Azimuth)>();
+            var todo = new List<CardPicture>();
+            ShowMiss(end);
+            EndScroll.Offset = default;
             foreach (var (c, closes) in choices.Take(120))
             {
                 int azimuth = ((int)MathF.Round(up - c.Placement.Yaw - 90) % 360 + 360) % 360;
-                var picture = new Image { Width = CardSize, Height = CardSize, Source = cardPictures.GetValueOrDefault((library.ModelOf(c.Type), azimuth)) };
-                if (picture.Source == null) todo.Add((c, picture, azimuth));
+                var picture = CardImage(new CardPicture(c.Type, azimuth, FromAbove), todo);
                 var face = new Grid { Width = CardSize, Height = CardSize };
                 face.Children.Add(picture);
                 face.Children.Add(Marks(c, azimuth));
-                var label = new TextBlock { Text = c.Type + (closes ? "  loop" : c.Joins > 0 ? $"  ×{c.Joins}" : ""), FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center };
                 bool stands = endMap.Overlap(c.Placement) > EndMap.MostOverlap;
-                var card = new Border
-                {
-                    Margin = new Thickness(2), Padding = new Thickness(2), CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(2),
-                    BorderBrush = stands ? Brushes.DarkOrange : Brushes.Transparent, Background = new SolidColorBrush(Color.FromArgb(40, 128, 128, 128)), Cursor = new Cursor(StandardCursorType.Hand),
-                    Child = new StackPanel { Children = { face, label } },
-                };
-                ToolTip.SetTip(card, $"{Called(c.Type)}{(c.DeadEnd ? ", a dead end" : closes ? ", closes the loop" : "")}\n{(c.Joins > 0 ? $"The original maps put it here {(c.Joins == 1 ? "once" : c.Joins + " times")}." : "The original maps do not put it here.")}{(stands ? "\nIt would stand in another piece." : "")}");
-                int number = cards.Count;
-                card.PointerEntered += (s, e) => ShowCard(number);
-                card.PointerPressed += (s, e) => { if (e.GetCurrentPoint(card).Properties.IsLeftButtonPressed) { e.Handled = true; PlaceCard(number); } };
-                cards.Add((c, card));
-                EndCards.Children.Add(card);
+                AddCard(c.Type, face, c.Type + (closes ? "  loop" : c.Joins > 0 ? $"  ×{c.Joins}" : ""),
+                        $"{Called(c.Type)}{(c.DeadEnd ? ", a dead end" : closes ? ", closes the loop" : "")}\n{(c.Joins > 0 ? $"The original maps put it here {(c.Joins == 1 ? "once" : c.Joins + " times")}." : "The original maps do not put it here.")}",
+                        stands, () => TryPiece(c), () => PutPiece(c));
             }
+            AddRoomCards(end, todo);
             DrawCards(todo);
             EndPanel.IsVisible = true;
             PlaceEndPanel();
             EndArrows.InvalidateVisual();
         }
 
+        void AddCard(int type, Control face, string text, string tip, bool stands, Action attempt, Action put)
+        {
+            var card = new Border
+            {
+                Margin = new Thickness(2), Padding = new Thickness(2), CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(2),
+                BorderBrush = stands ? Brushes.DarkOrange : Brushes.Transparent, Background = new SolidColorBrush(Color.FromArgb(40, 128, 128, 128)), Cursor = new Cursor(StandardCursorType.Hand),
+                Child = new StackPanel { Children = { face, new TextBlock { Text = text, FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center } } },
+            };
+            ToolTip.SetTip(card, tip + (stands ? "\nIt would stand in another piece." : ""));
+            int number = cards.Count;
+            card.PointerEntered += (s, e) => ShowCard(number);
+            card.PointerPressed += (s, e) => { if (e.GetCurrentPoint(card).Properties.IsLeftButtonPressed) { e.Handled = true; PlaceCard(number); } };
+            cards.Add(new PanelCard(type, card, attempt, put));
+            EndCards.Children.Add(card);
+        }
+
+        const float FromAbove = 89.9f;
+
+        /// <summary>A card's picture, drawn with the others of <paramref name="todo"/> when it is not known yet.</summary>
+        Image CardImage(CardPicture p, List<CardPicture> todo)
+        {
+            p.Image = new Image { Width = CardSize, Height = CardSize, Source = cardPictures.GetValueOrDefault((library.ModelOf(p.Type), p.Azimuth, p.Elevation)) };
+            if (p.Image.Source == null) todo.Add(p);
+            return p.Image;
+        }
+
         /// <summary>The panel at the side of the view away from its arrow, all of it in sight.</summary>
         void PlaceEndPanel()
         {
-            if (endPicked == null) return;
+            if (endPicked == null && wallPicked == null) return;
+            if (endPicked == null) { DockPanelAt(View.ScreenNow() is { } g && g.Screen(MapView.OnMap(new Vector3(wallPicked.Source.MapX, wallPicked.Source.MapY, wallPicked.Source.Z + 100))) is { } w0 ? new Point(w0.X, w0.Y) : new Point(0, 0)); return; }
             if (EndArrows.PlaceOf(endPicked) is not { } at || at.X < 30 || at.Y < 30 || at.X > ViewArea.Bounds.Width - 30 || at.Y > ViewArea.Bounds.Height - 30)
             {
                 // the next end is out of sight: the view goes after it
@@ -232,6 +263,11 @@ namespace U9Editor.App
                 View.Redraw();
                 at = EndArrows.PlaceOf(endPicked) ?? new Point(ViewArea.Bounds.Width / 2, ViewArea.Bounds.Height / 2);
             }
+            DockPanelAt(at);
+        }
+
+        void DockPanelAt(Point at)
+        {
             EndPanel.MaxHeight = Math.Max(200, Math.Min(430, ViewArea.Bounds.Height - 20));
             EndPanel.Measure(new Size(EndPanel.Width, EndPanel.MaxHeight));
             double w = EndPanel.Width, h = EndPanel.DesiredSize.Height;
@@ -276,7 +312,7 @@ namespace U9Editor.App
             return canvas;
         }
 
-        void DrawCards(List<(EndChoice Choice, Image Picture, int Azimuth)> todo)
+        void DrawCards(List<CardPicture> todo)
         {
             cardsJob?.Cancel();
             if (todo.Count == 0 || game == null) return;
@@ -292,19 +328,19 @@ namespace U9Editor.App
                     using var sap = FlxArchive.Open(models);
                     using var bmp = pictures != null ? FlxArchive.Open(pictures) : null;
                     var textures = new Dictionary<(int, int), U9.Formats.Bitmaps.BitmapFrame>();
-                    foreach (var (c, picture, azimuth) in todo)
+                    foreach (var c in todo)
                     {
                         if (job.IsCancellationRequested) return;
                         int model = lib.ModelOf(c.Type);
                         var plan = lib.PlanOf(model);
-                        float zoom = CardView(plan, azimuth).Scale * Vector3.Distance(plan.Min, plan.Max) / (CardSize * 0.95f);
+                        float zoom = c.Elevation < FromAbove ? 0 : CardView(plan, c.Azimuth).Scale * Vector3.Distance(plan.Min, plan.Max) / (CardSize * 0.95f);
                         var px = ModelThumbnail.Render(model < sap.Count ? sap.Read(model) : null, b => bmp != null && b < bmp.Count ? bmp.Read(b) : null, CardSize, textures,
-                                                       azimuth, 89.9f, zoom: zoom, box: (plan.Min, plan.Max), fronts: true);
+                                                       c.Azimuth, c.Elevation, zoom: zoom, box: zoom > 0 ? (plan.Min, plan.Max) : null, fronts: true);
                         if (px == null) continue;
                         Dispatcher.UIThread.Post(() =>
                         {
-                            if (!cardPictures.TryGetValue((model, azimuth), out var b)) cardPictures[(model, azimuth)] = b = ToBitmap(px, CardSize);
-                            picture.Source = b;
+                            if (!cardPictures.TryGetValue((model, c.Azimuth, c.Elevation), out var b)) cardPictures[(model, c.Azimuth, c.Elevation)] = b = ToBitmap(px, CardSize);
+                            c.Image.Source = b;
                         });
                     }
                 }
@@ -326,28 +362,39 @@ namespace U9Editor.App
             try
             {
                 DropKitGhost();
+                DropRoomGhost();
                 EndArrows.Box = null;
                 if (number >= 0 && number < cards.Count)
                 {
-                    var (c, card) = cards[number];
-                    card.Background = new SolidColorBrush(Color.FromArgb(120, 255, 226, 70));
-                    Edit(() => View.KitIgnore = kitGhost = editor.PlacePiece(c.Placement, GhostStep));
-                    var plan = library.PlanOf(library.ModelOf(c.Type));
-                    Vector3 Corner(float x, float y, float z) => c.Placement.Position + KitCatalog.ToMap(new Vector3(x, y, z), c.Placement.Yaw);
-                    EndArrows.Box = new[] { plan.Min.Z, plan.Max.Z }.SelectMany(z => new[] { Corner(plan.Min.X, plan.Min.Y, z), Corner(plan.Max.X, plan.Min.Y, z), Corner(plan.Max.X, plan.Max.Y, z), Corner(plan.Min.X, plan.Max.Y, z) }).ToArray();
-                    EndArrows.BoxStands = endMap != null && endMap.Overlap(c.Placement) > EndMap.MostOverlap;
-                    HoverText.Text = $"{Called(c.Type)}{(EndArrows.BoxStands ? " stands in another piece" : "")}";
+                    cards[number].Card.Background = new SolidColorBrush(Color.FromArgb(120, 255, 226, 70));
+                    cards[number].Try();
                 }
             }
             finally { ghosting = false; }
             EndArrows.InvalidateVisual();
         }
 
+        void TryPiece(EndChoice c)
+        {
+            Edit(() => View.KitIgnore = kitGhost = editor.PlacePiece(c.Placement, GhostStep));
+            var plan = library.PlanOf(library.ModelOf(c.Type));
+            Vector3 Corner(float x, float y, float z) => c.Placement.Position + KitCatalog.ToMap(new Vector3(x, y, z), c.Placement.Yaw);
+            EndArrows.Box = new[] { plan.Min.Z, plan.Max.Z }.SelectMany(z => new[] { Corner(plan.Min.X, plan.Min.Y, z), Corner(plan.Max.X, plan.Min.Y, z), Corner(plan.Max.X, plan.Max.Y, z), Corner(plan.Min.X, plan.Max.Y, z) }).ToArray();
+            EndArrows.BoxStands = endMap != null && endMap.Overlap(c.Placement) > EndMap.MostOverlap;
+            HoverText.Text = $"{Called(c.Type)}{(EndArrows.BoxStands ? " stands in another piece" : "")}";
+        }
+
         void PlaceCard(int number)
         {
-            if (number < 0 || number >= cards.Count || endPicked == null) return;
-            var c = cards[number].Choice;
-            var at = endPicked;
+            if (number < 0 || number >= cards.Count) return;
+            var put = cards[number].Put;
+            ShowCard(-1);
+            put();
+        }
+
+        void PutPiece(EndChoice c)
+        {
+            if (endPicked is not { } at) return;
             CloseEndPanel();
             SceneObject made = null;
             ghosting = true;            // the ends are read once, below
@@ -356,11 +403,13 @@ namespace U9Editor.App
             if (made == null) return;
             joinedAt.Add((at.Place, at.Direction));
             View.SelectObject(made);
+            string opened = FitDoorways();
             RefreshEnds();
             UpdateTitle();
             string said = $"Placed {Called(c.Type)}";
             var mine = endMap.Ends.Where(e => e.Object == made.Source).ToList();
-            if (mine.Count(e => !e.Open) > 1) said += ": the loop is closed.";
+            if (opened != null) said += ". " + opened;
+            else if (mine.Count(e => !e.Open) > 1) said += ": the loop is closed.";
             else if (mine.Select(e => endMap.AlmostMet(e)).FirstOrDefault(m => m != null) is { } miss)
             {
                 said += FormattableString.Invariant($": an end misses another by {Math.Abs(miss.Miss.X):0} across, {Math.Abs(miss.Miss.Y):0} along the map and {Math.Abs(miss.Miss.Z):0} in height.");
@@ -382,8 +431,8 @@ namespace U9Editor.App
                 case Key.Enter when cardShown >= 0: PlaceCard(cardShown); return true;
                 case Key.Tab when cards.Count > 0:
                     // the same piece by its next end; a piece with one way only: the next card
-                    int from = Math.Max(cardShown, 0), type = cards[from].Choice.Type;
-                    var same = Enumerable.Range(0, cards.Count).Where(i => cards[i].Choice.Type == type).ToList();
+                    int from = Math.Max(cardShown, 0), type = cards[from].Type;
+                    var same = Enumerable.Range(0, cards.Count).Where(i => cards[i].Type == type).ToList();
                     int to = cardShown < 0 ? 0 : same.Count > 1 ? same[(same.IndexOf(from) + 1) % same.Count] : (from + 1) % cards.Count;
                     ShowCard(to);
                     cards[to].Card.BringIntoView();

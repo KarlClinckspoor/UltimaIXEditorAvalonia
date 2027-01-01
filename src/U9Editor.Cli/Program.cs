@@ -48,6 +48,8 @@ namespace U9Editor.Cli
                     case "character" when args.Length is 3 or 5 or 8: return AdventureCommands.Character(args);
                     case "wall" when args.Length >= 3: return KitCommands.Wall(args[1], int.Parse(args[2]), args.Skip(3).ToArray());
                     case "floor" when args.Length >= 3: return KitCommands.Floor(args[1], int.Parse(args[2]), args.Skip(3).ToArray());
+                    case "room" when args.Length >= 3 && args.Contains("--family"): return RoomCommands.Paint(args[1], int.Parse(args[2]), args.Skip(3).ToArray());
+                    case "rooms" when args.Length >= 3: return RoomCommands.List(args[1], int.Parse(args[2]));
                     case "room" when args.Length >= 3: return KitCommands.Room(args[1], int.Parse(args[2]), args.Skip(3).ToArray());
                     case "kit" when args.Length >= 3: return KitCommands.Print(args[1], int.Parse(args[2]), args.Skip(3).ToArray());
                     case "ends" when args.Length >= 2: return EndCommands.Print(args[1], args.Skip(2).ToArray());
@@ -173,6 +175,11 @@ namespace U9Editor.Cli
                                              corners, floor tiles inside (Shame: --types 666 --corner 664 --floor 663)
   u9 ends <gamedata> [type ...]              the open ends of tunnel and corridor pieces: place, direction, size
   u9 ends <gamedata> --map N [--all]         a map's ends: how many meet, and the open ones (--all: every end)
+  u9 room <gamedata> <map> --family F (--at x,y,z[,turn] | --behind T) [--squares ""0,0:3,2 4,0""] [--put ""2,0:659""] [--below] [--above] [--dry-run]
+                                             paints a room of squares as the Room tool does; --put exchanges the piece at a corner of
+                                             squares; --behind puts doorway T to the map's last open end and the room behind it;
+                                             --below and --above make the room that a hole put so leads to
+  u9 rooms <gamedata> <map>                  the painted rooms of a map
   u9 join <gamedata> <map> [--at x,y,z[,turn]] [--dry-run] type[:end] ...
                                              pieces joined end to end: the first at a place, or at the map's last open end;
                                              'back' goes on at the newest other open end

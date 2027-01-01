@@ -122,8 +122,8 @@ A spatial hash keeps it fast: Britannia's 17,618 pieces take under a second.
 - **Place:** the piece follows the mouse as a ghost and snaps; `[` and `]` turn it.
 - **Draw wall:** click the points. Enter builds, Backspace takes back a point, Esc cancels.
 - **Fill floor:** click the corners of an area, then Enter.
-- **Room:** three clicks (a fourth moves the depth), then Enter. It uses the wall pattern, the Corner piece and the
-  Room floor tile.
+- **Room:** drag squares; see "Rooms of squares" below. With "the wall pattern (three clicks)" under Rooms of, they give a
+  rectangle from the wall pattern, the Corner piece and the Room floor tile.
 - **Build height** gives the mouse a level plane to land on, for empty space. In dungeons the terrain is far below,
   so without it clicks would land there. Clicks on existing floors land on the floor itself.
 - With that section open, dragging a kit piece in Move mode snaps it too.
@@ -154,6 +154,25 @@ it gets wrong. 183 types have such ends. Two ends fit when width and height are 
   The Avatar walks through, and a goblin chased them through a run of eleven pieces over the rise.
 
 `u9 ends` lists the ends of types or of a map, `u9 join` puts pieces end to end.
+
+## Rooms of squares
+
+`names/room-families.csv` has the pieces of each kind of room with their part (tile, wall, doorway, inner or outer corner), the corners
+of a square they close, and the corridors their doorways take. `Room` (`src/U9Editor.Core/RoomMaker.cs`) works out the pieces from the
+painted squares; `MapEditor.Rooms.cs` puts them on the map and changes only what a stroke changes.
+
+- **Where pieces stand:** walls and pillars stand on the corner points of the squares, tiles in their middles. A square is 256 (caves 512).
+- **Turned rooms** use a step of 255, so that whole-unit places leave no slit.
+- **Dark caves:** wall pieces differ in thickness at each end. The room searches the variants for a run that agrees all the way round,
+  and offers only the openings that have a solution.
+- **Doorways:** corridors end exactly at the back of the doorway (96 behind the middle of a brick wall, 256 in caves). Round tunnels
+  stand 16 lower. In Covetous the makers' corridors meet their doorways just so.
+- **Two rooms on one grid** miss each other by 64 through a straight corridor, 32 round a corner. So the editor offers to move one.
+- **Holes:** the shafts have the same outline corner for corner. Floors are as far apart as the two shafts are long: 576 for
+  brick 701 over 700, 480 for mossy brick 3315 over 3317, 640 for cave 2742 over 2744. Longer shafts (2615, 2743, 3301, 5407) are placed by hand.
+- Tested in the game (Linux port): an L-shaped brick room, doorways 517, 657, 659, 661, 1175 and 1192 with narrow and wide corridors,
+  both ways; cave openings 1318 to 1320 and 1550 to 1552 with their tunnels; a goblin chasing the Avatar through three
+  doorways; a fall through each kind of hole; two rooms and their corridor at 35°, both ways.
 
 ## Open
 

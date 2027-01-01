@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using System.Numerics;
@@ -63,6 +64,8 @@ namespace U9Editor.Core
             public (int Npc, byte[] Before, byte[] After)? Schedules;
             /// <summary>Changes of several kinds that are one step (a recovery copy taken back), in order.</summary>
             public List<Step> Parts;
+            /// <summary>The rooms before and after.</summary>
+            public (ImmutableList<Room> Before, ImmutableList<Room> After)? Rooms;
             public bool Any(Func<Step, bool> which) => which(this) || Parts != null && Parts.Any(p => p.Any(which));
         }
 
@@ -111,7 +114,7 @@ namespace U9Editor.Core
         public bool FixedChanged => FixedTop != fixedSavedAt;
         public bool NonfixedChanged => NonfixedTop != nonfixedSavedAt;
         public bool ScriptsChanged => ScriptsTop != scriptsSavedAt;
-        public bool HasChanges => FixedChanged || NonfixedChanged || ScriptsChanged || TerrainChanged || BooksChanged || TypesChanged || ModelsChanged || HighwaysChanged || SchedulesChanged || CharactersChanged || TypeNamesChanged || GroupsChanged;
+        public bool HasChanges => FixedChanged || NonfixedChanged || ScriptsChanged || TerrainChanged || BooksChanged || TypesChanged || ModelsChanged || HighwaysChanged || SchedulesChanged || CharactersChanged || TypeNamesChanged || GroupsChanged || RoomsChanged;
         public string UndoDescription => undo.Count > 0 ? undo[^1].Description : null;
         public string RedoDescription => redo.Count > 0 ? redo[^1].Description : null;
 
@@ -138,6 +141,7 @@ namespace U9Editor.Core
         {
             var ways = Highways?.ToBytes();
             var markers = map == Nonfixed ? MarkersOnPoints() : null;
+            var roomsWere = rooms;
             map.BeginEdit(description);
             pendingScripts = new List<(int, TriggerOp[], TriggerOp[])>();
             T result;
@@ -145,6 +149,7 @@ namespace U9Editor.Core
             catch
             {
                 if (ways != null) Highways.Put(ways);
+                rooms = roomsWere;
                 var partial = map.EndEdit();
                 if (partial != null) map.Undo(partial);
                 foreach (var sc in Enumerable.Reverse(pendingScripts)) Scripts.Set(sc.Slot, sc.Before);
@@ -158,7 +163,7 @@ namespace U9Editor.Core
             (byte[], byte[])? waysChanged = ways == null || SameBytes(ways, waysNow) ? null : (ways, waysNow);
             if (e != null)
             {
-                undo.Add(new Step { Description = description, Map = map, Edit = e, Scripts = scripts.Count > 0 ? scripts : null, Highways = waysChanged });
+                undo.Add(new Step { Description = description, Map = map, Edit = e, Scripts = scripts.Count > 0 ? scripts : null, Highways = waysChanged, Rooms = rooms == roomsWere ? null : (roomsWere, rooms) });
                 redo.Clear();
                 Bump(map, +1);
                 if (scripts.Count > 0) scriptVersion++;
@@ -331,6 +336,7 @@ namespace U9Editor.Core
 
         void TakeBack(Step s)
         {
+            if (s.Rooms is { } ru) rooms = ru.Before;       // before the objects: what listens to them asks for the rooms
             if (s.Parts != null) foreach (var p in Enumerable.Reverse(s.Parts)) TakeBack(p);
             if (s.Follow != null)
                 foreach (var f in Enumerable.Reverse(s.Follow)) { f.Map.Undo(f.Edit); Bump(f.Map, -1); Publish(f.Edit); }
@@ -368,6 +374,7 @@ namespace U9Editor.Core
 
         void DoAgain(Step s)
         {
+            if (s.Rooms is { } rr) rooms = rr.After;
             if (s.Parts != null) foreach (var p in s.Parts) DoAgain(p);
             if (s.Highways is { } hr) Highways.Put(hr.After);
             if (s.Schedules is { } nr) PutSchedules(nr.Npc, nr.After);
@@ -702,6 +709,7 @@ namespace U9Editor.Core
                 terrainSavedAt = TerrainTop;
             }
             if (SaveGroups() is string g) written.Add(g);
+            if (SaveRooms() is string r) written.Add(r);
             return written;
         }
 

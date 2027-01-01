@@ -185,7 +185,7 @@ namespace U9Editor.App
             float terrainT = terrainHit.Hit ? Vector3.Dot(terrainHit.World - origin, dir) : float.PositiveInfinity;
             SceneObject model = null;
             float modelT = terrainT;
-            if (ModelsDrawn) model = objects.PickModel(models, space, origin, dir, terrainT, KindShown, out modelT);
+            if (ModelsDrawn) model = PickSeen(origin, dir, terrainT, KindShown, out modelT);
             float depth = terrainHit.Hit ? Vector3.Distance(Camera.Eye, terrainHit.World) : float.PositiveInfinity;
             var vp = Camera.View * Camera.Projection((float)(Bounds.Width / Math.Max(1, Bounds.Height)));
             var marker = objects.Pick(vp, Camera.Eye, (float)p.X, (float)p.Y, (float)Bounds.Width, (float)Bounds.Height, 7f, depth,
@@ -196,6 +196,13 @@ namespace U9Editor.App
             if (model != null && markerT > modelT + 0.5f) return model;
             nearest = markerT;
             return marker;
+        }
+
+        /// <summary>The model a ray meets: as the game draws them what is seen from its front, and what is seen from behind only where there is no other.</summary>
+        SceneObject PickSeen(Vector3 origin, Vector3 dir, float most, Func<SceneObject, bool> which, out float t)
+        {
+            if (State.AsGame && objects.PickModel(models, space, origin, dir, most, which, out t, fronts: true) is { } seen) return seen;
+            return objects.PickModel(models, space, origin, dir, most, which, out t);
         }
 
         ModelScene models;
@@ -279,6 +286,19 @@ namespace U9Editor.App
             return PointAt(p, null, o => StandingGround.Solid(o.Source, furnished));
         }
 
+        /// <summary>Where the mouse ray meets a level plane, whatever stands before it, in object units; null for nowhere.</summary>
+        public Vector2? LevelPointAt(Point p, float z)
+        {
+            if (space == null || !RayToHeight(p, MapSpace.WorldYFromObject(z), out var w)) return null;
+            return new Vector2(w.X, space.Row(w.Z)) * MapSpace.ObjectUnitsPerPoint;
+        }
+
+        /// <summary>A tool that takes the left mouse button for itself: asked at a press; then told of moves and of the release, with whether it was a drag.</summary>
+        public Func<Point, KeyModifiers, bool> ToolPress { get; set; }
+        public Action<Point> ToolMove { get; set; }
+        public Action<Point, bool> ToolRelease { get; set; }
+        bool toolHeld;
+
         KitPoint? PointAt(Point p, float? height, Func<SceneObject, bool> counts)
         {
             if (space == null || objects == null) return null;
@@ -294,7 +314,7 @@ namespace U9Editor.App
             SceneObject on = null;
             if (ModelsDrawn)
             {
-                var m = objects.PickModel(models, space, origin, dir, best, o => KindShown(o) && counts(o), out float mt);
+                var m = PickSeen(origin, dir, best, o => KindShown(o) && counts(o), out float mt);
                 if (m != null) { on = m; at = origin + dir * mt; }
             }
             if (at is not { } w) return null;
@@ -839,6 +859,13 @@ namespace U9Editor.App
                 return;
             }
             boxing = false;
+            if (leftDown && !panning && ToolPress?.Invoke(pressAt, e.KeyModifiers) == true)
+            {
+                toolHeld = true;
+                e.Pointer.Capture(this);
+                e.Handled = true;
+                return;
+            }
             if (leftDown && StartAxisDrag(pressAt))
             {
                 panning = false;
@@ -868,6 +895,7 @@ namespace U9Editor.App
             {
                 var d = p - lastAt;
                 if (!dragging && Math.Abs(p.X - pressAt.X) + Math.Abs(p.Y - pressAt.Y) > 4) dragging = true;
+                if (toolHeld) { ToolMove?.Invoke(p); return; }
                 if (stroking)
                 {
                     StrokeTo(p);
@@ -930,6 +958,14 @@ namespace U9Editor.App
         protected override void OnPointerReleased(PointerReleasedEventArgs e)
         {
             base.OnPointerReleased(e);
+            if (toolHeld)
+            {
+                bool dragged = dragging;
+                toolHeld = anyDown = dragging = leftDown = false;
+                e.Pointer.Capture(null);
+                ToolRelease?.Invoke(e.GetPosition(this), dragged);
+                return;
+            }
             if (stroking)
             {
                 EndStroke();

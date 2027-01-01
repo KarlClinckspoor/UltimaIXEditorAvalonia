@@ -159,6 +159,7 @@ namespace U9Editor.Core
             var copies = ApplyGroup($"copy {Count(targets.Count)}", () =>
                 targets.Select(t => t.Object.Source.Map.Duplicate(t.Object.Source, t.X, t.Y, t.Z)).ToList());
             GroupCopies(targets.Select(t => t.Object.Source).ToList(), copies);
+            RoomCopies(targets.Select(t => t.Object.Source).ToList(), copies);
             return copies.Select(c => Objects.Of(c)).Where(c => c != null).ToList();
         }
 

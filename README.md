@@ -50,8 +50,8 @@ It reads and writes the game's own files, so changes show up in the real game.
 - **Kit building** (section Building kit): build like the original dungeons, which are sections of reused pieces each laid on
   its own turned grid. Pick a map's pieces (its "kit", with pictures of the models) and place them so they snap where
   that map joins them (a ghost follows the mouse). Or draw walls along clicked points with square corners and corner
-  pillars, fill floors, or build a whole room in three clicks (walls that close, pillars, floor and ceiling), at a
-  build height for empty space. Tunnels and corridors join by their open ends: click an arrow, pick one of the pieces that fit,
+  pillars, fill floors, or paint a whole room in squares (walls, pillars, floor and ceiling stay closed), with doorways, corridors and
+  rooms below, at a build height for empty space. Tunnels and corridors join by their open ends: click an arrow, pick one of the pieces that fit,
   and go on at the next end. `u9 kit`, `u9 wall`, `u9 floor`, `u9 room` and `u9 join` do the same from the command line. See
   [docs/level-kits.md](docs/level-kits.md).
 - **Combat balance** (Game > Combat balance, Ctrl+B): how many hits the Avatar needs to kill each creature with each
@@ -139,6 +139,8 @@ the editor changes it there.
 | **A new body** made in Blender, walking through Britain in the game by the game's own animation. | **A new animation** made in Blender: the Avatar dances in the game. |
 | ![The U9 Mod Manager with two mods applied](docs/images/modmanager.png) | ![A ring of cave tunnels about to be closed](docs/images/join.jpg) |
 | **U9 Mod Manager**: two mods applied together; `u9.exe` stays untouched. | **Joining tunnels** by their open ends: the panel has the pieces that fit. |
+| ![A painted room with a doorway, a corridor and a room about to be started behind it](docs/images/rooms.jpg) |  |
+| **Painting rooms**: squares become a closed room; doorways lead on to corridors and more rooms. |  |
 
 ## Status and roadmap
 

@@ -92,6 +92,11 @@ namespace U9Editor.App
             add(items, $"{o.Called ?? "(no name)"}, type {s.Type}", null, null, null);
             line();
 
+            if (editor.RoomOf(s) is { } room)
+            {
+                add(items, "Select the whole room", () => SelectRoom(room.Room), "All its pieces: they move, turn, copy and delete as one, and it stays a room", null);
+                line();
+            }
             if (Containers.CanHold(s, typeTable, typeNames))
             {
                 var inside = editor.ContentsOf(s);

@@ -236,8 +236,8 @@ namespace U9Editor.App
             {
                 StopKit(null);
                 var later = new HashSet<string>(notWhatWasSavedSince ? c.Parts.Where(RecoveryCopies.SavedSince).Select(p => p.Name) : Array.Empty<string>());
-                // all maps' groups are in one file: they go with the objects of their map
-                foreach (var p in c.Parts.Where(p => p.Name.StartsWith("groups.", StringComparison.Ordinal) && later.Contains(p.Name)).ToList())
+                // all maps' groups are in one file, and so are their rooms: they go with the objects of their map
+                foreach (var p in c.Parts.Where(p => (p.Name.StartsWith("groups.", StringComparison.Ordinal) || p.Name.StartsWith("rooms.", StringComparison.Ordinal)) && later.Contains(p.Name)).ToList())
                     if (c.Parts.Any(x => MapPartsOf(RecoveryPart.MapOf(p.Name)).Contains(x.Name) && !later.Contains(x.Name))) later.Remove(p.Name);
                 var parts = await Task.Run(() => RecoveryCopies.PartsOf(c, p => !later.Contains(p.Name)));
                 string step = $"restoring the copy of {c.Time.ToLocalTime():HH:mm}";

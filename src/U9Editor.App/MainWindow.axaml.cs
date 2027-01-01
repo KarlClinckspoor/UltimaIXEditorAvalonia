@@ -251,6 +251,7 @@ namespace U9Editor.App
             ShowMapInfo();
             StatusText.Text = "A click selects, a drag turns the view, the wheel zooms, W/A/S/D move. Keys 1 to 5 pick a tool.";
             if (repairedOnLoad != null) StatusText.Text = $"Repaired damage left by an older version of the editor ({repairedOnLoad}). Ctrl+S writes it and keeps the old file as .before-repair.";
+            if (editor?.RoomsLetGo > 0) StatusText.Text = $"{editor.RoomsLetGo} painted room{(editor.RoomsLetGo == 1 ? " is" : "s are")} just objects now: another program changed their pieces. Nothing was taken away.";
             if (repairProblem != null) StatusText.Text = "Not checked for damage left by older versions of the editor: " + repairProblem;
         }
 
@@ -333,6 +334,7 @@ namespace U9Editor.App
             EndSceneForEdit();
             View.RefreshEdited(touched, structural);
             EndsEdited();
+            FitSoon();
             // zones, arrivals and scripts make the link list: rebuild it when one of them changed (undo included)
             if (current != null && (structural || touched.Any(o => o.IsLinkZone || o.IsArrival || o.Source.Type == 1111)))
             {
@@ -513,7 +515,8 @@ namespace U9Editor.App
             DropKitTemporaries();
             try
             {
-                string d = editor?.Undo();
+                string d = null;
+                Quietly(() => d = editor?.Undo());
                 StatusText.Text = d != null ? $"Undid {d}." : "Nothing to undo.";
             }
             catch (InvalidOperationException ex) { StatusText.Text = "Not undone: " + ex.Message; }
@@ -525,7 +528,8 @@ namespace U9Editor.App
             DropKitTemporaries();
             try
             {
-                string d = editor?.Redo();
+                string d = null;
+                Quietly(() => d = editor?.Redo());
                 StatusText.Text = d != null ? $"Redid {d}." : "Nothing to redo.";
             }
             catch (InvalidOperationException ex) { StatusText.Text = "Not redone: " + ex.Message; }

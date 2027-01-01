@@ -77,7 +77,7 @@ namespace U9Editor.Core
         /// <paramref name="hitT"/> is the distance.
         /// </summary>
         public SceneObject PickModel(ModelScene models, MapSpace space, Vector3 origin, Vector3 dir, float maxT,
-                                     Func<SceneObject, bool> visible, out float hitT)
+                                     Func<SceneObject, bool> visible, out float hitT, bool fronts = false)
         {
             SceneObject best = null;
             hitT = maxT;
@@ -90,7 +90,7 @@ namespace U9Editor.Core
                 float along = Vector3.Dot(oc, dir);
                 if (along + o.BoundRadius < 0 || along - o.BoundRadius > hitT) continue;
                 if ((oc - dir * along).LengthSquared() > o.BoundRadius * o.BoundRadius) continue;
-                float t = models.RayHit(o, ModelScene.Placement(o.Source, space), origin, dir);
+                float t = models.RayHit(o, ModelScene.Placement(o.Source, space), origin, dir, fronts);
                 if (t < hitT) { hitT = t; best = o; }
             }
             return best;

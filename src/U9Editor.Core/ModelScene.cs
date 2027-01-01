@@ -321,7 +321,8 @@ namespace U9Editor.Core
         /// Where a world ray first meets an object's model (distance along the ray, which must be normalised), or
         /// infinity: the ray goes to model space, then against the bounding box, then the triangles.
         /// </summary>
-        public float RayHit(SceneObject o, Matrix4x4 placement, Vector3 origin, Vector3 dir)
+        /// <param name="fronts">Passes through faces seen from behind, which the game does not draw.</param>
+        public float RayHit(SceneObject o, Matrix4x4 placement, Vector3 origin, Vector3 dir, bool fronts = false)
         {
             if (o.Model < 0 || !geometry.TryGetValue(o.Model, out var g) || g == null) return float.PositiveInfinity;
             if (!Matrix4x4.Invert(placement, out var inv)) return float.PositiveInfinity;
@@ -339,6 +340,8 @@ namespace U9Editor.Core
                 var b = new Vector3(v[k], v[k + 1], v[k + 2]);
                 k += VertexFloats;
                 var c = new Vector3(v[k], v[k + 1], v[k + 2]);
+                // the corners of a front run clockwise as seen
+                if (fronts && v[k + VertexFloats - 1] % 1 < 0.1f && Vector3.Dot(Vector3.Cross(b - a, c - a), d2) < 0) continue;
                 float t = Triangle(o2, d2, a, b, c);
                 if (t < best) best = t;
             }

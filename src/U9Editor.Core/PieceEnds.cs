@@ -19,7 +19,16 @@ namespace U9Editor.Core
 
         /// <summary>Openings fit when they are the same size within this.</summary>
         public const float SizeTolerance = 12;
-        public bool Fits(PieceEnd other) => Math.Abs(Width - other.Width) <= SizeTolerance && Math.Abs(Height - other.Height) <= SizeTolerance;
+        public bool Fits(PieceEnd other) => Takes.Count == 0 && other.Takes.Count == 0 ? Near(Width, Height, other) : Takes.Any(t => Near(t.Width, t.Height, other)) || other.Takes.Any(t => Near(t.Width, t.Height, this));
+        static bool Near(float width, float height, PieceEnd other) => other.Takes.Count == 0 && Math.Abs(width - other.Width) <= SizeTolerance && Math.Abs(height - other.Height) <= SizeTolerance;
+
+        /// <summary>
+        /// For a doorway, whose hole is smaller than the corridors behind it: the ends that close round it, and how much higher than the
+        /// doorway's own floor theirs lies (the round tunnels have a gutter). Empty for an end that takes its own size.
+        /// </summary>
+        public IReadOnlyList<(float Width, float Height, float Up)> Takes { get; init; } = Array.Empty<(float, float, float)>();
+        public bool IsDoor => Takes.Count > 0;
+        float UpFor(PieceEnd other) => other == null ? 0 : Takes.Where(t => Near(t.Width, t.Height, other)).Select(t => t.Up).FirstOrDefault();
 
         /// <summary>
         /// How far a piece goes into the other where they would not touch exactly: places are whole units, so a turned piece
@@ -38,7 +47,7 @@ namespace U9Editor.Core
         public static (Vector3 Position, float Yaw) Meet(Vector3 place, float direction, PieceEnd own, PieceEnd other = null)
         {
             float yaw = KitBuilding.Wrap(direction + 180 - own.Direction);
-            var p = place - KitCatalog.ToMap(own.Place, yaw);
+            var p = place - KitCatalog.ToMap(own.Place, yaw) + new Vector3(0, 0, (other?.UpFor(own) ?? 0) - own.UpFor(other));
             if (!OnGrid(direction) || !own.OnUnits || other is { OnUnits: false })
                 p -= Sink * new Vector3(MathF.Cos(direction * MathF.PI / 180), MathF.Sin(direction * MathF.PI / 180), 0);
             return (new Vector3(MathF.Round(p.X), MathF.Round(p.Y), MathF.Round(p.Z)), yaw);

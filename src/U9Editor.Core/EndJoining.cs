@@ -38,12 +38,19 @@ namespace U9Editor.Core
         readonly ConcurrentDictionary<int, IReadOnlyList<PieceEnd>> ends = new();
         readonly ConcurrentDictionary<int, FloorPlan> plans = new();
 
-        public PieceLibrary(TypeTable types, Func<int, byte[]> readModel) { this.types = types; this.readModel = readModel; }
+        readonly Dictionary<int, PieceEnd> doors = new();
+
+        public PieceLibrary(TypeTable types, Func<int, byte[]> readModel)
+        {
+            this.types = types;
+            this.readModel = readModel;
+            foreach (var p in RoomFamily.All.SelectMany(f => f.Pieces)) if (p.Door != null && ModelOf(p.Type) is > 0 and int m) doors[m] = p.Door;
+        }
 
         byte[] Model(int m) { lock (reading) return readModel(m); }
         public int ModelOf(MapObject o) => o.Model > 0 ? o.Model : ModelOf(o.Type);
         public int ModelOf(int type) => type >= 0 && type < types.Count ? types[type].DefaultModel : 0;
-        public IReadOnlyList<PieceEnd> EndsOfModel(int model) => ends.GetOrAdd(model, m => PieceEnds.Of(m, Model));
+        public IReadOnlyList<PieceEnd> EndsOfModel(int model) => ends.GetOrAdd(model, m => doors.TryGetValue(m, out var door) ? new[] { door } : PieceEnds.Of(m, Model));
         public IReadOnlyList<PieceEnd> EndsOf(int type) => EndsOfModel(ModelOf(type));
         public FloorPlan PlanOf(int model) => plans.GetOrAdd(model, m => FloorPlan.Of(m, Model));
 
@@ -51,8 +58,9 @@ namespace U9Editor.Core
         /// Whether a type is a piece of tunnel or corridor: it has an end that is no mere doorway. Doorways are cut lower, at
         /// multiples of 16; the low cave tunnels, 166 wide, are not.
         /// </summary>
-        public bool IsPassage(int type) => EndsOf(type).Any(IsPassageEnd);
-        public static bool IsPassageEnd(PieceEnd e) => e.Height >= 225 || e.Width % 16 != 0;
+        public bool IsPassage(int type) => EndsOf(type).Any(e => IsPassageEnd(e) && !e.IsDoor);
+        /// <summary>An end corridors are joined to: of a passage, or of a doorway of a room (<see cref="PieceEnd.Takes"/>).</summary>
+        public static bool IsPassageEnd(PieceEnd e) => e.IsDoor || e.Height >= 225 || e.Width % 16 != 0;
 
         /// <summary>All types of the game that are pieces of tunnel or corridor.</summary>
         public List<int> Passages()

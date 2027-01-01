@@ -35,15 +35,15 @@ namespace U9Editor.Core
             groupsPath = Path.Combine(gameRoot, GroupsFile);
             groups.Clear();
             GroupsChanged = false;
+            LoadRooms(gameRoot);
             if (ReadGroups(groupsPath).TryGetValue(MapNumber.ToString(CultureInfo.InvariantCulture), out var saved) && saved != null) TakeGroups(saved);
         }
 
         /// <summary>This map's groups as they are kept: for each, the marks of what is in it.</summary>
         string[][] GroupMarks() => groups.Select(g => g.Where(o => !o.Removed).Select(Mark).ToArray()).Where(g => g.Length > 1).ToArray();
 
-        void TakeGroups(string[][] saved)
+        Dictionary<string, Queue<MapObject>> ByMark()
         {
-            groups.Clear();
             var here = new Dictionary<string, Queue<MapObject>>();
             foreach (var o in Objects.All)
             {
@@ -52,6 +52,13 @@ namespace U9Editor.Core
                 if (!here.TryGetValue(m, out var q)) here[m] = q = new();
                 q.Enqueue(o.Source);
             }
+            return here;
+        }
+
+        void TakeGroups(string[][] saved)
+        {
+            groups.Clear();
+            var here = ByMark();
             foreach (var g in saved)
             {
                 var found = (g ?? Array.Empty<string>()).Select(m => m != null && here.TryGetValue(m, out var q) && q.Count > 0 ? q.Dequeue() : null).Where(o => o != null).ToList();

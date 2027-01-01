@@ -22,12 +22,13 @@ namespace U9Editor.App
         enum KitTool { None, Place, Wall, Floor, Room }
 
         /// <summary>The wall, floor and room tools collect points the same way.</summary>
-        bool KitDrawing => kitTool == KitTool.Wall || kitTool == KitTool.Floor || kitTool == KitTool.Room;
+        bool KitDrawing => kitTool == KitTool.Wall || kitTool == KitTool.Floor || kitTool == KitTool.Room && FamilyPicked == null;
 
         int KitTypeField(TextBox box) => int.TryParse(box.Text?.Trim(), out int t) && kit != null && kit.Pieces.ContainsKey(t) ? t : -1;
 
         void OnKitRoom(object sender, RoutedEventArgs e)
         {
+            if (FamilyPicked != null) { if (editor?.Fixed != null) StartRoomTool(); else StatusText.Text = "This map has no fixed object file."; return; }
             if (!KitReady()) return;
             if (KitPatternTypes() is not { } pattern) return;
             StopKit(null);
@@ -121,6 +122,7 @@ namespace U9Editor.App
             View.ModeChanged += () => { if (kitTool != KitTool.None && View.Mode != ViewMode.Place) StopKit("Kit building stopped."); };
             View.DragSnap = KitDragSnap;
             InitEnds();
+            InitRooms();
             // the source map's kit is read when the section is first open (Britannia's takes a second)
             KitSection.Changed += s =>
             {
@@ -166,6 +168,7 @@ namespace U9Editor.App
             }
             if (Program.KitRoomAtStart != null && editor != null)
             {
+                KitFamily.SelectedItem = FromPattern;
                 if (Program.KitFloorTypeAtStart >= 0) KitFloor.Text = Program.KitFloorTypeAtStart.ToString(CultureInfo.InvariantCulture);
                 OnKitRoom(null, null);
                 if (kitTool != KitTool.Room) return;
@@ -236,6 +239,7 @@ namespace U9Editor.App
                 (kit, kitSource) = entry;
                 KitSummary.Text = $"{kit.Pieces.Values.Sum(p => p.Count)} pieces of {kit.Pieces.Count} kinds, {kit.Joins.Count} joins; joins on a {kit.JoinStep}-unit grid.";
                 OnKitSearch(null, null);
+                SuggestFamily();
             }
             catch (Exception ex) when (ex is System.IO.IOException || ex is System.IO.InvalidDataException)
             {
@@ -427,6 +431,7 @@ namespace U9Editor.App
 
         void OnKitHover(MapView.KitPoint? point)
         {
+            if (RoomPainting && editor != null) { if (point is { } at) RoomHover(at); return; }
             if (editor == null || kit == null || point is not { } p) return;
             if (kitTool == KitTool.Place && KitPicked is { } piece)
             {
@@ -596,10 +601,11 @@ namespace U9Editor.App
         /// </summary>
         void DropKitGhost()
         {
+            DropRoomGhost();
             if (kitGhost == null) return;
             if (editor != null)
             {
-                if (editor.UndoDescription == GhostStep) { editor.Undo(); editor.ForgetRedo(); }
+                if (editor.UndoDescription == GhostStep) Quietly(() => { editor.Undo(); editor.ForgetRedo(); });
                 else if (!kitGhost.Source.Removed) Edit(() => editor.Remove(kitGhost));
             }
             kitGhost = null;
@@ -613,7 +619,7 @@ namespace U9Editor.App
             if (!wallPreview) return;
             if (editor != null)
             {
-                if (editor.UndoDescription == WallPreviewStep) { editor.Undo(); editor.ForgetRedo(); }
+                if (editor.UndoDescription == WallPreviewStep) Quietly(() => { editor.Undo(); editor.ForgetRedo(); });
                 else if (wallPreviewObjects?.Where(o => !o.Source.Removed).ToList() is { Count: > 0 } left) Edit(() => editor.RemoveGroup(left));
             }
             wallPreview = false;
@@ -640,6 +646,7 @@ namespace U9Editor.App
             wallPlan = null;
             var was = kitTool;
             kitTool = KitTool.None;
+            EndRoomStroke();
             View.KitMode = false;
             if (was != KitTool.None && View.Mode == ViewMode.Place) View.Placing = false;
             ShowMode();
@@ -652,8 +659,12 @@ namespace U9Editor.App
             if (kitTool == KitTool.None) return false;
             switch (key)
             {
+                case Key.Escape when roomStroke != null:
+                    EndRoomStroke();
+                    StatusText.Text = "Stroke cancelled.";
+                    return true;
                 case Key.Escape:
-                    StopKit(kitTool switch { KitTool.Wall => "Wall cancelled.", KitTool.Floor => "Floor cancelled.", KitTool.Room => "Room cancelled.", _ => "Placing stopped." });
+                    StopKit(kitTool switch { KitTool.Wall => "Wall cancelled.", KitTool.Floor => "Floor cancelled.", KitTool.Room => FamilyPicked != null ? "Room painting stopped. Click a wall for doorways and windows." : "Room cancelled.", _ => "Placing stopped." });
                     return true;
                 case Key.Enter when KitDrawing:
                     FinishWall();
@@ -663,8 +674,8 @@ namespace U9Editor.App
                     kitHoverPoint = kitHoverShown = null;
                     if (KitDrawPattern() is { } pattern) RefreshWallPreview(pattern);
                     return true;
-                case Key.OemOpenBrackets when kitTool == KitTool.Place:
-                case Key.OemCloseBrackets when kitTool == KitTool.Place:
+                case Key.OemOpenBrackets when kitTool == KitTool.Place || RoomPainting:
+                case Key.OemCloseBrackets when kitTool == KitTool.Place || RoomPainting:
                     float step = KitAngleStep > 0 ? KitAngleStep : 15;
                     kitYaw = KitBuilding.Wrap(kitYaw + (key == Key.OemOpenBrackets ? step : -step));
                     if (kitGhost != null) View.Preview(kitGhost, kitGhost.Source.MapX, kitGhost.Source.MapY, kitGhost.Source.Z, KitBuilding.Upright(kitYaw));

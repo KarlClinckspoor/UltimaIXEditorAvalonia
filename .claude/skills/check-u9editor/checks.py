@@ -463,6 +463,106 @@ def join_ends(c):
     raise Look("2, 3: pictures from above, green where they meet, red arrows at other ends; 1b: an orange outline; 5: the status line says the loop is closed")
 
 
+@check("Room tool: squares painted, taken away and undone, a doorway, a corridor and a room behind it")
+def paint_room(c):
+    g = c.game()
+    cli("new-map", g, 91, "Rooms", "--size", 128, "--ground", 265, "--underground")
+    def rooms():
+        return cli("rooms", g, 91)
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 91, "--kit", 10, "--look", "62.5,62.5", "--distance", 22, "--pitch", 60, section="Building kit")
+        time.sleep(5)                                       # the ends of all pieces are read
+        e.click(1280, 777)                                  # Room
+        e.drag(400, 420, 640, 600)
+        d.picture("1-painted")
+        d.xdo("keydown", "ctrl")
+        e.drag(620, 430, 640, 470)
+        d.xdo("keyup", "ctrl")
+        d.picture("2-taken-away")
+        e.key("Escape")
+        e.click(520, 375)                                   # a wall of the far side
+        time.sleep(2)
+        d.picture("3-walls")
+        e.click(850, 260)                                   # the wide archway
+        e.click(493, 360)                                   # its arrow
+        time.sleep(4)
+        e.click(760, 250)                                   # a corridor
+        time.sleep(2)
+        e.click(765, 182)                                   # Start a room here
+        time.sleep(3)
+        e.move(760, 250)
+        e.settle()
+        d.picture("4-a-room-to-start")
+        e.click(760, 250)
+        e.settle()
+        d.picture("5-started")
+        e.save()
+        said = rooms()
+        need(said.startswith("map 91: 2 rooms") and said.count("joined") == 2, "after starting a room: " + said)
+        e.key("ctrl+z")
+        e.save()
+        need(rooms().startswith("map 91: 1 rooms"), "after undo: " + rooms())
+    raise Look("1, 2: a room seen into from above, then without its corner; 3: pictures of walls; 4, 5: a room behind the corridor")
+
+
+@check("Room tool: a hole in the floor, and the room below it")
+def room_below(c):
+    g = c.game()
+    cli("new-map", g, 91, "Rooms", "--size", 128, "--ground", 265, "--underground")
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 91, "--kit", 10, "--look", "62.5,62.5", "--distance", 22, "--pitch", 60, section="Building kit")
+        time.sleep(5)
+        e.click(1280, 777)                                  # Room
+        e.drag(400, 420, 640, 600)
+        e.key("Escape")
+        e.click(500, 450)                                   # a floor tile
+        time.sleep(2)
+        e.click(968, 238)                                   # the one with a pit
+        time.sleep(2)
+        d.picture("1-hole")
+        e.click(792, 205)                                   # Make the room below
+        e.settle()
+        d.picture("2-made")
+        e.save()
+        said = cli("rooms", g, 91)
+        need(said.startswith("map 91: 2 rooms") and "1064 turned" in said and "488 turned" in said, "no room 576 lower: " + said)
+    raise Look("1: the offer in the panel")
+
+
+@check("Room tool: a room brought to the corridor that misses it, whose wall opens, and closes when the corridor is deleted")
+def bring_room(c):
+    g = c.game()
+    cli("new-map", g, 91, "More rooms", "--size", 128, "--ground", 265, "--underground")
+    cli("room", g, 91, "--family", "brick", "--at", "7600,6900,1073", "--squares", "0,0:3,2", "--put", "1,3:657")
+    cli("join", g, 91, "673")
+    cli("room", g, 91, "--family", "brick", "--at", "7650,8308,1073", "--squares", "0,0:3,2")       # 64 too far for the next corridor
+    def rooms():
+        return cli("rooms", g, 91)
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 91, "--kit", 10, "--look", "61,60", "--distance", 18, "--pitch", 60, section="Building kit")
+        time.sleep(5)
+        e.menu("v", "o")                                    # as the game draws it: one sees the floors
+        e.click(503, 397)
+        time.sleep(3)
+        e.click(760, 285)
+        time.sleep(2)
+        d.picture("1-misses")
+        e.click(767, 215)                                   # Bring that room here
+        e.settle()
+        d.picture("2-brought")
+        e.save()
+        said = rooms()
+        need("opened by its corridor, joined" in said and "12 squares, 20 pieces" in said, "after bringing the room: " + said)
+        e.click(507, 395)                                   # the corridor that came to it
+        d.picture("3-picked")
+        e.key("Delete")
+        time.sleep(1)
+        e.save()
+        need("opened by" not in rooms(), "the wall did not close: " + rooms())
+        d.picture("4-closed")
+    raise Look("1: by how much the corridor misses; 2: joined; 4: the wall is whole")
+
+
 @check("highways: a point dragged, a highway made of a point there is and two on the ground, a point put in and one taken out")
 def highways(c):
     g = c.game()

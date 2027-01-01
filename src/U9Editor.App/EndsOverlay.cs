@@ -29,6 +29,32 @@ namespace U9Editor.App
         public Vector3[] Box { get; set; }
         public bool BoxStands { get; set; }
 
+        /// <summary>The Room tool: the room whose squares show, and those of the stroke under way.</summary>
+        public Room Floor { get; set; }
+        public IReadOnlyList<(int X, int Y)> Stroke { get; set; } = Array.Empty<(int, int)>();
+        public bool Erasing { get; set; }
+        static readonly IBrush painted = Brush(Color.FromArgb(50, 90, 170, 255)), adds = Brush(Color.FromArgb(110, 90, 220, 110)), takes = Brush(Color.FromArgb(120, 235, 70, 50));
+        static readonly IPen square = new Pen(Brush(Color.FromArgb(210, 235, 245, 255)), 1).ToImmutable();
+
+        void DrawFloor(DrawingContext d, Gizmo g)
+        {
+            void Square((int X, int Y) s, IBrush fill)
+            {
+                var c = new[] { (0, 0), (1, 0), (1, 1), (0, 1) }.Select(q => g.Screen(MapView.OnMap(Floor.OnMap(s.X + q.Item1, s.Y + q.Item2)))).ToList();
+                if (c.Any(p => p == null)) return;
+                var shape = new StreamGeometry();
+                using (var q = shape.Open())
+                {
+                    q.BeginFigure(P(c[0].Value), true);
+                    foreach (var p in c.Skip(1)) q.LineTo(P(p.Value));
+                    q.EndFigure(true);
+                }
+                d.DrawGeometry(fill, square, shape);
+            }
+            foreach (var s in Floor.Squares) Square(s, painted);
+            foreach (var s in Stroke) Square(s, Erasing ? takes : adds);
+        }
+
         public EndsOverlay() { IsHitTestVisible = false; ClipToBounds = true; }
 
         static Point P(Vector2 v) => new(v.X, v.Y);
@@ -64,6 +90,7 @@ namespace U9Editor.App
         public override void Render(DrawingContext d)
         {
             if (View?.ScreenNow() is not { } g) return;
+            if (Floor != null) DrawFloor(d, g);
             if (Box != null)
             {
                 var c = Box.Select(b => g.Screen(MapView.OnMap(b))).ToArray();

@@ -59,6 +59,7 @@ their own Save, undo and redo.
 | Characters' names and homes | `runtime/NPC.FLX` |
 | Types' names | `static/TYPENAME.FLX` |
 | Groups of objects | `u9editor-groups.json`, which only the editor reads |
+| Rooms painted with the Building kit | `u9editor-rooms.json`, which only the editor reads |
 | New maps | `static/terrain.N`, `static/fixed.N`, `runtime/nonfixed.N` |
 | Where a new game starts | `u9.exe.patches.json`, never `u9.exe` itself |
 | Conversations (Linux port) | `mods/<mod>/dialogue/*.txt` |
@@ -176,7 +177,7 @@ In the View menu:
   triggers), **Characters**, **Terrain** and **Water** can each be hidden.
 - **As the game draws it: no backs of walls.** Most walls, floors and roofs have only one side, and the game leaves them out when
   seen from behind. With this on, the view does too: a wall turned the wrong way is a hole, as it would be in the game. From
-  above it also takes the roof off a dungeon. Clicks still find both sides, so you can pick what you do not see.
+  above it also takes the roof off a dungeon. A click takes what you see; where it hits only backs, it takes those.
 - **Tile grid**: a line every 16 points.
 - **Highways** draws the routes characters travel, even when the section [Highways](#highways) is folded.
 - **What the Avatar slides on, in red**: see [What the ground does](#what-the-ground-does).
@@ -690,10 +691,10 @@ first, with pictures and sizes. Below it you see where that map puts other piece
 | Place | The piece follows the mouse and snaps to pieces already there. Click to put it down. |
 | Draw wall | Click along the wall. |
 | Fill floor | Pick a floor tile, then click the corners of the area. |
-| Room | Click both ends of the first side, then the depth. A fourth click changes the depth. |
+| Room | Drag a rectangle: a closed room. See [Rooms](#rooms). |
 | Show one | Goes to a piece of this type on the map. |
 
-For walls, floors and rooms a preview shows what will be built. **Enter** builds, **Backspace** removes the last point,
+For walls and floors a preview shows what will be built. **Enter** builds, **Backspace** removes the last point,
 **Esc** cancels. Each is one undo step.
 
 - **Snap to pieces** puts a piece where the source map would put it, or else on the grid of the piece beside it.
@@ -702,11 +703,51 @@ For walls, floors and rooms a preview shows what will be built. **Enter** builds
   and to build in empty space. Enter sets it. Empty means whatever is under the mouse, and **Take** fills in the selected
   object's height.
 - **Wall pattern** lists the types a wall repeats. Picking a piece fills it in. The **Corner** piece goes at each turn, and
-  **Room floor** fills a room. For the dungeon Shame these are 666, 664 and 663.
+  **Room floor** is the tile of rooms made with **Rooms of** set to "the wall pattern (three clicks)". For the dungeon Shame these are 666, 664 and 663.
 - **Other face out:** pieces are one-sided. The game draws only the side meant to be seen; the editor draws both. Room turns
   its walls to face inwards. For a wall drawn by hand, switch on View > **As the game draws it**, and use this if the wall is gone.
 
 While this section is open, dragging a piece with the Move tool snaps it too.
+
+### Rooms
+
+![A room seen into from above, with a doorway, a corridor and the offer of a room behind it](images/rooms.jpg)
+
+The Room tool paints rooms on a grid of squares and keeps them closed: it picks and turns the walls, pillars, floor and ceiling.
+
+1. Choose the kind of wall in **Rooms of**, for example brick, mossy brick or cave. Press **Room**.
+2. Drag a rectangle. The view switches to View > **As the game draws it**, so you look into the room from above.
+3. Drag from a square of the room to add more squares. **Ctrl+drag** takes squares away. Walls and pillars follow.
+4. Press Esc when the shape is right.
+
+| While painting | What it does |
+|---|---|
+| Drag outside every room | starts a new room |
+| Freehand (tick box) | paints only the squares the mouse passes, not a rectangle |
+| `[` and `]` | turn the grid of the next room |
+| Ctrl+Z | takes one stroke back |
+
+**Doorways and windows:** click a wall. The panel shows the walls, doorways and windows of its kind. Point to try one, click to put it there.
+
+**Corridors:** a doorway has an arrow like any open end. Click it to go on with a corridor or tunnel. At the end of a corridor:
+
+- **Start a room here…** lists the doorways that fit this end. Pick one, and a small room stands behind it, at the corridor's angle.
+  Paint on from there.
+- A corridor that ends at the back of a plain wall turns that wall into a doorway. Delete the corridor and the wall closes again.
+- When a corridor nearly meets a room, the panel says by how much it misses. **Bring that room here** moves the room, with all
+  that is joined to it and stands in it, until they meet.
+
+**Levels:** click a floor and pick one with a hole in the floor or the ceiling. Then **Make the room below** or **Make the room above**
+makes the room it leads to, at the height where the two shafts touch. Brick, mossy brick and cave have such holes.
+
+Good to know:
+
+- A doorway needs a wall at least two squares long.
+- Leave one square free between two rooms side by side.
+- A piece you move, exchange or delete by hand stays as you left it when you paint on.
+- Rooms are remembered in `u9editor-rooms.json` in the game folder. The game does not read it. Without it the pieces stay, but the
+  tool no longer knows them as a room.
+- Right-click a piece > **Select the whole room** selects all its pieces. They move, turn, copy and delete as one.
 
 ### Joining tunnels and corridors
 
@@ -1339,7 +1380,7 @@ copies, as the editor does.
 |---|---|
 | Look at a map | `objects`, `links`, `scenes`, `terrain-info` |
 | Prefabs | `prefab-copy`, `prefab-paste` |
-| Kit building | `kit`, `wall`, `floor`, `room`, `join`, `ends` |
+| Kit building | `kit`, `wall`, `floor`, `room`, `rooms`, `join`, `ends` |
 | Jumps and running times | `way` |
 | An adventure of its own | `new-map`, `start`, `start-items`, `character`, `sample` (builds Lantern Isle) |
 | Conversations | `conversation` (checks files for the Linux port) |
@@ -1363,6 +1404,8 @@ u9 objects <gamedata> <map> [fixed|nonfixed] [--type n] [--props] [--contents]
 u9 prefab-copy <gamedata> <map> <x0> <row0> <x1> <row1> <out.u9prefab> [--margin n] [--no-ground]
 u9 wall <gamedata> <map> --types 666 --corner 664 --z 1073 [--kit N] [--dry-run] x,y x,y ...
 u9 room <gamedata> <map> --types 666 --corner 664 --floor 663 --z 1073 a b c
+u9 room <gamedata> <map> --family brick --at 8000,8000,1073 --squares "0,0:3,2" --put "1,3:657"
+u9 rooms <gamedata> <map>
 u9 join <gamedata> <map> --at 8000,8000,1073 1422 1422 1410 1442
 u9 way <gamedata> <map> <x,row[,z]> <x,row[,z]>
 u9 scene-do <gamedata> <map> <scene> <second> <npc> walk X ROW

@@ -154,7 +154,11 @@ namespace U9Editor.Core.Tests
             var lib = Library(root);
             var four = new EndMap(lib, Fixed(root, 19)).Ends;
             Assert.InRange(four.Count, 145, 158);
-            Assert.InRange(four.Count(e => !e.Open), 130, 140);
+            var joined = four.Where(e => !e.Open).ToList();
+            // the makers' corridors end at the doorways of their rooms too
+            Assert.InRange(joined.Count, 130, 145);
+            Assert.InRange(joined.Count(e => e.End.IsDoor), 4, 12);
+            Assert.All(joined.Where(e => e.End.IsDoor), e => Assert.False(e.Joined.End.IsDoor));
             Assert.All(four.Where(e => !e.Open), e => Assert.Same(e, e.Joined.Joined));
         }
 

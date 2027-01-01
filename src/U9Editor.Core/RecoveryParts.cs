@@ -67,7 +67,7 @@ namespace U9Editor.Core
     /// </summary>
     public sealed partial class MapEditor
     {
-        internal static readonly string[] MapParts = { "fixed", "nonfixed", "terrain", "groups" };
+        internal static readonly string[] MapParts = { "fixed", "nonfixed", "terrain", "groups", "rooms" };
         static readonly string[] SharedParts = { "scripts", "books", "types", "typenames", "characters", "schedules", "models", "highways" };
 
         /// <summary>What <see cref="Save"/> would write for this map alone, without what all maps share.</summary>
@@ -81,6 +81,7 @@ namespace U9Editor.Core
             // the places of what is in a group say which objects they are, so they go along with the objects
             if ((GroupsChanged || FixedChanged || NonfixedChanged) && (groups.Count > 0 || GroupsChanged))
                 parts.Add(new($"groups.{MapNumber}", groupsPath, JsonSerializer.SerializeToUtf8Bytes(GroupMarks())));
+            if ((RoomsChanged || FixedChanged) && (rooms.Count > 0 || RoomsChanged)) parts.Add(new($"rooms.{MapNumber}", roomsPath, JsonSerializer.SerializeToUtf8Bytes(RoomMarks())));
             return parts;
         }
 
@@ -171,6 +172,13 @@ namespace U9Editor.Core
             {
                 TakeGroups(saved);
                 GroupsChanged = regrouped = true;
+            }
+            if (Mine("rooms") is { } kept && JsonSerializer.Deserialize<KeptRoom[]>(kept) is { } its && !JsonSerializer.SerializeToUtf8Bytes(RoomMarks()).AsSpan().SequenceEqual(kept))
+            {
+                var were = rooms;
+                TakeRooms(its);
+                if (all.Parts.Count > 0) all.Parts[^1].Rooms = (were, rooms);
+                RoomsChanged = regrouped = true;
             }
             if (all.Parts.Count == 0) return regrouped;
             undo.Add(all);
