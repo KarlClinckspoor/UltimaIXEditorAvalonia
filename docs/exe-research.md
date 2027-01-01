@@ -456,6 +456,9 @@ the wizard eye (type 234), 752 for the Avatar, 753 for type 5775 (a teleport mar
 do nothing. Flags 0x4000 and 0x8000 switch coming in and
 going out off, as on trigger zones. **Medium**.
 
+A zone without flag 0x40000 never goes off. All 89 detector zones and all trigger zones of the game have it, and all but one of its timers. **High**: seven zones that differed in one thing
+each, with a standing and a lying Avatar; none ran until the flag was set (running port, 2027-01-01). A zone is also missed by an Avatar who lies, when it begins less than 39 units below the ground.
+
 **The screen's fade.** Trigger command 63 (in 0x54F850) works on the weather object at 0x13206D8: it covers the screen at once
 (0x5BEBC0), starts a slow change (0x5BE9B0: two rates and a direction) or ends the fade (0x5BEC10); 0x5BEA00 does one frame of
 it. A new game's house is made black this way and then fades in. An Avatar who is sent to another map in between never gets
@@ -753,6 +756,11 @@ its base type and so on up, else a default one (0x624370). Object flags hold the
   the markers (class 0x46E) within 0xF00 units whose links count up from there: one Bezier curve over them all, each inner
   marker twice. The lift turns from marker to marker as they are turned. Further than 16 units (24 in height) from the
   track, it goes there first. At an end it runs that marker's script 2. "Reserved 0", then "Spell FX 1" looped.
+  The lift runs its own script 1 when someone steps on it. That was seen only with the lift's link equal to its first marker's; with the first marker named in
+  property 0x3C it did not start, by stepping or by being used. It carries whoever stands on it (up 500 units and down again, and 5 points along). It starts from 2 units
+  above the ground; sunk into the ground it does not move. An Avatar sent from one lift straight onto another does not start the second. **High** for what was seen, in the running port, 2027-01-01.
+- **Shooting and hurting by script**, seen there as well: `damage(10, FIRE)` at class 0 took 10 of 30 health, without armour; a fountain (type 0x745, flag 0x4000) gave 6 of 30 back.
+  Command 2A aimed at the nearest marker of a link shoots at that marker, which makes shots straight into a place.
 - **Force field** (type 0x8EB; 0x635850, 0x635940). 0 waiting (translucency 0xE6), 1 lit up (0x80), 2 gone (0xFF). One that is gone waits again when its area is
   loaded again: order 2 sets flag 0x8000, and the handler for appearing tests 0x10000.
 - **Lights** (class 0x240; 0x6247D0). 0 the other way, 1 out, 2 lit, 4 flicker, 8 burnt out, 16 fuel. Flag 0x4000 is "lit".

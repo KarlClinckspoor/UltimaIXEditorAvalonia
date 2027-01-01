@@ -105,10 +105,11 @@ namespace U9Editor.Core
         /// A zone's record that works: the zone it is copied from may carry flags that silence it (u9.exe 0x632C40: 0x4000
         /// does nothing on entering, 0x8000 nothing on leaving, 0x10000 nothing in a state of the Avatar not looked into).
         /// </summary>
+        /// <remarks>Without flag 0x40000, which all of the game's own have, a zone never goes off: tried in the game.</remarks>
         public static byte[] Awake(byte[] zoneRecord)
         {
             var r = (byte[])zoneRecord.Clone();
-            BitConverter.TryWriteBytes(r.AsSpan(0x14), BitConverter.ToUInt32(r, 0x14) & ~0x1C000u);
+            BitConverter.TryWriteBytes(r.AsSpan(0x14), BitConverter.ToUInt32(r, 0x14) & ~0x1C000u | HelperFlag);
             return r;
         }
 

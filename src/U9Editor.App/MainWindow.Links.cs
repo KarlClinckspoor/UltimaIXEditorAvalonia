@@ -59,7 +59,8 @@ namespace U9Editor.App
                 foreach (var l in links.To(o)) LinkLines.Lines.Add((Middle(l.From), here, LinksOverlay.UsedBy, l.OnlyLooks));
                 (uses, users) = (links.Of(o).Count, links.To(o).Count);
             }
-            LinksUses.Text = o == null ? "what its scripts work on" : $"its scripts work on {uses}" + (uses > 0 && ScriptLinks.NeverRuns(o) ? ", but never run: its link number is 0" : "");
+            LinksUses.Text = o == null ? "what its scripts work on" : $"its scripts work on {uses}" + (uses > 0 && ScriptLinks.NeverRuns(o) ? ", but never run: its link number is 0" : "")
+                + (o != null && links.MapsOf(o) is { Count: > 0 } to ? $", and lead to {string.Join(", ", to.Select(n => MapInWords(n) is var w && char.IsDigit(w[0]) ? "map " + w : w))}" : "");
             LinksUsedBy.Text = o == null ? "what works on it" : $"{users} work{(users == 1 ? "s" : "")} on it";
             LinkLines.InvalidateVisual();
 

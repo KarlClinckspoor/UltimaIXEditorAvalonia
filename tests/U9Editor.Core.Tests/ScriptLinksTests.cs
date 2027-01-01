@@ -47,6 +47,7 @@ namespace U9Editor.Core.Tests
                     other:
                     each(class == any, link + 2).conceal()
                     each(class == any, link + 4).conceal()
+                    change_map(12)
                     """, TriggerNames.Build(null, null), 0);
                 Assert.True(made.Ok, string.Join("; ", made.Diagnostics));
                 foreach (int k in new[] { 0, 1, 2, 3 }) if (Cutscenes.ScriptSlots(o[0])[k] is > 0 and var slot) scripts.Set(slot, made.Ops);
@@ -57,6 +58,7 @@ namespace U9Editor.Core.Tests
             Assert.True(mine[o[1]].OnlyLooks);
             Assert.All(new[] { o[2], o[3], o[4] }, x => Assert.False(mine[x].OnlyLooks));
             Assert.Contains(links.To(o[3]), l => l.From == o[0]);
+            Assert.Equal(new[] { 12 }, links.MapsOf(o[0]));
             Assert.DoesNotContain(links.To(o[5]), l => l.From == o[0]);
         }
 

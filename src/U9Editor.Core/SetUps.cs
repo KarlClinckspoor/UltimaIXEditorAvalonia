@@ -12,13 +12,13 @@ namespace U9Editor.Core
     /// Ready-made set-ups: things that take several objects, link numbers, properties and scripts, made at once and undone as one.
     /// They are wired as the game wires its own.
     /// </summary>
-    public static class SetUps
+    public static partial class SetUps
     {
         const int LeverClass = 1022, ButtonClass = 2394, PortcullisClass = 0x409, SlidingPortcullis = 0xCD4;
 
-        /// <summary>A thing that runs its script when it is used: a lever, a button, a switch.</summary>
+        /// <summary>A thing that runs its script when it is used: a lever, a button, a switch, a plate to step on.</summary>
         public static bool IsLever(MapObject o, TypeTable types, TypeNames names) =>
-            o.Map.Kind == ObjectFileKind.Nonfixed && (types?[o.Type].Usecode is LeverClass or ButtonClass || names?[o.Type] is { } n && n.Split(' ').Any(w => w.ToLowerInvariant() is "lever" or "button" or "switch"));
+            o.Map.Kind == ObjectFileKind.Nonfixed && (types?[o.Type].Usecode is LeverClass or ButtonClass or PressurePlate || names?[o.Type] is { } n && n.Split(' ').Any(w => w.ToLowerInvariant() is "lever" or "button" or "switch"));
 
         /// <summary>A door or a gate that a script can open.</summary>
         public static bool IsDoor(MapObject o, TypeTable types) =>

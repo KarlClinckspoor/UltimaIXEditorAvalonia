@@ -39,7 +39,8 @@ It reads and writes the game's own files, so changes show up in the real game.
   edges) and cut holes; objects on the ground follow it. Change the sea level. Saves `terrain.N`.
 - **Small helpers**: torches, signs and pictures turn to face out of the wall you click; cut, paste in the same place, and repeat
   many times with a step and a turn; favourite and recent types above the lists.
-- **Ready-made set-ups**: a lever that opens a locked door, a text that opens when a thing is picked up, a way there and back
+- **Ready-made set-ups**: lifts, things that slide at a lever, stones that come and go, shooters, traps and fountains; a lever that opens a
+  locked door, a text that opens when a thing is picked up, a way there and back
   between two places or maps, and furniture that shows only while the Avatar is in the house.
 - **Fit by faces**: click the end of one wall and the end of the next, and they are flush; or bring their fronts into one plane.
 - **Houses of the game**: every building of the game to place in one go, with its furniture; or the roof and upper floor that belong to a wall.

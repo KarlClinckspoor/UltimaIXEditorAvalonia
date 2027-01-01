@@ -443,7 +443,7 @@ namespace U9Editor.Core
                 // other kind of file: the two agree for 1,336 of the 1,399 types that both have
                 var other = Templates?.Find(kind == ObjectFileKind.Fixed ? ObjectFileKind.Nonfixed : ObjectFileKind.Fixed, type);
                 bool solid = other != null ? (other[0x14] & 2) != 0 : TypeCatalog.HelperName(type) == null;
-                BitConverter.TryWriteBytes(r.AsSpan(0x14), 0xFFC00000u | (kind == ObjectFileKind.Fixed ? 1u : 0u) | (solid ? 2u : 0u));
+                BitConverter.TryWriteBytes(r.AsSpan(0x14), 0xFFC00000u | (kind == ObjectFileKind.Fixed ? 1u : 0u) | (solid ? 2u : 0u) | (kind == ObjectFileKind.Nonfixed && TypeCatalog.HelperName(type) != null ? HelperFlag : 0u));
                 if (kind == ObjectFileKind.Nonfixed && Types != null) BitConverter.TryWriteBytes(r.AsSpan(0x18), (ushort)Math.Max(0, Types[type].DefaultModel));
             }
             if (kind == ObjectFileKind.Nonfixed) BitConverter.TryWriteBytes(r.AsSpan(0x1A), (ushort)0);
@@ -502,6 +502,9 @@ namespace U9Editor.Core
         {
             if (WhyOneBody(Characters, type) is string why) throw new InvalidOperationException(why);
         }
+
+        /// <summary>The flag of invisible helpers: zones, timers, markers. They are not drawn, and scripts find them wherever they are.</summary>
+        internal const uint HelperFlag = 0x40000;
 
         /// <summary>
         /// A link number no object in this map's nonfixed file uses: one above the highest below

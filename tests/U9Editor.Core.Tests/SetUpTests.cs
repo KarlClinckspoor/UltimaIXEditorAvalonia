@@ -52,6 +52,106 @@ namespace U9Editor.Core.Tests
             Assert.Equal(used, Enumerable.Range(1, ed.Scripts.Count - 1).Count(ed.Scripts.IsUsed));
         }
 
+        static MapEditor Empty()
+        {
+            var ed = Open(9);
+            foreach (var o in ed.Objects.All.Where(o => MathF.Abs(o.Source.MapX - 60000) < 6000 && MathF.Abs(o.Source.MapY - 60000) < 6000).ToList()) ed.Remove(o);
+            return ed;
+        }
+
+        /// <summary>The scripts of the thing made: each object the machine consists of is reached by the one that should reach it.</summary>
+        static AfterScripts Run(MapEditor ed, SceneObject from, int script = 0) =>
+            AfterScripts.Of(from.Source, script, new SceneFiles(GameFolder.FindNear(AppContext.BaseDirectory).Root).World(9, ed.Nonfixed, ed.Scripts, ed.Space, ed.Types));
+
+        static System.Collections.Generic.List<SceneObject> New(MapEditor ed, int type) =>
+            ed.Objects.All.Where(o => !o.Source.Removed && o.Source.Type == type && MathF.Abs(o.Source.MapX - 60000) < 6000 && MathF.Abs(o.Source.MapY - 60000) < 6000).ToList();
+
+        [Fact]
+        public void A_lift_goes_from_the_first_place_to_the_second_as_the_game_wires_its_own()
+        {
+            var ed = Empty();
+            byte[] before = ed.Nonfixed.ToBytes();
+            var from = new Vector3(60000, 60000, ed.GroundZ(60000, 60000));
+            SetUps.LiftBetween(ed, from, from + new Vector3(0, 0, 500), SetUps.LiftStarts.SteppedOn, Array.Empty<SceneObject>(), 70);
+            var lift = Assert.Single(New(ed, 2032));
+            var track = New(ed, 1134).OrderBy(m => m.Source.Link).ToList();
+            Assert.Equal(new[] { lift.Source.Link, lift.Source.Link + 1 }, track.Select(m => m.Source.Link));
+            Assert.Equal(500, track[1].Source.Z - track[0].Source.Z);
+            Assert.DoesNotContain(ed.Nonfixed.Objects, o => !o.Removed && o.Type == 1134 && o.Link == lift.Source.Link + 2);
+            Assert.NotEqual(lift.Source.Link + 2, ed.FreeLink());        // or the next marker placed would be a third stop
+            var ends = Run(ed, lift).Changed.Single(c => c.Source == lift.Source);
+            Assert.InRange(ends.Position.Z, track[1].Source.Z - 3, track[1].Source.Z + 3);
+            ed.Undo();
+            Assert.Equal(before, ed.Nonfixed.ToBytes());
+
+            var lever = Put(ed, 1022, 60300, 60000);
+            SetUps.LiftBetween(ed, from, from + new Vector3(1000, 0, 0), SetUps.LiftStarts.ByLever, new[] { lever }, 70);
+            Assert.Contains(Run(ed, lever).Changed, c => c.Source.Type == 2032 && c.Position.X > 60900);
+            Assert.Throws<InvalidOperationException>(() => SetUps.LiftBetween(ed, from, from + new Vector3(5000, 0, 0), SetUps.LiftStarts.ByItself, Array.Empty<SceneObject>(), 70));
+            Assert.Throws<InvalidOperationException>(() => SetUps.LiftBetween(ed, from, from + new Vector3(1000, 0, 0), SetUps.LiftStarts.ByLever, new[] { lever }, 70));       // has a script now
+        }
+
+        [Fact]
+        public void Scenery_slides_as_a_loose_thing_with_its_turn_and_back_again()
+        {
+            var ed = Empty();
+            int z = ed.GroundZ(60000, 60000);
+            var rock = ed.Place(ObjectFileKind.Fixed, 5303, 60000, 60000, z);
+            var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, 1);
+            ed.Rotate(rock, turn);
+            var lever = Put(ed, 1022, 60400, 60000);
+            int scenery = ed.Fixed.Objects.Count(o => !o.Removed);
+            SetUps.Slide(ed, new[] { rock }, new[] { lever }, new Vector3(0, 600, 0), 3);
+            Assert.Equal(scenery - 1, ed.Fixed.Objects.Count(o => !o.Removed));
+            var loose = Assert.Single(New(ed, 5303));
+            Assert.True(loose.Kind == ObjectFileKind.Nonfixed && MathF.Abs(Quaternion.Dot(loose.Source.Rotation, turn)) > 0.999f && (loose.Source.Flags & 2) != 0);
+            Assert.InRange(Run(ed, lever).Changed.Single(c => c.Source == loose.Source).Position.Y, 60595, 60605);
+            // the command that slides has eight bits for the place to go to
+            Assert.All(ed.Scripts[Prop(lever, PropertySegment.OoTrigger).A].Where(o => o.Command == 0x1B), o => Assert.Contains(ed.Nonfixed.Objects, m => !m.Removed && m.Type == 1134 && m.Link == o.B >> 8));
+            ed.Undo();
+            Assert.Equal(scenery, ed.Fixed.Objects.Count(o => !o.Removed));
+            Assert.Throws<InvalidOperationException>(() => SetUps.Slide(ed, new[] { rock }, new[] { lever }, new Vector3(0, 2000, 0), 3));
+        }
+
+        [Fact]
+        public void Every_second_stone_is_away_in_turn()
+        {
+            var ed = Empty();
+            var stones = Enumerable.Range(0, 5).Select(i => Put(ed, 679, 59000 + 250 * i, 60000)).Reverse().ToList();
+            SetUps.ComeAndGo(ed, stones, true, 6);
+            var timer = Assert.Single(New(ed, 1094));
+            Assert.Equal((0x51, 1200), Prop(timer, 0x3F));
+            var row = New(ed, 679).OrderBy(s => s.Source.MapX).ToList();
+            Assert.Equal(2, row.Select(s => s.Source.Link).Distinct().Count());
+            for (int script = 0; script < 2; script++)
+            {
+                var away = Run(ed, timer, script).Changed.Where(c => !c.Shown).Select(c => row.FindIndex(r => r.Source == c.Source)).Order();
+                Assert.Equal(script == 0 ? new[] { 1, 3 } : new[] { 0, 2, 4 }, away);
+            }
+        }
+
+        [Fact]
+        public void A_zone_starts_what_shoots_or_hurts_and_stops_it()
+        {
+            var ed = Empty();
+            var at = new Vector3(60000, 60000, ed.GroundZ(60000, 60000));
+            foreach (var make in new Func<string>[] { () => SetUps.Trap(ed, at, 256, "FIRE", 10, 2), () => SetUps.Shooter(ed, at + new Vector3(0, 1200, 200), at, 384, true, false, 2), () => SetUps.Shooter(ed, at + new Vector3(0, 1200, 200), at, 384, false, true, 2) })
+            {
+                make();
+                var (zone, timer) = (Assert.Single(New(ed, Spawns.DetectorType)), Assert.Single(New(ed, 1094)));
+                Assert.Equal((3, 200), Prop(timer, 0x3F));
+                Assert.NotEqual(0u, zone.Source.Flags & 0x40000);        // without it the game never sets a zone off
+                var (comes, leaves) = Prop(zone, PropertySegment.OoTrigger);
+                int Order(int slot) => ed.Scripts[slot].Single(o => o.Command == TriggerOp.Activate).B;
+                Assert.Equal((0x8000, 0), (Order(comes), Order(leaves)));
+                var links = new ScriptLinks(new SceneFiles(GameFolder.FindNear(AppContext.BaseDirectory).Root).World(9, ed.Nonfixed, ed.Scripts, ed.Space, ed.Types));
+                Assert.Equal(timer.Source, Assert.Single(links.Of(zone.Source)).To);
+                ed.Undo();
+            }
+            SetUps.Fountain(ed, at, 0x745, 0x14000);
+            Assert.Equal(0x14000u, Assert.Single(New(ed, 0x745)).Source.Flags & 0x1C000);
+        }
+
         [Fact]
         public void A_new_thing_has_the_model_of_its_picture()
         {

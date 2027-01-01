@@ -964,6 +964,112 @@ def all_links(c):
     raise Look("1: Britannia in the middle, 42 maps; 2: 50; 3: map 45 blue, others pale, two ways out and two in first; 4: map 45 with a zone selected; 5: one way less than in 1, 45 in bold")
 
 
+@check("machines of the ready-made set-ups, made in their window and then used in the game: a lift, a boulder that slides, stones, a shooter, a trap, a fountain", port=True)
+def machines(c):
+    g = c.game()
+    cli("new-map", g, 91, "Trial", "--size", 128, "--ground", 300)
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 91, "--look", "64,64", "--distance", 30, "--pitch", 60, section="Place")
+        first = True
+        for type_, spots in ((5303, [(300, 400)]), (1022, [(420, 470)]), (679, [(150, 560), (230, 560), (310, 560)])):
+            e.click(1200, 301 if first else 313)
+            e.key("ctrl+a")
+            d.xdo("type", str(type_))
+            time.sleep(1)
+            e.click(1200, 362 if first else 415)
+            e.click(1226, 757)
+            for at_ in spots:
+                e.click(*at_)
+            e.key("Escape")
+            first = False
+        e.menu("m", "s")
+        w = Window(d, e.p, "Ready-made set-ups")
+        d.xdo("windowmove", w.id, 560, 60)
+        time.sleep(1)
+
+        def make(name, n, button, picked=(), places=(), numbers=()):
+            e.focus()
+            e.key("Escape")
+            for i, p in enumerate(picked):
+                if i:
+                    d.xdo("keydown", "ctrl")
+                e.click(*p)
+                if i:
+                    d.xdo("keyup", "ctrl")
+            w.focus()
+            w.click(60, 27 + 24 * n)
+            w.click(60, 27 + 24 * n)
+            for y, place in places:
+                w.click(251, y)
+                time.sleep(0.5)
+                e.focus()
+                e.click(*place)
+                time.sleep(0.5)
+                w.focus()
+                w.click(500, 400)     # the first click after the other window had the keys does nothing
+            for at_, number in numbers:
+                w.click(*at_, times=2)
+                w.key("ctrl+a")
+                d.xdo("type", number)
+                w.key("Tab")
+            time.sleep(0.6)
+            d.picture(name)
+            w.click(211, button)
+            time.sleep(0.5)
+            d.picture(name + "-made")
+        make("1-lift", 1, 280, places=[(100, (120, 200))], numbers=[((350, 164), "3")])
+        make("2-slide", 2, 216, picked=[(300, 395), (420, 465)], places=[(100, (420, 330))])
+        make("3-stones", 3, 172, picked=[(150, 560), (230, 560), (310, 560)])
+        make("4-shooter", 4, 328, places=[(87, (600, 620)), (149, (780, 700))])
+        make("5-trap", 5, 280, places=[(101, (120, 780))])
+        make("6-fountain", 6, 191, places=[(74, (400, 800))])
+        e.focus()
+        e.key("Escape")
+        e.save()
+        d.picture("7-all")
+    o = objects(g, 91, "nonfixed")
+    some = lambda type_: [x for x in o if x["type"] == type_]
+    near = lambda x, y: math.dist((x["x"], x["row"]), (y["x"], y["row"]))
+    need((len(some(2032)), len(some(1861)), len(some(5608)), len(some(1094))) == (1, 1, 2, 4), f"made: {[x['type'] for x in o]}")
+    lift, fountain, boulder, lever, stones = some(2032)[0], some(1861)[0], some(5303)[0], some(1022)[0], some(679)
+    trap = min(some(5608), key=lambda z: min(near(z, t) for t in some(1094)))
+    shot = next(z for z in some(5608) if z is not trap)
+    me, L, B, F, S = 0x1000063C, 0x10000640, 0x10000644, 0x10000648, 0x10000650
+    ground = lever["z"]
+    calls = at(2.5, 91, lever["x"], lever["row"] + 1, ground + 15)
+    keys = [(105, "key 38 1"), (165, "key 38 0")]                       # the first steps are for getting up
+    # walks onto the lift
+    calls += facing(7, 91, lift["x"], lift["row"] - 2, ground + 15, 180)
+    keys += [(8 * 30, "key 38 1"), (int(9.25 * 30), "key 38 0")]
+    calls += at(20, 91, lever["x"], lever["row"] + 1, ground + 15) + look_for(21, lever["x"], lever["row"], ground, 3000, 0, me)
+    for x, slot in ((lever, L), (boulder, B)):
+        calls += look_for(21, x["x"], x["row"], x["z"], 100, x["type"], slot)
+    for i, x in enumerate(stones):
+        calls += look_for(21, x["x"], x["row"], x["z"], 60, 679, S + 4 * i)
+    place, state = f"show *{B:x}+4", [f"show *{S + 4 * i:x}+14" for i in range(3)]
+    calls += [f"22 {place}", f"22 4BEE70 ecx=*{L:x} *{me:x}", f"29 {place}", f"30 4BEE70 ecx=*{L:x} *{me:x}", f"37 {place}"]
+    calls += [f"{t} {x}" for t in range(38, 51) for x in state]
+    hp = lambda t: f"{t} show *98F31C+34"
+    calls += [hp(51)] + at(52, 91, trap["x"], trap["row"], ground + 15) + [hp(53), hp(55.5)]
+    calls += facing(56, 91, fountain["x"], fountain["row"] - 1.6, ground + 15, 180) + look_for(57.5, fountain["x"], fountain["row"], fountain["z"], 100, 1861, F)
+    calls += look_for(57.5, fountain["x"], fountain["row"] - 1.6, ground, 1000, 0, me) + [hp(58), f"58 4BEE70 ecx=*{F:x} *{me:x}", hp(62)]
+    calls += at(63, 91, shot["x"], shot["row"], ground + 15) + [hp(78)]
+    ev, log = play(c.port, g, c.work / "play", calls, keys, frames=80 * 30, timeout=150)
+    up = [float(x[5]) for x in ev if x[1] == "at" and x[2] == "0" and 10 * 30 < int(x[0]) < 19.5 * 30]
+    need(375 < max(up) - ground < 400 and up[-1] == max(up), f"the lift carried the Avatar up to {max(up) - ground:.0f}, not 384, and left them at {up[-1] - ground:.0f}")
+    v = shown(log)
+    v = v[6:]                                                           # what the searches found
+    rows = [x & 0xFFFFFFFF for x in v[:3]]
+    need(rows[0] != rows[1] and rows[0] == rows[2], f"the boulder's place at the start, after the lever, after the lever again: {[hex(x) for x in rows]}")
+    away = [[bool(x & 0x40000) and bool(x & 0x100) for x in v[3 + 3 * i:6 + 3 * i]] for i in range(13)]
+    need(any(a == [True, False, True] for a in away) and any(a == [False, True, False] for a in away), f"the stones took no turns: {away}")
+    health = [x & 0xFFFF for x in v[42:45]]
+    need(health == [30, 20, 10], f"health before the trap, in it, and two seconds later: {health}")
+    rest = [x & 0xFFFF for x in v[45:]]
+    need(rest[2] < rest[3] and rest[-1] < rest[3], f"health before and after the fountain, and after the arrows: {rest[2:]}")
+    raise Look("1 to 6: each page filled in, and below what was made; 7: lift, lever, boulder, three stones and the fountain on the map")
+
+
 @check("ready-made set-ups: a lever and a locked door, a chair that shows only indoors, a text on oil, a way there and back; then used in the game", port=True)
 def set_ups(c):
     g = c.game()
@@ -988,8 +1094,8 @@ def set_ups(c):
         d.xdo("windowmove", w.id, 560, 60)
         time.sleep(1)
 
-        def make(name, x, *picked):
-            """Picks things in the view, then a tab and its button."""
+        def make(name, n, *picked):
+            """Picks things in the view, then the n-th set-up of the list."""
             e.focus()
             e.key("Escape")
             for i, p in enumerate(picked):
@@ -999,36 +1105,36 @@ def set_ups(c):
                 if i:
                     d.xdo("keyup", "ctrl")
             w.focus()
-            w.click(x, 27)
-            w.click(x, 27)
+            w.click(60, 27 + 24 * n)
+            w.click(60, 27 + 24 * n)
             time.sleep(0.5)
             d.picture(name + "-tab")
-        make("3-lever", 60, (200, 320), (435, 290))
-        w.click(50, 170)
+        make("3-lever", 0, (200, 320), (435, 290))
+        w.click(211, 151)
         time.sleep(0.5)
         d.picture("3-lever-made")
-        make("4-text", 171, (420, 642))
-        w.click(240, 140)
-        w.click(240, 140)
+        make("4-text", 7, (420, 642))
+        w.click(400, 130)
+        w.click(400, 130)
         d.xdo("type", "You found the oil.")
         time.sleep(0.6)
-        w.click(52, 246)
+        w.click(211, 228)
         time.sleep(0.5)
         d.picture("4-text-made")
-        make("6-indoors", 386, (195, 620))
-        w.click(52, 142)
+        make("6-indoors", 9, (195, 620))
+        w.click(211, 124)
         time.sleep(0.5)
         d.picture("6-indoors-made")
-        make("5-way", 283, (420, 642))
-        for y, place in ((119, (850, 800)), (151, (120, 90))):
-            w.click(69, y)
+        make("5-way", 8, (420, 642))
+        for y, place in ((101, (850, 800)), (132, (120, 90))):
+            w.click(251, y)
             time.sleep(0.5)
             e.focus()
             e.click(*place)
             time.sleep(0.5)
             w.focus()
-        w.click(69, 185)          # the first click after the other window had the keys does nothing
-        w.click(52, 207)
+        w.click(500, 300)         # the first click after the other window had the keys does nothing
+        w.click(211, 188)
         time.sleep(0.5)
         d.picture("5-way-made")
         e.focus()

@@ -25,6 +25,7 @@ namespace U9Editor.Core
         readonly SceneWorld world;
         readonly Dictionary<MapObject, Vector3> places = new();
         readonly Dictionary<int, List<MapObject>> byClass = new(), byLink = new(), byPlace = new();
+        readonly Dictionary<MapObject, SortedSet<int>> maps = new();
         readonly Dictionary<MapObject, List<ScriptLink>> from = new(), to = new();
 
         public ScriptLinks(SceneWorld world)
@@ -53,6 +54,8 @@ namespace U9Editor.Core
         static readonly IReadOnlyList<ScriptLink> none = Array.Empty<ScriptLink>();
         /// <summary>What an object's own scripts reach.</summary>
         public IReadOnlyList<ScriptLink> Of(MapObject o) => from.TryGetValue(o, out var l) ? l : none;
+        /// <summary>The other maps its scripts send the Avatar to.</summary>
+        public IReadOnlyCollection<int> MapsOf(MapObject o) => maps.TryGetValue(o, out var m) ? m : Array.Empty<int>();
         /// <summary>Whose scripts reach an object.</summary>
         public IReadOnlyList<ScriptLink> To(MapObject o) => to.TryGetValue(o, out var l) ? l : none;
         /// <summary>Where an object is, in object units; characters where a new game puts them.</summary>
@@ -112,6 +115,7 @@ namespace U9Editor.Core
                         continue;
                     case TriggerOp.ChangeMap:
                         if ((b & 0xFF) == 0 || (b & 0xFF) == world.Map) Add(At(byLink, link + op.LinkOffset).FirstOrDefault(m => world.ClassOf(m.Type) == Marker));
+                        else (maps.TryGetValue(owner, out var to) ? to : maps[owner] = new()).Add(b & 0xFF);
                         Go(i + 1);              // it goes on when there is no such marker
                         continue;
                     case 0x31: Add(Character(op.A & 0x1FFF)); Go(i + 1, picked); continue;

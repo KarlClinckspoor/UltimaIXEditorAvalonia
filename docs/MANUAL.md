@@ -275,6 +275,7 @@ counts both. A dashed arrow means that the script only looks at the object, for 
 
 - Every way through a script counts, also those that depend on a story flag.
 - The arrows show one step. A lever that starts a timer points to the timer; point at the timer to see what that does.
+- A script works only on its own map. When it sends the Avatar to another map, the corner names that map.
 - The Avatar has no arrows, as they can be anywhere. Conversations and the game's own program also work on objects; those do not show.
 - A thing with scripts but link number 0 never runs them in the game; the corner says so.
 
@@ -501,16 +502,30 @@ of its own: a walk made faster moves the legs faster, and the Avatar gets no fur
 
 ## Ready-made set-ups
 
-**Map > Ready-made set-ups** makes four things that otherwise take several objects, link numbers and scripts. Each tab says what to select in the view and shows what
-is selected now; **Make it** works once that is enough. Ctrl+Z takes a whole set-up back.
+**Map > Ready-made set-ups** makes ten things that otherwise take several objects, link numbers and scripts. Pick one in the list at the left. Its page says what to select or which places to
+click in the view, and shows what is selected now; **Make it** works once that is enough. Ctrl+Z takes a whole set-up back.
 
 - **Lever and door**: a lever, button or switch opens a door or a gate, and shuts it at the next pull. Select the lever and the door (Ctrl+click adds one). **Lock the door** keeps
   it shut to the hand, so that only the lever opens it. A lever or a door that has a script or a link number already is refused.
+- **Lift**: a platform that carries the Avatar between two places, up, down or along. Press **From** and click the ground, then **To** and click where it is to go. To go
+  straight up, leave **To** and give the height in **Higher by**. It goes when someone steps on it, as most of the game's own do, at each use of a lever you select, or
+  all the time. At most 30 points, and nothing solid may be in its way: it stops there.
+- **Sliding things**: select a boulder, a part of a wall or up to twelve things, and a lever. They slide to the place you click and back at the next use. At most ten points.
+- **Coming and going**: select stones, platforms or a bridge in parts. Every second one is away in turn, along the row, or all go and come together.
+- **Shooter**: arrows or fireballs from one place into another, as long as the Avatar is there. Aimed at the Avatar they mostly hit; aimed at the middle of the place, one
+  can dodge them. Put a statue, or a hole in the wall, where they come from. At most 16 points.
+- **Trap**: a place that hurts on coming in, and again as long as the Avatar stays. Nothing of it shows, so put spikes, a fire or an odd floor there.
+- **Fountain**: gives a fifth of the full health or mana when the Avatar uses it, or poison.
 - **Text on pick-up**: write the text; it opens when the Avatar picks the thing up, and the game stands still until it is closed.
 - **There and back**: press **First place** and click the ground, then **Second place** and click there. The second may be on another map: open it in between. Whoever
   walks into one place comes out three points beside the other. On two maps each has its own undo.
 - **Only indoors**: select the furniture together with the house or room round it. A zone of that size shows the furniture when the Avatar comes in and hides it when the
   Avatar leaves, as the game does in its own houses. Scenery, people and things with a link number are left as they are.
+
+Scripts cannot reach scenery. What is to slide, or to come and go, is therefore made again as a loose thing in the same place; that is part of the same undo step. A
+lever can also be a button, a switch or a pressure plate, and several can work the same lift or the same sliding things.
+
+[Script lines](#script-lines-what-works-on-what) (K) show what was wired to what.
 
 The scripts made here are ordinary ones: [Trigger scripts](#trigger-scripts) shows and changes them.
 
