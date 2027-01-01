@@ -632,6 +632,119 @@ def what_changed(c):
     raise Look("1: three changes on map 9 Britannia: moved by height, gone, ground; 2: the big tree selected")
 
 
+@check("ready-made set-ups: a lever and a locked door, a chair that shows only indoors, a text on oil, a way there and back; then used in the game", port=True)
+def set_ups(c):
+    g = c.game()
+    cli("new-map", g, 91, "Trial", "--size", 128, "--ground", 300)
+    spots = {1022: (200, 330), 3645: (420, 330), 2187: (200, 650), 968: (420, 650)}
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 91, "--look", "64,64", "--distance", 6, "--pitch", 40, section="Place")
+        for n, (type_, at_) in enumerate(spots.items()):
+            e.click(1200, 301 if n == 0 else 313)
+            e.key("ctrl+a")
+            d.xdo("type", str(type_))
+            time.sleep(1)
+            e.click(1200, 362 if n == 0 else 415)
+            e.click(1226, 757)
+            e.click(*at_)
+            e.key("Escape")
+        time.sleep(1)
+        d.picture("1-placed")
+        e.menu("m", "s")
+        w = Window(d, e.p, "Ready-made set-ups")
+        d.picture("2-window")
+        d.xdo("windowmove", w.id, 560, 60)
+        time.sleep(1)
+
+        def make(name, x, *picked):
+            """Picks things in the view, then a tab and its button."""
+            e.focus()
+            e.key("Escape")
+            for i, p in enumerate(picked):
+                if i:
+                    d.xdo("keydown", "ctrl")
+                e.click(*p)
+                if i:
+                    d.xdo("keyup", "ctrl")
+            w.focus()
+            w.click(x, 27)
+            w.click(x, 27)
+            time.sleep(0.5)
+            d.picture(name + "-tab")
+        make("3-lever", 60, (200, 320), (435, 290))
+        w.click(50, 170)
+        time.sleep(0.5)
+        d.picture("3-lever-made")
+        make("4-text", 171, (420, 642))
+        w.click(240, 140)
+        w.click(240, 140)
+        d.xdo("type", "You found the oil.")
+        time.sleep(0.6)
+        w.click(52, 246)
+        time.sleep(0.5)
+        d.picture("4-text-made")
+        make("6-indoors", 386, (195, 620))
+        w.click(52, 142)
+        time.sleep(0.5)
+        d.picture("6-indoors-made")
+        make("5-way", 283, (420, 642))
+        for y, place in ((119, (850, 800)), (151, (120, 90))):
+            w.click(69, y)
+            time.sleep(0.5)
+            e.focus()
+            e.click(*place)
+            time.sleep(0.5)
+            w.focus()
+        w.click(69, 185)          # the first click after the other window had the keys does nothing
+        w.click(52, 207)
+        time.sleep(0.5)
+        d.picture("5-way-made")
+        e.focus()
+        e.save()
+        need(not e.p.poll(), "the editor stopped")
+    o = objects(g, 91, "nonfixed")
+    need(len(o) == 9, f"the map holds {len(o)} objects, not the four, the zone round the chair, and two zones with two arrivals")
+    one = lambda type_: next(x for x in o if x["type"] == type_)
+    lever, door, chair, oil, zones = one(1022), one(3645), one(2187), one(968), [x for x in o if x["type"] == 1111]
+    me, L, D, T, C = 0x1000063C, 0x10000640, 0x10000644, 0x10000648, 0x1000064C
+    calls = at(3, 91, lever["x"], lever["row"] + 1, lever["z"] + 10)
+    for x, slot in ((lever, L), (door, D), (chair, C)):
+        calls += look_for(4, x["x"], x["row"], x["z"], 200, x["type"], slot)
+    calls += look_for(4, lever["x"], lever["row"], lever["z"], 3000, 0, me)
+    see = lambda t: [f"{t} show *{D:x}+14", f"{t} show *{C:x}+14"]
+    calls += see(5) + [f"6 4BEE70 ecx=*{D:x} *{me:x}"] + see(9)                                   # the door by hand
+    calls += [f"10 4BEE70 ecx=*{L:x} *{me:x}"] + see(14) + [f"15 4BEE70 ecx=*{L:x} *{me:x}"] + see(19)        # the lever, twice
+    calls += at(20, 91, chair["x"] + 0.6, chair["row"], chair["z"] + 10) + see(23)
+    calls += at(24, 91, 80, 80, lever["z"] + 10) + see(27)
+    for t, z in zip((29, 34), zones):
+        calls += at(t, 91, z["x"], z["row"], z["z"] + 5)
+    calls += at(40, 91, oil["x"] + 0.6, oil["row"], oil["z"] + 10)
+    calls += [x for x in look_for(41, oil["x"], oil["row"], oil["z"], 200, 968, T) if " show " not in x]          # only now: objects move in memory when the Avatar goes far
+    calls += [f"42 4C3910 ecx=0x1000065C *{T:x}", "42 poke 1000065C $", "42 44CEB0 ecx=0x1000065C"]
+    keys = [(45 * 30, "key 38 1"), (47 * 30, "key 38 0"), (48 * 30, "key 27 1"), (48 * 30 + 3, "key 27 0"), (50 * 30, "key 38 1"), (52 * 30, "key 38 0")]
+    # a new game has no backpack for the oil to go into: give one, and play it as a mod
+    cli("start-items", g, 5259, 5299, 946, 5268)
+    player, env = c.game("clean"), dict(os.environ, U9MM_HOME=str(c.work / "manager"))
+    mods = lambda *a: run("dotnet", MODCLI, *a, env=env)
+    mods("make", g, c.work / "trial.u9mod", "--id", "test.set-ups", "--name", "Set-ups")
+    mods("import", c.work / "trial.u9mod")
+    mods("apply", player, "test.set-ups")
+    ev, log = play(c.port, player, c.work / "play", calls, keys, frames=54 * 30, program="u9-mod.exe", timeout=150)
+    where = {int(x[0]): (float(x[3]) / UNITS, float(x[4]) / UNITS) for x in ev if x[1] == "at" and x[2] == "0"}
+    spot = lambda t: where[max(f for f in where if f <= t * 30)]
+    away = lambda p, q: math.dist(p, q)
+    got = [v for v in shown(log)][-12:]
+    opened, hidden = [bool(v & 0x20000) for v in got[0::2]], [bool(v & 0x40000) for v in got[1::2]]
+    need(opened[:4] == [False, False, True, False], f"the locked door stood open at the start, after a hand, after the lever, after the lever again: {opened[:4]}")
+    need(hidden == [True, True, True, True, False, True], f"the chair was hidden: {hidden}")
+    for t, here, there in ((32, zones[0], zones[1]), (37, zones[1], zones[0])):
+        far = away(spot(t), (there["x"], there["row"]))
+        need(2 < far < 4, f"the way came out {far:.1f} points from the other place")
+    still, free = away(spot(44.5), spot(47.5)), away(spot(49.5), spot(53))
+    need(still < 0.1 and free > 1, f"the Avatar walked {still:.1f} points while the text was open and {free:.1f} after it")
+    raise Look("1: lever, door, chair, oil. 3 to 6: a tab each, what is selected in words, and what was made below")
+
+
 @check("small helpers: a torch and a banner turned out of walls, a favourite and recent types above the list, repeat, cut and paste in the same place")
 def small_helpers(c):
     g = c.game()
@@ -660,11 +773,11 @@ def small_helpers(c):
         e.key("Escape")
         e.key("ctrl+shift+d")
         w = Window(d, e.p, "Repeat")
-        time.sleep(1)
+        time.sleep(3)
         d.picture("3-repeat")
         w.click(45, 293)
         w.click(45, 293)
-        time.sleep(1)
+        time.sleep(3)
         d.picture("4-repeated")
         w.key("Escape")
         e.focus()

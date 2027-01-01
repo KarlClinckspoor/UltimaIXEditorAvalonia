@@ -38,6 +38,8 @@ It reads and writes the game's own files, so changes show up in the real game.
   edges) and cut holes; objects on the ground follow it. Change the sea level. Saves `terrain.N`.
 - **Small helpers**: torches, signs and pictures turn to face out of the wall you click; cut, paste in the same place, and repeat
   many times with a step and a turn; favourite and recent types above the lists.
+- **Ready-made set-ups**: a lever that opens a locked door, a text that opens when a thing is picked up, a way there and back
+  between two places or maps, and furniture that shows only while the Avatar is in the house.
 - **What I changed**: everything that differs from the original game, map by map: objects new, moved, changed and gone, the
   ground, scripts. A double-click goes there. Also as `u9 changes`.
 - **Scatter**: trees, rocks, flowers and grass strewn with a brush, with a distance between them, a slope limit, and never in

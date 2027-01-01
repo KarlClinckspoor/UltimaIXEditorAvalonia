@@ -467,6 +467,21 @@ Every object of this type opens it at a type.
 - **Place** goes to the section Place with the type picked, **Find all** lists its objects on every map, and **Change values…**
   goes to its values in the section Every object of this type.
 
+## Ready-made set-ups
+
+**Map > Ready-made set-ups** makes four things that otherwise take several objects, link numbers and scripts. Each tab says what to select in the view and shows what
+is selected now; **Make it** works once that is enough. Ctrl+Z takes a whole set-up back.
+
+- **Lever and door**: a lever, button or switch opens a door or a gate, and shuts it at the next pull. Select the lever and the door (Ctrl+click adds one). **Lock the door** keeps
+  it shut to the hand, so that only the lever opens it. A lever or a door that has a script or a link number already is refused.
+- **Text on pick-up**: write the text; it opens when the Avatar picks the thing up, and the game stands still until it is closed.
+- **There and back**: press **First place** and click the ground, then **Second place** and click there. The second may be on another map: open it in between. Whoever
+  walks into one place comes out three points beside the other. On two maps each has its own undo.
+- **Only indoors**: select the furniture together with the house or room round it. A zone of that size shows the furniture when the Avatar comes in and hides it when the
+  Avatar leaves, as the game does in its own houses. Scenery, people and things with a link number are left as they are.
+
+The scripts made here are ordinary ones: [Trigger scripts](#trigger-scripts) shows and changes them.
+
 ## Map links
 
 The section Map links lists the doors, caves and teleports to other maps. A link is an invisible zone on this map; its script

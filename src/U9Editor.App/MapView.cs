@@ -344,13 +344,25 @@ namespace U9Editor.App
         /// <summary>The length, depth and height of an object along its own sides, or of several along the map's.</summary>
         public (Vector3 Along, Vector3 Deep, Vector3 Up) SizeOf(IReadOnlyList<SceneObject> list)
         {
+            if (list.Count == 1 && ModelBox(list[0].Model) is { } b)
+            {
+                var m = ModelScene.Placement(list[0].Source, space);
+                var s = b.Max - b.Min;
+                return (ToMap(Vector3.TransformNormal(new(s.X, 0, 0), m)), ToMap(Vector3.TransformNormal(new(0, s.Y, 0), m)), ToMap(Vector3.TransformNormal(new(0, 0, s.Z), m)));
+            }
+            var (low, high) = BoxOf(list);
+            var all = high - low;
+            return (new(all.X, 0, 0), new(0, all.Y, 0), new(0, 0, all.Z));
+        }
+
+        /// <summary>The box round objects as they stand, in object units.</summary>
+        public (Vector3 Low, Vector3 High) BoxOf(IReadOnlyList<SceneObject> list)
+        {
             Vector3 low = new(float.MaxValue), high = new(float.MinValue);
             foreach (var o in list)
             {
                 if (ModelBox(o.Model) is not { } b) { var p = new Vector3(o.Source.MapX, o.Source.MapY, o.Source.Z); low = Vector3.Min(low, p); high = Vector3.Max(high, p); continue; }
                 var m = ModelScene.Placement(o.Source, space);
-                var s = b.Max - b.Min;
-                if (list.Count == 1) return (ToMap(Vector3.TransformNormal(new(s.X, 0, 0), m)), ToMap(Vector3.TransformNormal(new(0, s.Y, 0), m)), ToMap(Vector3.TransformNormal(new(0, 0, s.Z), m)));
                 for (int i = 0; i < 8; i++)
                 {
                     var w = Vector3.Transform(new((i & 1) == 0 ? b.Min.X : b.Max.X, (i & 2) == 0 ? b.Min.Y : b.Max.Y, (i & 4) == 0 ? b.Min.Z : b.Max.Z), m);
@@ -358,8 +370,7 @@ namespace U9Editor.App
                     low = Vector3.Min(low, p); high = Vector3.Max(high, p);
                 }
             }
-            var all = high - low;
-            return (new(all.X, 0, 0), new(0, all.Y, 0), new(0, 0, all.Z));
+            return (low, high);
         }
 
         // ---- pasting a prefab: its footprint follows the mouse, a click pastes it there

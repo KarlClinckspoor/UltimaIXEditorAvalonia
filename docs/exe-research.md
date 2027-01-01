@@ -742,7 +742,8 @@ its base type and so on up, else a default one (0x624370). Object flags hold the
   It turns about its own axis: -z, +z, -y; the other way with flag 0x4000; a quarter turn takes 1 s, 3 s for types 0x13F0
   and 0x13F1, 4 s for 0x125C and 0x125D. An opening door does not stop at the quarter turn: that angle is given to the
   mover, but not the flag (0x10) that makes the mover heed it, so the door turns until it hits something. Measured: 89,
-  95, 95, 110, 128, 146 and 175 degrees. A closing door has the flag, and stops when shut. Flag 0x20000 is "open". A door with flag 1 and no property 0x3D stays. Order 0
+  95, 95, 110, 128, 146 and 175 degrees. A closing door has the flag, and stops when shut. Flag 0x20000 is "open". Flag 0x8000 is the lock: the Avatar's hand leaves the door shut, a script's order
+  opens it (tried in the running port with type 3645 and a lever, 2027-01-01). A door with flag 1 and no property 0x3D stays. Order 0
   starts a timer (0x63CC30) that shuts the door after 30 s; order 1 ends it, order 2 does not. "Transition" is cut off
   when the door is open; "Close" is played when it is shut.
 - **Lift** (class 0x7F0; 0x62AF30, track 0x505700, 0x506000, 0x5063F0). Order: bits 0-1 stop, start, the other way than it

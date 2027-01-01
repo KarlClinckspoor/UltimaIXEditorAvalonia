@@ -416,6 +416,8 @@ namespace U9Editor.Core
             if (r != null && kind == ObjectFileKind.Nonfixed && TypeCatalog.HelperName(type) == null && (BitConverter.ToUInt32(r, 0x14) & StandingGround.Hidden) != 0)
                 BitConverter.TryWriteBytes(r.AsSpan(0x14), BitConverter.ToUInt32(r, 0x14) & ~StandingGround.AbsentFlags);
             if (r != null && r.Length != map.RecordSize) r = null;
+            // some of a type wear another model, such as a door of map 9's 44 that is a round stone elsewhere: a new one has the type's own, as its picture shows
+            if (r != null && kind == ObjectFileKind.Nonfixed && Types != null && type < Types.Count && Types[type].DefaultModel is > 0 and int usual) BitConverter.TryWriteBytes(r.AsSpan(0x18), (ushort)usual);
             if (r == null)
             {
                 r = new byte[map.RecordSize];

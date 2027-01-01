@@ -1239,6 +1239,7 @@ namespace U9Editor.App
                     return true;
                 case Key.I: SetEyedropper(!View.Eyedropper); return true;
                 case Key.Escape:
+                    if (placePicked >= 0) { placePicked = -1; StatusText.Text = "No place picked."; return true; }
                     if (View.Paste != null) StopPasting();
                     else if (View.Eyedropper) { SetEyedropper(false); StatusText.Text = "Eyedropper put away."; }
                     else if (View.Brush != null) { BrushToggle.IsChecked = false; OnBrushToggle(null, null); }

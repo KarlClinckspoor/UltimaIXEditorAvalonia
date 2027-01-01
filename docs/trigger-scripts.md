@@ -25,6 +25,9 @@ A script is a list of 6-byte ops `(u16 op, u16 A, u16 B)` in `static/TRIGGERS.FL
 - **End:** command 0xFF. It is required: the game copies 0x1FE bytes (85 ops) into its buffer whatever the
   record's length, so a record without an end runs into stale ops. Shipped scripts 58 and 631 have none.
 
+The class is what counts when the script names a link number too: an order to "3645" (a door type whose class is 1096) with
+the door's link did nothing in the running port, the same order to 1096 opened it.
+
 State while a script runs:
 
 | State | What it is |
