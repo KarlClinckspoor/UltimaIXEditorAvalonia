@@ -899,6 +899,16 @@ body, the step up and the drop. Numbers below are for full size; the Avatar's ow
 - What is seen is the root movement of animation 479, 480 or 481 (192, 96 and 48 units long), whichever is nearest to the
   distance, stretched to it (0x583870, 0x57CA00, 0x581680). This curve is never tested against anything. A jump takes 1.33 s.
 
+**Jumps in the game's own dungeons** (Linux port, 2027-01-01). 645 jumps planned with the rules above in Wrong, Covetous, the Valley
+of Souls and the Abyss, each then made in the running port from a standing Avatar.
+- Planned as blocked: 380 of 381 did not arrive. Planned as free: of those with an aim at most 120 below the start, about three of four
+  arrived (147 of about 200), in the Valley of Souls 77 of 83. The others stood still or came down early; why is open. The plan counted doors as open and left out
+  creatures.
+- With an aim more than 120 below, the Avatar mostly did not jump at all (62 of 66), though the limit down was read as a cut to 150.
+  **Medium**: seen only on edges of these dungeons, not on a test map.
+- A new game begins with the Avatar in bed. Put on another map from there by a call, they still lie: their place reads 39 units lower and to
+  the side, and a jump goes only about 26 units. Tests need a start of their own.
+
 **Ground** (0x56EAB0, 0x56E6A0, 0x569D90)
 - It is the highest surface at or below the feet, raised to the top of whatever leaves less room than the body is high.
 - Objects count with flag 0x2, unless they are hidden (0x40000; with 0x100 as well a script can show
