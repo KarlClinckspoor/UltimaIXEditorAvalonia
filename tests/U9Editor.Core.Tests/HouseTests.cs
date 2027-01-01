@@ -44,6 +44,8 @@ namespace U9Editor.Core.Tests
             Assert.Contains(hut.Body, o => o.Type == 3932);
             Assert.Contains(catalog.Value.Houses, h => h.Name.StartsWith("wall, brown stone", StringComparison.Ordinal) && !h.IsHouse && h.Places.Count > 5);
             Assert.InRange(catalog.Value.Houses.Count(h => h.IsHouse), 60, 200);
+            // no plants of a garden below the house on a slope
+            Assert.All(catalog.Value.Houses, h => Assert.All(h.Furniture.Where(o => o.Type != Spawns.DetectorType), o => Assert.True(o.Z >= h.Body.Min(b => b.Z) - 24)));
             // no object is in two houses
             Assert.Equal(catalog.Value.Houses.Sum(h => h.Shown.Count() + h.Furniture.Count), catalog.Value.Houses.SelectMany(h => h.Shown.Concat(h.Furniture)).Distinct().Count());
         }

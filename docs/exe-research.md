@@ -1265,3 +1265,11 @@ They differ in the header (checksum, size of the resources), in the resources at
 and data. GOG's has some functions and calls switched off there, some short code of its own in the free space at the end of the code section
 (file offset 0x33EE3A), and another name for a library. None of these places lies in the combat tables or in the code of the damage multipliers: the editor
 reads the same weapons, attacks, armour and multipliers from both.
+
+## New types, models and textures (2027-01-01)
+
+A type, a model and a texture in places that are empty in the shipped files work in the unchanged u9.exe (run in the Linux port, 5522, 7999 and 7999): drawn, and tested for
+collisions by its faces like any wall, with the flags of a wall type. What the game needs is in [modding.md](modding.md).
+
+A record of `sdInfo16.flx` (the same in `sdInfo.flx` and `sdInfoC.flx`) has 48 bytes for the texture of the same number: at +0x14 and +0x24 its width and height, a u32 each. All
+6,599 agree with their texture's first frame. A texture without a record is drawn as the picture "default".

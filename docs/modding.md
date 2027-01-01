@@ -27,7 +27,12 @@ and creatures (below 512), so changes there reach new games only. The types of t
 
 Textures exist three times: `bitmapsh.flx`, `bitmap16.flx` and `bitmapC.flx`, for 8-bit, 16-bit and compressed pictures. Each has a table of
 headers (`sdInfo.flx`, `sdInfo16.flx`, `sdInfoC.flx`), from which the game takes size and number of frames. A changed texture must be written
-into all of them, or it shows only in some of the video modes.
+into all of them, or it shows only in some of the video modes. Without an entry in the table of sizes the game draws its picture "default".
+
+**New numbers.** A thing need not replace one of the game's. Tried on 2027-01-01 with the unchanged program in the Linux port: a type, a model and a texture with
+numbers that were empty before were drawn, and the Avatar was stopped by the walls and stood on floor and roof. Needed: the type's entry in `TYPES.DAT` (class and flags
+as a type of the same kind), its name, the model in `sappear.flx` and its size in `dimension.dat`, the texture and its entry in the table of sizes. Free are 338 types
+(no name, no model, on no map; the game loads only types below 5,784), 4,236 models and 1,401 textures (both below 8,000). Saving and loading with a new type was not tried.
 
 ## What is code
 

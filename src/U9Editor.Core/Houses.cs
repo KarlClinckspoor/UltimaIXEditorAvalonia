@@ -128,7 +128,9 @@ namespace U9Editor.Core
                 foreach (var g in small.Select(o => (O: o, House: Of(o, Around))).Where(x => x.House != null).GroupBy(x => x.House)) g.Key.Fittings = g.Select(x => x.O).ToList();
                 var used = here.SelectMany(h => h.Shown).ToHashSet();
                 foreach (var g in objects.Where(o => !o.Removed && o.Type >= FirstThing && !used.Contains(o) && (TypeCatalog.HelperName(o.Type) == null || o.Type == Spawns.DetectorType))
-                                         .Select(o => (O: o, House: Of(o, 0))).Where(x => x.House != null).GroupBy(x => x.House)) g.Key.Furniture = g.Select(x => x.O).ToList();
+                                         .Select(o => (O: o, House: Of(o, 0))).Where(x => x.House != null)
+                                         // plants and stones of a garden on a slope lie deeper than its lowest floor
+                                         .Where(x => x.O.Type == Spawns.DetectorType || x.O.Z >= x.House.Body.Min(o => o.Z) - 24).GroupBy(x => x.House)) g.Key.Furniture = g.Select(x => x.O).ToList();
             }
             // the same building again: the one with the most in it stands for all
             var once = new List<House>();
