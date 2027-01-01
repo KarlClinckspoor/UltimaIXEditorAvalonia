@@ -1116,6 +1116,71 @@ def shops(c):
     raise Look("1: Olwyn's goods; 2: short sword 36, no buckler, a lantern at the end; 3: a new, empty list at the left; 4: it is gone again")
 
 
+@check("quests: where a flag is set and asked, a quest with flags and a thing, a new flag with a name, and the way to a conversation", port=True)
+def quests(c):
+    g = c.game()
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 9, port=c.port)
+        e.menu("g", "q")
+        w = Window(d, e.p, "Quests and story flags")
+        d.xdo("windowmove", w.id, 200, 60)
+        time.sleep(15)
+        d.picture("1-window")
+        w.click(58, 56)
+        time.sleep(0.4)
+        d.xdo("type", "Raven is free")
+        w.key("Return")
+        time.sleep(0.6)
+        d.picture("2-quest")
+        w.click(178, 219)
+        d.xdo("type", "15")
+        time.sleep(0.6)
+        w.click(178, 252)
+        time.sleep(0.6)
+        d.picture("3-flag")
+        w.click(75, 674)                                # with the flags that go with it
+        time.sleep(0.5)
+        w.click(604, 26)
+        time.sleep(0.5)
+        d.picture("4-whole")
+
+        def kind(steps, name):
+            w.click(450, 26)
+            w.key(*["Down"] * steps, "Return")
+            time.sleep(0.6)
+            d.picture(name)
+        kind(1, "5-people")
+        kind(1, "6-things")
+        kind(1, "7-items")
+        w.click(450, 26)
+        w.key("Up", "Return")
+        time.sleep(0.5)
+        w.click(600, 82, times=2)                       # goes to the first thing and selects it
+        time.sleep(4)
+        d.picture("8-there")
+        d.xdo("windowraise", w.id)                      # no window manager here keeps it above the main window
+        w.focus()
+        w.click(531, 653)
+        w.click(531, 653)
+        w.click(196, 644)
+        time.sleep(0.6)
+        d.xdo("type", "MY_OWN_FLAG")
+        w.click(266, 674)
+        time.sleep(0.6)
+        d.picture("9-new-flag")
+        w.click(604, 26)
+        w.click(450, 26)
+        w.key("Up", "Return")
+        time.sleep(0.5)
+        w.click(600, 82, times=2)                       # the first person's conversation, at the line
+        time.sleep(4)
+        d.picture("10-conversation")
+    kept = json.loads(next(c.work.rglob("quests.json")).read_text())
+    need(len(kept) == 1 and kept[0]["Name"] == "Raven is free" and 15 in kept[0]["Flags"] and 481 <= max(kept[0]["Flags"]) <= 511 and len(kept[0]["Flags"]) == 8 and len(kept[0]["Things"]) == 1, f"quests.json: {kept}")
+    need("MY_OWN_FLAG" in next(c.work.rglob("trigger-names.txt")).read_text(), "the flag's name was not kept")
+    raise Look("4: the quest's seven flags, all that uses them; 5: people with what each sets and asks; 6: things; 7: items with who gives, takes, asks; 8: the first thing selected in the view; 9: a flag from 481 on, named; 10: a conversation at the line of a flag")
+
+
 @check("keys and locks: the window's lists, a door locked and its key made by mouse, and both used in the game", port=True)
 def keys(c):
     g = c.game()
@@ -2078,6 +2143,36 @@ def tournament(c):
         need(not d.windows("Ultima"), "the game runs on after Stop")
     need(fingerprint(g) == before, "the game folder was changed")
     raise Look("1: three chosen, 2 fights planned; 3: the first fight's outcome and who is still in; 4: stopped")
+
+
+@check("conversations: lines that cannot come up are greyed by what is set under Try it", port=True)
+def fade_lines(c):
+    g = c.game()
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 9, port=c.port)
+        e.key("ctrl+shift+g")
+        w = Window(d, e.p, "Conversations")
+        time.sleep(1)
+        w.click(100, 47)
+        w.type("Dara")
+        time.sleep(0.7)
+        w.click(60, 100)
+        time.sleep(1)
+        w.click(960, 60)
+        time.sleep(0.7)
+        d.picture("1-try-it")
+        w.click(1050, 465)
+        w.key("Down", "Return")
+        time.sleep(0.8)
+        d.picture("2-new-game")
+        w.click(901, 495)                               # flag 2 is set: another step of hers
+        time.sleep(0.8)
+        d.picture("3-after-compassion")
+        w.click(1050, 452)                              # the list is higher by now: the count stands below it
+        w.key("Down", "Return")
+        time.sleep(0.8)
+        d.picture("4-only-mine")
+    raise Look("2: lines from 13 on grey but for step 10 and what it leads to, step 100's go 4 grey; 3: after the flag, go 10 grey and go 22 not; 4: only that flag rules lines out, the other boxes half set")
 
 
 @check("Game > Conversations: one is changed, tried, saved in a new mod, and runs in the game", port=True)

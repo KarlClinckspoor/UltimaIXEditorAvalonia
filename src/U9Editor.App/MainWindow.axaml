@@ -110,6 +110,7 @@
       </MenuItem>
       <MenuItem Header="_Game">
         <MenuItem Header="_Characters and schedules…" InputGesture="Ctrl+N" Click="OnOpenSchedules" ToolTip.Tip="Characters' names and homes, and what each does through the day. Opens at the selected character." />
+        <MenuItem Header="_Quests and story flags…" Click="OnQuests" ToolTip.Tip="Where each story flag is set and asked; your quests, with their people, things and items" />
         <MenuItem Header="S_hops…" Click="OnShops" ToolTip.Tip="What each merchant sells and buys, and for how much; works in the original game" />
         <MenuItem Header="_Dialogue…" InputGesture="Ctrl+G" Click="OnOpenDialogue" ToolTip.Tip="The lines of every conversation (static/text.flx), with their voice clips (sound/Speech.flx)" />
         <MenuItem Header="C_onversations (Linux port)…" InputGesture="Ctrl+Shift+G" Click="OnOpenConversations" ToolTip.Tip="Whole conversations as text files for the Linux port: lines, replies, conditions and what follows. Opens at the selected character." />

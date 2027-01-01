@@ -72,6 +72,11 @@ namespace U9Editor.App
         ConversationRun run;
         readonly Dictionary<string, int> known = new() { ["hour"] = 12 };
         bool filling, closeAnyway;
+        /// <summary>What was set by hand below the trial, as against what is only not known.</summary>
+        readonly HashSet<string> setByHand = new();
+        readonly ComboBox fade = new() { FontSize = 12, HorizontalAlignment = HorizontalAlignment.Stretch, ItemsSource = new[] { "Fade nothing", "Fade what cannot come up when it is as below", "Fade only what my own settings rule out" }, SelectedIndex = 0 };
+        readonly TextBlock faded = new() { FontSize = 12, Opacity = 0.75, TextWrapping = TextWrapping.Wrap, IsVisible = false };
+        readonly TalkFader fader = new();
 
         sealed record Item(ConversationFiles.Entry Entry, bool Unsaved)
         {
@@ -93,6 +98,7 @@ namespace U9Editor.App
             ed.Options.ConvertTabsToSpaces = true;
             ed.Options.IndentationSize = 4;
             ed.TextArea.TextView.LineTransformers.Add(new TalkColorizer());
+            ed.TextArea.TextView.LineTransformers.Add(fader);
             ed.TextArea.TextView.BackgroundRenderers.Add(marks);
             ed.TextChanged += (o, e) => { if (filling) return; Remember(); checkTimer.Stop(); checkTimer.Start(); };
             ActualThemeVariantChanged += (o, e) => ed.TextArea.TextView.Redraw();
@@ -167,11 +173,13 @@ namespace U9Editor.App
                 {
                     B("Start", "Plays the conversation from this step. What was set before stays, as when one speaks to somebody again.", () => Start(startAt.Text)),
                     new TextBlock { Text = "at step", FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 4, 0) }, startAt,
-                    new Border { Width = 8 }, B("Forget", "Clears what the game knows, below", () => { known.Clear(); known["hour"] = 12; ShowFacts(); }),
+                    new Border { Width = 8 }, B("Forget", "Clears what the game knows, below", () => { known.Clear(); setByHand.Clear(); known["hour"] = 12; ShowFacts(); }),
                 },
             };
             var factScroll = new ScrollViewer { Content = facts, Height = 190, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
-            var factPart = new StackPanel { Children = { new TextBlock { Text = "What the game knows", FontWeight = FontWeight.SemiBold, FontSize = 12, Margin = new Thickness(0, 6, 0, 2) }, factScroll } };
+            var factPart = new StackPanel { Children = { new TextBlock { Text = "What the game knows", FontWeight = FontWeight.SemiBold, FontSize = 12, Margin = new Thickness(0, 6, 0, 2) }, fade, faded, factScroll } };
+            fade.SelectionChanged += (o, e) => ShowFacts();
+            ToolTip.SetTip(fade, "Greys the lines nobody can hear, however the conversation begins. All replies and chances are followed, and what the conversation changes itself counts as open.");
             var trial = new DockPanel { Margin = new Thickness(4) };
             DockPanel.SetDock(tryTop, Dock.Top);
             DockPanel.SetDock(factPart, Dock.Bottom);
@@ -244,6 +252,14 @@ namespace U9Editor.App
             if (e == null) { status.Text = $"Character {number} has no conversation of their own in the game."; return false; }
             Show(e.Name);
             return true;
+        }
+
+        /// <summary>Opens a conversation at a line.</summary>
+        public void OpenAt(string name, int line)
+        {
+            Show(name);
+            if (line > 0) Dispatcher.UIThread.Post(() => GoToLine(line), DispatcherPriority.Background);
+            Activate();
         }
 
         void Show(string name)
@@ -738,6 +754,30 @@ namespace U9Editor.App
             Dispatcher.UIThread.Post(saidScroll.ScrollToEnd, DispatcherPriority.Background);
         }
 
+        bool OnlyMine => fade.SelectedIndex == 2;
+
+        void Know(string key, int? value)
+        {
+            if (value is int v) { known[key] = v; setByHand.Add(key); }
+            else { known.Remove(key); setByHand.Remove(key); if (key == "hour") known[key] = 12; }
+            Fade();
+        }
+
+        /// <summary>Greys what cannot come up.</summary>
+        void Fade()
+        {
+            fader.Lines = new HashSet<int>();
+            faded.IsVisible = false;
+            if (fade.SelectedIndex > 0 && file.Steps.Count > 0)
+            {
+                fader.Lines = ConversationReach.Never(file, ConversationReach.Starts(file), k => OnlyMine && !setByHand.Contains(k) ? null : known.GetValueOrDefault(k));
+                int all = file.Steps.Sum(p => TalkFile.All(p.Body).Count(l => l is TalkSay or TalkReply)), gone = file.Steps.Sum(p => TalkFile.All(p.Body).Count(l => l is TalkSay or TalkReply && fader.Lines.Contains(l.Line)));
+                faded.Text = $"{gone} of {all} lines and replies cannot come up." + (OnlyMine ? " What you have not set may be either way." : "");
+                faded.IsVisible = true;
+            }
+            ed.TextArea.TextView.Redraw();
+        }
+
         void ShowFacts()
         {
             facts.Children.Clear();
@@ -748,18 +788,19 @@ namespace U9Editor.App
                 string label = f.Flag >= 0 && shownNames.Of("flag", f.Flag) is string word ? $"{f.Key} ({word})" : f.Key;
                 if (f.YesNo)
                 {
-                    var box = new CheckBox { Content = new TextBlock { Text = label, FontSize = 12, TextWrapping = TextWrapping.Wrap }, IsChecked = now != 0, MinHeight = 22 };
-                    box.IsCheckedChanged += (o, e) => known[f.Key] = box.IsChecked == true ? 1 : 0;
+                    var box = new CheckBox { Content = new TextBlock { Text = label, FontSize = 12, TextWrapping = TextWrapping.Wrap }, IsThreeState = OnlyMine, IsChecked = OnlyMine && !setByHand.Contains(f.Key) ? null : now != 0, MinHeight = 22 };
+                    box.IsCheckedChanged += (o, e) => Know(f.Key, box.IsChecked is bool b ? b ? 1 : 0 : null);
                     facts.Children.Add(box);
                 }
                 else
                 {
-                    var box = new TextBox { Text = now.ToString(CultureInfo.InvariantCulture), FontSize = 12, Width = 70, MinHeight = 22, Padding = new Thickness(4, 1) };
-                    box.TextChanged += (o, e) => { if (int.TryParse(box.Text, out int v)) known[f.Key] = v; };
+                    var box = new TextBox { Text = OnlyMine && !setByHand.Contains(f.Key) ? "" : now.ToString(CultureInfo.InvariantCulture), FontSize = 12, Width = 70, MinHeight = 22, Padding = new Thickness(4, 1) };
+                    box.TextChanged += (o, e) => { if (int.TryParse(box.Text, out int v)) Know(f.Key, v); else if (OnlyMine && string.IsNullOrWhiteSpace(box.Text)) Know(f.Key, null); };
                     facts.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { box, new TextBlock { Text = label, FontSize = 12, VerticalAlignment = VerticalAlignment.Center } } });
                 }
             }
             if (facts.Children.Count == 0) facts.Children.Add(new TextBlock { Text = "This conversation asks nothing of the game.", FontSize = 12, Opacity = 0.75 });
+            Fade();
         }
 
         async Task<string> Ask(string text, params string[] answers)
@@ -776,6 +817,18 @@ namespace U9Editor.App
             dlg.Content = new StackPanel { Margin = new Thickness(16), Spacing = 12, Children = { new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, MaxWidth = 440, FontSize = 13 }, buttons } };
             await dlg.ShowDialog(this);
             return answer;
+        }
+    }
+
+    /// <summary>Greys lines, after the colours.</summary>
+    sealed class TalkFader : DocumentColorizingTransformer
+    {
+        public HashSet<int> Lines = new();
+        protected override void ColorizeLine(DocumentLine line)
+        {
+            if (!Lines.Contains(line.LineNumber) || line.Length == 0) return;
+            var grey = Scheme.Pick("#5A5A5A", "#B9B9B9");
+            ChangeLinePart(line.Offset, line.EndOffset, el => el.TextRunProperties.SetForegroundBrush(grey));
         }
     }
 

@@ -54,6 +54,7 @@ namespace U9Editor.Cli
                     case "replace" when args.Length >= 5: return ReplaceCommand.Run(args[1], args[2], int.Parse(args[3]), int.Parse(args[4]), args.Skip(5).ToArray());
                     case "changes" when args.Length >= 2: return CheckCommand.Changes(args[1], args.Skip(2).ToArray());
                     case "check" when args.Length >= 2: return CheckCommand.Run(args[1], args.Skip(2).ToArray());
+                    case "flags" when args.Length >= 2: return KeyCommand.Flags(args[1], args.Length > 2 ? int.Parse(args[2]) : -1);
                     case "shops" when args.Length >= 2: return KeyCommand.Shops(args[1], args.Length > 2 ? int.Parse(args[2]) : 0);
                     case "keys" when args.Length >= 2: return KeyCommand.Run(args[1], args.Skip(2).ToArray());
                     case "rooms" when args.Length >= 3: return RoomCommands.List(args[1], int.Parse(args[2]));
@@ -193,6 +194,7 @@ namespace U9Editor.Cli
   u9 rooms <gamedata> <map>                  the painted rooms of a map
   u9 check <gamedata> [--map N] [--original]  what will not work in the game and was not in the original
   u9 keys <gamedata> [--map N]               what is locked and which keys there are, in chests and on people too, and what fits what
+  u9 flags <gamedata> [flag]                 the story flags that scripts on the maps set and ask, or where one is used
   u9 shops <gamedata> [list]                 the merchants' lists, or the goods and prices of one
   u9 changes <gamedata> [--map N]            what differs from the original game: objects new, moved, changed and gone,
                                              the ground, scripts, other files

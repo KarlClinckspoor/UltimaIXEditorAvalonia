@@ -242,5 +242,90 @@ step 5
             }
             finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
         }
+
+        static string[] Left(string text, Func<string, int?> fact, int start = 1)
+        {
+            var c = TalkFile.Read(text);
+            Assert.True(c.Usable, string.Join("; ", c.Problems));
+            var never = ConversationReach.Never(c, new[] { start }, fact);
+            return text.Split('\n').Where((_, i) => never.Contains(i + 1)).Select(l => l.Trim()).Where(l => l.Length > 0).ToArray();
+        }
+
+        [Fact]
+        public void Lines_that_cannot_come_up_are_found_by_what_the_game_knows()
+        {
+            // nothing known: a new game without gold
+            var never = Left(Mira, _ => 0);
+            Assert.Contains("Mira [greet]: \"The cart rolls again!\"", never);
+            Assert.Contains("reply \"Buy a new one.\" -> 5", never);
+            Assert.DoesNotContain(never, l => l.Contains("My cart was stolen") || l.Contains("As you like") || l.Contains("set flag 701"));
+            Assert.Contains("step 4", never);       // only the cart leads there
+
+            // the flag is set: the rest of step 1 is over, with the steps its replies lead to
+            never = Left(Mira, k => k == "flag 700" ? 1 : 0);
+            Assert.DoesNotContain("Mira [greet]: \"The cart rolls again!\"", never);
+            Assert.Contains(never, l => l.Contains("My cart was stolen"));
+            Assert.Contains("set flag 701", never);
+            Assert.DoesNotContain("step 4", never);
+
+            Assert.Equal(new[] { 1 }, ConversationReach.Starts(Read(Mira)));
+            Assert.Equal(new[] { 1, 100 }, ConversationReach.Starts(Read(Mira + "\nstep 100\n    go 1\n")));
+            // open: everything may come
+            Assert.DoesNotContain(Left(Mira, _ => null), l => l.Contains("Mira"));
+        }
+
+        [Fact]
+        public void What_the_conversation_changes_itself_counts_as_open()
+        {
+            const string t = @"conversation A
+program 6ABCD0
+person A = 217
+
+step 1
+    if flag 700
+        A: ""Again.""
+    else
+        A: ""First.""
+    if flag 701
+        A: ""Never.""
+    reply ""More."" -> 2
+    ask
+
+step 2
+    set flag 700
+    go 1
+";
+            var never = Left(t, _ => 0);
+            Assert.Equal(new[] { "A: \"Never.\"" }, never);
+        }
+
+        [Fact]
+        public void Whatever_a_trial_shows_is_never_called_impossible()
+        {
+            var texts = new System.Collections.Generic.List<(string Name, TalkFile C)> { ("Mira", Read(Mira)) };
+            string at = AppContext.BaseDirectory;
+            while (at != null && !Directory.Exists(Path.Combine(at, "samples", "lantern-isle"))) at = Path.GetDirectoryName(at);
+            // U9_TALKS: a folder with more of them, such as the port's texts of the game's own conversations
+            foreach (var folder in new[] { Path.Combine(at, "samples", "lantern-isle", "dialogue"), Environment.GetEnvironmentVariable("U9_TALKS") }.Where(Directory.Exists))
+            {
+                var names = new TalkNames();
+                foreach (var f in Directory.GetFiles(folder, "*.txt")) names.AddFrom(File.ReadAllText(f));
+                texts.AddRange(Directory.GetFiles(folder, "*.txt").Select(f => (Path.GetFileName(f), TalkFile.Read(File.ReadAllText(f), names))).Where(c => c.Item2.Usable && c.Item2.Steps.Count > 0));
+            }
+            Assert.True(texts.Count >= 4);
+            var random = new Random(3);
+            foreach (var (name, c) in texts)
+                for (int n = 0; n < (texts.Count > 20 ? 20 : 100); n++)
+                {
+                    var run = new ConversationRun(c, random.Next);
+                    foreach (var f in c.Facts()) run.Facts[f.Key] = f.YesNo || random.Next(2) == 0 ? random.Next(2) : random.Next(120);
+                    var known = new System.Collections.Generic.Dictionary<string, int>(run.Facts);
+                    int start = c.Steps[0].Numbers.FirstOrDefault();
+                    var never = ConversationReach.Never(c, new[] { start }, k => known.TryGetValue(k, out int v) ? v : 0);
+                    run.Start(start);
+                    for (int k = 0; k < 20 && run.Now == ConversationRun.State.Asks; k++) run.Choose(random.Next(run.Choices.Count));
+                    Assert.True(!run.Log.Any(l => never.Contains(l.Line)), $"{name}, trial {n}: {run.Log.FirstOrDefault(l => never.Contains(l.Line))}");
+                }
+        }
     }
 }

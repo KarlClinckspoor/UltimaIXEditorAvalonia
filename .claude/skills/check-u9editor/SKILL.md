@@ -73,6 +73,8 @@ See in the picture which it is; correct the position in `checks.py`, or fix the 
 | `all_links` | Map > All map links: the picture, a map picked, going to a way, an unsaved change counted |
 | `set_ups` | Map > Ready-made set-ups: lever and locked door, text on pick-up, there and back, only indoors; then all four used in the game (needs the port) |
 | `keys` | Map > Keys and locks: a door locked and its key made by mouse; in the game without a key, with a wrong one and with its own (needs the port) |
+| `fade_lines` | Conversations, Try it: lines that cannot come up greyed by the flags set (needs the port) |
+| `quests` | Game > Quests and story flags: a quest with its flags and a thing, lists by people, things, items, a new flag, the way to a line of a conversation (needs the port) |
 | `shops` | Game > Shops: a price changed, a thing added and one taken out, a new list undone, the file compared |
 | `machines` | the other six set-ups: lift, sliding things, coming and going, shooter, trap, fountain; made by mouse, then ridden, used and suffered in the game (needs the port) |
 | `scatter` | the section Scatter: trees strewn by a drag, undone, taken away |

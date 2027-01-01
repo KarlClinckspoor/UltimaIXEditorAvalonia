@@ -543,6 +543,27 @@ other key or lock has. Ctrl+Z takes both back. The Avatar has only to carry the 
 
 A door placed anew is not locked, even when the one it copies is.
 
+## Quests and story flags
+
+The game remembers the story in flags: numbers that a script or a conversation sets, and others ask for. **Game > Quests and story flags** lists them with their names, and
+in how many places each is set and asked. It reads the scripts of all maps and, if the Linux port is there to take them out of the game, all conversations (with the changes
+of the text mod picked under Conversations).
+
+Pick a flag at the left to see what uses it. **Everything**, **People**, **Things and places** and **Items** choose what is listed: people with all they set and ask for, and
+items that are given, taken or asked for in the same step or script. A double-click, or **Go there**, goes to the object, or opens the conversation at that line.
+
+A quest is a name for some flags and what belongs to them. The editor keeps your quests for itself; nothing of them goes into the game.
+
+- **New quest**, then its name. Pick a flag and press **Put into the quest**. Under **Often together with** stand up to six flags that are used in the same places as that one;
+  **Put these in too** takes them along.
+- With no flag picked (**Whole quest**), the list at the right shows everything of the quest. **Add the selected object** adds a person, a thing or a place that uses none of its
+  flags; it is found again by its type and place.
+- **New flag** finds one for your own story: between 481 and 511, where scripts can still reach it, with no name and no use in any script or conversation. Type a name and
+  press **Name it**; scripts then say `global[THAT_NAME] = 1`.
+
+The program itself uses flags too, in spells and special scenes. Those places are not found here, so "no script and no conversation uses it" does not mean that a flag of the
+game is free. To see what a person says in a certain state of the story, see **Try it** under [Conversations](#conversations).
+
 ## Shops
 
 **Game > Shops** shows what each merchant sells and buys, and for how much. Pick a merchant at the left; one who sells and buys has a list for each, and a few have another list
@@ -1258,6 +1279,14 @@ alive and on the same map, or the game leaves their lines out.
 click the replies, which are in the order of the game. Below it is what the game knows, such as flags and items: tick or type what should be true. Set flags stay
 set until **Forget**, so you can see what the character says the second time.
 
+The list above the flags greys lines in the text that cannot come up:
+
+- **Fade what cannot come up when it is as below** takes everything as it stands there, so what is not ticked is not so. Untouched, that is a new game.
+- **Fade only what my own settings rule out** leaves open what you have not set; those boxes show a small square. Click one until it is ticked or empty.
+
+All replies and all chances are followed, from every step the game can begin with, and what the conversation itself changes counts as open. So a grey line can never be
+heard in that state of the game; of the others, some may still not come up.
+
 To give something new use give … item. Give … amount only adds to a heap that is there, except gold for the Avatar, and
 take … item takes the whole heap.
 
@@ -1710,6 +1739,7 @@ u9 rooms <gamedata> <map>
 u9 check <gamedata> [--map N] [--original]
 u9 keys <gamedata> [--map N]
 u9 shops <gamedata> [list]
+u9 flags <gamedata> [flag]
 u9 changes <gamedata> [--map N]
 u9 replace <gamedata> <map|all> <old type> <new type> [--dry-run]
 u9 join <gamedata> <map> --at 8000,8000,1073 1422 1422 1410 1442

@@ -179,12 +179,8 @@ namespace U9Editor.App
 
         internal void GoToLockOrKey(LockOrKey x)
         {
-            var o = x.Owner;
-            GoTo(x.Map, (float)o.PointX, (float)o.PointRow, null);
-            if (current?.Number == x.Map && editor?.Objects.All.FirstOrDefault(s => !s.Source.Removed && s.Kind == ObjectFileKind.Nonfixed && s.Source.Type == o.Type && s.Source.Z == o.Z
-                && s.Source.MapX == o.MapX && s.Source.MapY == o.MapY) is { } there) View.SelectObject(there);
+            GoToObject(x.Map, x.Owner);
             StatusText.Text = $"{Called(x.Object.Type)}, {SpotInWords(x)}, link number {x.Link}";
-            Activate();
         }
 
         internal void PickKeyPlace()

@@ -12,6 +12,20 @@ namespace U9Editor.Cli
     /// <summary>u9 keys: Map > Keys and locks, without the window.</summary>
     static class KeyCommand
     {
+        /// <summary>u9 flags: Game > Quests and story flags, without the window and without conversations.</summary>
+        public static int Flags(string gamedata, int flag)
+        {
+            var game = GameFolder.TryOpen(gamedata) ?? throw new IOException("not a game folder: " + gamedata);
+            var names = U9.Formats.Saves.StoryFlagNames.Load(GamePaths.FindExe(game.Root));
+            var found = new FlagUses(game.Maps().Select(m => (m.Number, GamePaths.Find(game.Root, $"runtime/nonfixed.{m.Number}") is { } p ? ObjectMap.Load(p, ObjectFileKind.Nonfixed) : null)),
+                TriggerScripts.Load(GamePaths.Find(game.Root, "static/triggers.flx")), Array.Empty<(string, int, TalkFile)>());
+            if (flag < 0)
+                foreach (int f in found.Flags) Console.WriteLine($"{f} {(names.TryGetValue(f, out var n) ? n : "")}: set in {found.Of(f).Count(u => u.Kind != FlagUseKind.Asks)}, asked in {found.Of(f).Count(u => u.Kind == FlagUseKind.Asks)}; together with {string.Join(" ", found.Beside(f))}");
+            else
+                foreach (var u in found.Of(flag)) Console.WriteLine(FormattableString.Invariant($"{u.Kind.ToString().ToLowerInvariant()}: script {u.Script}{(u.Object != null ? $", map {u.Map} type {u.Object.Type} at ({u.Object.PointX:0.#}, {u.Object.PointRow:0.#}) link {u.Object.Link}" : ", no object")}"));
+            return 0;
+        }
+
         /// <summary>u9 shops: Game > Shops, without the window.</summary>
         public static int Shops(string gamedata, int list)
         {

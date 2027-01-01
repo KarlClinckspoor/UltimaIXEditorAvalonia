@@ -42,6 +42,8 @@ It reads and writes the game's own files, so changes show up in the real game.
 - **Ready-made set-ups**: lifts, things that slide at a lever, stones that come and go, shooters, traps and fountains; a lever that opens a
   locked door, a text that opens when a thing is picked up, a way there and back
   between two places or maps, and furniture that shows only while the Avatar is in the house.
+- **Quests and story flags**: where each flag is set and asked, by people, things and conversations; your own quests gather their people,
+  things and items in one list.
 - **Shops**: what every merchant sells and buys, and for how much.
 - **Keys and locks**: where the key of a locked door lies, on all maps, in chests and on people too; and a new lock with its key.
 - **Fit by faces**: click the end of one wall and the end of the next, and they are flush; or bring their fronts into one plane.
@@ -90,7 +92,7 @@ It reads and writes the game's own files, so changes show up in the real game.
   changes health, mana, attributes, skills, spells and story flags, or puts the Avatar elsewhere. The file as it was stays beside
   the saved one. `u9 save-info`, `save-repair`, `save-set` and `save-move` do the same from the command line.
 - **Conversations** (Game > Conversations, Ctrl+Shift+G), for the Linux port: whole conversations as text, with new lines,
-  replies and conditions, mistakes marked as you type, and a trial run in the window.
+  replies and conditions, mistakes marked as you type, a trial run in the window, and lines greyed that the story flags rule out.
 - **Mods**: File > Export changes as mod… makes a `.u9mod` of what the editor saved (differences only, never the game's
   files). The **U9 Mod Manager** (`src/U9ModManager`, and `u9mod` on the command line) applies several mods at once,
   merging their changes and refusing clashes, puts the original game back, downloads mods from a catalog and fetches
