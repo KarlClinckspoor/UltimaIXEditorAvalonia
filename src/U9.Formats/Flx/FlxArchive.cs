@@ -302,6 +302,43 @@ namespace U9.Formats.Flx
             WriteZeros(output, end - pos);
         }
 
+        /// <summary>
+        /// Puts records into a file on the disk without writing the rest of it again, for the large archives: they go to the end, and then
+        /// the directory points to them. Broken off at any moment, the file is whole. What a replaced record held stays as unused space.
+        /// Null empties a slot. The file must not be open elsewhere, and is written to where it is: a link is followed.
+        /// </summary>
+        public static void Append(string path, IReadOnlyDictionary<int, byte[]> records)
+        {
+            using var f = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            var head = new byte[HeaderSize];
+            f.ReadExactly(head);
+            uint count = BinaryPrimitives.ReadUInt32LittleEndian(head.AsSpan(0x50));
+            var places = new List<(int Index, long Offset, int Length)>();
+            f.Position = f.Length;
+            foreach (var (index, data) in records)
+            {
+                if (index < 0 || index >= count) throw new ArgumentOutOfRangeException(nameof(records), $"The archive has no slot {index}.");
+                if (f.Position + (data?.Length ?? 0) > uint.MaxValue) throw new InvalidOperationException("FLX archive would be larger than 4 GB");
+                places.Add((index, data == null ? 0 : f.Position, data?.Length ?? 0));
+                if (data != null) f.Write(data);
+            }
+            f.Flush(true);
+            uint end = (uint)f.Length;
+            BinaryPrimitives.WriteUInt32LittleEndian(head.AsSpan(0x58), end);
+            BinaryPrimitives.WriteUInt32LittleEndian(head.AsSpan(0x5C), end);
+            f.Position = 0x58;
+            f.Write(head, 0x58, 8);
+            var entry = new byte[DirectoryEntrySize];
+            foreach (var (index, offset, length) in places)
+            {
+                BinaryPrimitives.WriteUInt32LittleEndian(entry, (uint)offset);
+                BinaryPrimitives.WriteUInt32LittleEndian(entry.AsSpan(4), (uint)length);
+                f.Position = HeaderSize + (long)index * DirectoryEntrySize;
+                f.Write(entry);
+            }
+            f.Flush(true);
+        }
+
         /// <summary>Whether a slot's record is the last thing in the source, and no other slot shares its bytes.</summary>
         bool EndsAlone(int index, long end)
         {

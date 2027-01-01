@@ -28,7 +28,7 @@ namespace U9Editor.App
         /// <summary>What a character or creature stands and walks with; 0 for a type that has no such animation.</summary>
         internal (int Idle, int Walk) MotionOf(int type) =>
             type > 0 && SceneData?.Npcs is { } n && type < n.Count ? NpcMotion.Of(n.ControllerOf(type), n.IsFemale(type)) : (0, 0);
-        internal byte[] ReadBitmap(int i) => bitmaps != null && i < bitmaps.Count ? bitmaps.Read(i) : null;
+        internal byte[] ReadBitmap(int i) => textureFile?.Read(i);
 
         void InitTypeLists()
         {
@@ -41,7 +41,7 @@ namespace U9Editor.App
         void ListTypes()
         {
             pictures?.Dispose();
-            pictures = new ModelPictures(game.StaticFolder);
+            pictures = new ModelPictures(game.StaticFolder, models?.Replaced, textureFile?.Changed);
             HashSet<int> weapons = null, armour = null;
             string exe = U9.Mods.GamePaths.Find(game.Root, "u9.exe");
             if (exe != null)

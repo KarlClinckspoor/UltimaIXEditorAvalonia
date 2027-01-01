@@ -219,7 +219,7 @@ namespace U9Editor.App
             return (dot < 0 ? part : part[..dot]) switch
             {
                 "scripts" => "scripts", "books" => "books", "types" => "properties of types", "typenames" => "names of types", "characters" => "characters",
-                "schedules" => "schedules", "models" => "models", "highways" => "highways", "dialogue" => "the dialogue", "voices" => "voices",
+                "schedules" => "schedules", "models" => "models", "textures" => "textures", "pieces" => "the list of your own pieces", "highways" => "highways", "dialogue" => "the dialogue", "voices" => "voices",
                 "combat" or "combat-characters" => "the combat balance", "saved-game" => "the saved game",
                 "script-text" => $"the text of script {part[(dot + 1)..]} (not applied yet)", "conversation" => $"the conversation {part[(dot + 1)..]}", _ => part,
             };

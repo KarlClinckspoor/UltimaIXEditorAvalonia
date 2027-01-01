@@ -32,7 +32,8 @@ into all of them, or it shows only in some of the video modes. Without an entry 
 **New numbers.** A thing need not replace one of the game's. Tried on 2027-01-01 with the unchanged program in the Linux port: a type, a model and a texture with
 numbers that were empty before were drawn, and the Avatar was stopped by the walls and stood on floor and roof. Needed: the type's entry in `TYPES.DAT` (class and flags
 as a type of the same kind), its name, the model in `sappear.flx` and its size in `dimension.dat`, the texture and its entry in the table of sizes. Free are 338 types
-(no name, no model, on no map; the game loads only types below 5,784), 4,236 models and 1,401 textures (both below 8,000). Saving and loading with a new type was not tried.
+(no name, no model, on no map; the game loads only types below 5,784), 4,236 models and 1,401 textures (both below 8,000). A game saved beside a new piece and loaded again has it as before.
+The editor does all of this: Map > Add a piece from Blender.
 
 ## What is code
 

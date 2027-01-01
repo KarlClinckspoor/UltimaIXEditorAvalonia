@@ -68,7 +68,7 @@ namespace U9Editor.Core
     public sealed partial class MapEditor
     {
         internal static readonly string[] MapParts = { "fixed", "nonfixed", "terrain", "groups", "rooms" };
-        static readonly string[] SharedParts = { "scripts", "books", "types", "typenames", "characters", "schedules", "models", "highways" };
+        static readonly string[] SharedParts = { "scripts", "books", "types", "typenames", "characters", "schedules", "textures", "models", "pieces", "highways" };
 
         /// <summary>What <see cref="Save"/> would write for this map alone, without what all maps share.</summary>
         public List<RecoveryPart> UnsavedOfMap(string fixedPath, string nonfixedPath)
@@ -120,6 +120,9 @@ namespace U9Editor.Core
                 Entries("schedules", any.Schedules.Path, saved.All.Keys.Union(any.Schedules.All.Keys).Order()
                     .Where(n => !SameBytes(saved.Record(n), any.Schedules.Record(n))).Select(n => (n, new[] { any.Schedules.Record(n) })));
             }
+            if (any.TextureFile != null && editors.Any(e => e.TexturesChanged))
+                Entries("textures", any.TextureFile.Path, any.TextureFile.Changed.OrderBy(t => t.Key).Select(t => (t.Key, t.Value.Parts)));
+            if (any.Pieces != null && editors.Any(e => e.PiecesChanged)) parts.Add(new("pieces", null, JsonSerializer.SerializeToUtf8Bytes(any.Pieces.All)));
             if (any.ModelFile != null && editors.Any(e => e.ModelsChanged))
                 Entries("models", any.ModelFile.Path, any.ModelFile.Replaced.OrderBy(m => m.Key).Select(m => (m.Key, new[] { m.Value })));
             if (any.Highways?.Path != null && editors.Any(e => e.HighwaysChanged)) parts.Add(new("highways", any.Highways.Path, any.Highways.ToBytes()));
@@ -220,7 +223,30 @@ namespace U9Editor.Core
                 Done(new Step { Highways = (before, data) });
                 return;
             }
+            if (kind == "pieces")
+            {
+                if (Pieces == null || JsonSerializer.Deserialize<OwnPiece[]>(data) is not { } list || JsonSerializer.SerializeToUtf8Bytes(Pieces.All).AsSpan().SequenceEqual(data)) return;
+                var was = Pieces.All;
+                Pieces.All = System.Collections.Immutable.ImmutableList.Create(list);
+                Done(new Step { Pieces = (was, Pieces.All) });
+                PiecesEdited?.Invoke();
+                return;
+            }
             var entries = RecoveryEntries.Unpack(data);
+            if (kind == "textures")
+            {
+                if (TextureFile == null) return;
+                var changed = new List<(int, U9.Formats.Bitmaps.TextureRecords, U9.Formats.Bitmaps.TextureRecords)>();
+                foreach (var (number, p) in entries)
+                {
+                    U9.Formats.Bitmaps.TextureRecords before = TextureFile.Records(number), after = U9.Formats.Bitmaps.TextureRecords.Of(p);
+                    if (!before.Same(after)) changed.Add((number, before, after));
+                }
+                if (changed.Count == 0) return;
+                foreach (var (number, _, after) in changed) TextureFile.Set(number, after);
+                Done(new Step { Textures = changed });
+                return;
+            }
             if (kind == "scripts" && Scripts != null)
             {
                 var changed = new List<(int, TriggerOp[], TriggerOp[])>();

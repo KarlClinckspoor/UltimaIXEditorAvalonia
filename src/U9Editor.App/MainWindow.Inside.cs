@@ -29,12 +29,12 @@ namespace U9Editor.App
         /// <summary>A picture of bitmap16.flx; null when there is none.</summary>
         Bitmap ItemPicture(int record)
         {
-            if (record <= 0 || bitmaps == null) return null;
+            if (record <= 0 || textureFile == null) return null;
             if (itemPictures.TryGetValue(record, out var known)) return known;
             Bitmap made = null;
             try
             {
-                if (record < bitmaps.Count && bitmaps.Read(record) is { } r)
+                if (ReadBitmap(record) is { } r)
                 {
                     var f = Bitmap16.ReadFrame(r, 0);
                     var bmp = new WriteableBitmap(new PixelSize(f.Width, f.Height), new Vector(96, 96), Avalonia.Platform.PixelFormat.Rgba8888, Avalonia.Platform.AlphaFormat.Unpremul);

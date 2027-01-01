@@ -54,6 +54,10 @@ namespace U9Editor.Core
             public List<(int Type, TypeField Field, int Before, int After)> Types;
             /// <summary>A model's sappear.flx record before and after.</summary>
             public (int Number, byte[] Before, byte[] After)? Model;
+            /// <summary>Textures before and after.</summary>
+            public List<(int Number, U9.Formats.Bitmaps.TextureRecords Before, U9.Formats.Bitmaps.TextureRecords After)> Textures;
+            /// <summary>The list of the user's own pieces before and after.</summary>
+            public (ImmutableList<OwnPiece> Before, ImmutableList<OwnPiece> After)? Pieces;
             /// <summary>All of highway.dat before and after.</summary>
             public (byte[] Before, byte[] After)? Highways;
             /// <summary>A character's record of NPC.FLX.</summary>
@@ -310,6 +314,8 @@ namespace U9Editor.Core
                 foreach (var g in s.Types.GroupBy(x => (x.Type, x.Field)))
                     if (Types.Get(g.Key.Type, g.Key.Field) != (undoing ? g.Last().After : g.First().Before)) stale = $"{g.Key.Field} of type {g.Key.Type}";
             if (s.Model is { } m && !SameBytes(ModelFile.Read(m.Number), undoing ? m.After : m.Before)) stale = $"Model {m.Number}";
+            if (s.Textures != null) foreach (var t in s.Textures) if (!TextureFile.Records(t.Number).Same(undoing ? t.After : t.Before)) stale = $"Texture {t.Number}";
+            if (s.Pieces is { } pc && Pieces.All != (undoing ? pc.After : pc.Before)) stale = "The list of your own pieces";
             if (s.Highways is { } w && !SameBytes(Highways.ToBytes(), undoing ? w.After : w.Before)) stale = "The highways";
             if (s.Schedules is { } n && !SameBytes(Schedules.Record(n.Npc), undoing ? n.After : n.Before)) stale = $"What NPC {n.Npc} does";
             if (s.TypeName is { } tn && !SameBytes(TypeNames.Record(tn.Type), undoing ? tn.After : tn.Before)) stale = $"The name of type {tn.Type}";
@@ -344,12 +350,15 @@ namespace U9Editor.Core
             if (s.Terrain != null) { ApplyTerrain(s.Terrain, after: false); terrainVersion--; }
             if (s.Water is { } wu) { SetWater(wu.Before); terrainVersion--; }
             if (s.Book is { } bu) PutBook(bu.Number, bu.Before);
+            // textures first: a model that changes is drawn with them
+            if (s.Textures != null) foreach (var t in s.Textures) TextureFile.Set(t.Number, t.Before);
             if (s.Model is { } mu) PutModel(mu.Number, mu.Before);
             if (s.Highways is { } hu) Highways.Put(hu.Before);
             if (s.Schedules is { } nu) PutSchedules(nu.Npc, nu.Before);
             if (s.Character is { } cu) PutCharacter(cu.Npc, cu.After, cu.Before);
             if (s.TypeName is { } tu) PutTypeName(tu.Type, tu.Before);
             if (s.Types != null) for (int i = s.Types.Count - 1; i >= 0; i--) PutType(s.Types[i].Type, s.Types[i].Field, s.Types[i].Before);
+            if (s.Pieces is { } pu) { Pieces.All = pu.Before; PiecesEdited?.Invoke(); }
             // scripts first: listeners of Changed rebuild the link list from them
             if (s.Scripts != null) { foreach (var sc in Enumerable.Reverse(s.Scripts)) Scripts.Set(sc.Slot, sc.Before); scriptVersion--; RaiseScriptsEdited(); }
             if (s.Map != null)
@@ -391,8 +400,10 @@ namespace U9Editor.Core
             if (s.Terrain != null) { ApplyTerrain(s.Terrain, after: true); terrainVersion++; }
             if (s.Water is { } wr) { SetWater(wr.After); terrainVersion++; }
             if (s.Book is { } br) PutBook(br.Number, br.After);
+            if (s.Textures != null) foreach (var t in s.Textures) TextureFile.Set(t.Number, t.After);
             if (s.Model is { } mr) PutModel(mr.Number, mr.After);
             if (s.Types != null) foreach (var t in s.Types) PutType(t.Type, t.Field, t.After);
+            if (s.Pieces is { } pr) { Pieces.All = pr.After; PiecesEdited?.Invoke(); }
             if (s.Follow != null)
                 foreach (var f in s.Follow) { f.Map.Redo(f.Edit); Bump(f.Map, +1); Publish(f.Edit); }
         }
@@ -681,6 +692,16 @@ namespace U9Editor.Core
                 Write(Highways.ToBytes(), Highways.Path);
                 written.Add(Highways.Path);
                 highwaysSavedAt = HighwaysTop;
+            }
+            if (TexturesChanged && TextureFile != null)
+            {
+                written.AddRange(TextureFile.Save());
+                texturesSavedAt = TexturesTop;
+            }
+            if (PiecesChanged && Pieces != null)
+            {
+                written.Add(Pieces.Save());
+                piecesSavedAt = PiecesTop;
             }
             if (ModelsChanged && ModelFile != null)
             {

@@ -698,6 +698,118 @@ def fit_faces(c):
     raise Look("1: three walls anyhow; 2 and 4: the ends, then the fronts lit orange and blue, the wall already where it would go; 5: flush; 7: all three in one line")
 
 
+@check("a piece from Blender: added with its own pictures, placed, saved, read again in another colour, and taken out")
+def own_piece(c):
+    g = c.game(models=True)
+    cli("new-map", g, 91, "Meadow", "--size", 128, "--ground", 300)
+    here = Path(c.work) / "My hut.glb"
+    static = g / "static"
+    names = ("bitmap16.flx", "bitmapsh.flx", "bitmapC.flx", "sdInfo16.flx", "sdInfo.flx", "sdInfoC.flx")
+
+    def filled(name):
+        with open(static / name, "rb") as f:
+            head = f.read(0x80)
+            n = struct.unpack_from("<I", head, 0x50)[0]
+            entries = struct.unpack("<%dI" % (2 * n), f.read(8 * n))
+        return {i for i in range(n) if entries[2 * i]}
+
+    before = [filled(n) for n in names]
+    pieces = Path(__file__).parent / "pieces"
+    shutil.copyfile(pieces / "hut-blue.glb", here)
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 91, "--look", "64,64", "--distance", 24, "--pitch", 35)
+        e.menu("m", "b")
+        w = Window(d, e.p, "Add a piece from Blender")
+        time.sleep(1)
+        w.click(200, 52)
+        w.click(200, 52)
+        d.xdo("type", str(here))
+        d.xdo("key", "Return")
+        time.sleep(2)
+        d.picture("1-read")
+        w.click(42, 494)
+        time.sleep(3)
+        d.picture("2-added")
+        w.click(575, 584)
+        time.sleep(3)
+        e.click(515, 456)
+        time.sleep(3)
+        d.picture("3-placed")
+        e.key("Escape")
+        e.save()
+        first = [filled(n) for n in names]
+        kind = (static / "TYPES.DAT").read_bytes()
+        shutil.copyfile(pieces / "hut-red.glb", here)
+        e.menu("m", "b")
+        w.focus()
+        w.click(600, 60)
+        w.click(600, 60)
+        w.click(690, 584)
+        time.sleep(4)
+        d.picture("5-read-again")
+        w.click(580, 614)
+        time.sleep(2)
+        d.picture("6-not-taken-out")
+        e.click(820, 700)
+        e.click(820, 700)
+        time.sleep(1)
+        d.xdo("windowraise", e.id)
+        time.sleep(1)
+        d.picture("7-red-on-the-map")
+        e.click(515, 456)
+        e.key("Delete")
+        e.menu("m", "b")
+        w.focus()
+        w.click(580, 614)
+        w.click(580, 614)
+        time.sleep(2)
+        d.picture("8-taken-out")
+        e.focus()
+        e.save()
+    need(all(len(f - o) == 3 for f, o in zip(first, before)), "the hut's three pictures are not in all six files: %s" % [len(f - o) for f, o in zip(first, before)])
+    need(len({tuple(sorted(f - o)) for f, o in zip(first, before)}) == 1, "the pictures have other numbers in other files")
+    need(kind != (static / "TYPES.DAT.orig").read_bytes(), "the hut is no type")
+    need((static / "TYPES.DAT").read_bytes() == (static / "TYPES.DAT.orig").read_bytes(), "something of the type is left after it was taken out")
+    need([filled(n) for n in names] == before, "pictures are left after it was taken out")
+    raise Look("1: the blue hut and its pictures; 2: in the list; 3: placed; 5: red after its file was read again; 6: refused, one stands on the map; 7: red on the map, brown roof, a grating; 8: gone")
+
+
+def facing(t, map_number, x, row, z, degrees):
+    """at(), turned: 0 looks to lower rows, 180 to higher ones."""
+    a = at(t, map_number, x, row, z)
+    r = math.radians(degrees / 2)
+    return [a[0], a[1].replace("(0.0,0.0,0.0,1.0)", "(0.0,0.0,%.4f,%.4f)" % (math.sin(r), math.cos(r)))] + a[2:]
+
+
+@check("a piece from Blender in the running game: in by its door, stopped by its wall, and the same after saving and loading", port=True)
+def own_piece_game(c):
+    g = c.game(models=True)
+    cli("new-map", g, 91, "Meadow", "--size", 128, "--ground", 300)
+    said = cli("piece-add", g, Path(__file__).parent / "pieces/hut-red.glb", "--name", "My hut", "--at", "91,64,64")
+    need("My hut: type" in said, said)
+
+    def visit(name, first, save):
+        """Walks at the door and beside it; the rows the Avatar gets to."""
+        t = 12
+        # a new game begins lying down: the first steps are for getting up
+        calls = first + facing(5, 91, 60, 50, 1215, 180) + facing(t, 91, 64, 58, 1215, 180) + facing(t + 10, 91, 66, 58, 1215, 180)
+        keys = [(int((t + d) * 30), "key 38 %d" % on) for d, on in ((-6, 1), (-3, 0), (3, 1), (9, 0), (13, 1), (19, 0))]
+        if save:
+            calls += ['%d 51D250 ecx=*AD126C 4 "check" "x"' % (t + 20)]
+        ev, log = play(c.port, g, c.work / name, calls, keys, frames=(t + 24) * 30, timeout=120)
+        rows = [(int(e[0]) / 30, int(float(e[4])) / UNITS) for e in ev if e[1] == "at" and e[2] == "0"]
+        return [max((r for r in rows if r[0] <= t + d), key=lambda r: r[0])[1] for d in (9.5, 19.5)]
+
+    new = visit("new", [], True)
+    saved = g / "savegame/u9game4.sav"
+    need(saved.exists(), "no saved game was written")
+    loaded = visit("load", ["3 51DD30 ecx=*AD126C 4"], False)
+    for when, (door, wall) in (("in a new game", new), ("after loading", loaded)):
+        need(65 < door < 67, "%s the Avatar got to row %.1f through the door, not to the back wall inside" % (when, door))
+        need(59.5 < wall < 61.2, "%s the Avatar got to row %.1f beside the door, not to the wall" % (when, wall))
+    return "in by the door to row %.1f, stopped by the wall at %.1f; after loading %.1f and %.1f" % (*new, *loaded)
+
+
 @check("houses of the game: one found by name and placed with its furniture on a new map; walls alone get the roof made for them")
 def houses(c):
     g = c.game()

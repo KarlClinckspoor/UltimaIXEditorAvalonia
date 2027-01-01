@@ -1254,8 +1254,34 @@ editor never changes. It keeps your changes in `u9.exe.patches.json`, and they r
 A new material is seen from its front only, unless Backface Culling is off for it in Blender: then the game shows both sides. Materials
 that came from the game keep what they had.
 
-New textures are not imported: a material made in Blender becomes a plain colour, which came out white when tried on a body in the game. A
+A replaced model takes no new pictures: a material made in Blender is a plain colour there. To bring pictures of your own, add a piece instead (below). A
 file without an armature makes a model of one part that cannot move. Every imported model has one level of detail.
+
+### Adding a piece from Blender
+
+**Map > Add a piece from Blender…** makes a house, a dungeon piece or any other thing of your own, with your own pictures. It takes nothing from the game: it gets an
+empty type, model and texture number of its own.
+
+1. In Blender, build it. One metre is one point of the ground, and **people are 1 high**: scale what is built to real measures to about 0.55. Height 0 is
+   what it stands on. It is placed and turned about the middle of the file.
+2. Export it with File > Export > glTF 2.0, Format **glTF Binary (.glb)**.
+3. In the window, choose the file or type its path and press Enter. You see it, its size and pictures, and warnings for what may go wrong.
+4. Give it a name and press **Add it**. It is then in the list on the right and under **Place**, like any type of the game. **Place it…** puts it on the map.
+
+- **After a change in Blender**, export to the same file and press **Read its file again**. Every one you placed changes.
+- **Behaves like type**: 3931 is scenery, solid and not to be moved. For a chair or a chest, select one in the view and press **As the selected object**.
+- **Pictures** become at most 256 × 256, with sides of 16, 32, 64, 128 or 256. Only the base colour is used. Parts that are clear become holes, wholly clear or not at all.
+- A material without a picture has its base colour.
+- **Every face stops the Avatar**, also those nobody sees. Few and large faces are best: the game's own scenery has 1,500 triangles at most.
+- **Open ends** of a corridor or tunnel are found and listed. Ends of a size the game uses, such as 192 × 288 (1.5 × 2.25 m), can be joined to the game's pieces.
+- To start from a piece of the game, export its model (above), change it, and add it under another name. Its textures stay the game's.
+- **Take it out** frees its numbers again, once none of it is on a map.
+- The game has room for 338 new types, 4,236 models and 1,400 pictures.
+
+The first save keeps copies of the game's texture files, about 630 MB. A mod (File > Export changes as mod) holds only what is new, often less than 100 KB. Two mods with
+pieces go together unless they took the same number, which the mod manager says; the numbers are picked by the name, so that is rare.
+
+From the command line, `u9 piece-add GAME FOLDER` adds every `.glb` of a folder at once, and reads again those that are there. There the pictures must be PNG.
 
 ### Bodies with moving limbs
 
@@ -1584,6 +1610,7 @@ copies, as the editor does.
 | Scenes | `camera-point`, `orbit-scene`, `scene-do`, `scene-sound` |
 | Scripts | `script`, `script-compile`, `script-uses`, `script-places` |
 | Models | `model-export`, `model-import`, `model-info` |
+| Adding pieces from Blender | `piece-add`, `pieces` ([above](#adding-a-piece-from-blender)) |
 | Animations through Blender | `anim-export`, `anim-import` ([above](#animations-in-blender)) |
 | Characters | `characters`: all of them with their bodies, and what leads to them ([which are free](characters.md)) |
 | Combat | `combat`, `combat-set`, `combat-balance`, `combat-exe` |

@@ -1273,3 +1273,19 @@ collisions by its faces like any wall, with the flags of a wall type. What the g
 
 A record of `sdInfo16.flx` (the same in `sdInfo.flx` and `sdInfoC.flx`) has 48 bytes for the texture of the same number: at +0x14 and +0x24 its width and height, a u32 each. All
 6,599 agree with their texture's first frame. A texture without a record is drawn as the picture "default".
+
+**The three texture files** hold the same pictures: `bitmap16.flx` in 16 bits, `bitmapsh.flx` in 8 bits with the palette `ankh.pal`, `bitmapC.flx` compressed (DXT1). Records
+laid out as below, made from the game's own pictures, equal the shipped ones to the byte but for the pixels of the last two and the colour numbers (hundreds were compared).
+Textures made this way were drawn by the unchanged u9.exe in the Linux port, which used one of the three; the other two were compared with shipped ones only.
+
+- Smaller copies follow the picture, each half as wide and high: in 16 and 8 bits down to 4 pixels on the shorter side, but at most five; compressed, down to 1 pixel. The record's
+  u16 at +2 counts them.
+- The frame's first u32: bits 0 to 7 a colour number, 8 to 11 the format (16 bits: 4 solid, 5 with holes; 8 bits: 0; compressed: 0 solid, 1 with holes), 12 to 27 the key
+  colour, bit 29 set, bit 30 set when there is no key.
+- Holes have the key colour in 16 bits (5 bits a part, top bit clear), colour 254 in 8 bits, and DXT1's own clear value. The key is 5-5-5 in the 16-bit and compressed files and 5-6-5 in the
+  8-bit one.
+- A compressed frame's table of rows says where each copy starts; the rest of the table is filler.
+- The size record: +0x00 the colour number and, in bit 8, holes; +0x04 the powers of two of width and height, a byte each; +0x08 the number of copies, and bit 16 in `sdInfo16`; +0x0C
+  0x1010100, or 0x1000100 with a key; +0x10 the key; +0x2C 1, or 0x10001 when compressed.
+
+**Plain colours.** A face without a texture shows its colour only with flag 1. Every visible plain face of the game's models has it.

@@ -31,6 +31,8 @@ namespace U9Editor.Cli
                     case "characters" when args.Length == 2: return CharacterCommands.List(args[1]);
                     case "model-info" when args.Length == 2: return ModelInfo(args[1]);
                     case "model-import" when args.Length == 4: return ModelImport(args[1], int.Parse(args[2]), args[3]);
+                    case "pieces" when args.Length == 2: return PieceCommands.List(args[1]);
+                    case "piece-add" when args.Length >= 3: return PieceCommands.Add(args);
                     case "orbit-scene" when args.Length == 12 || args.Length == 13: return OrbitScene(args);
                     case "prefab-copy" when args.Length >= 8: return PrefabCopy(args);
                     case "prefab-paste" when args.Length >= 6: return PrefabPaste(args);
@@ -147,6 +149,10 @@ namespace U9Editor.Cli
                                              a model as binary glTF for Blender (textures embedded; x east, y north, z up)
   u9 model-info <file.glb>                   what the editor reads from a .glb: triangles per texture, size
   u9 model-import <gamedata> <sappear record> <in.glb>
+  u9 piece-add <gamedata> <file.glb or folder>... [--like TYPE] [--name NAME] [--at MAP,X,Y[,TURN]]
+                              each file as a new type with a model and textures of its own (PNG pictures); one whose name is
+                              there already is read again. --at also puts it on a map, several side by side
+  u9 pieces <gamedata>        the pieces added so far
   u9 characters <gamedata>    every character and creature: skeleton, and what in the files leads to it (tab-separated)
   u9 anim-export <gamedata> <sappear record> <animation> <out.glb>
                               the model with its limbs as bones and the animation, for Blender

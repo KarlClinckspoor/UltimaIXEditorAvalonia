@@ -98,6 +98,8 @@ It reads and writes the game's own files, so changes show up in the real game.
   Play > With text mods starts the port with the mods in the game's `mods` folder, or in a folder of your choice. See [docs/mod-format.md](docs/mod-format.md).
 - **Animations** (in the object viewer, F3): every animation of the game on the models it was made for, with speed, a time slider
   and marks for footsteps, sounds and blows.
+- **Houses and dungeon pieces of your own from Blender**, with your own pictures, as new types beside the game's
+  ([manual](docs/MANUAL.md#adding-a-piece-from-blender)).
 - **Bodies with moving limbs from Blender:** a new body built on one of the game's skeletons walks, fights and gestures by the game's own
   animations ([manual](docs/MANUAL.md#bodies-with-moving-limbs)).
 - **Animations through Blender** (command line): a character with their skeleton out, a changed or new movement back in the place of one of the game's
@@ -155,8 +157,8 @@ the editor changes it there.
 | **A new body** made in Blender, walking through Britain in the game by the game's own animation. | **A new animation** made in Blender: the Avatar dances in the game. |
 | ![The U9 Mod Manager with two mods applied](docs/images/modmanager.png) | ![A ring of cave tunnels about to be closed](docs/images/join.jpg) |
 | **U9 Mod Manager**: two mods applied together; `u9.exe` stays untouched. | **Joining tunnels** by their open ends: the panel has the pieces that fit. |
-| ![A painted room with a doorway, a corridor and a room about to be started behind it](docs/images/rooms.jpg) |  |
-| **Painting rooms**: squares become a closed room; doorways lead on to corridors and more rooms. |  |
+| ![A painted room with a doorway, a corridor and a room about to be started behind it](docs/images/rooms.jpg) | ![Two brick huts made in Blender in the game](docs/images/own-piece.jpg) |
+| **Painting rooms**: squares become a closed room; doorways lead on to corridors and more rooms. | **Your own pieces**: two huts made in Blender, with their own pictures, in the game. |
 
 ## Status and roadmap
 

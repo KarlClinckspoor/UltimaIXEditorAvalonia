@@ -213,9 +213,14 @@ namespace U9Editor.Core
         /// </summary>
         public static List<ModelTriangle> Import(byte[] glb) => Import(glb, null);
 
-        static List<ModelTriangle> Import(byte[] glb, LimbReader limbs)
+        /// <summary>The same, with the pictures of materials that are not the game's textures.</summary>
+        internal static List<ModelTriangle> Import(byte[] glb, PieceFile.PicturesOfFile pictures) => Import(glb, null, pictures);
+
+        internal static bool HasSkin(byte[] glb) => JsonNode.Parse(ReadGlb(glb).Json)["skins"] is JsonArray { Count: > 0 };
+
+        static List<ModelTriangle> Import(byte[] glb, LimbReader limbs, PieceFile.PicturesOfFile pictures = null)
         {
-            try { return ReadTriangles(glb, limbs); }
+            try { return ReadTriangles(glb, limbs, pictures); }
             catch (Exception ex) when (ex is System.Text.Json.JsonException || ex is InvalidOperationException || ex is ArgumentException || ex is NullReferenceException ||
                                        ex is IndexOutOfRangeException || ex is FormatException || ex is OverflowException || ex is KeyNotFoundException)
             {
@@ -223,7 +228,7 @@ namespace U9Editor.Core
             }
         }
 
-        static List<ModelTriangle> ReadTriangles(byte[] glb, LimbReader limbs)
+        static List<ModelTriangle> ReadTriangles(byte[] glb, LimbReader limbs, PieceFile.PicturesOfFile pictures)
         {
             var (json, bin) = ReadGlb(glb);
             var root = JsonNode.Parse(json).AsObject();
@@ -266,15 +271,17 @@ namespace U9Editor.Core
                     var attr = prim["attributes"].AsObject();
                     var pos = Floats(root, bin, attr["POSITION"].GetValue<int>(), 3);
                     var nrm = attr["NORMAL"] is JsonNode n ? Floats(root, bin, n.GetValue<int>(), 3) : null;
-                    var uv = attr["TEXCOORD_0"] is JsonNode u ? Floats(root, bin, u.GetValue<int>(), 2) : null;
+                    var look = pictures != null && prim["material"] is JsonNode mn && root["materials"]?[mn.GetValue<int>()] is JsonObject mo ? LookOfMaterial(root, bin, mo, pictures) : null;
+                    var uv = attr["TEXCOORD_" + (look?.Set ?? 0)] is JsonNode u ? Floats(root, bin, u.GetValue<int>(), 2) : null;
                     int count = pos.Length / 3;
                     var idx = prim["indices"] is JsonNode ii ? Indices(root, bin, ii.GetValue<int>()) : Enumerable.Range(0, count).ToArray();
-                    int texture = -1, frame = 0, material = 0, lastFrame = 0, rate = 0, frameMode = 0, seeThrough = 0; uint flags = 0, colour = 0xFFFFFFFF;
+                    int texture = -1, frame = 0, material = 0, lastFrame = 0, rate = 0, frameMode = 0, seeThrough = 0; uint flags = 0, colour = 0xFFFFFFFF; bool ownFlags = false;
                     if (prim["material"] is JsonNode matIndex && root["materials"]?[matIndex.GetValue<int>()] is JsonObject mat)
                     {
                         var ex = mat["extras"] as JsonObject ?? limbs?.LookOf(mat["name"]?.GetValue<string>(), mat["doubleSided"]?.GetValue<bool>() == true);
                         if (Number(ex?["u9_texture"]) is long t) texture = (int)t;
                         if (Number(ex?["u9_frame"]) is long f) frame = (int)f;
+                        ownFlags = ex?["u9_flags"] != null || ex?["u9_colour"] != null;
                         if (Number(ex?["u9_flags"]) is long fl) flags = (uint)fl;
                         else if (mat["doubleSided"]?.GetValue<bool>() == true) flags = TwoSided;
                         int Small(string name, int most) => (int)Math.Clamp(Number(ex?[name]) ?? 0, 0, most);
@@ -284,10 +291,22 @@ namespace U9Editor.Core
                             colour = (uint)Math.Clamp(bc[0].GetValue<float>() * 255, 0, 255) | (uint)Math.Clamp(bc[1].GetValue<float>() * 255, 0, 255) << 8 |
                                      (uint)Math.Clamp(bc[2].GetValue<float>() * 255, 0, 255) << 16 | 0xFF000000u;
                     }
+                    if (look != null)
+                    {
+                        (texture, frame) = (look.Texture, look.Frame);
+                        if (texture != -1 && look.New) colour = 0xFFFFFFFF;
+                        if (texture != -1 && uv == null) pictures.Note("Some faces have a picture but no UV map: it is smeared over them");
+                    }
+                    // a colour of the user's own: the game shows it by flag 1, and the file holds amounts of light, not what a screen shows
+                    if (texture == -1 && !ownFlags)
+                    {
+                        flags |= 1;
+                        for (int i = 0; i < 24; i += 8) colour = colour & ~(0xFFu << i) | (uint)OnScreen((colour >> i & 255) / 255f) << i;
+                    }
                     var follows = skinned ? limbs.Corners(attr, count) : null;
                     Vector3 P(int i) => FromGltf(Vector3.Transform(new Vector3(pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]), m)) * UnitsPerMetre;
                     Vector3 N(int i) => nrm == null ? Vector3.Zero : Vector3.Normalize(FromGltf(Vector3.TransformNormal(new Vector3(nrm[3 * i], nrm[3 * i + 1], nrm[3 * i + 2]), nm)));
-                    Vector2 T(int i) => uv == null ? Vector2.Zero : new Vector2(uv[2 * i], uv[2 * i + 1]);
+                    Vector2 T(int i) => uv == null ? Vector2.Zero : look?.Place is { } place ? Vector2.Transform(new Vector2(uv[2 * i], uv[2 * i + 1]), place) : new Vector2(uv[2 * i], uv[2 * i + 1]);
                     for (int k = 0; k + 2 < idx.Length; k += 3)
                     {
                         int a = idx[k], b = idx[k + (mirrored ? 2 : 1)], c = idx[k + (mirrored ? 1 : 2)];
@@ -311,6 +330,46 @@ namespace U9Editor.Core
 
             foreach (int ni in sceneNodes) Walk(ni, Matrix4x4.Identity, 0);
             return tris;
+        }
+
+        /// <summary>What a material shows: a texture of the game, a picture of the file, or (-1) a colour.</summary>
+        sealed record Look(int Texture, int Frame, bool New, int Set, Matrix3x2? Place);
+
+        static byte OnScreen(float light) => (byte)MathF.Round(255 * (light <= 0.0031308f ? 12.92f * light : 1.055f * MathF.Pow(light, 1 / 2.4f) - 0.055f));
+
+        static Look LookOfMaterial(JsonObject root, byte[] bin, JsonObject mat, PieceFile.PicturesOfFile pictures)
+        {
+            string name = mat["name"]?.GetValue<string>() ?? "";
+            if (mat["extras"] is JsonObject ex && Number(ex["u9_texture"]) is long own) return new Look((int)own, (int)(Number(ex["u9_frame"]) ?? 0), false, 0, null);
+            if (mat["pbrMetallicRoughness"]?["baseColorTexture"] is not JsonObject shown || root["textures"]?[shown["index"].GetValue<int>()] is not JsonObject tex)
+                return new Look(-1, 0, false, 0, null);
+            // without the custom properties the names still say which texture of the game it is
+            int number = tex["source"]?.GetValue<int>() ?? -1;
+            var image = number >= 0 ? root["images"]?[number] as JsonObject : null;
+            string picture = image?["name"]?.GetValue<string>() ?? "";
+            var said = System.Text.RegularExpressions.Regex.Match(picture, @"^bitmap16_(\d{1,4})_(\d{1,3})(\.\d+)?$");
+            if (said.Success) return new Look(int.Parse(said.Groups[1].Value), int.Parse(said.Groups[2].Value), false, 0, null);
+            if (picture.Length == 0) picture = name.Length > 0 ? name : $"{number + 1}";
+
+            int set = shown["texCoord"]?.GetValue<int>() ?? 0;
+            Matrix3x2? place = null;
+            if (shown["extensions"]?["KHR_texture_transform"] is JsonObject moved)
+            {
+                Vector2 Two(string key, float none) => moved[key] is JsonArray a ? new Vector2(a[0].GetValue<float>(), a[1].GetValue<float>()) : new Vector2(none);
+                set = moved["texCoord"]?.GetValue<int>() ?? set;
+                if (MathF.Abs(moved["rotation"]?.GetValue<float>() ?? 0) > 1e-4f) pictures.Note($"The picture {picture} is turned by a Mapping node, which is not taken over: turn the UV map instead");
+                place = Matrix3x2.CreateScale(Two("scale", 1)) * Matrix3x2.CreateTranslation(Two("offset", 0));
+            }
+            byte[] bytes = null;
+            if (image?["bufferView"] is JsonNode vi)
+            {
+                var v = root["bufferViews"][vi.GetValue<int>()].AsObject();
+                int offset = v["byteOffset"]?.GetValue<int>() ?? 0, length = v["byteLength"].GetValue<int>();
+                if (offset < 0 || length < 0 || (long)offset + length > bin.Length) throw new InvalidDataException("The .glb names data past its end.");
+                bytes = bin.AsSpan(offset, length).ToArray();
+            }
+            if (bytes == null) { pictures.Note($"The picture {picture} is not in the file: export as glTF Binary (.glb)"); return new Look(-1, 0, false, 0, null); }
+            return new Look(pictures.Of(number, picture, bytes, (mat["alphaMode"]?.GetValue<string>() ?? "OPAQUE") != "OPAQUE"), 0, true, set, place);
         }
 
         /// <summary>

@@ -78,6 +78,9 @@ namespace U9Editor.Core
             return scene;
         }
 
+        /// <summary>Whether a model was asked for since the scene was made: it would be shown as it was then.</summary>
+        public bool Knows(int model) => geometry.ContainsKey(model);
+
         /// <summary>The model an object shows, or -1.</summary>
         public int ModelOf(MapObject o)
         {

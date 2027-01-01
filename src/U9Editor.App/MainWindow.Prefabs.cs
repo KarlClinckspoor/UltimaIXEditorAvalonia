@@ -121,11 +121,11 @@ namespace U9Editor.App
         {
             editors[editor.MapNumber] = editor;
             // textures the map did not use yet need their frames in the texture array
-            if (r.GroundPasted && textures != null && bitmaps != null &&
+            if (r.GroundPasted && textures != null && textureFile != null &&
                 r.Textures.Any(t => t.Texture * TerrainTextures.Frames + t.Frame < textures.Lookup.Length &&
                                     textures.Lookup[t.Texture * TerrainTextures.Frames + t.Frame] == 0 && !textures.Missing.Contains(t)))
             {
-                textures = TerrainTextures.Build(editor.Raster, i => i < bitmaps.Count ? bitmaps.Read(i) : null);
+                textures = TerrainTextures.Build(editor.Raster, ReadBitmap);
                 View.SetTextures(textures);
                 FillPalette();
             }

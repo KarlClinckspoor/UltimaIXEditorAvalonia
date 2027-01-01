@@ -31,7 +31,8 @@ namespace U9Editor.App
         ObjectTemplates templates;
         /// <summary>Britannia's transition textures, for maps that have none; read when first needed.</summary>
         Lazy<TerrainTransitions> britannia;
-        FlxArchive bitmaps;
+        TextureStore textureFile;
+        OwnPieces ownPieces;
         ModelStore models;
         TypeTable typeTable;
         ModelScene modelScene;
@@ -112,7 +113,7 @@ namespace U9Editor.App
             InitRecovery();
             Opened += async (s, e) => { OpenAtStart(); ShowBookmarks(); await OfferLeftBehind(); };
             Closing += OnClosing;
-            Closed += (s, e) => { Dispatcher.UIThread.UnhandledException -= OnUnexpected; bitmaps?.Dispose(); models?.Dispose(); pictures?.Dispose(); };
+            Closed += (s, e) => { Dispatcher.UIThread.UnhandledException -= OnUnexpected; textureFile?.Dispose(); models?.Dispose(); pictures?.Dispose(); };
             Dispatcher.UIThread.UnhandledException += OnUnexpected;
         }
 
@@ -164,10 +165,10 @@ namespace U9Editor.App
                 catch (Exception ex) when (ex is IOException || ex is InvalidDataException) { books = null; }
             settings.GameFolder = g.Root;
             ShowExamples();
-            bitmaps?.Dispose();
-            bitmaps = null;
-            string bmpPath = Path.Combine(g.StaticFolder, "bitmap16.flx");
-            if (File.Exists(bmpPath)) bitmaps = FlxArchive.Open(bmpPath);
+            textureFile?.Dispose();
+            textureFile = null;
+            if (U9.Mods.GamePaths.Find(g.Root, "static/bitmap16.flx") is { } bmpPath && File.Exists(bmpPath)) textureFile = new TextureStore(g.StaticFolder);
+            ownPieces = new OwnPieces(g.Root);
             models?.Dispose();
             models = null;
             string sapPath = Directory.EnumerateFiles(g.StaticFolder, "sappear.flx", new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }).FirstOrDefault();
@@ -226,17 +227,16 @@ namespace U9Editor.App
             ShowLinks(m, objects);
             if (sceneTimer != null || viewBeforeScene != null) StopScene(restore: false);
             modelScene = null;
-            if (models != null && bitmaps != null && typeTable != null)
+            if (models != null && textureFile != null && typeTable != null)
             {
                 var sap = models;
-                var bmp = bitmaps;
-                modelScene = ModelScene.Build(objects, space, typeTable, sap.Read, i => i < bmp.Count ? bmp.Read(i) : null);
+                modelScene = ModelScene.Build(objects, space, typeTable, sap.Read, ReadBitmap);
                 View.SetModels(modelScene);
             }
             textures = null;
-            if (bitmaps != null)
+            if (textureFile != null)
             {
-                textures = TerrainTextures.Build(raster, i => i < bitmaps.Count ? bitmaps.Read(i) : null);
+                textures = TerrainTextures.Build(raster, ReadBitmap);
                 View.SetTextures(textures);
             }
             editor.Models = modelScene;
@@ -314,6 +314,8 @@ namespace U9Editor.App
             ed.Templates = templates;
             ed.Books = books;
             ed.ModelFile = models;
+            ed.TextureFile = textureFile;
+            ed.Pieces = ownPieces;
             ed.Highways = highways;
             ed.Schedules = npcSchedules;
             ed.Characters = characters;
@@ -345,10 +347,10 @@ namespace U9Editor.App
         void Listen(MapEditor ed, bool on)
         {
             ed.Changed -= OnObjectsChanged; ed.TerrainEdited -= OnTerrainEdited; ed.WaterEdited -= OnWaterEdited; ed.BookEdited -= OnBookEdited;
-            ed.HighwaysEdited -= OnHighwaysEdited; ed.SchedulesEdited -= OnSchedulesEdited; ed.CharacterEdited -= OnCharacterEdited; ed.TypeRenamed -= OnTypeRenamed; ed.ScriptsEdited -= OnScriptsEdited; ed.TypeEdited -= OnTypeEdited; ed.ModelReplaced -= OnModelReplaced;
+            ed.HighwaysEdited -= OnHighwaysEdited; ed.SchedulesEdited -= OnSchedulesEdited; ed.CharacterEdited -= OnCharacterEdited; ed.TypeRenamed -= OnTypeRenamed; ed.ScriptsEdited -= OnScriptsEdited; ed.TypeEdited -= OnTypeEdited; ed.ModelReplaced -= OnModelReplaced; ed.PiecesEdited -= OnPiecesEdited;
             if (!on) return;
             ed.Changed += OnObjectsChanged; ed.TerrainEdited += OnTerrainEdited; ed.WaterEdited += OnWaterEdited; ed.BookEdited += OnBookEdited;
-            ed.HighwaysEdited += OnHighwaysEdited; ed.SchedulesEdited += OnSchedulesEdited; ed.CharacterEdited += OnCharacterEdited; ed.TypeRenamed += OnTypeRenamed; ed.ScriptsEdited += OnScriptsEdited; ed.TypeEdited += OnTypeEdited; ed.ModelReplaced += OnModelReplaced;
+            ed.HighwaysEdited += OnHighwaysEdited; ed.SchedulesEdited += OnSchedulesEdited; ed.CharacterEdited += OnCharacterEdited; ed.TypeRenamed += OnTypeRenamed; ed.ScriptsEdited += OnScriptsEdited; ed.TypeEdited += OnTypeEdited; ed.ModelReplaced += OnModelReplaced; ed.PiecesEdited += OnPiecesEdited;
         }
 
         // ---- editing
@@ -1485,7 +1487,7 @@ namespace U9Editor.App
         /// <summary>Has the pictures ready that the brush may lay down, so what is painted shows at once.</summary>
         void HaveBrushTextures()
         {
-            if (View.Brush is not { Tool: TerrainTool.Paint } b || textures == null || bitmaps == null || editor?.Raster == null) return;
+            if (View.Brush is not { Tool: TerrainTool.Paint } b || textures == null || textureFile == null || editor?.Raster == null) return;
             var need = b.Blend ? editor.Transitions.PaintedWith(b.Texture, b.Frame) : new[] { (b.Texture, b.Frame) };
             bool more = false;
             foreach (var (t, f) in need)
@@ -1495,7 +1497,7 @@ namespace U9Editor.App
 
         void BuildTextures()
         {
-            textures = TerrainTextures.Build(editor.Raster, i => i < bitmaps.Count ? bitmaps.Read(i) : null, brushTextures);
+            textures = TerrainTextures.Build(editor.Raster, ReadBitmap, brushTextures);
             View.SetTextures(textures);
         }
 
@@ -1543,13 +1545,13 @@ namespace U9Editor.App
                     }
                     var others = groundTextures?.All.Where(g => !uses.ContainsKey(g.Texture) && !tr.IsTransition(g.Texture)).ToList();
                     if (others == null) Heading("Reading the game's other textures…");
-                    else if (others.Count > 0 && bitmaps != null)
+                    else if (others.Count > 0 && textureFile != null)
                     {
                         Heading($"The game's others ({others.Count}), most used first");
                         foreach (var g in others)
                         {
                             BitmapFrame f;
-                            try { f = g.Texture < bitmaps.Count && bitmaps.Read(g.Texture) is { } rec && g.Frame < Bitmap16.FrameCount(rec) ? Bitmap16.ReadFrame(rec, g.Frame) : null; }
+                            try { f = ReadBitmap(g.Texture) is { } rec && g.Frame < Bitmap16.FrameCount(rec) ? Bitmap16.ReadFrame(rec, g.Frame) : null; }
                             catch (InvalidDataException) { f = null; }
                             if (f != null && f.Width == f.Height) Add(g.Texture, g.Frame, f.Rgba, f.Width, g.Maps == 1 ? "on one map of the game" : $"on {g.Maps} maps of the game");
                         }
@@ -1695,8 +1697,7 @@ namespace U9Editor.App
             if (path == null) return;
             try
             {
-                var bmp = bitmaps;
-                var glb = GltfModel.Export(models.Read(model), t => bmp != null && t >= 0 && t < bmp.Count && bmp.Has(t) ? bmp.Read(t) : null, 0,
+                var glb = GltfModel.Export(models.Read(model), ReadBitmap, 0,
                                            $"sappear {model} ({selected.Called ?? "type " + selected.Source.Type})");
                 File.WriteAllBytes(path, glb);
                 StatusText.Text = $"Model {model} exported to {path}. In Blender: File > Import > glTF. Export it with Include > Custom Properties on.";
@@ -1741,6 +1742,7 @@ namespace U9Editor.App
             kitThumbs.Remove(model);
             kitCache.Clear();
             editors[editor.MapNumber] = editor;
+            if (modelScene?.Knows(model) == false) return;      // nothing shows it
             // once the edit or undo that raised this is through
             Dispatcher.UIThread.Post(() =>
             {

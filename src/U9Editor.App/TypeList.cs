@@ -62,8 +62,13 @@ namespace U9Editor.App
         readonly List<(int Model, Image Picture)> wanted = new();
         bool busy, disposed;
 
-        public ModelPictures(string staticFolder)
+        // what is not saved yet, as it was when the list was made
+        readonly Dictionary<int, byte[]> newModels = new(), newTextures = new();
+
+        public ModelPictures(string staticFolder, IReadOnlyDictionary<int, byte[]> models = null, IReadOnlyDictionary<int, TextureRecords> textures = null)
         {
+            foreach (var m in models ?? new Dictionary<int, byte[]>()) newModels[m.Key] = m.Value;
+            foreach (var t in textures ?? new Dictionary<int, TextureRecords>()) newTextures[t.Key] = t.Value.Bitmap16;
             string Find(string name) => Directory.EnumerateFiles(staticFolder, name, new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }).FirstOrDefault();
             sappear = Find("sappear.flx");
             bitmap16 = Find("bitmap16.flx");
@@ -96,7 +101,7 @@ namespace U9Editor.App
                         model = wanted[0].Model;
                     }
                     byte[] px = null;
-                    try { px = ModelThumbnail.Render(model < sap.Count ? sap.Read(model) : null, b => bmps != null && b < bmps.Count ? bmps.Read(b) : null, Size, textures); }
+                    try { px = ModelThumbnail.Render(newModels.TryGetValue(model, out var own) ? own : model < sap.Count ? sap.Read(model) : null, b => newTextures.TryGetValue(b, out var t) ? t : bmps != null && b < bmps.Count ? bmps.Read(b) : null, Size, textures); }
                     catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is ArgumentException) { }
                     if (textures.Count > 400) textures.Clear();
                     List<Image> rows;

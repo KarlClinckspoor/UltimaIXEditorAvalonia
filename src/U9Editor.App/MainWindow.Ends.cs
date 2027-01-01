@@ -97,13 +97,14 @@ namespace U9Editor.App
             if (path == null) return;
             var mine = (editor?.Fixed?.Objects.Select(o => o.Type).Distinct() ?? Enumerable.Empty<int>()).ToList();
             var table = typeTable;
+            var unsaved = models?.Replaced.ToDictionary(m => m.Key, m => m.Value) ?? new();
             KitEndsText.Text = "Reading the pieces' open ends…";
             Task.Run(() =>
             {
                 try
                 {
                     var file = FlxArchive.Open(path);       // held for as long as the library: models are read when first asked for
-                    var lib = new PieceLibrary(table, m => m < file.Count ? file.Read(m) : null);
+                    var lib = new PieceLibrary(table, m => unsaved.TryGetValue(m, out var own) ? own : m < file.Count ? file.Read(m) : null);
                     foreach (int t in mine) { if (job.IsCancellationRequested) return; lib.EndsOf(t); }
                     Post(() => { library = lib; RefreshEnds(); });
                     var use = JoinUse.OfGame(root, lib, job.Token);
