@@ -42,6 +42,8 @@ It reads and writes the game's own files, so changes show up in the real game.
 - **Ready-made set-ups**: lifts, things that slide at a lever, stones that come and go, shooters, traps and fountains; a lever that opens a
   locked door, a text that opens when a thing is picked up, a way there and back
   between two places or maps, and furniture that shows only while the Avatar is in the house.
+- **Shops**: what every merchant sells and buys, and for how much.
+- **Keys and locks**: where the key of a locked door lies, on all maps, in chests and on people too; and a new lock with its key.
 - **Fit by faces**: click the end of one wall and the end of the next, and they are flush; or bring their fronts into one plane.
 - **Houses of the game**: every building of the game to place in one go, with its furniture; or the roof and upper floor that belong to a wall.
 - **All map links**: which map leads where, as boxes and lines, with the ways in and out of each.

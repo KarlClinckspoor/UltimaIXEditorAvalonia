@@ -102,13 +102,15 @@
         <MenuItem Header="Add a piece from _Blender…" Click="OnOwnPieces" ToolTip.Tip="A house, a dungeon piece or any other thing of your own, with its own pictures, as a new type beside the game's" />
         <MenuItem Header="All map _links…" Click="OnAllLinks" ToolTip.Tip="Which map leads where: all maps in one picture, with the ways in and out of each" />
         <MenuItem Header="Check for _problems…" InputGesture="F8" Click="OnCheckProblems" ToolTip.Tip="Looks through all maps for what will not work in the game: map changes that lead nowhere, scripts that never run, crowding, schedules, objects outside the map, open ends" />
-        <MenuItem Header="Ready-made _set-ups…" Click="OnSetUps" ToolTip.Tip="A lever that opens a door, a text on picking up, a way there and back, furniture that shows only indoors" />
+        <MenuItem Header="Ready-made _set-ups…" Click="OnSetUps" ToolTip.Tip="Lifts, sliding things, traps, shooters and fountains, a lever that opens a door, a text on picking up, a way there and back" />
+        <MenuItem Header="_Keys and locks…" Click="OnKeys" ToolTip.Tip="What is locked and where its key is, on all maps, in chests and on people too; and a new lock with its key" />
         <MenuItem Header="What I _changed…" InputGesture="F9" Click="OnWhatChanged" ToolTip.Tip="Everything that differs from the original game: objects new, moved, changed and gone on each map, the ground, scripts, other files" />
         <Separator />
         <MenuItem x:Name="FollowItem" Header="What stands on the ground _follows it when dragged" ToggleType="CheckBox" IsChecked="True" Click="OnToggleFollow" />
       </MenuItem>
       <MenuItem Header="_Game">
         <MenuItem Header="_Characters and schedules…" InputGesture="Ctrl+N" Click="OnOpenSchedules" ToolTip.Tip="Characters' names and homes, and what each does through the day. Opens at the selected character." />
+        <MenuItem Header="S_hops…" Click="OnShops" ToolTip.Tip="What each merchant sells and buys, and for how much; works in the original game" />
         <MenuItem Header="_Dialogue…" InputGesture="Ctrl+G" Click="OnOpenDialogue" ToolTip.Tip="The lines of every conversation (static/text.flx), with their voice clips (sound/Speech.flx)" />
         <MenuItem Header="C_onversations (Linux port)…" InputGesture="Ctrl+Shift+G" Click="OnOpenConversations" ToolTip.Tip="Whole conversations as text files for the Linux port: lines, replies, conditions and what follows. Opens at the selected character." />
         <MenuItem Header="Trigger _scripts…" InputGesture="Ctrl+T" Click="OnOpenScriptEditor" ToolTip.Tip="Every script in TRIGGERS.FLX, in the trigger language" />

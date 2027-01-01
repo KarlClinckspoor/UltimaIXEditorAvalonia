@@ -1070,6 +1070,126 @@ def machines(c):
     raise Look("1 to 6: each page filled in, and below what was made; 7: lift, lever, boulder, three stones and the fountain on the map")
 
 
+@check("shops: a price and a name changed, a thing added and one taken out, a new list, undo, and all of it in the file")
+def shops(c):
+    g = c.game()
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 9)
+        before = cli("shops", g, 188)
+        e.menu("g", "h")
+        w = Window(d, e.p, "Shops")
+        d.xdo("windowmove", w.id, 200, 60)
+        time.sleep(2)
+        d.picture("1-window")
+
+        def put(x, y, text):
+            w.click(x, y, times=2)
+            w.key("ctrl+a")
+            d.xdo("type", text)
+            w.key("Tab")
+            time.sleep(0.3)
+        w.click(500, 48)
+        put(600, 508, "36")
+        w.click(323, 539)
+        w.click(500, 48 + 20 * 11)
+        w.click(397, 539)
+        w.click(860, 46)
+        d.xdo("type", "lantern")
+        time.sleep(0.6)
+        w.click(840, 74)
+        w.click(791, 594)
+        time.sleep(0.5)
+        d.picture("2-changed")
+        w.click(50, 594)
+        time.sleep(0.7)
+        d.picture("3-new-list")
+        e.focus()
+        e.key("ctrl+z")
+        time.sleep(0.7)
+        d.picture("4-undone")
+        e.save()
+        need(not e.p.poll(), "the editor stopped")
+    after = cli("shops", g, 188)
+    gone, come = set(before.splitlines()) - set(after.splitlines()), set(after.splitlines()) - set(before.splitlines())
+    need({x.strip() for x in gone} == {'#2673 "Short Sword" $35', '#753 "Steel Buckler" $60'} and '  #2673 "Short Sword" $36' in come and len(come) == 2 and any("antern" in x for x in come), f"gone {gone}, come {come}")
+    need(len(cli("shops", g).splitlines()) == 56, "the new list was not taken back")
+    raise Look("1: Olwyn's goods; 2: short sword 36, no buckler, a lantern at the end; 3: a new, empty list at the left; 4: it is gone again")
+
+
+@check("keys and locks: the window's lists, a door locked and its key made by mouse, and both used in the game", port=True)
+def keys(c):
+    g = c.game()
+    cli("new-map", g, 91, "Trial", "--size", 128, "--ground", 300)
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 91, "--look", "64,64", "--distance", 6, "--pitch", 40, section="Place")
+        for n, (type_, at_) in enumerate(((3645, (200, 330)), (3645, (420, 330)), (873, (420, 650)))):     # the silver key has no number
+            e.click(1200, 301 if n == 0 else 313)
+            e.key("ctrl+a")
+            d.xdo("type", str(type_))
+            time.sleep(1)
+            e.click(1200, 362 if n == 0 else 415)
+            e.click(1226, 757)
+            e.click(*at_)
+            e.key("Escape")
+        e.menu("m", "k")
+        w = Window(d, e.p, "Keys and locks")
+        d.xdo("windowmove", w.id, 560, 60)
+        time.sleep(3)
+        d.picture("1-window")
+        w.click(127, 496)
+        time.sleep(0.5)
+        e.focus()
+        e.click(200, 650)
+        time.sleep(0.5)
+        e.key("Escape")
+        e.click(205, 300)
+        w.focus()
+        time.sleep(0.5)
+        w.click(500, 250)         # the first click after the other window had the keys does nothing
+        d.picture("2-ready")
+        w.click(385, 528)
+        time.sleep(3)
+        d.picture("3-made")
+        e.focus()
+        e.save()
+        need(not e.p.poll(), "the editor stopped")
+    o = objects(g, 91, "nonfixed")
+    gold, silver = (next(x for x in o if x["type"] == t) for t in (573, 873))
+    mine, plain = sorted((x for x in o if x["type"] == 3645), key=lambda x: x["link"] == 0)
+    need(mine["link"] == gold["link"] > 0 and plain["link"] == silver["link"] == 0, f"link numbers of doors and keys: {[(x['type'], x['link']) for x in o]}")
+    said = cli("keys", g, "--map", 91)
+    need("fits 1" in said, f"u9 keys: {said}")
+    # the other door: locked, without a number
+    raw = g / "runtime" / "nonfixed.91"
+    line = next(l for l in cli("objects", g, 91, "nonfixed").splitlines() if re.search(r"type +3645", l) and int(re.search(r"link +(\d+)", l)[1]) == 0)
+    b, off = bytearray(raw.read_bytes()), int(re.search(r"@(\w+)", line)[1], 16)
+    need(int.from_bytes(b[off + 0x0A:off + 0x0C], "little") == 3645 and not b[off + 0x15] & 0x80, "a placed door is not locked")
+    b[off + 0x15] |= 0x80
+    raw.write_bytes(b)
+    me, M, P, K = 0x1000063C, 0x10000640, 0x10000644, 0x10000648
+    calls = at(3, 91, mine["x"], mine["row"] + 1, mine["z"] + 10)
+    for x, slot in ((mine, M), (plain, P)):
+        calls += look_for(4, x["x"], x["row"], x["z"], 100, 3645, slot)
+    calls += look_for(4, mine["x"], mine["row"], mine["z"], 3000, 0, me)
+    see = lambda t: [f"{t} show *{M:x}+14", f"{t} show *{P:x}+14"]
+    use = lambda t, slot: [f"{t} 4BEE70 ecx=*{slot:x} *{me:x}"]
+    take = lambda t, x: look_for(t, x["x"], x["row"], x["z"], 60, x["type"], K) + [f"{t + 1} 4C3910 ecx=0x1000065C *{K:x}", f"{t + 1} poke 1000065C $", f"{t + 1} 44CEB0 ecx=0x1000065C"]
+    calls += use(5, P) + see(7) + take(7, silver) + use(9, M) + use(9, P) + see(12)   # no key; then the one without a number, which fits the door without one only
+    calls += take(13, gold) + use(16, M) + see(19)                               # its own key
+    cli("start-items", g, 5259, 5299, 946, 5268)
+    player, env = c.game("clean"), dict(os.environ, U9MM_HOME=str(c.work / "manager"))
+    mods = lambda *a: run("dotnet", MODCLI, *a, env=env)
+    mods("make", g, c.work / "trial.u9mod", "--id", "test.keys", "--name", "Keys")
+    mods("import", c.work / "trial.u9mod")
+    mods("apply", player, "test.keys")
+    ev, log = play(c.port, player, c.work / "play", calls, [], frames=22 * 30, program="u9-mod.exe", timeout=120)
+    v = [x for x in shown(log) if x & 0xFF000000 == 0]                            # the flags, without what the searches found
+    state = [(bool(x & 0x20000), bool(x & 0x8000)) for x in v]                    # open, locked
+    shut, opened = (False, True), (True, False)
+    need(state[:4] == [shut, shut, shut, opened] and state[4] == opened, f"my door and the other one (open, locked) without a key, with the key without a number, with my key: {state}")
+    raise Look("1: no locks yet; 2: the door chosen and the key's place; 3: made, and listed with its key")
+
+
 @check("ready-made set-ups: a lever and a locked door, a chair that shows only indoors, a text on oil, a way there and back; then used in the game", port=True)
 def set_ups(c):
     g = c.game()

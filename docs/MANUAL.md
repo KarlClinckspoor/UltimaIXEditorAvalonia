@@ -529,6 +529,35 @@ lever can also be a button, a switch or a pressure plate, and several can work t
 
 The scripts made here are ordinary ones: [Trigger scripts](#trigger-scripts) shows and changes them.
 
+## Keys and locks
+
+**Map > Keys and locks** lists what is locked and which keys there are, on this map or on all, with those in chests and carried by people. Each line says what fits: a key
+opens what has its link number, whatever its colour and whatever map it lies on. A key without a number opens what is locked without one.
+
+- **Go there** (or a double-click) goes to it; **Go to what fits** goes to its key, or to what the key opens, and to the next one when pressed again.
+- **Locked, and no key found** is no list of faults: a conversation may give the key, or a lever open the door. When a script with the same number opens doors, the line says so.
+
+To lock something: press **At a place** and click where the key is to lie, or select a bag or a person and press **In the selected one**. Then select the door or chest, both
+halves of a double door together, and press **Lock it and make the key**. A link number that is there is kept, since scripts may use it; otherwise one is taken that no
+other key or lock has. Ctrl+Z takes both back. The Avatar has only to carry the key when opening the door, and it is used up.
+
+A door placed anew is not locked, even when the one it copies is.
+
+## Shops
+
+**Game > Shops** shows what each merchant sells and buys, and for how much. Pick a merchant at the left; one who sells and buys has a list for each, and a few have another list
+after something has happened in the story. To a merchant who buys, the Avatar can sell only what is on that list.
+
+- Pick a thing to change its **Name** and **Gold**, then press **Apply**. The name is only what the list shows; the number in brackets says what it really is.
+- **Take out** removes it, **Up** and **Down** move it. **Change all prices** makes every price so many percent of what it is.
+- At the right, find something else and press **Add to the list**. It starts with the middle price of the other merchants, or 10. Only what fits into a backpack is offered.
+
+The game reads at most 100 things of a list, never runs out of them, and nobody can carry more than 9999 gold. A name much longer than 24 letters runs into the price. Ctrl+Z
+takes a change back, and Ctrl+S saves the lists with the maps. They work in the original game.
+
+**New list** makes one with a number of its own. Somebody must open it, and only a conversation for the Linux port can be told to: `open buying list N` sells from it,
+`open selling list N` buys by it.
+
 ## Map links
 
 The section Map links lists the doors, caves and teleports to other maps. A link is an invisible zone on this map; its script
@@ -1679,6 +1708,8 @@ u9 room <gamedata> <map> --types 666 --corner 664 --floor 663 --z 1073 a b c
 u9 room <gamedata> <map> --family brick --at 8000,8000,1073 --squares "0,0:3,2" --put "1,3:657"
 u9 rooms <gamedata> <map>
 u9 check <gamedata> [--map N] [--original]
+u9 keys <gamedata> [--map N]
+u9 shops <gamedata> [list]
 u9 changes <gamedata> [--map N]
 u9 replace <gamedata> <map|all> <old type> <new type> [--dry-run]
 u9 join <gamedata> <map> --at 8000,8000,1073 1422 1422 1410 1442

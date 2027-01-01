@@ -71,7 +71,7 @@ namespace U9Editor.App
             View.Hovered += h => HoverText.Text = objectStatus ?? Describe(h, "");
             View.Picked += h => HoverText.Text = objectStatus ?? Describe(h, "selected ");
             View.ObjectHovered += o => objectStatus = o == null ? null : o + StepsOn(o);
-            View.ObjectPicked += o => { objectStatus = o != null ? "selected " + o : null; Select(o); };
+            View.ObjectPicked += o => { objectStatus = o != null ? "selected " + o : null; Select(o); keysWindow?.Refresh(); };
             View.ObjectDragging += (o, x, y, z) => StatusText.Text = $"moving {o.Called ?? "type " + o.Source.Type} to ({x / 128.0:F2}, {y / 128.0:F2}) z {z}   (Esc puts it back)";
             View.ObjectDragged += (o, x, y, z) => Edit(() => { editor.Move(o, x, y, z, View.DragRotation); StatusText.Text = Moved(o); });
             View.GroupDragged += (g, d) => Edit(() =>
@@ -80,7 +80,7 @@ namespace U9Editor.App
                 StatusText.Text = $"Moved {g.Count} objects by ({d.X / 128.0:0.##}, {d.Y / 128.0:0.##}) points. Ctrl+Z undoes it.";
             });
             View.BoxChanged += ShowBox;
-            View.SelectionChanged += () => { if (View.Selection.Count > 1) Select(selected); };
+            View.SelectionChanged += () => { if (View.Selection.Count > 1) Select(selected); keysWindow?.Refresh(); };
             InitObjectPanel();
             View.PlaceAt += OnPlaceAt;
             View.PasteAt += OnPasteAt;
@@ -714,6 +714,7 @@ namespace U9Editor.App
         void OnBookEdited(int number)
         {
             if (editor != null) editors[editor.MapNumber] = editor;
+            shopWindow?.BookChanged(number);
             if (number == bookShown && propOwner != null) ShowContents(propOwner, sameObject: true);
             UpdateTitle();
         }
@@ -1255,6 +1256,7 @@ namespace U9Editor.App
                 case Key.I: SetEyedropper(!View.Eyedropper); return true;
                 case Key.Escape:
                     if (placePicked >= 0) { placePicked = -1; StatusText.Text = "No place picked."; return true; }
+                    if (pickingKeyPlace) { pickingKeyPlace = false; StatusText.Text = "No place picked."; keysWindow?.Refresh(); return true; }
                     if (View.Paste != null) StopPasting();
                     else if (View.Eyedropper) { SetEyedropper(false); StatusText.Text = "Eyedropper put away."; }
                     else if (View.Brush != null) { BrushToggle.IsChecked = false; OnBrushToggle(null, null); }

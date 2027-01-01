@@ -72,6 +72,8 @@ See in the picture which it is; correct the position in `checks.py`, or fix the 
 | `houses` | Map > Houses of the game: a hut placed with its furniture, its roof deleted and put back from the walls |
 | `all_links` | Map > All map links: the picture, a map picked, going to a way, an unsaved change counted |
 | `set_ups` | Map > Ready-made set-ups: lever and locked door, text on pick-up, there and back, only indoors; then all four used in the game (needs the port) |
+| `keys` | Map > Keys and locks: a door locked and its key made by mouse; in the game without a key, with a wrong one and with its own (needs the port) |
+| `shops` | Game > Shops: a price changed, a thing added and one taken out, a new list undone, the file compared |
 | `machines` | the other six set-ups: lift, sliding things, coming and going, shooter, trap, fountain; made by mouse, then ridden, used and suffered in the game (needs the port) |
 | `scatter` | the section Scatter: trees strewn by a drag, undone, taken away |
 | `join_parts` | Building kit: a copied section, the selected group and a saved prefab at an open end |

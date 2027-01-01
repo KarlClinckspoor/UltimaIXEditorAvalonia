@@ -54,6 +54,8 @@ namespace U9Editor.Cli
                     case "replace" when args.Length >= 5: return ReplaceCommand.Run(args[1], args[2], int.Parse(args[3]), int.Parse(args[4]), args.Skip(5).ToArray());
                     case "changes" when args.Length >= 2: return CheckCommand.Changes(args[1], args.Skip(2).ToArray());
                     case "check" when args.Length >= 2: return CheckCommand.Run(args[1], args.Skip(2).ToArray());
+                    case "shops" when args.Length >= 2: return KeyCommand.Shops(args[1], args.Length > 2 ? int.Parse(args[2]) : 0);
+                    case "keys" when args.Length >= 2: return KeyCommand.Run(args[1], args.Skip(2).ToArray());
                     case "rooms" when args.Length >= 3: return RoomCommands.List(args[1], int.Parse(args[2]));
                     case "room" when args.Length >= 3: return KitCommands.Room(args[1], int.Parse(args[2]), args.Skip(3).ToArray());
                     case "kit" when args.Length >= 3: return KitCommands.Print(args[1], int.Parse(args[2]), args.Skip(3).ToArray());
@@ -190,6 +192,8 @@ namespace U9Editor.Cli
                                              --below and --above make the room that a hole put so leads to
   u9 rooms <gamedata> <map>                  the painted rooms of a map
   u9 check <gamedata> [--map N] [--original]  what will not work in the game and was not in the original
+  u9 keys <gamedata> [--map N]               what is locked and which keys there are, in chests and on people too, and what fits what
+  u9 shops <gamedata> [list]                 the merchants' lists, or the goods and prices of one
   u9 changes <gamedata> [--map N]            what differs from the original game: objects new, moved, changed and gone,
                                              the ground, scripts, other files
   u9 replace <gamedata> <map|all> <old> <new> [--dry-run]

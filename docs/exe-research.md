@@ -459,6 +459,15 @@ going out off, as on trigger zones. **Medium**.
 A zone without flag 0x40000 never goes off. All 89 detector zones and all trigger zones of the game have it, and all but one of its timers. **High**: seven zones that differed in one thing
 each, with a standing and a lying Avatar; none ran until the flag was set (running port, 2027-01-01). A zone is also missed by an Avatar who lies, when it begins less than 39 units below the ground.
 
+**Keys.** What is locked (flag 0x8000 on doors, chests and bags) opens when the Avatar who uses it carries a key (class 0x23D) with the same link number, and is then
+unlocked. Number 0 is a number like the others: a key with 0 opens a door with 0, and no door with another number. **High**: two locked doors, used without a key, with a key of number 0 and with
+a key of the first door's number (running port, 2027-01-01). Of the game's 239 locked things 32 have number 0, and of its 209 keys 89.
+
+**Shop lists.** The trade window is the book window with a text of BOOKS-EN.FLX as its page: 0x42EC40 opens it for buying and 0x42EBC0 for selling, with the book's number. The reader (0x42C830) takes each
+line that begins with #: a type number, the name between quotation marks, the price after $; lines with ! are skipped, and so is the first, the shop's name. It reads 100 things at most, and the
+window shows six at a time. Which list a merchant opens stands as a number in that merchant's conversation. **High**: read in the decompiled source, and a changed line seen in
+the window of the running port, 2027-01-01.
+
 **The screen's fade.** Trigger command 63 (in 0x54F850) works on the weather object at 0x13206D8: it covers the screen at once
 (0x5BEBC0), starts a slow change (0x5BE9B0: two rates and a direction) or ends the fade (0x5BEC10); 0x5BEA00 does one frame of
 it. A new game's house is made black this way and then fades in. An Avatar who is sent to another map in between never gets

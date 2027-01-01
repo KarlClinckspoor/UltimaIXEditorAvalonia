@@ -447,6 +447,8 @@ namespace U9Editor.Core
                 if (kind == ObjectFileKind.Nonfixed && Types != null) BitConverter.TryWriteBytes(r.AsSpan(0x18), (ushort)Math.Max(0, Types[type].DefaultModel));
             }
             if (kind == ObjectFileKind.Nonfixed) BitConverter.TryWriteBytes(r.AsSpan(0x1A), (ushort)0);
+            // without its link number the key made for it does not fit
+            if (kind == ObjectFileKind.Nonfixed && KeysAndLocks.HasLock(type, Types)) BitConverter.TryWriteBytes(r.AsSpan(0x14), BitConverter.ToUInt32(r, 0x14) & ~KeysAndLocks.LockFlag);
             return r;
         }
 
