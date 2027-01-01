@@ -29,7 +29,7 @@ It reads and writes the game's own files, so changes show up in the real game.
   running there takes.
 - **As the game draws it**: a View switch that leaves out the backs of walls, as the game does, so a wall turned the wrong way shows.
 - **Seeing into things**: hide what is in the way or everything else, lock what clicks should leave alone, and cut away all
-  that is above a height, so that houses and dungeons are open from above.
+  that is above a height, so that houses and dungeons are open from above. See a map as it is after a lever was pulled, and go on editing.
 - **Replacing a type**: another type in the place of an object, of all of its type on the map, or on all maps, also from what Find found.
 - **Checking for problems**: one list for all maps of what will not work in the game, such as doors that lead nowhere, scripts that never
   run, faulty schedules and open tunnel ends. Faults of the original game are left out.

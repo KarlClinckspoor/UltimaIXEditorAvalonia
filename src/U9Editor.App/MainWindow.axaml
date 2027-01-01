@@ -63,6 +63,7 @@
         <MenuItem Header="Show e_verything again" InputGesture="Ctrl+H" Click="OnShowAll" />
         <MenuItem Header="Loc_k the selected objects" InputGesture="L" Click="OnLock" ToolTip.Tip="Clicks and boxes no longer select them. Only in the editor; right-click one to unlock it" />
         <MenuItem Header="_Unlock all" InputGesture="Shift+L" Click="OnUnlockAll" />
+        <MenuItem Header="_Jump to after its script" InputGesture="J" Click="OnToggleAfter" ToolTip.Tip="Shows where the script of the selected lever or trigger zone leaves things, or the script that moves the selected object. Only the view changes" />
         <MenuItem x:Name="CutItem" Header="Cut away wha_t is above" ToggleType="CheckBox" InputGesture="C" Click="OnToggleCut" ToolTip.Tip="Takes off roofs and upper floors at a height you slide, in the view and for clicks. Alt+wheel moves it" />
         <Separator />
         <MenuItem x:Name="FlyItem" Header="_Fly camera" ToggleType="CheckBox" InputGesture="V" Click="OnToggleFly" />
@@ -860,6 +861,10 @@
             <Slider x:Name="CutSlider" Width="210" SmallChange="8" LargeChange="64" VerticalAlignment="Center" ToolTip.Tip="The height (object units) above which nothing shows. Alt+wheel over the map moves it too" />
             <local:StepBox x:Name="CutBox" Width="86" Step="32" SmallStep="1" LargeStep="256" VerticalAlignment="Center" />
             <Button Content="✕" FontSize="11" Padding="6,2" VerticalAlignment="Center" Click="OnCutOff" ToolTip.Tip="Shows everything above again (C)" />
+          </StackPanel>
+          <StackPanel x:Name="AfterRow" Orientation="Horizontal" Spacing="6" Margin="4,0">
+            <TextBlock x:Name="AfterText" FontSize="12" VerticalAlignment="Center" />
+            <Button Content="As at the start" FontSize="12" Padding="8,2" Click="OnAfterOff" ToolTip.Tip="Shows everything where the map has it" />
           </StackPanel>
           <StackPanel x:Name="AwayRow" Orientation="Horizontal" Spacing="6" Margin="4,0">
             <TextBlock x:Name="AwayText" FontSize="12" VerticalAlignment="Center" />

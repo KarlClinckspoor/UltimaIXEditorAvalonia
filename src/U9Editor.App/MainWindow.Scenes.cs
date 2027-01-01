@@ -93,6 +93,7 @@ namespace U9Editor.App
         {
             if (sceneTimer != null || viewBeforeScene != null) StopScene(restore: false);
             scenesStale = true;
+            AfterEdited();
         }
 
         /// <summary>Works the scene out again when the map was edited since, keeping the moment.</summary>
@@ -106,7 +107,7 @@ namespace U9Editor.App
             settingSceneTime = false;
         }
 
-        void OnScriptsEdited() => Dispatcher.UIThread.Post(() => { ShowScenes(); scriptWindow?.ScriptsChanged(); });
+        void OnScriptsEdited() => Dispatcher.UIThread.Post(() => { ShowScenes(); scriptWindow?.ScriptsChanged(); AfterEdited(); });
 
         void OnSceneSelected(object sender, SelectionChangedEventArgs e)
         {

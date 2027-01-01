@@ -154,11 +154,13 @@ namespace U9Editor.App
         {
             objects = o;
             State.HoverObject = State.SelectedObject = -1;
+            afterPlaces.Clear();
+            afterDraws.Clear();
             renderer.SetObjects(o);
             SeeingEdited();
         }
 
-        bool KindShown(SceneObject o) => (o.Kind == U9.Formats.Objects.ObjectFileKind.Fixed ? State.ShowFixed : State.ShowNonfixed) && !o.PutAway && (o.Model >= 0 && ModelsDrawn ? o.Bottom : o.World.Y) <= State.Cut;
+        bool KindShown(SceneObject o) => (o.Kind == U9.Formats.Objects.ObjectFileKind.Fixed ? State.ShowFixed : State.ShowNonfixed) && !o.PutAway && !IsAfter(o) && (o.Model >= 0 && ModelsDrawn ? o.Bottom : o.World.Y) <= State.Cut;
         bool ModelsDrawn => State.ShowModels && models != null;
 
         /// <summary>
@@ -525,8 +527,8 @@ namespace U9Editor.App
             var changed = stage.Changed.ToList();
             stage = null;
             renderer.SetLights(null);
-            DrawPeople();
             HideObjects(changed, false);
+            DrawAfter();
         }
 
         /// <summary>Draws an object at a position it does not have yet (object units across the map), as a drag shows it.</summary>

@@ -220,6 +220,7 @@ namespace U9Editor.App
             var space = new MapSpace(terrain.Width, terrain.Height) { NorthIsRowZero = settings.NorthIsRowZero };
             View.SetMap(raster, space, MapSpace.WorldY(0) + terrain.WaterHeight / MapSpace.HeightUnitsPerPoint);
             var objects = LoadObjects(m.Number, space, raster);
+            afterShown.Clear();
             View.SetObjects(objects);
             ShowLinks(m, objects);
             if (sceneTimer != null || viewBeforeScene != null) StopScene(restore: false);
@@ -1254,6 +1255,7 @@ namespace U9Editor.App
                 case Key.H: if (shift) OnHideOthers(null, null); else OnHide(null, null); return true;
                 case Key.L: if (shift) OnUnlockAll(null, null); else OnLock(null, null); return true;
                 case Key.C: ToggleCut(); return true;
+                case Key.J: OnToggleAfter(null, null); return true;
                 case Key.F3: OnOpenViewer(null, null); return true;
                 case Key.Delete: OnDelete(null, null); return true;
                 case Key.End: OnDropToGround(null, null); return true;

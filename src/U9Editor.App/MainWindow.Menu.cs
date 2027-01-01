@@ -142,6 +142,7 @@ namespace U9Editor.App
             add(items, "Hide", () => OnHide(null, null), "Out of sight in the editor; Ctrl+H shows everything again", "H");
             add(items, "Hide all others", () => OnHideOthers(null, null), "To work on this alone", "Shift+H");
             add(items, "Lock", () => OnLock(null, null), "Clicks no longer select it", "L");
+            if (o.Kind == ObjectFileKind.Nonfixed) add(items, "Jump to after its script", () => OnToggleAfter(null, null), "Shows where its script, or the script that moves it, leaves things", "J");
             line();
             add(items, "Replace its type…", () => OnReplaceType(null, null), "Another type in its place, here or everywhere", "Ctrl+R");
             add(items, "Move", () => View.Mode = ViewMode.Move, "Then drag it", "D2");

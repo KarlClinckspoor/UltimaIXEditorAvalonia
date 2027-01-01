@@ -46,7 +46,9 @@ namespace U9Editor.App
             LockedRow.IsVisible = locked > 0;
             AwayText.Text = $"{away} hidden";
             LockedText.Text = $"{locked} locked";
-            SeeingBar.IsVisible = CutRow.IsVisible || away > 0 || locked > 0;
+            AfterRow.IsVisible = afterShown.Count > 0;
+            AfterText.Text = afterShown.Count == 1 ? "As after 1 script" : $"As after {afterShown.Count} scripts";
+            SeeingBar.IsVisible = CutRow.IsVisible || afterShown.Count > 0 || away > 0 || locked > 0;
             if (View.CutHeight is not { } cut) return;
             showingCut = true;
             if (cut < CutSlider.Minimum) CutSlider.Minimum = cut;
@@ -79,11 +81,23 @@ namespace U9Editor.App
             StatusText.Text = $"Only {Some(these.Count)} left in sight. Ctrl+H shows everything again.";
         }
 
+        // what Ctrl+H last brought back, to hide again
+        HashSet<SceneObject> putBack = new();
+        MapEditor putBackOn;
+
         void OnShowAll(object sender, RoutedEventArgs e)
         {
             int n = View.AwayCount;
-            View.Seeing(o => o.PutAway = false);
-            StatusText.Text = n == 0 ? "Nothing was hidden." : $"{Some(n)} back in sight.";
+            if (n == 0 && putBack.Count > 0 && putBackOn == editor)
+            {
+                KeepMarks();
+                View.Seeing(o => o.PutAway = putBack.Contains(o));
+                StatusText.Text = $"Hid {Some(View.AwayCount)} again. Ctrl+H shows them.";
+                return;
+            }
+            (putBack, putBackOn) = (new HashSet<SceneObject>(), editor);
+            View.Seeing(o => { if (o.PutAway) putBack.Add(o); o.PutAway = false; });
+            StatusText.Text = n == 0 ? "Nothing was hidden." : $"{Some(n)} back in sight. Ctrl+H hides the same again.";
         }
 
         void OnLock(object sender, RoutedEventArgs e)

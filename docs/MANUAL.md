@@ -193,7 +193,7 @@ To see into a building or a dungeon, or to work on one thing among many:
 |---|---|
 | H | hides the selected objects |
 | Shift+H | hides everything else |
-| Ctrl+H | shows everything again |
+| Ctrl+H | shows everything again; once more hides the same objects again |
 | L | locks the selected objects: clicks and boxes no longer select them |
 | Shift+L | unlocks everything |
 | C | cuts away what is above a height; again, puts it back |
@@ -202,6 +202,11 @@ To see into a building or a dungeon, or to work on one thing among many:
 
 **The height cut** begins a little above the selected object, or else above the ground under the mouse, so that roofs are gone and people and doors are whole.
 Move it with the slider at the bottom of the view, or with **Alt+wheel**. It cuts through models, and clicks find what you see below it.
+
+**Jump to after its script** (J, also in the right-click menu) shows how things are once a script has run: boulders rolled aside, a gate open, a bridge there.
+Select the lever or trigger zone, or just the thing that moves, and press J; the editor looks for the script near it. J again shows the start.
+Clicks go through what is shown elsewhere than it is, so that you can work behind it, and you can go on editing. Several scripts can be shown at once.
+Where a script asks for something only a running game knows, such as a story flag, the editor takes the answer of a new game and says so. Characters are left out.
 
 The bar at the bottom says how many objects are hidden or locked. Right-click a locked object to unlock it alone. All of this is only in the editor:
 it changes nothing in the game, is not saved, and is gone when you close the editor. Objects you pick from a list come back into sight.
@@ -1360,7 +1365,8 @@ F1 opens this manual, in the main window and in the script, dialogue, combat and
 | Alt and a letter | open a menu |
 | Page Up, Page Down, End | raise, lower, put on the ground |
 | F8 | check all maps for problems |
-| H, Shift+H, Ctrl+H | hide the selected objects, hide all others, show everything |
+| H, Shift+H, Ctrl+H | hide the selected objects, hide all others, show everything (again: hide the same) |
+| J | show things as after the script of the selected object, or the one that moves it |
 | L, Shift+L | lock the selected objects, unlock everything |
 | C, Alt+wheel | cut away what is above a height, move the cut |
 | Ctrl+R | replace the type of the selected objects |

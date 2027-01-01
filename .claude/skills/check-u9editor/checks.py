@@ -604,6 +604,43 @@ def hide_lock(c):
     raise Look("3: the room under the roof, \"1 hidden\" at the bottom; 6: only the roof and the ground; 8: Unlock in the menu")
 
 
+@check("as after its script: Lantern Isle's boulders aside, from the lever and from a boulder, a click through them, an edit meanwhile; Ctrl+H hides the same again")
+def after_script(c):
+    g = c.game()
+    cli("sample", g)
+    lever, boulder, view = (842, 427), (410, 420), (300, 360, 400, 160)
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 91, "--look", "45,57", "--distance", 9, "--pitch", 75, section="Find")
+        start = pixels(d.picture("1-start"), view)
+        e.click(*lever)
+        e.key("j")
+        time.sleep(1)
+        need(pixels(d.picture("2-after"), view) != start, "J on the lever changed nothing")
+        e.key("j")
+        e.key("Escape")
+        e.click(*boulder)
+        name = pixels(d.picture("3-boulder"), NAME_AT)
+        e.key("j")
+        time.sleep(2)
+        d.picture("4-from-the-boulder")
+        e.key("Page_Up")                                    # an edit: it stays as after the script
+        e.key("ctrl+z")
+        e.key("Escape")
+        e.click(*boulder)
+        need(pixels(d.picture("5-clicked-through"), NAME_AT) != name, "the click found the boulder that is shown elsewhere")
+        e.key("Escape")
+        e.key("j")
+        time.sleep(1)
+        e.click(*boulder)
+        need(pixels(d.picture("6-start-again"), NAME_AT) == name, "the boulder is not back")
+        e.key("h")
+        hidden = pixels(d.picture("7-hidden"), view)
+        e.key("ctrl+h")
+        e.key("ctrl+h")
+        need(pixels(d.picture("8-hidden-again"), view) == hidden, "Ctrl+H did not hide the same again")
+    raise Look("2, 4, 5: a boulder to each side, \"As after 1 script\" at the bottom; 7, 8: one boulder gone")
+
+
 @check("height cut: roofs away, a click finds what is below, the slider and Alt+wheel move it, C puts all back")
 def height_cut(c):
     g = c.game()

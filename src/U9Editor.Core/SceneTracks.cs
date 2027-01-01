@@ -19,6 +19,9 @@ namespace U9Editor.Core
         /// <summary>What it starts with and is set to (the ends of the pieces).</summary>
         public IEnumerable<T> Values { get { yield return Initial; foreach (var p in pieces) yield return p.Value(1); } }
 
+        /// <summary>From when on it stays as it is; 0 when it never changes.</summary>
+        public double SettledAt => pieces.Count == 0 ? 0 : Math.Max(pieces[^1].Start, pieces[^1].End);
+
         public void Set(double ms, T value) => Add(ms, ms, _ => value);
         public void Add(double start, double end, Func<double, T> value)
         {

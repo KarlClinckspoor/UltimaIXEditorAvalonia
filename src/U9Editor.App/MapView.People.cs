@@ -55,9 +55,9 @@ namespace U9Editor.App
         void DrawPeople((int X, int Y, int Z)? dragged = null)
         {
             if (stage != null) return;      // a scene has its own
-            renderer.SetPosed(!peopleShown || !State.ShowModels ? null : people.Select(p =>
+            renderer.SetPosed((!peopleShown || !State.ShowModels ? Enumerable.Empty<ModelDraw>() : people.Select(p =>
                 new ModelDraw(p.Vertices, (dragged is { } d && p.Who == dragPerson ? p.Who with { MapX = d.X, MapY = d.Y, Z = d.Z } : p.Who).Placement(space),
-                              PersonId + p.Who.Npc, Vector4.One)).ToList());
+                              PersonId + p.Who.Npc, Vector4.One))).Concat(State.ShowModels ? afterDraws : Enumerable.Empty<ModelDraw>()).ToList());
             Redraw();
         }
 

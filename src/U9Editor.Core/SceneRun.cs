@@ -151,11 +151,22 @@ namespace U9Editor.Core
             return n;
         }
 
-        SceneRun(CameraPath path, SceneWorld world, bool followCamera)
+        /// <summary>
+        /// Runs one script of an object, whether it moves the camera or not, and follows what it starts for a while: to see how things are
+        /// after it (<see cref="AfterScripts"/>).
+        /// </summary>
+        /// <param name="which">0 and 1: its OO Trigger scripts; 2 and 3: its SF Trigger scripts.</param>
+        public static SceneRun Of(MapObject starter, int which, SceneWorld world, int ms) =>
+            new(new CameraPath { Starter = starter, StarterScript = which, StarterSlot = Cutscenes.ScriptSlots(starter)[which] }, world, followCamera: false, ms);
+
+        /// <summary>Whether something was still to come when the time was up.</summary>
+        public bool GoesOn { get; private set; }
+
+        SceneRun(CameraPath path, SceneWorld world, bool followCamera, int? until = null)
         {
             this.world = world;
             this.followCamera = followCamera;
-            horizon = Math.Min(path.TotalMs, LongestMs) + Tail;
+            horizon = until ?? Math.Min(path.TotalMs, LongestMs) + Tail;
             points = world.Points;
             SceneActor starter = null;
             foreach (var o in world.Starts)
@@ -179,6 +190,7 @@ namespace U9Editor.Core
                 // a pending activity starts after all that happens in the same moment
                 if (!queue.TryPeek(out _, out var next) || next.Ms > now) StartAsked();
             }
+            GoesOn = queue.Count > 0;
         }
 
         // ---- the objects at the start
