@@ -96,6 +96,7 @@
         <MenuItem Header="_Water height…" Click="OnWaterMenu" ToolTip.Tip="The map's sea level, in the section Terrain" />
         <Separator />
         <MenuItem Header="Check for _problems…" InputGesture="F8" Click="OnCheckProblems" ToolTip.Tip="Looks through all maps for what will not work in the game: map changes that lead nowhere, scripts that never run, crowding, schedules, objects outside the map, open ends" />
+        <MenuItem Header="What I _changed…" InputGesture="F9" Click="OnWhatChanged" ToolTip.Tip="Everything that differs from the original game: objects new, moved, changed and gone on each map, the ground, scripts, other files" />
         <Separator />
         <MenuItem x:Name="FollowItem" Header="What stands on the ground _follows it when dragged" ToggleType="CheckBox" IsChecked="True" Click="OnToggleFollow" />
       </MenuItem>

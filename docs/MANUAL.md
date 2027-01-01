@@ -410,6 +410,17 @@ Double-click a line to go there. It looks for:
 Faults that the original game has too are left out. The check knows only these faults, so an empty list does not prove that all works.
 It never stops you: File > **Export changes as mod…** runs it too and says how many it found, and you can make the mod all the same.
 
+## What you changed
+
+**Map > What I changed** (F9) compares all maps with the original game, including what you have not saved yet. Double-click an entry to go there; a script opens in its window.
+
+- **New**, **Moved**, **Changed** and **Gone** objects. Moved ones say where they were; changed ones say what is different: turned, flags, link number, properties, contents, or another type.
+- **Ground:** each stretch of changed heights, textures and holes, and another water height. Objects that only went up or down with the ground are counted there.
+- **Scripts** and other files of the game. For those other files it only says that they differ.
+- **New map:** one line for each.
+
+The two lists at the top show one map or one kind only. The editor keeps an original of each file the first time it saves it, and the mod manager does too. Changes made earlier by other tools are not known.
+
 ## The object viewer
 
 Game > Object viewer… (F3) shows any type by itself. It opens at the selected object, and **View…** in the sections Place and
@@ -1396,6 +1407,7 @@ F1 opens this manual, in the main window and in the script, dialogue, combat and
 | Alt and a letter | open a menu |
 | Page Up, Page Down, End | raise, lower, put on the ground |
 | F8 | check all maps for problems |
+| F9 | compare with the original game: what you changed |
 | H, Shift+H, Ctrl+H | hide the selected objects, hide all others, show everything (again: hide the same) |
 | J | show things as after the script of the selected object, or the one that moves it |
 | L, Shift+L | lock the selected objects, unlock everything |
@@ -1503,6 +1515,7 @@ u9 room <gamedata> <map> --types 666 --corner 664 --floor 663 --z 1073 a b c
 u9 room <gamedata> <map> --family brick --at 8000,8000,1073 --squares "0,0:3,2" --put "1,3:657"
 u9 rooms <gamedata> <map>
 u9 check <gamedata> [--map N] [--original]
+u9 changes <gamedata> [--map N]
 u9 replace <gamedata> <map|all> <old type> <new type> [--dry-run]
 u9 join <gamedata> <map> --at 8000,8000,1073 1422 1422 1410 1442
 u9 way <gamedata> <map> <x,row[,z]> <x,row[,z]>

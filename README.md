@@ -36,6 +36,8 @@ It reads and writes the game's own files, so changes show up in the real game.
 - **Ground**: what the Avatar slides on in red, and the ground coloured by the sound of footsteps on it.
 - **Terrain**: brushes to raise, lower, smooth, flatten, roughen, paint textures (with the map's own blended
   edges) and cut holes; objects on the ground follow it. Change the sea level. Saves `terrain.N`.
+- **What I changed**: everything that differs from the original game, map by map: objects new, moved, changed and gone, the
+  ground, scripts. A double-click goes there. Also as `u9 changes`.
 - **Scatter**: trees, rocks, flowers and grass strewn with a brush, with a distance between them, a slope limit, and never in
   water or inside other things.
 - **Scenes**: the game's in-engine scenes (camera moves chained by trigger scripts), listed per map and played

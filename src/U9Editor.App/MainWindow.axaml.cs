@@ -1194,7 +1194,7 @@ namespace U9Editor.App
             bool undoKey = (e.KeyModifiers & KeyModifiers.Control) != 0 && (e.Key == Key.Z || e.Key == Key.Y);
             // so do the tool keys and the function keys (a drop-down list is searched by typing, digits included)
             bool windowKey = (e.KeyModifiers & KeyModifiers.Control) != 0 && (e.Key is Key.T or Key.B or Key.G or Key.N);
-            bool toolKey = e.KeyModifiers == KeyModifiers.None && (e.Key is >= Key.D1 and <= Key.D5 || e.Key is Key.F3 or Key.F5 or Key.F8) && e.Source is not ComboBox;
+            bool toolKey = e.KeyModifiers == KeyModifiers.None && (e.Key is >= Key.D1 and <= Key.D5 || e.Key is Key.F3 or Key.F5 or Key.F8 or Key.F9) && e.Source is not ComboBox;
             if (!undoKey && !toolKey && !windowKey && (e.Source is ComboBox || e.Source is ListBox || e.Source is ListBoxItem)) return;
             if (EditKey(e)) { e.Handled = true; return; }
             if (e.Key == Key.Tab) { TopDownItem.IsChecked = !TopDownItem.IsChecked; OnToggleTopDown(null, null); e.Handled = true; return; }
@@ -1252,6 +1252,7 @@ namespace U9Editor.App
                 case Key.G: if (e.KeyModifiers.HasFlag(KeyModifiers.Shift)) OnUngroup(null, null); else OnGroup(null, null); return true;
                 case Key.F5: PlayAtMouse(); return true;
                 case Key.F8: OnCheckProblems(null, null); return true;
+                case Key.F9: OnWhatChanged(null, null); return true;
                 case Key.M: OnMeasure(null, null); return true;
                 case Key.H: if (shift) OnHideOthers(null, null); else OnHide(null, null); return true;
                 case Key.L: if (shift) OnUnlockAll(null, null); else OnLock(null, null); return true;

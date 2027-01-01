@@ -8,6 +8,7 @@ using U9.Formats.Flx;
 using U9.Formats.Highways;
 using U9.Formats.Models;
 using U9.Formats.Objects;
+using U9.Formats.Terrain;
 using U9.Formats.Triggers;
 using U9.Mods;
 
@@ -51,6 +52,10 @@ namespace U9Editor.Core
         public IReadOnlyList<MapEntry> Maps { get; init; } = Array.Empty<MapEntry>();
         /// <summary>A map's objects, null when it has no such file. Asked for more than once.</summary>
         public Func<int, ObjectFileKind, ObjectMap> Objects { get; init; }
+        /// <summary>A map's ground; null for none, and for an original that the game still has as it was.</summary>
+        public Func<int, GroundState> Ground { get; init; }
+        /// <summary>Files of the game that are neither maps nor scripts and differ from the originals kept of them.</summary>
+        public IReadOnlyList<string> OtherFiles { get; init; } = Array.Empty<string>();
         public TriggerScripts Scripts { get; init; }
         public HighwayFile Highways { get; init; }
         public NpcScheduleFile Schedules { get; init; }
@@ -173,7 +178,7 @@ namespace U9Editor.Core
         /// </summary>
         /// <param name="live">What an editor holds in place of a file, null for none.</param>
         public static (CheckedGame Now, CheckedGame Original) Read(GameFolder game, Func<int, ObjectFileKind, ObjectMap> live = null,
-            TriggerScripts scripts = null, HighwayFile highways = null, NpcScheduleFile schedules = null)
+            TriggerScripts scripts = null, HighwayFile highways = null, NpcScheduleFile schedules = null, Func<int, GroundState> ground = null)
         {
             var install = File.Exists(Path.Combine(game.Root, GameInstall.MarkerName)) ? new GameInstall(game.Root) : null;
             var written = install?.Read().Written;
@@ -186,22 +191,41 @@ namespace U9Editor.Core
             static string Rel(int n, ObjectFileKind k) => k == ObjectFileKind.Fixed ? $"static/fixed.{n}" : $"runtime/nonfixed.{n}";
             var read = new Dictionary<(string, ObjectFileKind), ObjectMap>();
             ObjectMap Load(string path, ObjectFileKind k) => path == null ? null : read.TryGetValue((path, k), out var m) ? m : read[(path, k)] = ObjectMap.Load(path, k);
+            GroundState LoadGround(string path)
+            {
+                if (path == null) return null;
+                var t = TerrainMap.Load(path);
+                return new GroundState(t.Width, new TerrainRaster(t).Points, t.WaterHeight);
+            }
             T Or<T>(T given, string rel, Func<string, T> load) where T : class => given ?? (GamePaths.Find(game.Root, rel) is { } p ? load(p) : null);
             T Was<T>(string rel, Func<string, T> load) where T : class => First(rel) is { } p ? load(p) : null;
             var maps = game.Maps();
             var now = new CheckedGame
             {
-                Maps = maps, Objects = (n, k) => live?.Invoke(n, k) ?? Load(GamePaths.Find(game.Root, Rel(n, k)), k),
+                Maps = maps, Ground = n => ground?.Invoke(n) ?? LoadGround(GamePaths.Find(game.Root, $"static/terrain.{n}")), OtherFiles = Others(), Objects = (n, k) => live?.Invoke(n, k) ?? Load(GamePaths.Find(game.Root, Rel(n, k)), k),
                 Scripts = Or(scripts, "static/triggers.flx", TriggerScripts.Load), Highways = Or(highways, "static/highway.dat", HighwayFile.Load),
                 Schedules = Or(schedules, "static/activity.flx", NpcScheduleFile.Load), Characters = Or<NpcTable>(null, "runtime/npc.flx", NpcTable.Load),
             };
             var original = new CheckedGame
             {
                 Maps = maps.Where(m => GamePaths.IsShippedMap(m.Number)).ToList(), Objects = (n, k) => GamePaths.IsShippedMap(n) ? Load(First(Rel(n, k)), k) : null,
+                // null where nothing can differ
+                Ground = n => GamePaths.IsShippedMap(n) && First($"static/terrain.{n}") is { } p && (p != GamePaths.Find(game.Root, $"static/terrain.{n}") || ground?.Invoke(n) != null) ? LoadGround(p) : null,
                 Scripts = Was("static/triggers.flx", TriggerScripts.Load), Highways = Was("static/highway.dat", HighwayFile.Load),
                 Schedules = Was("static/activity.flx", NpcScheduleFile.Load), Characters = Was("runtime/npc.flx", NpcTable.Load),
             };
             return (now, original);
+
+            List<string> Others()
+            {
+                // only files with a kept original can differ from it
+                var kept = Directory.EnumerateDirectories(game.Root).Where(d => Path.GetFileName(d).ToLowerInvariant() is "static" or "runtime" or "sound")
+                    .SelectMany(d => Directory.EnumerateFiles(d, "*" + SafeFiles.Original).Select(f => $"{Path.GetFileName(d)}/{Path.GetFileName(f)[..^SafeFiles.Original.Length]}".ToLowerInvariant()));
+                return kept.Concat(written?.Keys.Select(k => k.ToLowerInvariant()) ?? Enumerable.Empty<string>()).Distinct()
+                    .Where(rel => rel.Split('/')[^1] is var name && !name.StartsWith("fixed.") && !name.StartsWith("nonfixed.") && !name.StartsWith("terrain.") && name != "triggers.flx")
+                    .Where(rel => GamePaths.Find(game.Root, rel) is { } path && First(rel) is { } was && was != path && !Same(path, was)).Order(StringComparer.Ordinal).ToList();
+            }
+            static bool Same(string a, string b) => new FileInfo(a).Length == new FileInfo(b).Length && File.ReadAllBytes(a).AsSpan().SequenceEqual(File.ReadAllBytes(b));
         }
     }
 }

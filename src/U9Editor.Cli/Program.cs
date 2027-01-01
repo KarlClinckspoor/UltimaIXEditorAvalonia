@@ -50,6 +50,7 @@ namespace U9Editor.Cli
                     case "floor" when args.Length >= 3: return KitCommands.Floor(args[1], int.Parse(args[2]), args.Skip(3).ToArray());
                     case "room" when args.Length >= 3 && args.Contains("--family"): return RoomCommands.Paint(args[1], int.Parse(args[2]), args.Skip(3).ToArray());
                     case "replace" when args.Length >= 5: return ReplaceCommand.Run(args[1], args[2], int.Parse(args[3]), int.Parse(args[4]), args.Skip(5).ToArray());
+                    case "changes" when args.Length >= 2: return CheckCommand.Changes(args[1], args.Skip(2).ToArray());
                     case "check" when args.Length >= 2: return CheckCommand.Run(args[1], args.Skip(2).ToArray());
                     case "rooms" when args.Length >= 3: return RoomCommands.List(args[1], int.Parse(args[2]));
                     case "room" when args.Length >= 3: return KitCommands.Room(args[1], int.Parse(args[2]), args.Skip(3).ToArray());
@@ -183,6 +184,8 @@ namespace U9Editor.Cli
                                              --below and --above make the room that a hole put so leads to
   u9 rooms <gamedata> <map>                  the painted rooms of a map
   u9 check <gamedata> [--map N] [--original]  what will not work in the game and was not in the original
+  u9 changes <gamedata> [--map N]            what differs from the original game: objects new, moved, changed and gone,
+                                             the ground, scripts, other files
   u9 replace <gamedata> <map|all> <old> <new> [--dry-run]
                                              makes all objects of a type another type, each in its place
   u9 join <gamedata> <map> [--at x,y,z[,turn]] [--dry-run] type[:end] ...

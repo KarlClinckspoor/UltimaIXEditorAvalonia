@@ -604,6 +604,34 @@ def hide_lock(c):
     raise Look("3: the room under the roof, \"1 hidden\" at the bottom; 6: only the roof and the ground; 8: Unlock in the menu")
 
 
+@check("Map > What I changed: nothing in the game as shipped; a raised and a deleted object and raised ground, unsaved and saved; a double-click goes there")
+def what_changed(c):
+    g = c.game()
+    need(cli("changes", g).startswith("nothing has changed"), "u9 changes finds something in the game as shipped")
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 9, "--look", "505,500", "--distance", 40, "--pitch", 50, section="Find")
+        e.click(835, 550)                                   # a big tree
+        e.key("Page_Up")
+        e.click(704, 470)                                   # a white one
+        e.key("Delete")
+        e.key("b")
+        e.click(300, 480)                                   # the ground goes up a little
+        e.key("b")
+        e.key("F9")
+        w = Window(d, e.p, "What I changed")
+        time.sleep(5)
+        d.picture("1-unsaved")
+        w.click(200, 75)
+        w.click(200, 75, times=2)
+        time.sleep(3)
+        d.picture("2-there")
+        e.focus()
+        e.save()
+        said = cli("changes", g, "--map", 9).splitlines()[-1]
+        need(said == "moved: 1, gone: 1, ground: 1", said)
+    raise Look("1: three changes on map 9 Britannia: moved by height, gone, ground; 2: the big tree selected")
+
+
 @check("scatter: three types mixed along a drag, one undo step, Ctrl+drag takes them away, saved")
 def scatter(c):
     g = c.game()
