@@ -632,6 +632,35 @@ def what_changed(c):
     raise Look("1: three changes on map 9 Britannia: moved by height, gone, ground; 2: the big tree selected")
 
 
+@check("Map > All map links: the maps as boxes, one picked with its ways in and out, gone to")
+def all_links(c):
+    g = c.game()
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 9)
+        e.menu("m", "l")
+        w = Window(d, e.p, "All map links")
+        time.sleep(5)
+        d.picture("1-all")
+        w.click(300, 25)                                    # the first click only brings the window to the front
+        w.click(935, 25)
+        time.sleep(1)
+        d.picture("2-with-the-others")
+        w.click(935, 25)
+        w.click(250, 104)                                   # 45 Wrong
+        time.sleep(1)
+        d.picture("3-picked")
+        w.click(1090, 84)                                   # its first way
+        w.click(980, 713)                                   # Go to its start
+        time.sleep(5)
+        d.picture("4-there")
+        e.focus()
+        e.key("Delete")                                     # the zone is gone, and so is its way
+        e.menu("m", "l")
+        time.sleep(5)
+        d.picture("5-one-way-less")
+    raise Look("1: Britannia in the middle, 42 maps; 2: 50; 3: map 45 blue, others pale, two ways out and two in first; 4: map 45 with a zone selected; 5: one way less than in 1, 45 in bold")
+
+
 @check("ready-made set-ups: a lever and a locked door, a chair that shows only indoors, a text on oil, a way there and back; then used in the game", port=True)
 def set_ups(c):
     g = c.game()

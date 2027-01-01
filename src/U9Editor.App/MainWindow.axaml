@@ -98,6 +98,7 @@
         <MenuItem Header="Frame the whole _map" InputGesture="Home" Click="OnFrame" />
         <MenuItem Header="_Water height…" Click="OnWaterMenu" ToolTip.Tip="The map's sea level, in the section Terrain" />
         <Separator />
+        <MenuItem Header="All map _links…" Click="OnAllLinks" ToolTip.Tip="Which map leads where: all maps in one picture, with the ways in and out of each" />
         <MenuItem Header="Check for _problems…" InputGesture="F8" Click="OnCheckProblems" ToolTip.Tip="Looks through all maps for what will not work in the game: map changes that lead nowhere, scripts that never run, crowding, schedules, objects outside the map, open ends" />
         <MenuItem Header="Ready-made _set-ups…" Click="OnSetUps" ToolTip.Tip="A lever that opens a door, a text on picking up, a way there and back, furniture that shows only indoors" />
         <MenuItem Header="What I _changed…" InputGesture="F9" Click="OnWhatChanged" ToolTip.Tip="Everything that differs from the original game: objects new, moved, changed and gone on each map, the ground, scripts, other files" />

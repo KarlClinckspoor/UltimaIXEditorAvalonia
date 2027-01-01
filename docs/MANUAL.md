@@ -507,6 +507,17 @@ To join two maps:
    the field.
 4. For the way back, do the same in the other direction. Leave some room between a zone and an arrival.
 
+### All map links in one picture
+
+**Map > All map links** draws every map as a box and the ways between them as lines, with the map that has the most neighbours in the middle. Arrows show the direction. A red broken line
+has a way that arrives nowhere, because no arrival has its link number. What you have not saved yet counts; **Read again** takes in what you changed since.
+
+- Click a map: its lines turn blue, and the list shows each way out, in and within the map. Double-click a way to go to its zone; **Go to its end** shows
+  where it arrives. Double-click a map to open it.
+- **Also maps no way leads to** adds maps that only lead out: in the original game mostly old copies of Britannia. The open map and the one a new game starts on are always there.
+
+The lines are the zones with a script that changes the map. Ways the game's own program takes, such as the spell Recall, are not drawn.
+
 ## New maps
 
 Map > New map… makes a flat, empty map. Give it a name and a size, and choose the height and texture of its ground and the
