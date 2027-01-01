@@ -81,17 +81,22 @@ namespace U9Editor.Core
             string what = turn == null ? "move" : shift == default ? "turn" : "move and turn";
             ApplyGroup(targets.Count == 1 ? what : $"{what} {Count(targets.Count)}", () =>
             {
-                foreach (var (o, x, y, z, q) in targets)
-                {
-                    if (x != o.Source.MapX || y != o.Source.MapY || z != o.Source.Z)
-                    {
-                        o.Source.MoveTo(x, y, z);
-                        Forget(o.Source, p => p.Id is PropertyNames.Home or PropertyNames.Home2);
-                    }
-                    if (turn != null) Turn(o.Source, q);
-                }
+                PutRigid(targets, turn != null);
                 return 0;
             });
+        }
+
+        void PutRigid(List<(SceneObject Object, int X, int Y, int Z, Quaternion Rotation)> targets, bool turned)
+        {
+            foreach (var (o, x, y, z, q) in targets)
+            {
+                if (x != o.Source.MapX || y != o.Source.MapY || z != o.Source.Z)
+                {
+                    o.Source.MoveTo(x, y, z);
+                    Forget(o.Source, p => p.Id is PropertyNames.Home or PropertyNames.Home2);
+                }
+                if (turned) Turn(o.Source, q);
+            }
         }
 
         /// <summary>

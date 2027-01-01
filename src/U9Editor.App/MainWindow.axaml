@@ -873,6 +873,10 @@
           <Path Classes="solid" Data="M1,9.5 L19,2 L12.5,18 L9.5,11.5 Z" />
         </ToggleButton>
         <Separator Margin="0,4" />
+        <ToggleButton x:Name="FitButton" Classes="tool" Click="OnFit"
+                      ToolTip.Tip="Fit by faces (T): click a face of the object to move, then a face of another: the two meet, or lie in one plane. Esc stops.">
+          <Path Classes="solid" Data="M1,4 L8.5,4 L8.5,16 L1,16 Z M11.5,4 L19,4 L19,16 L11.5,16 Z M9.3,1 L10.7,1 L10.7,19 L9.3,19 Z" />
+        </ToggleButton>
         <ToggleButton x:Name="MeasureButton" Classes="tool" Click="OnMeasure"
                       ToolTip.Tip="Measure (M): click two places to see whether the Avatar can jump from the first to the second, with and without the Legs of Sentri, and how long running there takes. Esc stops.">
           <Grid>
@@ -887,6 +891,7 @@
       <local:MapView x:Name="View" />
       <local:HighwayOverlay x:Name="HighwayLines" IsVisible="False" />
       <local:MeasureOverlay x:Name="MeasureLines" IsVisible="False" />
+      <local:FitOverlay x:Name="FitFacesShown" IsVisible="False" />
       <local:EndsOverlay x:Name="EndArrows" />
       <local:GizmoOverlay x:Name="GizmoLines" />
       <Canvas IsHitTestVisible="False" ClipToBounds="True">
@@ -916,6 +921,23 @@
       </Border>
       <Border x:Name="MeasurePanel" IsVisible="False" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10" Padding="10,8" Width="350" CornerRadius="6" Background="#D0202020">
         <StackPanel x:Name="MeasureText" Spacing="5" />
+      </Border>
+      <Border x:Name="FitPanel" IsVisible="False" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10" Padding="10,8" Width="330" CornerRadius="6"
+              Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" BorderBrush="#80808080" BorderThickness="1">
+        <StackPanel Spacing="4">
+          <TextBlock Text="Fit by faces" FontWeight="SemiBold" FontSize="13" />
+          <StackPanel Orientation="Horizontal" Spacing="14">
+            <RadioButton x:Name="FitMeet" GroupName="fit" Content="Meet: end to end" FontSize="12" IsChecked="True" IsCheckedChanged="OnFitWay" ToolTip.Tip="The two faces touch. A click on a long object takes its nearer end; with Shift, exactly the face under the mouse" />
+            <RadioButton x:Name="FitInLine" GroupName="fit" Content="In line: one plane" FontSize="12" ToolTip.Tip="Both faces lie in one plane and look the same way, such as the fronts of two walls" />
+          </StackPanel>
+          <CheckBox x:Name="FitTurn" Content="Turn it to fit" IsChecked="True" FontSize="12" ToolTip.Tip="About the upright, so that the faces are parallel. Off: it only moves, and faces that are not parallel are refused" />
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <TextBlock Text="Distance" FontSize="12" VerticalAlignment="Center" />
+            <local:StepBox x:Name="FitGap" Width="80" ToolTip.Tip="Object units (128 are one point) left between the faces, or before the plane. Below 0 they overlap" />
+          </StackPanel>
+          <CheckBox x:Name="FitEach" Content="Each selected object by itself" FontSize="12" IsVisible="False" Click="OnFitWay" ToolTip.Tip="One click on the wall to follow: the long side of each selected object goes into its plane" />
+          <TextBlock x:Name="FitText" FontSize="12" TextWrapping="Wrap" />
+        </StackPanel>
       </Border>
       <Border x:Name="SeeingBar" IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="10" Padding="10,4" CornerRadius="6"
               Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" BorderBrush="#80808080" BorderThickness="1">

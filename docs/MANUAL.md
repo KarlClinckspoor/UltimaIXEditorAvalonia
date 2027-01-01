@@ -605,6 +605,29 @@ The section Scatter strews objects over the ground with a brush:
 
 Every object costs the game something. After a dense forest, look at **Map > Check for problems**.
 
+## Fit by faces
+
+The tool **Fit by faces** (key **T**, or its button at the left) moves an object until one of its faces fits a face of another. A row of walls put down anyhow
+becomes straight and closed this way.
+
+1. Press **T** and pick a way:
+   - **Meet: end to end**: the two faces touch.
+   - **In line: one plane**: both faces lie in one plane, such as the fronts of two walls.
+2. Click the object that is to move. The face it takes is orange.
+3. Move the mouse to the object that stays. Its face is blue, and the first object already shows where it would go. Click.
+
+For a wall that follows another, use **Meet** first and **In line** after it. Each is one undo step.
+
+- It moves only towards or away from the face, so what was right along the face stays right. It never rises or sinks when the faces are upright.
+- **Meet** takes the nearer end of a long object, wherever you click on it, and the nearest edge of a floor. Hold **Shift** to take exactly the face under the mouse.
+- A dashed face is a side of the box round the model: that end of the model is broken or open and has no flat face.
+- **Turn it to fit** turns it about the upright so that the faces are parallel. Without it, faces that are not parallel are refused.
+- **Distance** leaves a gap in object units (128 are one point). Below 0 they overlap.
+- Groups move as one, and so does the whole selection when you click one of its objects.
+- **Each selected object by itself** (with In line, when several are selected): one click on a wall, and the long side of each selected object goes into its plane.
+
+Backspace takes the first click back. Esc stops.
+
 ## Prefabs
 
 A prefab is a group of objects with the ground under it, copied to paste elsewhere, on this map or another.
@@ -1461,6 +1484,7 @@ F1 opens this manual, in the main window and in the script, dialogue, combat and
 |---|---|
 | 1 2 3 4 5 | Select, Move, Rotate, Place, Terrain |
 | B | turn the terrain brush on and off |
+| T | fit by faces |
 | M | measure a jump and a run between two places |
 | W A S D, arrows, Q E, R F, + - | move the camera; see [Moving around](#moving-around) |
 | V, Tab, Home | fly camera, top-down map, the whole map |

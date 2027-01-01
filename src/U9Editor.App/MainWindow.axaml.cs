@@ -204,6 +204,7 @@ namespace U9Editor.App
             KitMapLeaving();
             StopHighwayPick(null);
             CloseMeasure();
+            StopFitting();
             try
             {
                 // a map with unsaved terrain edits keeps them while other maps are looked at
@@ -455,6 +456,7 @@ namespace U9Editor.App
             UndoItem.Header = editor?.UndoDescription != null ? $"_Undo {editor.UndoDescription}" : "_Undo";
             RedoItem.Header = editor?.RedoDescription != null ? $"_Redo {editor.RedoDescription}" : "_Redo";
             MeasureAgain();
+            FitAfterEdit();
             SlidesAgain();
         }
 
@@ -962,11 +964,13 @@ namespace U9Editor.App
             if (m == ViewMode.Terrain)
             {
                 StopMeasuring();
+                StopFitting();
                 if (View.Brush == null) { BrushToggle.IsChecked = true; OnBrushToggle(null, null); }
                 return;
             }
             if (View.Brush != null) { BrushToggle.IsChecked = false; OnBrushToggle(null, null); }
             StopMeasuring();
+            StopFitting();
             View.Mode = m;
             StatusText.Text = m switch
             {
@@ -1226,6 +1230,7 @@ namespace U9Editor.App
                 }
                 return false;
             }
+            if (FitKey(e.Key)) return true;
             if (MeasureKey(e.Key)) return true;
             if (HighwayKey(e.Key)) return true;
             if (EndKey(e.Key)) return true;
@@ -1258,6 +1263,7 @@ namespace U9Editor.App
                 case Key.F8: OnCheckProblems(null, null); return true;
                 case Key.F9: OnWhatChanged(null, null); return true;
                 case Key.M: OnMeasure(null, null); return true;
+                case Key.T: OnFit(null, null); return true;
                 case Key.H: if (shift) OnHideOthers(null, null); else OnHide(null, null); return true;
                 case Key.L: if (shift) OnUnlockAll(null, null); else OnLock(null, null); return true;
                 case Key.C: ToggleCut(); return true;

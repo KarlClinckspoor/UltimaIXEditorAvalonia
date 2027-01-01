@@ -335,6 +335,13 @@ namespace U9Editor.App
             return WallSide.IsWall(outward) ? (new Vector3(at.MapX, at.MapY, at.Z), outward) : null;
         }
 
+        /// <summary>The object whose model is under the mouse, where the ray meets it and which way it goes (map space); null where something else is in front.</summary>
+        public (SceneObject Object, Vector3 At, Vector3 Ray)? ModelAt(Point p, Func<SceneObject, bool> counts)
+        {
+            if (PointAt(p, null, counts) is not { On: { } on } at || !SeenRay(p, out _, out var dir, out _)) return null;
+            return (on, new Vector3(at.MapX, at.MapY, at.Z), Vector3.Normalize(ToMap(dir)));
+        }
+
         /// <summary>A way in the world as one on the map: x east, y along the rows, z up, in object units.</summary>
         Vector3 ToMap(Vector3 v) => new Vector3(v.X, space.Row(v.Z) - space.Row(0), v.Y) * MapSpace.ObjectUnitsPerPoint;
 

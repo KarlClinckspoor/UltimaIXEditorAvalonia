@@ -632,6 +632,72 @@ def what_changed(c):
     raise Look("1: three changes on map 9 Britannia: moved by height, gone, ground; 2: the big tree selected")
 
 
+@check("fit by faces: three walls put down anyhow made flush end to end, then in line, then two at once")
+def fit_faces(c):
+    g = c.game()
+    cli("new-map", g, 91, "Walls", "--size", 128, "--ground", 300)
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 91, "--look", "64,64", "--distance", 16, "--pitch", 50, section="Place")
+        e.click(1200, 301)
+        d.xdo("type", "2324")
+        time.sleep(1)
+        e.click(1200, 362)
+        e.click(1226, 757)
+        for p, turns in (((250, 450), 0), ((520, 360), 2), ((800, 520), 5)):
+            e.click(*p)
+            for _ in range(turns):
+                e.key("bracketright")
+        e.key("Escape")
+        e.key("Escape")
+        d.picture("1-put-down")
+        e.key("t")
+        e.click(455, 310)
+        e.move(318, 418)
+        time.sleep(0.6)
+        d.picture("2-would-meet")
+        e.click(318, 418)
+        time.sleep(0.6)
+        d.picture("3-met")
+        e.click(265, 104)
+        e.click(423, 321)
+        e.move(223, 435)
+        time.sleep(0.6)
+        d.picture("4-would-lie-in-line")
+        e.click(223, 435)
+        time.sleep(0.6)
+        d.picture("5-in-line")
+        e.key("Escape")
+        e.save()
+        two = objects(g, 91, "fixed")
+        # the third wall and the second, which is pulled away from the line first, both follow the first
+        e.click(440, 440)
+        for _ in range(3):
+            e.key("bracketleft")
+        d.xdo("keydown", "ctrl")
+        e.click(780, 510)
+        d.xdo("keyup", "ctrl")
+        e.key("t")
+        e.click(265, 104)
+        e.click(70, 177)
+        e.move(223, 435)
+        time.sleep(0.6)
+        d.picture("6-would-follow")
+        e.click(223, 435)
+        time.sleep(0.6)
+        e.key("Escape")
+        e.save()
+        d.picture("7-all-in-line")
+    three = objects(g, 91, "fixed")
+    def facts(walls):
+        """Distances to the first wall, which never moved, along it and across, and whether all are parallel."""
+        first = min(walls, key=lambda o: abs(o["x"] - 57.62) + abs(o["row"] - 64.49))
+        return sorted((round(o["x"] - first["x"], 2), round(o["row"] - first["row"], 2), o["rot"]) for o in walls if o is not first)
+    need([o["z"] for o in two + three] == [1200] * 6, "a wall went up or down")
+    need(facts(two)[0][0] == 4 and abs(facts(two)[0][1]) < 0.02, "the second wall is not flush with the first and in line: %s" % facts(two))
+    need(all(abs(row) < 0.02 for _, row, _ in facts(three)), "not all three are in line: %s" % facts(three))
+    raise Look("1: three walls anyhow; 2 and 4: the ends, then the fronts lit orange and blue, the wall already where it would go; 5: flush; 7: all three in one line")
+
+
 @check("houses of the game: one found by name and placed with its furniture on a new map; walls alone get the roof made for them")
 def houses(c):
     g = c.game()
