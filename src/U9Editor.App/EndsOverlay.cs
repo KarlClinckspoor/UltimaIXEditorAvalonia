@@ -62,6 +62,7 @@ namespace U9Editor.App
         /// <summary>An arrow's foot, direction and length on the screen; Dot: too far away for an arrow.</summary>
         (Vector2 Foot, Vector2 Way, float Length, bool Dot)? OnScreen(Gizmo g, PlacedEnd e)
         {
+            if (View.CutHeight is { } cut && e.Place.Z > cut) return null;
             var at = e.Place + new Vector3(0, 0, e.End.Height * 0.3f);
             if (g.Screen(MapView.OnMap(at)) is not { } foot || g.Screen(MapView.OnMap(at + new Vector3(e.Out * Long, 0))) is not { } tip) return null;
             if (foot.X < -50 || foot.Y < -50 || foot.X > Bounds.Width + 50 || foot.Y > Bounds.Height + 50) return null;

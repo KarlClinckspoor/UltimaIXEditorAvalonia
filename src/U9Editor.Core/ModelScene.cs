@@ -284,6 +284,8 @@ namespace U9Editor.Core
         static void Bound(SceneObject o, ModelBatch g, Matrix4x4 m)
         {
             o.BoundCentre = Vector3.Transform((g.BoxMin + g.BoxMax) * 0.5f, m);
+            var half = (g.BoxMax - g.BoxMin) * 0.5f;
+            o.Bottom = o.BoundCentre.Y - MathF.Abs(m.M12) * half.X - MathF.Abs(m.M22) * half.Y - MathF.Abs(m.M32) * half.Z;
             float grown = MathF.Sqrt(Math.Max(m.GetRow(0).AsVector3().LengthSquared(), Math.Max(m.GetRow(1).AsVector3().LengthSquared(), m.GetRow(2).AsVector3().LengthSquared())));
             o.BoundRadius = (g.BoxMax - g.BoxMin).Length() * 0.5f * grown;
         }

@@ -32,12 +32,18 @@ namespace U9Editor.App
                 Add(items, $"{View.Selection.Count} objects selected", null);
                 Line();
                 bool one = editor.GroupOf(o)?.Count == View.Selection.Count;
-                if (!one) Add(items, "Group", () => OnGroup(null, null), "They are then picked, moved and changed as one", "Ctrl+G");
-                if (editor.GroupOf(o) != null) Add(items, "Take the group apart", () => OnUngroup(null, null), key: "Ctrl+Shift+G");
+                if (!one) Add(items, "Group", () => OnGroup(null, null), "They are then picked, moved and changed as one", "G");
+                if (editor.GroupOf(o) != null) Add(items, "Take the group apart", () => OnUngroup(null, null), key: "Shift+G");
                 Line();
                 Add(items, "Copy with the ground", () => OnPrefabCopy(null, null), key: "Ctrl+C");
                 Add(items, "Duplicate", () => OnDuplicate(null, null), key: "Ctrl+D");
                 Add(items, "Put on the ground", () => OnDropToGround(null, null), key: "End");
+                Add(items, "Replace their type…", () => OnReplaceType(null, null), "Another type in the place of each", "Ctrl+R");
+                Line();
+                Add(items, "Hide", () => OnHide(null, null), "Out of sight in the editor; Ctrl+H shows everything again", "H");
+                Add(items, "Hide all others", () => OnHideOthers(null, null), "To work on these alone", "Shift+H");
+                Add(items, "Lock", () => OnLock(null, null), "Clicks no longer select them", "L");
+                Line();
                 Add(items, "Delete", () => OnDelete(null, null), key: "Delete");
             }
             else if (who != null)
@@ -52,6 +58,13 @@ namespace U9Editor.App
                 Add(items, "Put on the ground", () => OnPersonToGround(null, null));
             }
             else if (o != null) ObjectMenu(o, items, Add, Line);
+            else if (View.LockedAt(at) is { } locked)
+            {
+                Add(items, $"Locked: {locked.Called ?? "(no name)"}, type {locked.Source.Type}", null);
+                Line();
+                Add(items, "Unlock", () => Unlock(locked), "Clicks select it again");
+                Add(items, "Unlock all", () => OnUnlockAll(null, null), key: "Shift+L");
+            }
 
             if (who == null && hit.Hit)
             {
@@ -126,6 +139,11 @@ namespace U9Editor.App
             add(items, "Look at the model…", () => OpenViewer(s.Type, o.Model), null, "F3");
             add(items, "Others like it on this map", () => { ShowSection(FindSection); FindWhere.SelectedIndex = 0; FindText.Text = s.Type.ToString(); OnFind(null, null); }, null, null);
             line();
+            add(items, "Hide", () => OnHide(null, null), "Out of sight in the editor; Ctrl+H shows everything again", "H");
+            add(items, "Hide all others", () => OnHideOthers(null, null), "To work on this alone", "Shift+H");
+            add(items, "Lock", () => OnLock(null, null), "Clicks no longer select it", "L");
+            line();
+            add(items, "Replace its type…", () => OnReplaceType(null, null), "Another type in its place, here or everywhere", "Ctrl+R");
             add(items, "Move", () => View.Mode = ViewMode.Move, "Then drag it", "D2");
             add(items, "Turn", () => View.Mode = ViewMode.Rotate, "Then drag it", "D3");
             add(items, "Put on the ground", () => OnDropToGround(null, null), null, "End");

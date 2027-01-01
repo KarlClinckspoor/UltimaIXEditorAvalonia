@@ -65,12 +65,13 @@ namespace U9Editor.App
         MapCharacter PickPersonAt(Point p, float before)
         {
             if (!peopleShown || people.Count == 0 || stage != null || !ModelsDrawn) return null;
-            Camera.Ray((float)p.X, (float)p.Y, (float)Bounds.Width, (float)Bounds.Height, out var origin, out var dir);
+            if (!SeenRay(p, out var origin, out var dir, out _)) return null;
             MapCharacter best = null;
             foreach (var (who, _, height, radius) in people)
             {
                 // a cylinder on its feet: where the ray passes its axis
                 var feet = who.World(space);
+                if (feet.Y > State.Cut) continue;
                 float r = radius / MapSpace.ObjectUnitsPerPoint, top = MapSpace.WorldYFromObject(who.Z + height) - feet.Y;
                 float across = dir.X * dir.X + dir.Z * dir.Z;
                 var to = feet - origin;

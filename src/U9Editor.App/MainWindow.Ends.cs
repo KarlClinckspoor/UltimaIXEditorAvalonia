@@ -76,6 +76,7 @@ namespace U9Editor.App
             endsJob?.Cancel();
             cardsJob?.Cancel();
             CloseEndPanel();
+            endsForReplace = null;
             (library, joinUse, allPassages, endMap) = (null, null, null, null);
             cardPictures.Clear();
             joinedAt.Clear();

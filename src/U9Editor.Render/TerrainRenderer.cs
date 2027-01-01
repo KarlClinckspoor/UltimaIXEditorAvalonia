@@ -36,6 +36,10 @@ namespace U9Editor.Render
         public bool ShowTerrain = true;
         /// <summary>Leave out what the game does not draw: the backs of the faces that have only one side.</summary>
         public bool AsGame;
+        /// <summary>Everything above this height of the world is cut away, through the models; infinity for nothing.</summary>
+        public float Cut = float.PositiveInfinity;
+        /// <summary>The objects (ids) that are not drawn; bump <see cref="GroupVersion"/> after a change.</summary>
+        public IReadOnlyCollection<int> Away = Array.Empty<int>();
         /// <summary>Drop terrain quads with texture 29, which the game never shows.</summary>
         public bool HideUnseen = true;
         public int HoverObject = -1, SelectedObject = -1;
@@ -523,6 +527,7 @@ namespace U9Editor.Render
                 gl.Uniform1(U(terrainProg, "uUvFlipV"), st.UvFlipV ? 1 : 0);
                 gl.Uniform1(U(terrainProg, "uHideUnseen"), st.HideUnseen ? 1 : 0);
                 gl.Uniform1(U(terrainProg, "uShowTerrain"), st.ShowTerrain ? 1 : 0);
+                Cut(terrainProg, st);
                 Lights(terrainProg);
                 gl.ActiveTexture(TextureUnit.Texture1);
                 gl.BindTexture(TextureTarget.Texture2DArray, terrainTex);
@@ -566,6 +571,7 @@ namespace U9Editor.Render
                     gl.Uniform1(U(modelProg, "uPiece"), 0);
                     gl.Uniform1(U(modelProg, "uSlide"), st.Slide);
                     gl.Uniform1(U(modelProg, "uAsGame"), st.AsGame ? 1 : 0);
+                    Cut(modelProg, st);
                     Lights(modelProg);
                     gl.BindVertexArray(modelVao);
                     gl.BindBuffer(BufferTargetARB.ArrayBuffer, instVbo);
@@ -584,6 +590,7 @@ namespace U9Editor.Render
                     if (!gles) gl.Enable((EnableCap)0x8642);     // GL_PROGRAM_POINT_SIZE (always on in GLES)
                     gl.UseProgram(markerProg);
                     Matrix(markerProg, "uViewProj", vp);
+                    Cut(markerProg, st);
                     gl.Uniform1(U(markerProg, "uPointScale"), (float)height * 0.6f);
                     gl.Uniform1(U(markerProg, "uHover"), st.HoverObject);
                     gl.Uniform1(U(markerProg, "uSelected"), st.SelectedObject);
@@ -595,7 +602,7 @@ namespace U9Editor.Render
                     if (st.ShowNonfixed && markerNonfixed > 0) gl.DrawArrays(PrimitiveType.Points, markerFixed, (uint)markerNonfixed);
                 }
 
-                if (st.ShowWater)
+                if (st.ShowWater && waterY <= st.Cut)
                 {
                     gl.Enable(EnableCap.Blend);
                     gl.BlendFunc(BlendingFactor.SrcAlpha, BlendingFactor.OneMinusSrcAlpha);
@@ -654,6 +661,8 @@ namespace U9Editor.Render
             }
         }
 
+        void Cut(uint prog, ViewState st) => gl.Uniform1(U(prog, "uCut"), Math.Min(st.Cut, 1e9f));
+
         int U(uint prog, string name)
         {
             if (!uniforms.TryGetValue((prog, name), out int loc))
@@ -693,10 +702,12 @@ namespace U9Editor.Render
             int max = -1;
             foreach (int id in ids) max = Math.Max(max, id);
             foreach (int id in st.StoodOn) max = Math.Max(max, id);
+            foreach (int id in st.Away) max = Math.Max(max, id);
             groupRows = max < 0 ? 0 : max / GroupWidth + 1;
             var bytes = new byte[GroupWidth * Math.Max(1, groupRows)];
             foreach (int id in ids) if (id >= 0) bytes[id] = 1;
             foreach (int id in st.StoodOn) if (id >= 0) bytes[id] |= 2;
+            foreach (int id in st.Away) if (id >= 0) bytes[id] |= 4;
             gl.BindTexture(TextureTarget.Texture2D, groupTex);
             gl.PixelStore(PixelStoreParameter.UnpackAlignment, 1);
             fixed (byte* p = bytes)

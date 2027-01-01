@@ -155,10 +155,10 @@ namespace U9Editor.App
             objects = o;
             State.HoverObject = State.SelectedObject = -1;
             renderer.SetObjects(o);
-            Redraw();
+            SeeingEdited();
         }
 
-        bool KindShown(SceneObject o) => o.Kind == U9.Formats.Objects.ObjectFileKind.Fixed ? State.ShowFixed : State.ShowNonfixed;
+        bool KindShown(SceneObject o) => (o.Kind == U9.Formats.Objects.ObjectFileKind.Fixed ? State.ShowFixed : State.ShowNonfixed) && !o.PutAway && (o.Model >= 0 && ModelsDrawn ? o.Bottom : o.World.Y) <= State.Cut;
         bool ModelsDrawn => State.ShowModels && models != null;
 
         /// <summary>
@@ -167,29 +167,33 @@ namespace U9Editor.App
         /// </summary>
         public SceneObject PickObjectAt(Point p) => PickObjectAt(p, out _);
 
+        /// <summary>The locked object that is seen at a screen point; null for none.</summary>
+        public SceneObject LockedAt(Point p) => PickAnyAt(p, out _) is { Locked: true } o ? o : null;
+
+        /// <summary>A locked object is in the way, but is not picked.</summary>
+        SceneObject PickObjectAt(Point p, out float nearest) => PickAnyAt(p, out nearest) is { Locked: false } o ? o : null;
+
         /// <summary>The ground as it is drawn under a screen point: through its holes, and from below where the eye is under it.</summary>
         TerrainHit GroundSeenAt(Point p)
         {
             if (raster == null || !State.ShowTerrain) return TerrainHit.None;
-            Camera.Ray((float)p.X, (float)p.Y, (float)Bounds.Width, (float)Bounds.Height, out var o, out var d);
-            return TerrainPicker.Pick(raster, space, o, d, throughHoles: !State.ShowHoles);
+            return GroundOn(p, throughHoles: !State.ShowHoles);
         }
 
         /// <param name="nearest">How far along the ray it is, or the ground when there is none.</param>
-        SceneObject PickObjectAt(Point p, out float nearest)
+        SceneObject PickAnyAt(Point p, out float nearest)
         {
             var terrainHit = GroundSeenAt(p);
             nearest = float.PositiveInfinity;
-            if (objects == null) return null;
-            Camera.Ray((float)p.X, (float)p.Y, (float)Bounds.Width, (float)Bounds.Height, out var origin, out var dir);
-            float terrainT = terrainHit.Hit ? Vector3.Dot(terrainHit.World - origin, dir) : float.PositiveInfinity;
+            if (objects == null || !SeenRay(p, out var origin, out var dir, out float most)) return null;
+            float terrainT = terrainHit.Hit ? Vector3.Dot(terrainHit.World - origin, dir) : most;
             SceneObject model = null;
             float modelT = terrainT;
             if (ModelsDrawn) model = PickSeen(origin, dir, terrainT, KindShown, out modelT);
             float depth = terrainHit.Hit ? Vector3.Distance(Camera.Eye, terrainHit.World) : float.PositiveInfinity;
             var vp = Camera.View * Camera.Projection((float)(Bounds.Width / Math.Max(1, Bounds.Height)));
             var marker = objects.Pick(vp, Camera.Eye, (float)p.X, (float)p.Y, (float)Bounds.Width, (float)Bounds.Height, 7f, depth,
-                o => KindShown(o) && (!ModelsDrawn || o.IsLinkZone || o.IsArrival));
+                o => KindShown(o) && o.World.Y <= State.Cut && (!ModelsDrawn || o.IsLinkZone || o.IsArrival));
             nearest = modelT;
             if (marker == null) return model;
             float markerT = Vector3.Dot(marker.World - origin, dir);
@@ -301,11 +305,10 @@ namespace U9Editor.App
 
         KitPoint? PointAt(Point p, float? height, Func<SceneObject, bool> counts)
         {
-            if (space == null || objects == null) return null;
-            Camera.Ray((float)p.X, (float)p.Y, (float)Bounds.Width, (float)Bounds.Height, out var origin, out var dir);
+            if (space == null || objects == null || !SeenRay(p, out var origin, out var dir, out float most)) return null;
             var th = GroundSeenAt(p);
-            float best = th.Hit ? Vector3.Dot(th.World - origin, dir) : float.PositiveInfinity;
-            Vector3? at = best < float.PositiveInfinity ? th.World : null;
+            float best = th.Hit ? Vector3.Dot(th.World - origin, dir) : most;
+            Vector3? at = th.Hit ? th.World : null;
             if (height is { } wh && RayToHeight(p, MapSpace.WorldYFromObject(wh), out var onPlane))
             {
                 float t = Vector3.Dot(onPlane - origin, dir);
@@ -705,6 +708,7 @@ namespace U9Editor.App
         {
             selection.Clear();
             SelectedPerson = null;
+            if (o is { PutAway: true }) { o.PutAway = false; SeeingEdited(); }     // picked from a list
             if (o != null) selection.Add(o);
             SelectionUpdated(o);
             ObjectPicked?.Invoke(o);
@@ -797,8 +801,7 @@ namespace U9Editor.App
             bool models = ModelsDrawn;
             foreach (var o in objects.All)
             {
-                if (o.Hidden || o.Source.Removed) continue;
-                if (o.Kind == U9.Formats.Objects.ObjectFileKind.Fixed ? !State.ShowFixed : !State.ShowNonfixed) continue;
+                if (o.Hidden || o.Source.Removed || o.Locked || !KindShown(o)) continue;
                 var at = models && o.Model >= 0 ? o.BoundCentre : o.World;
                 var c = Vector4.Transform(new Vector4(at, 1), vp);
                 if (c.W <= 0.01f) continue;
@@ -832,9 +835,7 @@ namespace U9Editor.App
 
         public TerrainHit PickAt(Point p)
         {
-            if (raster == null) return TerrainHit.None;
-            Camera.Ray((float)p.X, (float)p.Y, (float)Bounds.Width, (float)Bounds.Height, out var o, out var d);
-            return TerrainPicker.Pick(raster, space, o, d);
+            return GroundOn(p, throughHoles: false);
         }
 
         // ---- mouse
@@ -1086,6 +1087,7 @@ namespace U9Editor.App
         {
             base.OnPointerWheelChanged(e);
             e.Handled = true;
+            if ((e.KeyModifiers & KeyModifiers.Alt) != 0 && State.Cut < float.PositiveInfinity) { CutWheel?.Invoke(e.Delta.Y); return; }
             bool radius = (e.KeyModifiers & KeyModifiers.Shift) != 0, strength = (e.KeyModifiers & KeyModifiers.Control) != 0;
             if (brush != null && (radius || strength))
             {

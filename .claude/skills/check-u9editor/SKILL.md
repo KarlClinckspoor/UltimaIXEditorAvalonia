@@ -62,6 +62,9 @@ See in the picture which it is; correct the position in `checks.py`, or fix the 
 | `paint_room` | Building kit, Room: squares painted and taken away, a doorway, a corridor, a room started behind it, undo |
 | `room_below` | Building kit: a hole picked for a room's floor, and the room below made at the height where the shafts touch |
 | `bring_room` | Building kit: a room brought to the corridor that misses it; its wall opens, and closes when the corridor is deleted |
+| `hide_lock` | H, Shift+H, Ctrl+H, L and Shift+L: a roof hidden, clicked through, shown, locked, unlocked |
+| `height_cut` | View > Cut away what is above: roofs away for the view and clicks, Alt+wheel, C |
+| `replace_type` | Edit > Replace its type: one type on all the maps that have it, one undo step a map |
 | `one_sided` | View > As the game draws it: a room is whole from inside, and walls turned the wrong way are gone |
 | `ground` | View > What the Avatar slides on, and Ground colours > Colour by footstep sound, each alone, both, and off again |
 | `highways` | The section Highways: a point dragged, a highway made with its way back, a point put in and one taken out |

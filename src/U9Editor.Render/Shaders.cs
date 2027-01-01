@@ -63,6 +63,7 @@ uniform int uUvRotate;        // debug: quarter turns applied to every quad's te
 uniform int uUvFlipV;         // debug: texture rows run the other way
 uniform int uHideUnseen;      // drop quads with texture 29, which the game never shows (dungeon and cave filler)
 uniform int uShowTerrain;
+uniform float uCut;             // nothing above this height
 uniform float uWaterY;
 uniform float uMaxY;
 uniform int uHoleMode;        // 0 cut out, 1 show in magenta
@@ -109,7 +110,7 @@ void main()
     uint raw = texelFetch(uPoints, q, 0).r;
     bool hole = (raw & 0x1000u) != 0u;
     if (hole && uHoleMode == 0) discard;
-    if (uShowTerrain == 0) discard;
+    if (uShowTerrain == 0 || vWorld.y > uCut) discard;
     if (uHideUnseen == 1 && (raw >> 22) == 29u) discard;
 
     vec3 base = vec3(0.5);
@@ -183,8 +184,9 @@ uniform mat4 uViewProj;
 uniform float uPointScale;
 uniform int uHover;
 uniform int uSelected;
+uniform float uCut;
 uniform int uOnlyZones;       // models are shown: mark only the map-change zones
-uniform highp usampler2D uGroup;    // one texel per object id: bit 0 = in the selected group, bit 1 = stood on
+uniform highp usampler2D uGroup;    // one texel per object id: bit 0 = in the selected group, bit 1 = stood on, bit 2 = not drawn
 uniform int uGroupRows;
 out vec3 vColour;
 bool InGroup(int id) { return id >= 0 && (id >> 10) < uGroupRows && (texelFetch(uGroup, ivec2(id & 1023, id >> 10), 0).r & 1u) != 0u; }
@@ -193,6 +195,7 @@ void main()
     gl_Position = uViewProj * vec4(aPos, 1.0);
     if (uOnlyZones == 1 && aKind < 1.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     int id = int(aId + 0.5);
+    if (aPos.y > uCut || (id >= 0 && (id >> 10) < uGroupRows && (texelFetch(uGroup, ivec2(id & 1023, id >> 10), 0).r & 4u) != 0u)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     float size = clamp(uPointScale / gl_Position.w, 3.0, 14.0);
     vColour = aKind < 0.5 ? vec3(1.0, 0.62, 0.15) : aKind < 1.5 ? vec3(0.25, 0.9, 1.0) : aKind < 2.5 ? vec3(1.0, 0.95, 0.1) : vec3(0.7, 0.45, 1.0);   // fixed, nonfixed, map change zone, arrival
     if (aKind > 1.5) size = max(size, 9.0) + 3.0;
@@ -249,6 +252,7 @@ void main()
     vColour = aColour;
     int id = int(aId + 0.5);
     uint what = id >= 0 && (id >> 10) < uGroupRows ? texelFetch(uGroup, ivec2(id & 1023, id >> 10), 0).r : 0u;
+    if ((what & 4u) != 0u) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     vStoodOn = (what & 2u) != 0u && aColour.a < 1.5 ? 1 : 0;
     vSides = fract(aColour.a) > 0.1 ? 0 : determinant(mat3(m)) < 0.0 ? 1 : -1;      // the editor's world is a mirror image, which the camera turns back
     vMark = id == uSelected || (what & 1u) != 0u ? 2 : (id == uHover ? 1 : 0);
@@ -284,6 +288,7 @@ in vec4 vColour;
 flat in int vMark;
 flat in int vStoodOn;
 flat in int vSides;
+uniform float uCut;             // nothing above this height
 uniform int uAsGame;            // leave out the backs of faces, as the game does
 uniform float uSlide;           // tint faces steeper than this (the tangent) that the Avatar can come to stand on; 0 for not
 uniform sampler2DArray uTexA;
@@ -294,6 +299,7 @@ uniform int uPiece;             // a piece of an effect: shines by itself, its t
 out vec4 fragColour;
 " + SlideColour + EffectLights + @"void main()
 {
+    if (vAt.y > uCut) discard;
     // the corners of a front run clockwise as seen, the other way than in OpenGL
     bool back = gl_FrontFacing == (vSides > 0);
     vec3 face = cross(dFdx(vAt), dFdy(vAt));     // the face itself: vNormal is rounded off

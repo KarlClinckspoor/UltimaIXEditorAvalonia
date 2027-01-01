@@ -185,6 +185,28 @@ In the View menu:
 - **Debugging:** the ground coloured by its flags, **Show holes in magenta**, and **Hide texture 29** (the game never draws this
   ground texture; turn it off to see where it is). The rest there is for checking the editor itself.
 
+### Hiding, locking and cutting away
+
+To see into a building or a dungeon, or to work on one thing among many:
+
+| Key | Does |
+|---|---|
+| H | hides the selected objects |
+| Shift+H | hides everything else |
+| Ctrl+H | shows everything again |
+| L | locks the selected objects: clicks and boxes no longer select them |
+| Shift+L | unlocks everything |
+| C | cuts away what is above a height; again, puts it back |
+
+![Moonglow with a height cut: the houses are open from above](images/cut.jpg)
+
+**The height cut** begins a little above the selected object, or else above the ground under the mouse, so that roofs are gone and people and doors are whole.
+Move it with the slider at the bottom of the view, or with **Alt+wheel**. It cuts through models, and clicks find what you see below it.
+
+The bar at the bottom says how many objects are hidden or locked. Right-click a locked object to unlock it alone. All of this is only in the editor:
+it changes nothing in the game, is not saved, and is gone when you close the editor. Objects you pick from a list come back into sight.
+Characters are hidden with View > **Characters**, all at once.
+
 Map link zones are yellow and arrivals violet. Trigger zones, camera points and the like cannot be seen in the game.
 
 File > Save picture of the view… saves what the view shows as a PNG picture.
@@ -253,6 +275,21 @@ Groups are only for the editor; the game does not know them. Ctrl+S saves them i
 and taking it apart cannot be undone with Ctrl+Z.
 
 - The section Find can [select everything it found](#finding-things).
+
+### Replacing a type
+
+Edit > **Replace its type…** (Ctrl+R) puts another type in the place of an object: another tree, another wall. Choose which objects:
+
+- the selected ones,
+- all of that type on this map,
+- or all of that type on all maps. Those maps need not be open.
+
+The button **Replace type…** in the section [Find](#finding-things) does it with everything found.
+
+Each object keeps its place, turn, size, link number, properties and what is inside. Whether it is solid and the like goes with the new type. The window warns
+when a tunnel or corridor gets a piece with other open ends, and when the old type is a helper such as a marker.
+
+It is one undo step on each map: Ctrl+Z takes back what was done on the open map. Nothing is saved before Ctrl+S.
 
 ## Placing objects
 
@@ -1307,6 +1344,10 @@ F1 opens this manual, in the main window and in the script, dialogue, combat and
 | Right click | the menu for what is under the mouse |
 | Alt and a letter | open a menu |
 | Page Up, Page Down, End | raise, lower, put on the ground |
+| H, Shift+H, Ctrl+H | hide the selected objects, hide all others, show everything |
+| L, Shift+L | lock the selected objects, unlock everything |
+| C, Alt+wheel | cut away what is above a height, move the cut |
+| Ctrl+R | replace the type of the selected objects |
 | G, Shift+G | group the selected objects, take the group apart |
 | Ctrl+D, Delete | copy, delete |
 | Ctrl+C, Ctrl+V | copy as prefab, paste prefab |
@@ -1381,6 +1422,7 @@ copies, as the editor does.
 | Look at a map | `objects`, `links`, `scenes`, `terrain-info` |
 | Prefabs | `prefab-copy`, `prefab-paste` |
 | Kit building | `kit`, `wall`, `floor`, `room`, `rooms`, `join`, `ends` |
+| Another type in the place of one | `replace` |
 | Jumps and running times | `way` |
 | An adventure of its own | `new-map`, `start`, `start-items`, `character`, `sample` (builds Lantern Isle) |
 | Conversations | `conversation` (checks files for the Linux port) |
@@ -1406,6 +1448,7 @@ u9 wall <gamedata> <map> --types 666 --corner 664 --z 1073 [--kit N] [--dry-run]
 u9 room <gamedata> <map> --types 666 --corner 664 --floor 663 --z 1073 a b c
 u9 room <gamedata> <map> --family brick --at 8000,8000,1073 --squares "0,0:3,2" --put "1,3:657"
 u9 rooms <gamedata> <map>
+u9 replace <gamedata> <map|all> <old type> <new type> [--dry-run]
 u9 join <gamedata> <map> --at 8000,8000,1073 1422 1422 1410 1442
 u9 way <gamedata> <map> <x,row[,z]> <x,row[,z]>
 u9 scene-do <gamedata> <map> <scene> <second> <npc> walk X ROW

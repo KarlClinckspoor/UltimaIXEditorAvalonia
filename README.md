@@ -28,6 +28,9 @@ It reads and writes the game's own files, so changes show up in the real game.
 - **Measuring**: whether the Avatar can jump from one place to another, with and without the Legs of Sentri, and how long
   running there takes.
 - **As the game draws it**: a View switch that leaves out the backs of walls, as the game does, so a wall turned the wrong way shows.
+- **Seeing into things**: hide what is in the way or everything else, lock what clicks should leave alone, and cut away all
+  that is above a height, so that houses and dungeons are open from above.
+- **Replacing a type**: another type in the place of an object, of all of its type on the map, or on all maps, also from what Find found.
 - **Ground**: what the Avatar slides on in red, and the ground coloured by the sound of footsteps on it.
 - **Terrain**: brushes to raise, lower, smooth, flatten, roughen, paint textures (with the map's own blended
   edges) and cut holes; objects on the ground follow it. Change the sea level. Saves `terrain.N`.

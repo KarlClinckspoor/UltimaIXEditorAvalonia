@@ -269,6 +269,23 @@ namespace U9.Formats.Objects
             Put(o.FileOffset + 0x0C, b);
         }
 
+        /// <summary>
+        /// Makes an object another type, in its place: its turn, link, properties and what is inside stay. The flags (21 bits) and, for
+        /// nonfixed objects, the model go with the type.
+        /// </summary>
+        public void SetType(MapObject o, int type, uint flags, int model)
+        {
+            if (o.Removed) throw new InvalidOperationException("The object was removed.");
+            if (type is < 0 or > 0xFFFF) throw new ArgumentOutOfRangeException(nameof(type));
+            Touch(o);
+            PutU16(o.FileOffset + 0x0A, type);
+            uint was = BinaryPrimitives.ReadUInt32LittleEndian(Data.AsSpan(o.FileOffset + 0x14));
+            Span<byte> b = stackalloc byte[4];
+            BinaryPrimitives.WriteUInt32LittleEndian(b, was & ~0x1FFFFFu | flags & 0x1FFFFF);
+            Put(o.FileOffset + 0x14, b);
+            if (Kind == ObjectFileKind.Nonfixed) PutU16(o.FileOffset + 0x18, model);
+        }
+
         /// <summary>Sets a nonfixed object's link number (+0x1A), which triggers use to find it.</summary>
         public void SetLink(MapObject o, int link)
         {

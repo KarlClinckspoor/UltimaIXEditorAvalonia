@@ -85,6 +85,7 @@ namespace U9Editor.App
             View.PasteAt += OnPasteAt;
             InitLayout();
             InitTypeLists();
+            InitSeeing();
             InitHighways();
             InitPeople();
             InitInside();
@@ -293,16 +294,7 @@ namespace U9Editor.App
                 try { repairedOnLoad = editor.PrepareFiles(game.Root); editor.LoadGroups(game.Root); }
                 catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException) { repairProblem = ex.Message; }
             }
-            editor.Scripts = triggerScripts;
-            editor.Types = typeTable;
-            editor.Templates = templates;
-            editor.Books = books;
-            editor.ModelFile = models;
-            editor.Highways = highways;
-            editor.Schedules = npcSchedules;
-            editor.Characters = characters;
-            editor.TypeNames = typeNames;
-            editor.HighwayPlaces = highwayPlaces;
+            Equip(editor);
             editor.Terrain = terrain;
             editor.TerrainPath = current?.TerrainPath;
             Listen(editor, true);
@@ -310,6 +302,37 @@ namespace U9Editor.App
             View.Editor = editor;       // without it the view cannot start a drag
             currentNonfixed = editor.Nonfixed;
             return editor.Objects;
+        }
+
+        /// <summary>Gives an editor what all maps share.</summary>
+        void Equip(MapEditor ed)
+        {
+            ed.Scripts = triggerScripts;
+            ed.Types = typeTable;
+            ed.Templates = templates;
+            ed.Books = books;
+            ed.ModelFile = models;
+            ed.Highways = highways;
+            ed.Schedules = npcSchedules;
+            ed.Characters = characters;
+            ed.TypeNames = typeNames;
+            ed.HighwayPlaces = highwayPlaces;
+        }
+
+        /// <summary>The editor of a map, open or not: one that is not is read without showing it. Put it into <see cref="editors"/> once something changed.</summary>
+        MapEditor EditorOf(MapEntry m)
+        {
+            if (editors.TryGetValue(m.Number, out var have)) return have;
+            if (editor?.MapNumber == m.Number) return editor;
+            var land = TerrainMap.Load(m.TerrainPath);
+            var space = new MapSpace(land.Width, land.Height) { NorthIsRowZero = settings.NorthIsRowZero };
+            var fx = LoadObjectFile("static", "fixed", m.Number, ObjectFileKind.Fixed);
+            var nf = LoadObjectFile("runtime", "nonfixed", m.Number, ObjectFileKind.Nonfixed);
+            var ed = new MapEditor(m.Number, fx, nf, SceneObjects.Build(fx, nf, space, typeNames), space, new TerrainRaster(land)) { Terrain = land, TerrainPath = m.TerrainPath };
+            ed.PrepareFiles(game.Root);
+            ed.LoadGroups(game.Root);
+            Equip(ed);
+            return ed;
         }
 
         /// <summary>What was put right in the files of the map just opened (saved with the next Ctrl+S); null for nothing.</summary>
@@ -1194,6 +1217,8 @@ namespace U9Editor.App
                     case Key.B: OpenCombat(); return true;
                     case Key.G: if (e.KeyModifiers.HasFlag(KeyModifiers.Shift)) _ = OpenConversations(); else OpenDialogue(); return true;
                     case Key.N: OpenSchedules(); return true;
+                    case Key.H: OnShowAll(null, null); return true;
+                    case Key.R: OnReplaceType(null, null); return true;
                 }
                 return false;
             }
@@ -1225,6 +1250,9 @@ namespace U9Editor.App
                 case Key.G: if (e.KeyModifiers.HasFlag(KeyModifiers.Shift)) OnUngroup(null, null); else OnGroup(null, null); return true;
                 case Key.F5: PlayAtMouse(); return true;
                 case Key.M: OnMeasure(null, null); return true;
+                case Key.H: if (shift) OnHideOthers(null, null); else OnHide(null, null); return true;
+                case Key.L: if (shift) OnUnlockAll(null, null); else OnLock(null, null); return true;
+                case Key.C: ToggleCut(); return true;
                 case Key.F3: OnOpenViewer(null, null); return true;
                 case Key.Delete: OnDelete(null, null); return true;
                 case Key.End: OnDropToGround(null, null); return true;

@@ -31,6 +31,7 @@
         <MenuItem Header="Pa_ste prefab…" InputGesture="Ctrl+V" Click="OnPrefabPaste" ToolTip.Tip="The outline follows the mouse: click to paste, [ and ] turn it, Esc stops" />
         <MenuItem Header="Gr_oup the selected objects" InputGesture="G" Click="OnGroup" ToolTip.Tip="They are then picked, moved, turned and changed as one" />
         <MenuItem Header="_Take the group apart" InputGesture="Shift+G" Click="OnUngroup" />
+        <MenuItem Header="Replace its t_ype…" InputGesture="Ctrl+R" Click="OnReplaceType" ToolTip.Tip="Another type in the same place: for the selection, for all of the type on this map, or on all maps" />
         <MenuItem Header="_Delete the selected object" InputGesture="Delete" Click="OnDelete" />
         <MenuItem Header="Put it on the _ground" InputGesture="End" Click="OnDropToGround" />
         <MenuItem Header="Turn it _left (15°, Shift 1°)" InputGesture="OemOpenBrackets" Click="OnTurnLeft" />
@@ -48,7 +49,7 @@
         <MenuItem x:Name="SlideItem" Header="What the Avatar _slides on, in red" ToggleType="CheckBox" Click="OnToggleSlide" ToolTip.Tip="Ground, roofs and rocks steeper than 48 degrees: the Avatar slides down them and cannot climb them" />
         <Separator />
         <MenuItem x:Name="ModelsItem" Header="Object _models (off: markers)" ToggleType="CheckBox" IsChecked="True" Click="OnToggleModels" />
-        <MenuItem x:Name="AsGameItem" Header="As the game draws it: n_o backs of walls" ToggleType="CheckBox" Click="OnToggleAsGame" ToolTip.Tip="Most faces have only one side. The game does not draw them from behind, so a wall turned the wrong way is a hole. Clicks still find both sides" />
+        <MenuItem x:Name="AsGameItem" Header="As the game draws it: n_o backs of walls" ToggleType="CheckBox" Click="OnToggleAsGame" ToolTip.Tip="Most faces have only one side. The game does not draw them from behind, so a wall turned the wrong way is a hole. A click takes what you see" />
         <MenuItem x:Name="FixedItem" Header="Fi_xed objects" ToggleType="CheckBox" IsChecked="True" Click="OnToggleFixed" />
         <MenuItem x:Name="NonfixedItem" Header="_Nonfixed objects" ToggleType="CheckBox" IsChecked="True" Click="OnToggleNonfixed" />
         <MenuItem x:Name="PeopleItem" Header="_Characters" ToggleType="CheckBox" IsChecked="True" Click="OnTogglePeople" ToolTip.Tip="Who lives on this map, where a new game puts them" />
@@ -56,6 +57,13 @@
         <MenuItem x:Name="WaterItem" Header="_Water" ToggleType="CheckBox" IsChecked="True" Click="OnToggleWater" />
         <MenuItem x:Name="GridItem" Header="Tile g_rid (16 points)" ToggleType="CheckBox" Click="OnToggleGrid" />
         <MenuItem x:Name="HighwaysItem" Header="H_ighways" ToggleType="CheckBox" Click="OnToggleHighways" ToolTip.Tip="The routes characters travel, shown even when the section Highways is folded" />
+        <Separator />
+        <MenuItem Header="Hide the se_lected objects" InputGesture="H" Click="OnHide" ToolTip.Tip="Only out of sight in the editor: nothing changes in the game" />
+        <MenuItem Header="Hide _all others" InputGesture="Shift+H" Click="OnHideOthers" ToolTip.Tip="Leaves only the selected objects, to work on them alone" />
+        <MenuItem Header="Show e_verything again" InputGesture="Ctrl+H" Click="OnShowAll" />
+        <MenuItem Header="Loc_k the selected objects" InputGesture="L" Click="OnLock" ToolTip.Tip="Clicks and boxes no longer select them. Only in the editor; right-click one to unlock it" />
+        <MenuItem Header="_Unlock all" InputGesture="Shift+L" Click="OnUnlockAll" />
+        <MenuItem x:Name="CutItem" Header="Cut away wha_t is above" ToggleType="CheckBox" InputGesture="C" Click="OnToggleCut" ToolTip.Tip="Takes off roofs and upper floors at a height you slide, in the view and for clicks. Alt+wheel moves it" />
         <Separator />
         <MenuItem x:Name="FlyItem" Header="_Fly camera" ToggleType="CheckBox" InputGesture="V" Click="OnToggleFly" />
         <MenuItem Header="Fl_y speed">
@@ -449,7 +457,10 @@
                 <TextBlock x:Name="FindHeader" FontSize="11" Opacity="0.7" TextWrapping="Wrap" Text="Double-click a result to go there (and select it on this map)." />
               </StackPanel>
               <StackPanel DockPanel.Dock="Bottom" Spacing="4" Margin="0,6,0,0">
-                <Button Content="Select all found here" Click="OnSelectFound" FontSize="12" ToolTip.Tip="Selects every result on this map, to move, turn, copy or delete them together" />
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Button Content="Select all found here" Click="OnSelectFound" FontSize="12" ToolTip.Tip="Selects every result on this map, to move, turn, copy or delete them together" />
+                  <Button Content="Replace type…" Click="OnReplaceFound" FontSize="12" ToolTip.Tip="Another type in the place of every result, on all the maps they are on" />
+                </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <TextBlock Text="Go to" VerticalAlignment="Center" FontSize="12" />
                   <TextBox x:Name="GotoText" Width="150" FontSize="12" Watermark="x, y" KeyDown="OnGotoKey" ToolTip.Tip="A point of this map, as the status bar shows it, or map, x, y" />
@@ -838,6 +849,25 @@
       </Border>
       <Border x:Name="MeasurePanel" IsVisible="False" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10" Padding="10,8" Width="350" CornerRadius="6" Background="#D0202020">
         <StackPanel x:Name="MeasureText" Spacing="5" />
+      </Border>
+      <Border x:Name="SeeingBar" IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="10" Padding="10,4" CornerRadius="6"
+              Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" BorderBrush="#80808080" BorderThickness="1">
+        <WrapPanel>
+          <StackPanel x:Name="CutRow" Orientation="Horizontal" Spacing="6" Margin="4,0">
+            <TextBlock Text="Cut above" FontSize="12" VerticalAlignment="Center" />
+            <Slider x:Name="CutSlider" Width="210" SmallChange="8" LargeChange="64" VerticalAlignment="Center" ToolTip.Tip="The height (object units) above which nothing shows. Alt+wheel over the map moves it too" />
+            <local:StepBox x:Name="CutBox" Width="86" Step="32" SmallStep="1" LargeStep="256" VerticalAlignment="Center" />
+            <Button Content="✕" FontSize="11" Padding="6,2" VerticalAlignment="Center" Click="OnCutOff" ToolTip.Tip="Shows everything above again (C)" />
+          </StackPanel>
+          <StackPanel x:Name="AwayRow" Orientation="Horizontal" Spacing="6" Margin="4,0">
+            <TextBlock x:Name="AwayText" FontSize="12" VerticalAlignment="Center" />
+            <Button Content="Show all" FontSize="12" Padding="8,2" Click="OnShowAll" ToolTip.Tip="Ctrl+H" />
+          </StackPanel>
+          <StackPanel x:Name="LockedRow" Orientation="Horizontal" Spacing="6" Margin="4,0">
+            <TextBlock x:Name="LockedText" FontSize="12" VerticalAlignment="Center" />
+            <Button Content="Unlock all" FontSize="12" Padding="8,2" Click="OnUnlockAll" ToolTip.Tip="Shift+L" />
+          </StackPanel>
+        </WrapPanel>
       </Border>
       <Border x:Name="EndPanel" IsVisible="False" HorizontalAlignment="Left" VerticalAlignment="Top" Width="312" Padding="8" CornerRadius="6"
               Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" BorderBrush="#80808080" BorderThickness="1" BoxShadow="0 2 8 0 #60000000">

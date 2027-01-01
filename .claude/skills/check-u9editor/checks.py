@@ -563,6 +563,106 @@ def bring_room(c):
     raise Look("1: by how much the corridor misses; 2: joined; 4: the wall is whole")
 
 
+NAME_AT = (1040, 95, 360, 16)                           # the title in Selected object
+
+
+@check("hide, hide all others, show all, lock: a roof taken off, a click through it, the roof back and locked, the menu that unlocks it")
+def hide_lock(c):
+    g = c.game()
+    was = (g / "runtime" / "nonfixed.9").read_bytes()
+    roof = (180, 370)
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 9, "--look", "720,424", "--distance", 26, "--pitch", 50, section="Find")
+        none = pixels(d.picture("1-none"), NAME_AT)
+        e.click(*roof)
+        name = pixels(d.picture("2-roof-picked"), NAME_AT)
+        need(name != none, "the click picked nothing")
+        e.key("h")
+        need(pixels(d.picture("3-hidden"), NAME_AT) == none, "the hidden roof is still selected")
+        e.click(*roof)
+        need(pixels(d.picture("4-below-it"), NAME_AT) not in (none, name), "the click did not go through the hidden roof")
+        e.key("ctrl+h")
+        e.click(*roof)
+        need(pixels(d.picture("5-back"), NAME_AT) == name, "the roof did not come back")
+        e.key("shift+h")
+        d.picture("6-alone")
+        e.key("ctrl+h")
+        e.key("l")
+        e.click(*roof)
+        need(pixels(d.picture("7-locked"), NAME_AT) == none, "a click picked the locked roof")
+        e.move(*roof)
+        d.xdo("click", "3")
+        time.sleep(1)
+        d.picture("8-menu")
+        e.key("Escape")
+        e.key("shift+l")
+        e.click(*roof)
+        need(pixels(d.picture("9-unlocked"), NAME_AT) == name, "the roof is still locked")
+        e.key("ctrl+s")
+        time.sleep(3)
+    need((g / "runtime" / "nonfixed.9").read_bytes() == was, "hiding changed the map")
+    raise Look("3: the room under the roof, \"1 hidden\" at the bottom; 6: only the roof and the ground; 8: Unlock in the menu")
+
+
+@check("height cut: roofs away, a click finds what is below, the slider and Alt+wheel move it, C puts all back")
+def height_cut(c):
+    g = c.game()
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 9, "--look", "720,424", "--distance", 26, "--pitch", 50, section="Find")
+        e.click(180, 370)
+        roof = pixels(d.picture("1-roof"), NAME_AT)
+        e.key("Escape")
+        e.move(180, 370)                                    # on the roof: the cut is measured from the ground below it
+        e.key("c")
+        d.picture("2-cut")
+        e.click(180, 370)
+        need(pixels(d.picture("3-inside"), NAME_AT) != roof, "the click found the roof that is cut away")
+        view = (100, 200, 800, 400)
+        before = pixels(d.picture("3-inside"), view)
+        e.move(500, 690)
+        d.xdo("keydown", "alt")
+        for _ in range(4): d.xdo("click", "4")
+        d.xdo("keyup", "alt")
+        e.settle()
+        need(pixels(d.picture("4-higher"), view) != before, "Alt+wheel did not move the cut")
+        e.key("c")
+        e.key("Escape")
+        e.click(180, 370)
+        need(pixels(d.picture("5-whole"), NAME_AT) == roof, "the roof is not back")
+    raise Look("2: rooms without roofs, the slider at the bottom; 4: cut higher")
+
+
+@check("Replace type: a roof on all 11 maps that have it, without opening them; one undo on the open map; saved")
+def replace_type(c):
+    g = c.game()
+    def count(t):
+        return int(cli("replace", g, "all", t, 2009 if t != 2009 else 2023, "--dry-run").splitlines()[-1].split()[0])
+    had, other = count(2023), count(2009)
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 9, "--look", "720,424", "--distance", 26, "--pitch", 50, section="Find")
+        e.click(180, 370)
+        e.key("ctrl+r")
+        time.sleep(3)
+        w = Window(d, e.p, "Replace type")
+        w.click(300, 590)                                   # the first click in a new window does nothing
+        w.click(70, 68)                                     # All on all maps
+        w.click(150, 117)
+        w.type("2009")
+        time.sleep(1)
+        w.click(150, 156)
+        d.picture("1-window")
+        w.click(40, 594)
+        time.sleep(3)
+        e.focus()
+        d.picture("2-replaced")
+        e.save()
+        need((count(2023), count(2009)) == (0, other + had), f"{count(2023)} left of {had}, {count(2009)} of the new type, {other} before")
+        e.key("ctrl+z")
+        e.save()
+        need(count(2023) == 1, f"after undo {count(2023)} on the open map")
+    raise Look("1: what is replaced and by what, nothing cut off; 2: the other object where the roof was")
+
+
 @check("highways: a point dragged, a highway made of a point there is and two on the ground, a point put in and one taken out")
 def highways(c):
     g = c.game()

@@ -12,6 +12,8 @@ namespace U9Editor.Core
         public ObjectFileKind Kind { get; init; }
         public MapObject Source { get; init; }
         public Vector3 World { get; set; }
+        /// <summary>The type its name and model were taken for (see <see cref="SceneObjects.Retype"/>).</summary>
+        public int ShownType { get; set; }
         /// <summary>The type's name; changes with it.</summary>
         public string Name { get; set; }
         /// <summary>The type's name, or what the editor calls it; null when neither is known.</summary>
@@ -24,6 +26,12 @@ namespace U9Editor.Core
         public int Model { get; set; } = -1;
         /// <summary>Deleted from the map as far as the view knows (see <see cref="MapObject.Removed"/>).</summary>
         public bool Hidden { get; set; }
+        /// <summary>Put out of sight in the editor: not drawn, and no click finds it. Nothing of it is saved.</summary>
+        public bool PutAway { get; set; }
+        /// <summary>No click or box selects it. Nothing of it is saved; the game's own flag "locked" is another thing.</summary>
+        public bool Locked { get; set; }
+        /// <summary>The lowest height of its model in the world (set by <see cref="ModelScene"/>).</summary>
+        public float Bottom { get; set; }
         /// <summary>A sphere round the model in world space (set by <see cref="ModelScene"/>), for picking.</summary>
         public Vector3 BoundCentre { get; set; }
         public float BoundRadius { get; set; }
@@ -56,7 +64,7 @@ namespace U9Editor.Core
         public SceneObject Add(MapObject o, MapSpace space)
         {
             if (bySource.TryGetValue(o, out var have)) return have;
-            var so = new SceneObject { Id = All.Count, Kind = o.Map.Kind, Source = o, Name = names?[o.Type] };
+            var so = new SceneObject { Id = All.Count, Kind = o.Map.Kind, Source = o, Name = names?[o.Type], ShownType = o.Type };
             so.World = WorldOf(o, space);
             All.Add(so);
             bySource[o] = so;
@@ -68,6 +76,15 @@ namespace U9Editor.Core
         /// <summary>The object's marker position, from its record.</summary>
         public static Vector3 WorldOf(MapObject o, MapSpace space) =>
             new Vector3((float)o.PointX, MapSpace.WorldYFromObject(o.Z), space.WorldZ((float)o.PointRow));
+
+        /// <summary>Takes the name of an object's new type; false when it is still the same type. The models must be rebuilt then.</summary>
+        public bool Retype(SceneObject o)
+        {
+            if (o.ShownType == o.Source.Type) return false;
+            o.ShownType = o.Source.Type;
+            o.Name = names?[o.ShownType];
+            return true;
+        }
 
         /// <summary>Recomputes an object's position after an edit.</summary>
         public void Refresh(SceneObject o, MapSpace space) => o.World = WorldOf(o.Source, space);

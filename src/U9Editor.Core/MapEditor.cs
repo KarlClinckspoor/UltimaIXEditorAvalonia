@@ -197,6 +197,7 @@ namespace U9Editor.Core
                 // a removed object's record may lie past the end of the file now (an undone copy that added a page)
                 if (!mo.Removed) Objects.Refresh(so, Space);
                 if (so.Hidden != mo.Removed) { so.Hidden = mo.Removed; structural = true; }
+                if (!mo.Removed && Objects.Retype(so)) structural = true;
                 touched.Add(so);
             }
             if (Models != null)
