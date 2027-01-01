@@ -18,7 +18,10 @@ namespace U9Editor.Core
         const int Near = 4;
         const int Cell = 1024;
 
-        public static IReadOnlyList<string> Of(IEnumerable<MapObject> objects, NpcTable npcs)
+        public static IReadOnlyList<string> Of(IEnumerable<MapObject> objects, NpcTable npcs) => Places(objects, npcs).Select(p => p.Text).ToList();
+
+        /// <summary>The crowded places (their middle, in points), and what is wrong there.</summary>
+        public static List<(float X, float Row, string Text)> Places(IEnumerable<MapObject> objects, NpcTable npcs)
         {
             var all = new Dictionary<(int X, int Y), int>();
             var living = new Dictionary<(int X, int Y), int>();
@@ -31,7 +34,7 @@ namespace U9Editor.Core
                     living[at] = living.GetValueOrDefault(at) + 1;
             }
             var said = all.Where(c => c.Value > MostObjects).OrderByDescending(c => c.Value).Take(3)
-                .Select(c => $"{c.Value} objects in the 8 x 8 points from ({c.Key.X * 8}, {c.Key.Y * 8}): the game has room for 2,045 with what comes in during play, and may crash").ToList();
+                .Select(c => (c.Key.X * 8 + 4f, c.Key.Y * 8 + 4f, $"{c.Value} objects in the 8 x 8 points from ({c.Key.X * 8}, {c.Key.Y * 8}): the game has room for 2,045 with what comes in during play, and may crash")).ToList();
             int most = 0;
             (int X, int Y) where = default;
             foreach (var c in living.Keys)
@@ -40,7 +43,7 @@ namespace U9Editor.Core
                 for (int y = c.Y - Near; y <= c.Y + Near; y++) for (int x = c.X - Near; x <= c.X + Near; x++) n += living.GetValueOrDefault((x, y));
                 if (n > most) (most, where) = (n, c);
             }
-            if (most > MostCreatures) said.Add($"{most} creatures and generators around ({where.X * 8 + 4}, {where.Y * 8 + 4}): only {MostCreatures} can live at once, more stand still");
+            if (most > MostCreatures) said.Add((where.X * 8 + 4, where.Y * 8 + 4, $"{most} creatures and generators around ({where.X * 8 + 4}, {where.Y * 8 + 4}): only {MostCreatures} can live at once, more stand still"));
             return said;
         }
     }

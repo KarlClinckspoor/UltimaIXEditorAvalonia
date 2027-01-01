@@ -31,6 +31,8 @@ It reads and writes the game's own files, so changes show up in the real game.
 - **Seeing into things**: hide what is in the way or everything else, lock what clicks should leave alone, and cut away all
   that is above a height, so that houses and dungeons are open from above.
 - **Replacing a type**: another type in the place of an object, of all of its type on the map, or on all maps, also from what Find found.
+- **Checking for problems**: one list for all maps of what will not work in the game, such as doors that lead nowhere, scripts that never
+  run, faulty schedules and open tunnel ends. Faults of the original game are left out.
 - **Ground**: what the Avatar slides on in red, and the ground coloured by the sound of footsteps on it.
 - **Terrain**: brushes to raise, lower, smooth, flatten, roughen, paint textures (with the map's own blended
   edges) and cut holes; objects on the ground follow it. Change the sea level. Saves `terrain.N`.

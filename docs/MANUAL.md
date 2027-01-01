@@ -390,6 +390,21 @@ The **By** menu types the words with a colon for you. Put a name with a space in
 - **Bookmarks** keep a map, a place and the camera angle. **Add** stores the current view, and a double-click goes back to
   it. The list starts with a few.
 
+## Checking for problems
+
+Map > **Check for problems…** (F8) looks through all maps, with what you have not saved yet, and lists what will not work in the game.
+Double-click a line to go there. It looks for:
+
+- **Map changes** that lead to a map or an arrival that does not exist.
+- **Scripts** that never run because their object has link number 0.
+- **Crowding:** more objects or creatures in one place than the game has room for.
+- **Schedules** with faults, such as a highway that does not exist.
+- **Objects outside the map.**
+- **Open ends** of tunnels and corridors that lead to nothing or just miss another. Only on maps whose scenery you changed. A way in from outside is an open end too, and is right.
+
+Faults that the original game has too are left out. The check knows only these faults, so an empty list does not prove that all works.
+It never stops you: File > **Export changes as mod…** runs it too and says how many it found, and you can make the mod all the same.
+
 ## The object viewer
 
 Game > Object viewer… (F3) shows any type by itself. It opens at the selected object, and **View…** in the sections Place and
@@ -1344,6 +1359,7 @@ F1 opens this manual, in the main window and in the script, dialogue, combat and
 | Right click | the menu for what is under the mouse |
 | Alt and a letter | open a menu |
 | Page Up, Page Down, End | raise, lower, put on the ground |
+| F8 | check all maps for problems |
 | H, Shift+H, Ctrl+H | hide the selected objects, hide all others, show everything |
 | L, Shift+L | lock the selected objects, unlock everything |
 | C, Alt+wheel | cut away what is above a height, move the cut |
@@ -1423,6 +1439,7 @@ copies, as the editor does.
 | Prefabs | `prefab-copy`, `prefab-paste` |
 | Kit building | `kit`, `wall`, `floor`, `room`, `rooms`, `join`, `ends` |
 | Another type in the place of one | `replace` |
+| What will not work in the game | `check` |
 | Jumps and running times | `way` |
 | An adventure of its own | `new-map`, `start`, `start-items`, `character`, `sample` (builds Lantern Isle) |
 | Conversations | `conversation` (checks files for the Linux port) |
@@ -1448,6 +1465,7 @@ u9 wall <gamedata> <map> --types 666 --corner 664 --z 1073 [--kit N] [--dry-run]
 u9 room <gamedata> <map> --types 666 --corner 664 --floor 663 --z 1073 a b c
 u9 room <gamedata> <map> --family brick --at 8000,8000,1073 --squares "0,0:3,2" --put "1,3:657"
 u9 rooms <gamedata> <map>
+u9 check <gamedata> [--map N] [--original]
 u9 replace <gamedata> <map|all> <old type> <new type> [--dry-run]
 u9 join <gamedata> <map> --at 8000,8000,1073 1422 1422 1410 1442
 u9 way <gamedata> <map> <x,row[,z]> <x,row[,z]>

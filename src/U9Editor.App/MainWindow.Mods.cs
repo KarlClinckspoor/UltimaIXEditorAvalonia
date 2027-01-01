@@ -54,7 +54,12 @@ namespace U9Editor.App
                 StatusText.Text = "Nothing to export: no file has a .orig copy (the first save of a file keeps one), no new map was made, no changes to u9.exe are saved, and no text mod has conversations.";
                 return;
             }
-            var asked = await AskModDetails(changed.Count, added, exe, carried, talkMods);
+            // what will not work is said first, and keeps nobody from making the mod
+            StatusText.Text = "Checking all maps for problems…";
+            System.Collections.Generic.List<U9Editor.Core.GameProblem> problems;
+            try { problems = await FindProblems(); StatusText.Text = ""; }
+            catch (Exception ex) when (Expected(ex)) { problems = new(); StatusText.Text = "The check for problems did not work: " + ex.Message; }
+            var asked = await AskModDetails(changed.Count, added, exe, carried, talkMods, problems);
             if (asked == null) return;
             var (meta, textMod) = asked.Value;
             var f = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
@@ -80,7 +85,7 @@ namespace U9Editor.App
         }
 
         /// <summary>The mod's id, name, version, author and description, and the folder of the text mod whose conversations go in (or null); null when cancelled.</summary>
-        async Task<(ModPackage Meta, string TextMod)?> AskModDetails(int files, int maps, bool exe, System.Collections.Generic.List<string> carried, System.Collections.Generic.List<string> talkMods)
+        async Task<(ModPackage Meta, string TextMod)?> AskModDetails(int files, int maps, bool exe, System.Collections.Generic.List<string> carried, System.Collections.Generic.List<string> talkMods, System.Collections.Generic.List<U9Editor.Core.GameProblem> problems)
         {
             var dlg = new Window { Title = "Export changes as mod", Width = 520, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false };
             TextBox Box(string text, string placeholder) => new TextBox { Text = text, PlaceholderText = placeholder, FontSize = 12 };
@@ -141,6 +146,24 @@ namespace U9Editor.App
                        (talkMods.Count > 0 ? (files + maps > 0 || exe ? " " : "") + "Conversations go in without the game's own longer lines, which come from the player's u9.exe." : "") +
                        (carried.Count > 0 ? $"\n\nThe game has mods applied ({string.Join(", ", carried)}), and you edited files they changed: the new mod carries their changes to those files too." : ""),
             });
+            if (problems.Count > 0)
+            {
+                var show = new Button { Content = "Show them", FontSize = 12 };
+                show.Click += (s, e) => { dlg.Close(); ShowProblems().Put(problems); };
+                DockPanel.SetDock(show, Dock.Right);
+                panel.Children.Add(new DockPanel
+                {
+                    Children =
+                    {
+                        show,
+                        new TextBlock
+                        {
+                            FontSize = 12, TextWrapping = Avalonia.Media.TextWrapping.Wrap, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center,
+                            Text = $"The check found {problems.Count} problem{(problems.Count == 1 ? "" : "s")} that the original game does not have. You can make the mod all the same.",
+                        },
+                    },
+                });
+            }
             panel.Children.Add(grid);
             panel.Children.Add(problem);
             panel.Children.Add(buttons);

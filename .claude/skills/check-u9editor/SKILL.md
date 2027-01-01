@@ -65,6 +65,7 @@ See in the picture which it is; correct the position in `checks.py`, or fix the 
 | `hide_lock` | H, Shift+H, Ctrl+H, L and Shift+L: a roof hidden, clicked through, shown, locked, unlocked |
 | `height_cut` | View > Cut away what is above: roofs away for the view and clicks, Alt+wheel, C |
 | `replace_type` | Edit > Replace its type: one type on all the maps that have it, one undo step a map |
+| `problems` | Map > Check for problems (F8), `u9 check`, and what Export changes as mod says first |
 | `one_sided` | View > As the game draws it: a room is whole from inside, and walls turned the wrong way are gone |
 | `ground` | View > What the Avatar slides on, and Ground colours > Colour by footstep sound, each alone, both, and off again |
 | `highways` | The section Highways: a point dragged, a highway made with its way back, a point put in and one taken out |

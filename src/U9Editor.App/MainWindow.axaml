@@ -94,6 +94,8 @@
         <MenuItem Header="Frame the whole _map" InputGesture="Home" Click="OnFrame" />
         <MenuItem Header="_Water height…" Click="OnWaterMenu" ToolTip.Tip="The map's sea level, in the section Terrain" />
         <Separator />
+        <MenuItem Header="Check for _problems…" InputGesture="F8" Click="OnCheckProblems" ToolTip.Tip="Looks through all maps for what will not work in the game: map changes that lead nowhere, scripts that never run, crowding, schedules, objects outside the map, open ends" />
+        <Separator />
         <MenuItem x:Name="FollowItem" Header="What stands on the ground _follows it when dragged" ToggleType="CheckBox" IsChecked="True" Click="OnToggleFollow" />
       </MenuItem>
       <MenuItem Header="_Game">

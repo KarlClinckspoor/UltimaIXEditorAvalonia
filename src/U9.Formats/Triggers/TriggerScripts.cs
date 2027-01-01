@@ -144,6 +144,14 @@ namespace U9.Formats.Triggers
             return t;
         }
 
+        /// <summary>The scripts as they are now, to read elsewhere while these change.</summary>
+        public TriggerScripts Copy()
+        {
+            var t = new TriggerScripts { Path = Path, Count = Count };
+            foreach (var (slot, ops) in scripts) t.scripts[slot] = ops;
+            return t;
+        }
+
         /// <summary>The ops of a slot; empty when the slot is unused.</summary>
         public TriggerOp[] this[int slot] => scripts.TryGetValue(slot, out var ops) ? ops : Array.Empty<TriggerOp>();
 

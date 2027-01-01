@@ -663,6 +663,37 @@ def replace_type(c):
     raise Look("1: what is replaced and by what, nothing cut off; 2: the other object where the roof was")
 
 
+@check("Map > Check for problems: nothing in the game as shipped; after a delete, the links that lead nowhere, a double-click goes to one; said before a mod is made")
+def problems(c):
+    g = c.game()
+    cli("new-map", g, 91, "Rooms", "--size", 128, "--ground", 265, "--underground")
+    need(cli("check", g).startswith("nothing found"), "u9 check finds faults in the game as shipped")
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 91, "--look", "60,60", "--distance", 20, section="Find")
+        e.key("F8")
+        w = Window(d, e.p, "Problems")
+        time.sleep(8)
+        d.picture("1-nothing")
+        stop(e.p)
+    cli("join", g, 91, "--at", "7680,7680,1110", 1410, 1422)
+    found = cli("check", g)
+    need("Open end, map 91" in found, f"u9 check says: {found[-300:]}")
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 9, "--look", "720,424", "--distance", 26, section="Find")
+        e.key("F8")
+        w = Window(d, e.p, "Problems")
+        time.sleep(8)
+        d.picture("2-found")
+        w.click(200, 75)
+        w.click(200, 75, times=2)
+        time.sleep(4)
+        d.picture("3-there")
+        e.menu("f", "m")
+        time.sleep(8)
+        d.picture("4-export")
+    raise Look("1: No problems found; 2: two open ends on map 91; 3: map 91 with the piece selected; 4: the problems said above the mod's name")
+
+
 @check("highways: a point dragged, a highway made of a point there is and two on the ground, a point put in and one taken out")
 def highways(c):
     g = c.game()

@@ -226,7 +226,7 @@ namespace U9Editor.App
         }
 
         /// <summary>What files and edits can go wrong with, which is said rather than ending the program.</summary>
-        static bool Expected(Exception ex) => ex is IOException or InvalidDataException or InvalidOperationException or ArgumentException or UnauthorizedAccessException or System.Text.Json.JsonException or IndexOutOfRangeException;
+        internal static bool Expected(Exception ex) => ex is IOException or InvalidDataException or InvalidOperationException or ArgumentException or UnauthorizedAccessException or System.Text.Json.JsonException or IndexOutOfRangeException;
 
         /// <summary>Puts a copy's changes back as unsaved ones, its maps opened one after the other; what was done, in words.</summary>
         async Task<string> Restore(RecoveryCopy c, bool notWhatWasSavedSince)
