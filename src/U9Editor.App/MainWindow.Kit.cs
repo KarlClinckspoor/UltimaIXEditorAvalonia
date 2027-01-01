@@ -279,11 +279,13 @@ namespace U9Editor.App
             }
             KitList.ItemsSource = controls;
             StartKitThumbs(rows);
+            ShowShelves();
         }
 
         void OnKitPicked(object sender, SelectionChangedEventArgs e)
         {
             var p = KitPicked;
+            ShowStar(KitStar, p?.Type);
             if (p == null) { KitJoins.Text = ""; return; }
             var joins = p.Joins.Take(5).Select(j => FormattableString.Invariant(
                 $"{(kit.Pieces.TryGetValue(j.To, out var q) ? q.Label : "type " + j.To)} at ({j.Offset.X:0}, {j.Offset.Y:0}, {j.Offset.Z:0}){(j.Turn != 0 ? $" turned {j.Turn}°" : "")} ×{j.Count}"));
@@ -472,6 +474,7 @@ namespace U9Editor.App
                 if (made is { Count: > 0 })
                 {
                     View.SelectObject(made[0]);
+                    UsedType(piece.Type);
                     kitYaw = spot.Yaw;      // the next piece starts turned like this one
                     StatusText.Text = FormattableString.Invariant($"Placed {piece.Label} at ({spot.MapX / 128.0:F2}, {spot.MapY / 128.0:F2}) z {spot.Z}, turned {spot.Yaw:0.#}° ({how}). Ctrl+Z undoes it.");
                     UpdateTitle();

@@ -21,6 +21,8 @@ namespace U9Editor.Core
         /// <summary>Height (object units) and the ground's height under it when it was copied.</summary>
         public int Z, GroundZ;
         public int Type => Tree.Type;
+        /// <summary>It is absent until the Avatar is in its building, which the copy is not told; see <see cref="PasteOptions.KeepAbsent"/>.</summary>
+        internal bool Absent;
     }
 
     /// <summary>
@@ -37,6 +39,9 @@ namespace U9Editor.Core
         public int SourceMap = -1;
         public int Width, Height;
         public int Margin;
+        /// <summary>Where its first point was when it was copied; -1 for one read from a file.</summary>
+        public int FromX { get; private set; } = -1;
+        public int FromRow { get; private set; } = -1;
         /// <summary>Point heights (0-4095), x + row * Width; null when the prefab has no ground.</summary>
         public int[] Heights;
         /// <summary>Per quad the point bits above the height (hole, turn, bit 15, frame, texture), x + row * (Width - 1); null with no ground.</summary>
@@ -77,7 +82,7 @@ namespace U9Editor.Core
             int y0 = Math.Clamp((int)Math.Floor(list.Min(o => o.Source.MapY) / 128.0) - margin, 0, h - 2);
             int x1 = Math.Clamp((int)Math.Ceiling(list.Max(o => o.Source.MapX) / 128.0) + margin, x0 + 1, w - 1);
             int y1 = Math.Clamp((int)Math.Ceiling(list.Max(o => o.Source.MapY) / 128.0) + margin, y0 + 1, h - 1);
-            var p = new Prefab { SourceMap = ed.MapNumber, Width = x1 - x0 + 1, Height = y1 - y0 + 1, Margin = margin };
+            var p = new Prefab { SourceMap = ed.MapNumber, Width = x1 - x0 + 1, Height = y1 - y0 + 1, Margin = margin, FromX = x0, FromRow = y0 };
             if (ground)
             {
                 p.Heights = new int[p.Width * p.Height];
@@ -104,6 +109,7 @@ namespace U9Editor.Core
                 {
                     BinaryPrimitives.WriteUInt32LittleEndian(po.Tree.Record.AsSpan(0x14), s.Flags & ~StandingGround.AbsentFlags);     // as the game shows them (0x54EC00)
                     p.MadeVisible++;
+                    po.Absent = true;
                 }
                 p.Objects.Add(po);
                 if (ed.Scripts != null)

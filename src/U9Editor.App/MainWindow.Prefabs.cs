@@ -101,6 +101,22 @@ namespace U9Editor.App
             PasteResult r = null;
             Edit(() => r = editor.PastePrefab(p, x, row, PasteOptionsFromPanel()));
             if (r == null) return;
+            AfterPaste(r);
+            var parts = new List<string> { $"Pasted {r.Objects.Count} object{(r.Objects.Count == 1 ? "" : "s")} at ({x}, {row})" };
+            if (r.GroundPasted) parts.Add(r.HeightOffset != 0 ? $"the ground {(r.HeightOffset > 0 ? "raised" : "lowered")} {Math.Abs(r.HeightOffset)} to fit" : "with its ground");
+            if (r.LinkShift != 0) parts.Add($"links moved up by {r.LinkShift}");
+            if (r.Slots.Count > 0) parts.Add($"{r.Slots.Count} script{(r.Slots.Count == 1 ? "" : "s")} copied to slot{(r.Slots.Count == 1 ? "" : "s")} {string.Join(", ", r.Slots.Values)}");
+            if (r.Cleared > 0) parts.Add($"{r.Cleared} object{(r.Cleared == 1 ? "" : "s")} there deleted");
+            if (r.People > 0) parts.Add($"{r.People} left out, because each is one person whom the game puts there itself");
+            if (r.Skipped > 0) parts.Add($"{r.Skipped} left out (outside the map, or this map has no file for them)");
+            parts.AddRange(r.Notes);
+            StatusText.Text = string.Join("; ", parts) + ". Ctrl+Z undoes it; click again for another, Esc stops.";
+            UpdateTitle();
+        }
+
+        /// <summary>Shows the textures a paste brought and selects what it made.</summary>
+        void AfterPaste(PasteResult r)
+        {
             editors[editor.MapNumber] = editor;
             // textures the map did not use yet need their frames in the texture array
             if (r.GroundPasted && textures != null && bitmaps != null &&
@@ -112,16 +128,6 @@ namespace U9Editor.App
                 FillPalette();
             }
             if (r.Objects.Count > 0) View.SetSelection(r.Objects, r.Objects[^1]);
-            var parts = new List<string> { $"Pasted {r.Objects.Count} object{(r.Objects.Count == 1 ? "" : "s")} at ({x}, {row})" };
-            if (r.GroundPasted) parts.Add(r.HeightOffset != 0 ? $"the ground {(r.HeightOffset > 0 ? "raised" : "lowered")} {Math.Abs(r.HeightOffset)} to fit" : "with its ground");
-            if (r.LinkShift != 0) parts.Add($"links moved up by {r.LinkShift}");
-            if (r.Slots.Count > 0) parts.Add($"{r.Slots.Count} script{(r.Slots.Count == 1 ? "" : "s")} copied to slot{(r.Slots.Count == 1 ? "" : "s")} {string.Join(", ", r.Slots.Values)}");
-            if (r.Cleared > 0) parts.Add($"{r.Cleared} object{(r.Cleared == 1 ? "" : "s")} there deleted");
-            if (r.People > 0) parts.Add($"{r.People} left out, because each is one person whom the game puts there itself");
-            if (r.Skipped > 0) parts.Add($"{r.Skipped} left out (outside the map, or this map has no file for them)");
-            parts.AddRange(r.Notes);
-            StatusText.Text = string.Join("; ", parts) + ". Ctrl+Z undoes it; click again for another, Esc stops.";
-            UpdateTitle();
         }
 
         /// <summary>The --tab, --select, --prefab, --prefab-file, --paste and --paste-preview start options (for scripted checks).</summary>

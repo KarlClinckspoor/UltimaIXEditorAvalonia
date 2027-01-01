@@ -350,6 +350,25 @@ namespace U9Editor.Core
             return best;
         }
 
+        /// <summary>The way the face looks that a ray meets first (world space, towards the ray's start); null for a miss.</summary>
+        public Vector3? NormalAt(SceneObject o, Matrix4x4 placement, Vector3 origin, Vector3 dir)
+        {
+            if (o.Model < 0 || !geometry.TryGetValue(o.Model, out var g) || g == null) return null;
+            float best = float.PositiveInfinity;
+            Vector3? normal = null;
+            Vector3 At(int i) { int k = (g.FirstVertex + i) * VertexFloats; return Vector3.Transform(new Vector3(vertices[k], vertices[k + 1], vertices[k + 2]), placement); }
+            for (int i = 0; i < g.VertexCount; i += 3)
+            {
+                var (a, b, c) = (At(i), At(i + 1), At(i + 2));
+                float t = Triangle(origin, dir, a, b, c);
+                if (t >= best) continue;
+                best = t;
+                var n = Vector3.Normalize(Vector3.Cross(b - a, c - a));
+                normal = Vector3.Dot(n, dir) > 0 ? -n : n;
+            }
+            return normal;
+        }
+
         static bool Slab(Vector3 o, Vector3 d, Vector3 min, Vector3 max)
         {
             float t0 = 0, t1 = float.MaxValue;

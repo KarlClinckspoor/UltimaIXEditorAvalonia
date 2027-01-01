@@ -37,6 +37,8 @@ namespace U9Editor.App
                 Line();
                 Add(items, "Copy with the ground", () => OnPrefabCopy(null, null), key: "Ctrl+C");
                 Add(items, "Duplicate", () => OnDuplicate(null, null), key: "Ctrl+D");
+                Add(items, "Repeat many times…", () => OnRepeat(null, null), "A row of copies, each a step on from the last", "Ctrl+Shift+D");
+                Add(items, "Cut", () => OnCut(null, null), key: "Ctrl+X");
                 Add(items, "Put on the ground", () => OnDropToGround(null, null), key: "End");
                 Add(items, "Replace their type…", () => OnReplaceType(null, null), "Another type in the place of each", "Ctrl+R");
                 Line();
@@ -149,6 +151,8 @@ namespace U9Editor.App
             add(items, "Turn", () => View.Mode = ViewMode.Rotate, "Then drag it", "D3");
             add(items, "Put on the ground", () => OnDropToGround(null, null), null, "End");
             add(items, "Duplicate", () => OnDuplicate(null, null), null, "Ctrl+D");
+            add(items, "Repeat many times…", () => OnRepeat(null, null), "A row of copies, each a step on from the last", "Ctrl+Shift+D");
+            add(items, "Cut", () => OnCut(null, null), null, "Ctrl+X");
             add(items, "Copy with the ground", () => OnPrefabCopy(null, null), "To paste here or on another map", "Ctrl+C");
             add(items, "Delete", () => OnDelete(null, null), null, "Delete");
         }

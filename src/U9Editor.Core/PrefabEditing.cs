@@ -1,4 +1,5 @@
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -31,6 +32,8 @@ namespace U9Editor.Core
         /// end: x and row then do not count, no object of the map moves, and the ground comes along only at quarter turns.
         /// </summary>
         public (Vector3 Position, float Yaw)? Exact;
+        /// <summary>What the game shows only while the Avatar is in the building stays so: for a paste where its detector zone still is.</summary>
+        public bool KeepAbsent;
         /// <summary>The name of the undo step; null for the usual one.</summary>
         public string Description;
     }
@@ -149,10 +152,11 @@ namespace U9Editor.Core
                     if (map == null || mx < 0 || my < 0 || mx >= map.Width * ObjectMap.ChunkUnits || my >= map.Height * ObjectMap.ChunkUnits ||
                         mx >= rw * 128 || my >= rh * 128) { res.Skipped++; continue; }
                     var t = po.Tree.Clone();
+                    if (opt.KeepAbsent && po.Absent) BinaryPrimitives.WriteUInt32LittleEndian(t.Record.AsSpan(0x14), BinaryPrimitives.ReadUInt32LittleEndian(t.Record.AsSpan(0x14)) | StandingGround.AbsentFlags);
                     if (po.Kind == ObjectFileKind.Nonfixed && shift != 0) ShiftLinks(t, links, shift);
                     foreach (var s in Prefab.SlotsOf(t).ToList())
                         if (slotMap.TryGetValue(s.Slot, out int ns)) t.SetParam(s.Segment, s.Place, s.Which, ns);
-                    if (exact != null) Prefab.SetRotation(t.Record, Turned(Prefab.RotationOf(t.Record), exact.Value.Yaw));
+                    if (exact is { Yaw: not 0 }) Prefab.SetRotation(t.Record, Turned(Prefab.RotationOf(t.Record), exact.Value.Yaw));
                     int z = exact != null ? (int)MathF.Round(ExactPlace(po).Z) : ground || opt.ObjectsFollowGround ? po.Z - po.GroundZ + GroundZ(mx, my) : po.Z + dz;
                     added.Add(map.AddTree(t, mx, my, Math.Clamp(z, MapObject.MinZ, MapObject.MaxZ)));
                 }

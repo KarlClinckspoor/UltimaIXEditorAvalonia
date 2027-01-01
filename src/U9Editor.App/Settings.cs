@@ -39,6 +39,9 @@ namespace U9Editor.App
         public int RecoveryKeep { get; set; } = U9Editor.Core.RecoveryCopies.DefaultKeep;
         /// <summary>Named places; null until first used, then filled with a few starting ones.</summary>
         public List<Bookmark> Bookmarks { get; set; }
+        /// <summary>Object types kept above the lists of Place and the Building kit, and those used last, the newest first.</summary>
+        public List<int> FavouriteTypes { get; set; }
+        public List<int> RecentTypes { get; set; }
         /// <summary>Where the main window's sections are; null for the arrangement the editor comes with.</summary>
         public WindowLayout Layout { get; set; }
 

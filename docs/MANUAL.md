@@ -241,6 +241,9 @@ counter-clockwise seen from above). Type a number and press Enter or Apply, or c
 | Page Up / Page Down | raise / lower 16 units (Shift: 2) |
 | End | put it on the ground |
 | Ctrl+D | copy, one point to the east |
+| Ctrl+Shift+D | repeat the selection many times |
+| Ctrl+X | cut |
+| Ctrl+Shift+V | paste in the same place |
 | Delete | delete |
 | Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z | undo, redo |
 | Esc | clear the selection |
@@ -281,6 +284,15 @@ and taking it apart cannot be undone with Ctrl+Z.
 
 - The section Find can [select everything it found](#finding-things).
 
+### Copying, cutting and repeating
+
+- **Ctrl+X** cuts the selection: it copies and deletes it. The ground stays. **Ctrl+V** pastes it where you click.
+- **Ctrl+Shift+V** pastes in the same place: exactly where the things were when you copied or cut them, here or on another map. What you
+  cut goes back with its own link numbers and scripts the first time.
+- **Ctrl+Shift+D** repeats the selection many times. Say how many copies, and how far each is from the last. **Length**, **Depth** and **Height** fill in its
+  own size, for a fence, a row of benches or a column. With a turn the step turns too, so the row goes round a bend, or up a spiral stair.
+  Press **Repeat** again with other numbers to make the copies anew. Ctrl+Z takes them all away.
+
 ### Replacing a type
 
 Edit > **Replace its type…** (Ctrl+R) puts another type in the place of an object: another tree, another wall. Choose which objects:
@@ -317,6 +329,17 @@ The new object copies its flags and model from one of the same type on this map,
 which file it goes into: as the map has it, fixed (scenery) or nonfixed (items, characters).
 
 To place walls and floors that fit together, use [Kit building](#kit-building).
+
+### Things on walls
+
+**Back to the wall you click** turns a torch, a sign, a lever, a picture or a banner so that it faces out of the wall, with its middle where you click. The editor
+ticks it by itself for things of that kind, and you can tick it for any other. Most things in the game have their back on the same side, and the
+editor knows some that have not. Where one still hangs the wrong way round, undo it and pick another turn beside the box.
+
+### Favourites and recent types
+
+The star beside **Place** makes the picked type a favourite. Favourites, with a golden edge, and the last eight types you placed stay above the list as
+pictures. Click one to pick it. The Building kit shows the same ones, as far as they are among its pieces.
 
 ### Types without a name
 

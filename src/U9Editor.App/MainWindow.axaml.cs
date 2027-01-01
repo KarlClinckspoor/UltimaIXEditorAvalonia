@@ -1027,11 +1027,13 @@ namespace U9Editor.App
             var kind = PlaceKind.SelectedIndex switch { 1 => ObjectFileKind.Fixed, 2 => ObjectFileKind.Nonfixed, _ => editor.KindFor(t.Type) };
             int mx = (int)Math.Round(at.MapX), my = (int)Math.Round(at.MapY);
             SceneObject placed = null;
-            Edit(() => placed = editor.Place(kind, t.Type, mx, my, (int)Math.Round(at.Z)));
+            bool wall = PlaceOnWall(where, t, kind, out placed);
+            if (!wall) Edit(() => placed = editor.Place(kind, t.Type, mx, my, (int)Math.Round(at.Z)));
             if (placed == null) return;
             View.SelectObject(placed);
             RefreshTypeList();
-            StatusText.Text = $"Placed {t.Called ?? "type " + t.Type} ({(kind == ObjectFileKind.Fixed ? "fixed" : "nonfixed")}) at ({mx / 128.0:F2}, {my / 128.0:F2}) z {placed.Source.Z}. Ctrl+Z undoes it.";
+            UsedType(t.Type);
+            StatusText.Text = $"Placed {t.Called ?? "type " + t.Type} ({(kind == ObjectFileKind.Fixed ? "fixed" : "nonfixed")}) at ({placed.Source.MapX / 128.0:F2}, {placed.Source.MapY / 128.0:F2}) z {placed.Source.Z}{(wall ? ", its back to the wall" : "")}. Ctrl+Z undoes it.";
         }
 
         // ---- editing map links
@@ -1211,9 +1213,10 @@ namespace U9Editor.App
                     case Key.Z: if (shift) OnRedo(null, null); else OnUndo(null, null); return true;
                     case Key.Y: OnRedo(null, null); return true;
                     case Key.S: OnSave(null, null); return true;
-                    case Key.D: OnDuplicate(null, null); return true;
+                    case Key.D: if (shift) OnRepeat(null, null); else OnDuplicate(null, null); return true;
+                    case Key.X: OnCut(null, null); return true;
                     case Key.C: OnPrefabCopy(null, null); return true;
-                    case Key.V: OnPrefabPaste(null, null); return true;
+                    case Key.V: if (shift) OnPasteInPlace(null, null); else OnPrefabPaste(null, null); return true;
                     case Key.T: OpenScriptEditor(); return true;
                     case Key.B: OpenCombat(); return true;
                     case Key.G: if (e.KeyModifiers.HasFlag(KeyModifiers.Shift)) _ = OpenConversations(); else OpenDialogue(); return true;

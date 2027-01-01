@@ -50,6 +50,7 @@ namespace U9Editor.App
 
         void OnPlaceHeight(object sender, Avalonia.Controls.SelectionChangedEventArgs e)
         {
+            if (PlaceWallRow != null) ShowPlaceWall();
             if (PlaceZ == null) return;     // while the window is being made
             PlaceZ.IsVisible = PlaceHeight.SelectedIndex == 2;
             if (PlaceZ.IsVisible && PlaceZ.Value == null)

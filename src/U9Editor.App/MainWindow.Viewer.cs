@@ -62,6 +62,7 @@ namespace U9Editor.App
                         Category = TypeCatalog.Of(t, typeNames?[t], typeTable[t], weapons, armour) is var c && c == TypeCategory.Unnamed ? TypeCatalog.OfGroup(t) : c,
                         Groups = TypeCatalog.GroupsOf(t, typeNames?[t]),
                     });
+            ShowShelves();
         }
 
         ObjectSearch Searcher => search ??= new ObjectSearch(game.Root, Lookup);

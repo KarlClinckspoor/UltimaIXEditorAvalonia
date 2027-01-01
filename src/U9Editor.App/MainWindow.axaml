@@ -29,6 +29,9 @@
         <MenuItem Header="_Copy the selected object" InputGesture="Ctrl+D" Click="OnDuplicate" />
         <MenuItem Header="Copy as _prefab (objects and ground)" InputGesture="Ctrl+C" Click="OnPrefabCopy" ToolTip.Tip="Copies the selected objects and the ground under them, to paste here or on another map" />
         <MenuItem Header="Pa_ste prefab…" InputGesture="Ctrl+V" Click="OnPrefabPaste" ToolTip.Tip="The outline follows the mouse: click to paste, [ and ] turn it, Esc stops" />
+        <MenuItem Header="Cut to paste _elsewhere" InputGesture="Ctrl+X" Click="OnCut" ToolTip.Tip="Copies the selected objects and deletes them here. The ground stays." />
+        <MenuItem Header="Paste in the sa_me place" InputGesture="Ctrl+Shift+V" Click="OnPasteInPlace" ToolTip.Tip="What was copied or cut goes exactly where it was, here or on another map" />
+        <MenuItem Header="Repeat ma_ny times…" InputGesture="Ctrl+Shift+D" Click="OnRepeat" ToolTip.Tip="Copies in a row, each a step on from the last: fences, stairs, columns" />
         <MenuItem Header="Gr_oup the selected objects" InputGesture="G" Click="OnGroup" ToolTip.Tip="They are then picked, moved, turned and changed as one" />
         <MenuItem Header="_Take the group apart" InputGesture="Shift+G" Click="OnUngroup" />
         <MenuItem Header="Replace its t_ype…" InputGesture="Ctrl+R" Click="OnReplaceType" ToolTip.Tip="Another type in the same place: for the selection, for all of the type on this map, or on all maps" />
@@ -232,6 +235,7 @@
             <DockPanel Margin="6,4">
               <TextBox x:Name="PlaceSearch" DockPanel.Dock="Top" Watermark="Search types by name or number" FontSize="12" TextChanged="OnPlaceSearch" Margin="0,0,0,4" />
               <ComboBox x:Name="PlaceCategory" DockPanel.Dock="Top" FontSize="12" HorizontalAlignment="Stretch" SelectionChanged="OnPlaceCategory" Margin="0,0,0,4" />
+              <WrapPanel x:Name="PlaceShelf" DockPanel.Dock="Top" IsVisible="False" />
               <StackPanel DockPanel.Dock="Bottom" Spacing="4" Margin="0,6,0,0">
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <TextBlock Text="File" VerticalAlignment="Center" FontSize="12" />
@@ -242,6 +246,16 @@
                   </ComboBox>
                   <Button x:Name="PlaceButton" Content="Place" Click="OnPlace" />
                   <Button Content="View…" Click="OnViewPlaced" ToolTip.Tip="Shows the type in the object viewer (F3)" />
+                  <ToggleButton x:Name="PlaceStar" Content="★" IsEnabled="False" Click="OnPlaceStar" ToolTip.Tip="A favourite: its picture stays above the list, here and in the Building kit" />
+                </StackPanel>
+                <StackPanel x:Name="PlaceWallRow" Orientation="Horizontal" Spacing="8">
+                  <CheckBox x:Name="PlaceWall" Content="Back to the wall you click" FontSize="12" Click="OnPlaceWall" ToolTip.Tip="Torches, signs, levers and pictures turn to face out of the wall. On a floor or the ground they are placed as ever." />
+                  <ComboBox x:Name="PlaceWallTurn" SelectedIndex="0" FontSize="12" IsVisible="False" ToolTip.Tip="Which side goes to the wall: the usual one, or the next ones round">
+                    <ComboBoxItem Content="usual side" />
+                    <ComboBoxItem Content="turned 90°" />
+                    <ComboBoxItem Content="turned 180°" />
+                    <ComboBoxItem Content="turned 270°" />
+                  </ComboBox>
                 </StackPanel>
                 <Grid ColumnDefinitions="Auto,*,80">
                   <TextBlock Text="Height" VerticalAlignment="Center" FontSize="12" Margin="0,0,6,0" />
@@ -255,7 +269,7 @@
                 <TextBlock Opacity="0.6" FontSize="11" TextWrapping="Wrap"
                            Text="Pick a type, press Place, then click in the view. Esc stops. The new object copies its flags from one of its type on this map, or else on another map." />
               </StackPanel>
-              <ListBox x:Name="PlaceList" FontSize="12" DoubleTapped="OnPlace" />
+              <ListBox x:Name="PlaceList" FontSize="12" SelectionChanged="OnPlacePicked" DoubleTapped="OnPlace" />
             </DockPanel>
           </local:Section>
           <local:Section x:Name="KitSection" Title="Building kit" Fill="True" Least="440">
@@ -275,6 +289,7 @@
                 </WrapPanel>
                 <TextBlock x:Name="KitEndsText" FontSize="11" Opacity="0.7" TextWrapping="Wrap" />
                 <TextBox x:Name="KitSearch" Watermark="Filter by name or type number" FontSize="12" TextChanged="OnKitSearch" />
+                <WrapPanel x:Name="KitShelf" IsVisible="False" />
               </StackPanel>
               <StackPanel DockPanel.Dock="Bottom" Spacing="4" Margin="0,6,0,0">
                 <TextBlock x:Name="KitJoins" FontSize="11" Opacity="0.8" TextWrapping="Wrap" MaxHeight="64" />
@@ -321,6 +336,7 @@
                   <Button Content="Fill floor" Click="OnKitFloor" Margin="0,0,4,4" ToolTip.Tip="Click the corners of an area. Enter fills it with the picked floor tile, such as Shame's 663, on a grid along the first edge." />
                   <Button Content="Room" Click="OnKitRoom" Margin="0,0,4,4" ToolTip.Tip="Drag over the squares the room is to have; Ctrl+drag takes squares away. Walls, corners and floor follow. With Rooms of set to the wall pattern: click both ends of the first side, then the depth, and Enter." />
                   <CheckBox x:Name="KitFlip" Content="Other face out" FontSize="12" Margin="0,0,4,4" ToolTip.Tip="Turns the wall's pieces round to face the other way" />
+                  <ToggleButton x:Name="KitStar" Content="★" IsEnabled="False" Click="OnKitStar" Margin="0,0,4,4" ToolTip.Tip="A favourite: its picture stays above the list, here and in Place" />
                   <Button Content="Show one" Click="OnKitShow" Margin="0,0,4,4" ToolTip.Tip="Goes to a piece of this type on this map" />
                 </WrapPanel>
                 <TextBlock Opacity="0.6" FontSize="11" TextWrapping="Wrap"

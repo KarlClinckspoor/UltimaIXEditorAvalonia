@@ -326,6 +326,42 @@ namespace U9Editor.App
             return new KitPoint(w.X * MapSpace.ObjectUnitsPerPoint, space.Row(w.Z) * MapSpace.ObjectUnitsPerPoint, MapSpace.ObjectZFromWorld(w.Y), on);
         }
 
+        /// <summary>The wall under the mouse: the point, and the way it looks (map space); null where the first thing there is no wall.</summary>
+        public (Vector3 At, Vector3 Outward)? WallAt(Point p)
+        {
+            if (PointAt(p, null, _ => true) is not { On: { } on } at || !SeenRay(p, out var origin, out var dir, out _)) return null;
+            if (models.NormalAt(on, ModelScene.Placement(on.Source, space), origin, dir) is not { } n) return null;
+            var outward = ToMap(n);
+            return WallSide.IsWall(outward) ? (new Vector3(at.MapX, at.MapY, at.Z), outward) : null;
+        }
+
+        /// <summary>A way in the world as one on the map: x east, y along the rows, z up, in object units.</summary>
+        Vector3 ToMap(Vector3 v) => new Vector3(v.X, space.Row(v.Z) - space.Row(0), v.Y) * MapSpace.ObjectUnitsPerPoint;
+
+        /// <summary>A model's box as the model has it; null for none.</summary>
+        public (Vector3 Min, Vector3 Max)? ModelBox(int model) => models?.Geometry(model) is { } g ? (g.BoxMin, g.BoxMax) : null;
+
+        /// <summary>The length, depth and height of an object along its own sides, or of several along the map's.</summary>
+        public (Vector3 Along, Vector3 Deep, Vector3 Up) SizeOf(IReadOnlyList<SceneObject> list)
+        {
+            Vector3 low = new(float.MaxValue), high = new(float.MinValue);
+            foreach (var o in list)
+            {
+                if (ModelBox(o.Model) is not { } b) { var p = new Vector3(o.Source.MapX, o.Source.MapY, o.Source.Z); low = Vector3.Min(low, p); high = Vector3.Max(high, p); continue; }
+                var m = ModelScene.Placement(o.Source, space);
+                var s = b.Max - b.Min;
+                if (list.Count == 1) return (ToMap(Vector3.TransformNormal(new(s.X, 0, 0), m)), ToMap(Vector3.TransformNormal(new(0, s.Y, 0), m)), ToMap(Vector3.TransformNormal(new(0, 0, s.Z), m)));
+                for (int i = 0; i < 8; i++)
+                {
+                    var w = Vector3.Transform(new((i & 1) == 0 ? b.Min.X : b.Max.X, (i & 2) == 0 ? b.Min.Y : b.Max.Y, (i & 4) == 0 ? b.Min.Z : b.Max.Z), m);
+                    var p = new Vector3(w.X * MapSpace.ObjectUnitsPerPoint, space.Row(w.Z) * MapSpace.ObjectUnitsPerPoint, MapSpace.ObjectZFromWorld(w.Y));
+                    low = Vector3.Min(low, p); high = Vector3.Max(high, p);
+                }
+            }
+            var all = high - low;
+            return (new(all.X, 0, 0), new(0, all.Y, 0), new(0, 0, all.Z));
+        }
+
         // ---- pasting a prefab: its footprint follows the mouse, a click pastes it there
 
         (int W, int H, int Margin, int North)? paste;

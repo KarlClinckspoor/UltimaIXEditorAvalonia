@@ -415,6 +415,7 @@ namespace U9Editor.App
             if (made == null) return;
             joinedAt.Add((at.Place, at.Direction));
             View.SelectObject(made);
+            UsedType(c.Type);
             string opened = FitDoorways();
             RefreshEnds();
             UpdateTitle();

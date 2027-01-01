@@ -112,6 +112,7 @@ namespace U9Editor.Core
         // ---- runs of small steps
 
         /// <summary>The newest step on the undo stack; 0 for none.</summary>
+        public long NewestStep => TopStep;
         internal long TopStep => undo.Count > 0 ? undo[^1].Id : 0;
 
         /// <summary>

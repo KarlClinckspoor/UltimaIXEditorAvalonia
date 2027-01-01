@@ -250,7 +250,7 @@ def viewer(c):
         e.click(1002, 216)
         time.sleep(1)
         e.key("Escape")
-        e.click(1226, 781)
+        e.click(1226, 757)
         e.click(620, 600)
         d.picture("2-placed")
         files = e.save()
@@ -630,6 +630,55 @@ def what_changed(c):
         said = cli("changes", g, "--map", 9).splitlines()[-1]
         need(said == "moved: 1, gone: 1, ground: 1", said)
     raise Look("1: three changes on map 9 Britannia: moved by height, gone, ground; 2: the big tree selected")
+
+
+@check("small helpers: a torch and a banner turned out of walls, a favourite and recent types above the list, repeat, cut and paste in the same place")
+def small_helpers(c):
+    g = c.game()
+    count = lambda t: sum(f"type {t:>5}" in l for l in cli("objects", g, 9).splitlines())
+    torches, banners = count(861), count(3815)
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 9, "--look", "500,492", "--distance", 22, "--pitch", 30, section="Place")
+        e.click(1200, 301)
+        d.xdo("type", "861")
+        time.sleep(1)
+        e.click(1200, 362)
+        e.click(1343, 757)                                  # the star
+        e.click(1226, 757)                                  # Place
+        e.click(860, 500)                                   # the house on the right
+        time.sleep(1)
+        d.picture("1-torch")
+        e.click(1200, 313)                                  # the panel above is a line higher now
+        e.key("ctrl+a")
+        d.xdo("type", "3815")
+        time.sleep(1)
+        e.click(1200, 415)
+        e.click(1226, 757)
+        e.click(365, 375)                                   # the house on the left
+        time.sleep(1)
+        d.picture("2-banner")
+        e.key("Escape")
+        e.key("ctrl+shift+d")
+        w = Window(d, e.p, "Repeat")
+        time.sleep(1)
+        d.picture("3-repeat")
+        w.click(45, 293)
+        w.click(45, 293)
+        time.sleep(1)
+        d.picture("4-repeated")
+        w.key("Escape")
+        e.focus()
+        e.save()
+        need((count(861), count(3815)) == (torches + 1, banners + 6), f"{count(861) - torches} torches and {count(3815) - banners} banners more")
+        e.key("ctrl+x")
+        e.save()
+        need(count(3815) == banners + 1, f"{count(3815) - banners} banners left after cutting five")
+        e.key("ctrl+shift+v")
+        time.sleep(1)
+        d.picture("5-back")
+        e.save()
+        need(count(3815) == banners + 6, f"{count(3815) - banners} banners after pasting them back")
+    raise Look("1: the torch stands out of the wall; 2: the banner lies on the wall, two chips above the list, one with a golden edge; 4 and 5: six banners in a row")
 
 
 @check("scatter: three types mixed along a drag, one undo step, Ctrl+drag takes them away, saved")
