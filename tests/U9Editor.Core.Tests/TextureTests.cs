@@ -12,7 +12,7 @@ namespace U9Editor.Core.Tests
         [Fact]
         public void BritanniaTexturesAllLoad()
         {
-            var g = GameFolder.FindNear(AppContext.BaseDirectory);
+            var g = TestGame.Folder();
             Assert.SkipWhen(g == null, "Ultima IX game data not found");
             var t = TerrainMap.Load(Path.Combine(g.StaticFolder, "terrain.9"));
             var r = new TerrainRaster(t);

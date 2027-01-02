@@ -15,7 +15,7 @@ namespace U9Editor.Core.Tests
     {
         static SceneWorld World(int map, Action<ObjectMap, TriggerScripts> change = null)
         {
-            var g = GameFolder.FindNear(AppContext.BaseDirectory);
+            var g = TestGame.Folder();
             Assert.SkipWhen(g == null, "Ultima IX game data not found");
             var nf = ObjectMap.Load(GamePaths.Find(g.Root, "runtime/nonfixed." + map), ObjectFileKind.Nonfixed);
             var scripts = TriggerScripts.Load(GamePaths.Find(g.Root, "static/triggers.flx"));

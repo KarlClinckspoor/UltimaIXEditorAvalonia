@@ -14,7 +14,7 @@ namespace U9Editor.Core.Tests
 {
     public class TypeCatalogTests
     {
-        static readonly GameFolder game = GameFolder.FindNear(AppContext.BaseDirectory);
+        static GameFolder game => TestGame.Folder();
         static string File(string name) => Directory.EnumerateFiles(game.StaticFolder, name, new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }).First();
         static SearchData Data() => new(TypeNames.Load(File("typename.flx")), TypeTable.Load(File("types.dat")), TriggerScripts.Load(File("triggers.flx")));
 

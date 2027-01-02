@@ -133,8 +133,8 @@
         <MenuItem x:Name="PlayWineItem" Header="Under Wine, the _original game" ToggleType="Radio" GroupName="playwith" Click="OnPlayWith" ToolTip.Tip="The game's own u9.exe (1.19f) under Wine, drawn as its Options.ini says. U9GL is left out even if it is installed." />
         <MenuItem x:Name="PlayU9glItem" Header="Under _Wine with U9GL" ToggleType="Radio" GroupName="playwith" Click="OnPlayWith" ToolTip.Tip="u9.exe under Wine, with a U9GL build whose u9gl.ini has start_at" />
         <Separator />
-        <MenuItem x:Name="PlaySafeItem" Header="_Invulnerable" ToggleType="CheckBox" Click="OnPlayCheats" />
-        <MenuItem x:Name="PlayFlyItem" Header="Start _flying" ToggleType="CheckBox" Click="OnPlayCheats" />
+        <MenuItem x:Name="PlaySafeItem" Header="_Invulnerable" ToggleType="CheckBox" Click="OnPlayCheats" ToolTip.Tip="For Play from here. Play from the start has it with U9GL only." />
+        <MenuItem x:Name="PlayFlyItem" Header="Start _flying" ToggleType="CheckBox" Click="OnPlayCheats" ToolTip.Tip="For Play from here. Play from the start has it with U9GL only." />
         <MenuItem x:Name="PlayModsItem" Header="With text _mods (Linux port, both programs)" ToggleType="CheckBox" Click="OnPlayCheats" ToolTip.Tip="The mods in the game's mods folder, or in the folder chosen below" />
         <Separator />
         <MenuItem Header="The _clang build…" Click="OnClangBuild" ToolTip.Tip="Gets the rebuilt program from its release page and puts it into the game folder, or takes it away" />
@@ -167,7 +167,7 @@
     <Border DockPanel.Dock="Bottom" Padding="6,2" BorderThickness="0,1,0,0" Classes="bar">
       <DockPanel>
         <TextBlock x:Name="GlText" DockPanel.Dock="Right" Opacity="0.6" Margin="12,0,0,0" />
-        <TextBlock x:Name="StatusText" DockPanel.Dock="Left" Classes="status" Margin="0,0,16,0" MaxWidth="700" TextTrimming="CharacterEllipsis" />
+        <TextBlock x:Name="StatusText" ToolTip.Tip="{Binding Text, RelativeSource={RelativeSource Self}}" DockPanel.Dock="Left" Classes="status" Margin="0,0,16,0" MaxWidth="700" TextTrimming="CharacterEllipsis" />
         <TextBlock x:Name="HoverText" TextTrimming="CharacterEllipsis" />
       </DockPanel>
     </Border>
@@ -450,7 +450,7 @@
               </StackPanel>
             </ScrollViewer>
           </local:Section>
-          <local:Section x:Name="FindSection" Title="Find" Fill="True" Least="320">
+          <local:Section x:Name="FindSection" Title="Find" Fill="True" Least="440">
             <DockPanel Margin="6,4">
               <StackPanel DockPanel.Dock="Top" Spacing="4">
                 <StackPanel Orientation="Horizontal" Spacing="6">
@@ -542,7 +542,7 @@
                 </StackPanel>
               </StackPanel>
               <StackPanel DockPanel.Dock="Bottom" Spacing="3" Margin="0,4,0,0">
-                <Expander x:Name="ScriptExpander" Header="Script" FontSize="12" HorizontalAlignment="Stretch">
+                <Expander x:Name="ScriptExpander" Expanded="OnScenesUnfold" Collapsed="OnScenesUnfold" Header="Script" FontSize="12" HorizontalAlignment="Stretch">
                   <StackPanel Spacing="3">
                     <TextBlock x:Name="ScriptHeader" FontSize="11" TextWrapping="Wrap" Text="Pick a scene or a move to see its script." />
                     <TextBox x:Name="ScriptText" FontFamily="Cascadia Mono, Consolas, monospace" FontSize="11" AcceptsReturn="True" Height="130"
@@ -554,7 +554,7 @@
                     </StackPanel>
                   </StackPanel>
                 </Expander>
-                <Expander Header="Make scenes" FontSize="12" HorizontalAlignment="Stretch">
+                <Expander x:Name="MakeScenesExpander" Header="Make scenes" Expanded="OnScenesUnfold" Collapsed="OnScenesUnfold" FontSize="12" HorizontalAlignment="Stretch">
                   <StackPanel Spacing="3">
                     <WrapPanel>
                       <Button Content="New scene here" Click="OnSceneNew" FontSize="12" Margin="0,0,4,4"

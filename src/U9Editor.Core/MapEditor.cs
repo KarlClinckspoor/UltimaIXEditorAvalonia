@@ -257,6 +257,9 @@ namespace U9Editor.Core
                 Forget(o, p => p.Id == PropertyNames.ClosedAngle && BitConverter.Int32BitsToSingle(p.A & 0xFFFF | p.B << 16) is > 3 and < 17);
         }
 
+        /// <summary>The place a creature goes back to: the game fills in the new one.</summary>
+        static void ForgetHome(MapObject o) => Forget(o, p => p.Id is PropertyNames.Home or PropertyNames.Home2);
+
         static void Forget(MapObject o, Func<ObjectProperty, bool> which)
         {
             if (o.Map.Kind != ObjectFileKind.Nonfixed) return;
@@ -300,8 +303,7 @@ namespace U9Editor.Core
         {
             var list = objects.Where(o => !o.Source.Removed && (on ? (o.Source.Flags & bits) != bits : (o.Source.Flags & bits) != 0)).ToList();
             if (list.Count == 0) return false;
-            foreach (var map in list.GroupBy(o => o.Source.Map).ToList())
-                Apply(map.Key, "change flags", () => { foreach (var o in map) if (on) map.Key.AddFlags(o.Source, bits); else map.Key.ClearFlags(o.Source, bits); return 0; });
+            ApplyGroup("change flags", () => { foreach (var o in list) if (on) o.Source.Map.AddFlags(o.Source, bits); else o.Source.Map.ClearFlags(o.Source, bits); return 0; });
             return true;
         }
 
@@ -352,6 +354,7 @@ namespace U9Editor.Core
             undo.RemoveAt(undo.Count - 1);
             redo.Add(s);        // before anyone hears of it: an error in a listener must not lose the step
             TakeBack(s);
+            if (Highways != null && s.Any(x => x.Highways != null)) HighwayPlaces?.Again(Highways, MapNumber, Nonfixed);
             if (s.Any(x => x.Highways != null)) HighwaysEdited?.Invoke();
             return s.Description;
         }
@@ -398,6 +401,7 @@ namespace U9Editor.Core
             redo.RemoveAt(redo.Count - 1);
             undo.Add(s);
             DoAgain(s);
+            if (Highways != null && s.Any(x => x.Highways != null)) HighwayPlaces?.Again(Highways, MapNumber, Nonfixed);
             if (s.Any(x => x.Highways != null)) HighwaysEdited?.Invoke();
             return s.Description;
         }

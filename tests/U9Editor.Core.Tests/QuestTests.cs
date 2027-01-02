@@ -54,7 +54,7 @@ step 2
         [Fact]
         public void The_scripts_of_all_maps_tell_who_sets_and_asks()
         {
-            string root = GameFolder.FindNear(AppContext.BaseDirectory)?.Root;
+            string root = TestGame.Folder()?.Root;
             Assert.SkipWhen(root == null, "Ultima IX game data not found");
             var scripts = TriggerScripts.Load(GamePaths.Find(root, "static/triggers.flx"));
             var f = new FlagUses(GameFolder.TryOpen(root).Maps().Select(m => (m.Number, GamePaths.Find(root, $"runtime/nonfixed.{m.Number}") is { } p ? ObjectMap.Load(p, ObjectFileKind.Nonfixed) : null)), scripts, Array.Empty<(string, int, TalkFile)>());

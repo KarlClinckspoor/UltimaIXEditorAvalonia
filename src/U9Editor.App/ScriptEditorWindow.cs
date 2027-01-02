@@ -543,6 +543,7 @@ namespace U9Editor.App
                 int cls;
                 if (t.Kind == TokenKind.Number) cls = ParseNumber(t.Text);
                 else if (!names.TryClass(t.Text, out cls)) { status.Text = $"'{t.Text}' is not a known class."; return; }
+                if (cls < 0) { status.Text = $"{t.Text} is no number."; return; }
                 string now = names.ClassName(cls);
                 string typesText = string.Join(", ", names.TypesOf(cls).Take(12));
                 string n = await Ask($"Name class {cls} (types {typesText}). PascalCase; leave it empty to remove your own name for it.", now ?? "");
@@ -568,6 +569,7 @@ namespace U9Editor.App
                 int g;
                 if (t.Kind == TokenKind.Number) g = ParseNumber(t.Text);
                 else if (!names.TryGlobal(t.Text, out g)) { status.Text = $"'{t.Text}' is not a known global."; return; }
+                if (g < 0) { status.Text = $"{t.Text} is no number."; return; }
                 string now = names.GlobalName(g);
                 string n = await Ask($"Name global {g}. UPPER_SNAKE.", now ?? "");
                 if (string.IsNullOrEmpty(n)) return;
@@ -580,7 +582,7 @@ namespace U9Editor.App
             // a flag constant
             if (t.Kind == TokenKind.Name && names.TryFlag(t.Text, out int bit))
             {
-                string n = await Ask($"Name flag bit 0x{bit:X} (object flag 0x{TriggerNames.FlagMap.First(f => f.Bit == bit).ObjectFlag:X}). UPPER_SNAKE.", t.Text);
+                string n = await Ask($"Name flag bit 0x{bit:X} ({(TriggerNames.FlagMap.Where(f => f.Bit == bit).Select(f => $"object flag 0x{f.ObjectFlag:X}").FirstOrDefault() ?? "no flag of an object")}). UPPER_SNAKE.", t.Text);
                 if (string.IsNullOrEmpty(n) || n == t.Text) return;
                 try { names.SetFlag(bit, n); } catch (ArgumentException ex) { status.Text = ex.Message; return; }
                 string old = t.Text;
@@ -605,8 +607,9 @@ namespace U9Editor.App
             status.Text = "F2 renames labels, classes (after class == or A=), globals (in global[...]) and flags.";
         }
 
+        /// <summary>A number as it is typed; -1 for one that is not finished or too long.</summary>
         static int ParseNumber(string s) =>
-            s.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? int.Parse(s.Substring(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture) : int.Parse(s, CultureInfo.InvariantCulture);
+            (s.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? int.TryParse(s.AsSpan(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int n) : int.TryParse(s, NumberStyles.None, CultureInfo.InvariantCulture, out n)) ? n : -1;
 
         List<Token> allTokens;
         bool IsClassPosition(Token x)

@@ -88,6 +88,7 @@ namespace U9Editor.Core
 
         public bool SetNpc(int index, NpcField field, int value)
         {
+            if (NpcTable.RangeOf(field) is var (min, max) && (value < min || value > max)) throw new ArgumentOutOfRangeException(nameof(value), $"{field} goes from {min} to {max}.");
             var before = Npcs.RecordBytes(index);
             Npcs.Set(index, field, value);
             var after = Npcs.RecordBytes(index);

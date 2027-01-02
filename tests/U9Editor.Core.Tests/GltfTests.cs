@@ -15,7 +15,7 @@ namespace U9Editor.Core.Tests
     {
         static (FlxArchive Sap, FlxArchive Bmp) Open()
         {
-            var g = GameFolder.FindNear(AppContext.BaseDirectory);
+            var g = TestGame.Folder();
             Assert.SkipWhen(g == null, "Ultima IX game data not found");
             return (FlxArchive.Open(Path.Combine(g.StaticFolder, "sappear.flx")), FlxArchive.Open(Path.Combine(g.StaticFolder, "bitmap16.flx")));
         }

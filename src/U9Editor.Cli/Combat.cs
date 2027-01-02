@@ -52,7 +52,8 @@ namespace U9Editor.Cli
                 int eq = s.IndexOf('='), colon = s.IndexOf(':'), dot = s.LastIndexOf('.', eq < 0 ? s.Length - 1 : eq);
                 if (eq < 0 || colon < 0 || dot < colon) throw new InvalidDataException($"'{s}': expected what:which.field=value");
                 string what = s[..colon], which = s[(colon + 1)..dot], field = s[(dot + 1)..eq].ToLowerInvariant(), value = s[(eq + 1)..];
-                double V() => double.Parse(value, Inv);
+                double V() => double.Parse(value, Inv) is var v && double.IsFinite(v) ? v : throw new InvalidDataException($"'{s}': {value} is no number");
+                double In(double most) => V() is var v && v >= 0 && v <= most ? v : throw new InvalidDataException($"'{s}': {field} goes from 0 to {most}");      // as in the window
                 int W() => int.Parse(which, Inv);
                 bool changed;
                 switch (what)
@@ -67,7 +68,7 @@ namespace U9Editor.Cli
                             "reach" => CombatTables.WeaponReach(w.Index, n), "radius" => CombatTables.WeaponRadius(w.Index, n),
                             _ => throw new InvalidDataException($"weapon field {field}: min, max, reach or radius"),
                         };
-                        changed = ed.Set(stat, V());
+                        changed = ed.Set(stat, field is "min" or "max" ? In(CombatTables.MostDamage) : V());
                         break;
                     }
                     case "armour":
@@ -76,15 +77,15 @@ namespace U9Editor.Cli
                         if (a.Type == 0) throw new InvalidDataException($"no armour of type {which}");
                         string n = names(a.Type) ?? "type " + a.Type;
                         var stat = field == "min" ? CombatTables.ArmourMin(a.Index, n) : field == "max" ? CombatTables.ArmourMax(a.Index, n) : throw new InvalidDataException("armour field: min or max");
-                        changed = ed.Set(stat, V());
+                        changed = ed.Set(stat, In(255));
                         break;
                     }
                     case "natural":
                         if (W() is < 0 or >= CombatTables.NaturalCount) throw new InvalidDataException($"natural row {which}: 0 to {CombatTables.NaturalCount - 1}");
                         changed = field switch
                         {
-                            "min" => ed.Set(CombatTables.NaturalMin(W()), V()),
-                            "max" => ed.Set(CombatTables.NaturalMax(W()), V()),
+                            "min" => ed.Set(CombatTables.NaturalMin(W()), In(CombatTables.MostDamage)),
+                            "max" => ed.Set(CombatTables.NaturalMax(W()), In(CombatTables.MostDamage)),
                             "types" => ed.Set(CombatTables.NaturalFlags(W()), value.StartsWith("0x") ? int.Parse(value[2..], NumberStyles.HexNumber, Inv) : int.Parse(value, Inv)),
                             _ => throw new InvalidDataException("natural field: min, max or types"),
                         };

@@ -174,6 +174,28 @@ namespace U9.Formats.Triggers.Language
             }
         }
 
+        /// <summary>
+        /// A names file with new content: comments, empty lines and lines that could not be read stay as the user wrote them, and so do
+        /// those whose name is still the same. The rest goes, and what is new comes at the end.
+        /// </summary>
+        public static List<string> Rewritten(IEnumerable<string> file, IEnumerable<string> now)
+        {
+            var left = now.ToList();
+            var lines = new List<string>();
+            var builtIn = new TriggerNames();
+            foreach (string line in file)
+            {
+                var one = new TriggerNames();
+                one.Read(new[] { line });
+                var says = one.Lines(builtIn).ToList();
+                if (one.Problems.Count == 0 && says.Count > 0 && !says.Any(left.Contains)) continue;
+                left.RemoveAll(says.Contains);
+                lines.Add(line);
+            }
+            lines.AddRange(left);
+            return lines;
+        }
+
         /// <summary>Lines of the names files that could not be read.</summary>
         public readonly List<string> Problems = new List<string>();
 

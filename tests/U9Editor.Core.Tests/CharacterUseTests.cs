@@ -10,7 +10,7 @@ namespace U9Editor.Core.Tests
         [Fact]
         public void The_maps_and_characters_a_new_game_can_get_to()
         {
-            string root = GameFolder.FindNear(AppContext.BaseDirectory)?.Root ?? Environment.GetEnvironmentVariable("U9_GAMEDATA");
+            string root = TestGame.Folder()?.Root ?? Environment.GetEnvironmentVariable("U9_GAMEDATA");
             Assert.SkipWhen(string.IsNullOrEmpty(root), "U9_GAMEDATA is not set");
             var use = CharacterUse.Of(GameFolder.TryOpen(root));
             Assert.Equal(14, use.Start);

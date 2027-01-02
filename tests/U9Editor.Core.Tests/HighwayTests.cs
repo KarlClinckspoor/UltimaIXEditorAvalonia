@@ -13,9 +13,9 @@ namespace U9Editor.Core.Tests
 {
     public class HighwayTests
     {
-        static readonly GameFolder game = GameFolder.FindNear(AppContext.BaseDirectory);
+        static GameFolder game => TestGame.Folder();
         static string File(string name) => Directory.EnumerateFiles(game.StaticFolder, name, new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }).First();
-        static readonly byte[] shipped = System.IO.File.ReadAllBytes(File("highway.dat"));
+        static byte[] shipped => System.IO.File.ReadAllBytes(File("highway.dat"));
 
         static HighwayPlaces Places(HighwayFile f, params int[] maps) => HighwayPlaces.Find(f,
             maps.Select(m => (m, ObjectMap.Load(Path.Combine(game.Root, "runtime", "nonfixed." + m), ObjectFileKind.Nonfixed))), NpcSchedules.Load(File("activity.flx")));

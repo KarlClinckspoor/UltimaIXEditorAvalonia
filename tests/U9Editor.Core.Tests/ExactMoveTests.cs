@@ -17,7 +17,7 @@ namespace U9Editor.Core.Tests
 
         static MapEditor Earth()
         {
-            var g = GameFolder.FindNear(AppContext.BaseDirectory);
+            var g = TestGame.Folder();
             Assert.SkipWhen(g == null, "Ultima IX game data not found");
             return MapFiles.Open(g, 14).Item1;
         }

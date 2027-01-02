@@ -121,10 +121,15 @@ namespace U9Editor.App
             var right = new DockPanel { Children = { rightTop, rightBottom, uses } };
             DockPanel.SetDock(left, Dock.Left);
             Content = new DockPanel { Margin = new Thickness(14), Children = { left, right } };
-            try { quests = QuestFile.Load(MainWindow.QuestPath); }
+            questPath = main.QuestPath;
+            onDisk.Note(questPath);
+            try { quests = QuestFile.Load(questPath); }
             catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException) { said.Text = ex.Message; fresh.IsEnabled = false; }
             FillQuests(null);
         }
+
+        readonly string questPath;
+        readonly FileStamps onDisk = new();
 
         Quest Open => questBox.SelectedItem as Quest;
         int? Flag => (flags.SelectedItem as FlagRow)?.Flag;
@@ -132,7 +137,8 @@ namespace U9Editor.App
         void Save()
         {
             sure = false;
-            try { QuestFile.Save(MainWindow.QuestPath, quests); }
+            if (onDisk.Changed(new[] { questPath }).Count > 0) { said.Text = "Not kept: another editor has changed the quests since. Close this window and open it again to see them."; return; }
+            try { QuestFile.Save(questPath, quests); onDisk.Note(questPath); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { said.Text = "The quests cannot be saved: " + ex.Message; }
         }
 
@@ -292,7 +298,7 @@ namespace U9Editor.App
     public partial class MainWindow
     {
         QuestWindow questWindow;
-        internal static string QuestPath => Path.Combine(Settings.Folder, "quests.json");
+        internal string QuestPath => QuestFile.PathFor(Settings.Folder, game.Root);
 
         async void OnQuests(object sender, RoutedEventArgs e)
         {

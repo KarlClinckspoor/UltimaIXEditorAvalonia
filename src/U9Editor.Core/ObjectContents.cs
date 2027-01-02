@@ -71,6 +71,8 @@ namespace U9Editor.Core
         public void SetBook(int number, string title, string text)
         {
             if (Books == null) throw new InvalidOperationException("The game has no book texts.");
+            var lost = (title + text).EnumerateRunes().Where(r => r.Value > 0xFF && System.Text.Encoding.Latin1.GetString(System.Text.Encoding.Latin1.GetBytes(r.ToString())) is var s && (s.Contains('?') || char.IsLetter(s[0]))).Select(r => r.ToString()).Distinct().Take(8).ToList();
+            if (lost.Count > 0) throw new InvalidOperationException($"The game's books have no {string.Join(" ", lost)}. They know the letters of Western Europe only.");
             var before = Books.Get(number);
             if (before is { } bv && bv.Title == title && bv.Text == text) return;
             PutBook(number, (title, text));

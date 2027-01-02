@@ -69,6 +69,9 @@ namespace U9Editor.App
             LostFocus += (s, e) => held.Clear();
         }
 
+        /// <summary>The window is no longer the one with the keyboard: keys that are let go now are not heard of.</summary>
+        public void LetKeysGo() => held.Clear();
+
         public bool HitTest(Point point) => new Rect(Bounds.Size).Contains(point);
 
         public void Redraw() { RequestNextFrameRendering(); Drawing?.Invoke(); }
@@ -89,6 +92,14 @@ namespace U9Editor.App
         {
             renderer.Dispose();
             glReady = false;
+        }
+
+        /// <summary>The graphics driver was restarted or taken away: nothing of the old context is there to be deleted.</summary>
+        protected override void OnOpenGlLost()
+        {
+            renderer.Forget();
+            glReady = false;
+            base.OnOpenGlLost();
         }
 
         protected override void OnOpenGlRender(GlInterface gl, int fb)

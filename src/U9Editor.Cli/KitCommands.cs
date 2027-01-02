@@ -23,10 +23,10 @@ namespace U9Editor.Cli
             string file = nonfixed ? F(Path.Combine(game.Root, "runtime"), "nonfixed." + map) : F(game.StaticFolder, "fixed." + map);
             if (file == null) throw new IOException($"map {map} has no {(nonfixed ? "nonfixed" : "fixed")} file");
             var objects = ObjectMap.Load(file, nonfixed ? ObjectFileKind.Nonfixed : ObjectFileKind.Fixed);
-            var types = TypeTable.Load(F(game.StaticFolder, "types.dat"));
+            var types = TypeTable.Load(Program.Need(game, "static/types.dat"));
             string tn = F(game.StaticFolder, "typename.flx");
             var names = tn != null ? TypeNames.Load(tn) : null;
-            using var sap = FlxArchive.Open(F(game.StaticFolder, "sappear.flx"));
+            using var sap = FlxArchive.Open(Program.Need(game, "static/sappear.flx"));
             return KitCatalog.Build(map, objects.Objects, types, m => m < sap.Count ? sap.Read(m) : null, t => names?[t]);
         }
 
@@ -102,7 +102,7 @@ namespace U9Editor.Cli
         {
             var game = GameFolder.TryOpen(gamedata);
             Directory.CreateDirectory(dir);
-            using var sap = FlxArchive.Open(Directory.EnumerateFiles(game.StaticFolder, "sappear.flx", Eo).First());
+            using var sap = FlxArchive.Open(Program.Need(game, "static/sappear.flx"));
             using var bmp = FlxArchive.Open(Directory.EnumerateFiles(game.StaticFolder, "bitmap16.flx", Eo).First());
             var cache = new Dictionary<(int, int), U9.Formats.Bitmaps.BitmapFrame>();
             const int S = 96;

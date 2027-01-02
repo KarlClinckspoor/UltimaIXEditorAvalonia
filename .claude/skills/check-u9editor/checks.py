@@ -278,6 +278,18 @@ def leaving_a_map(c):
     raise Look(f"1: a star in the title; 2: still map 46, its box too, and the line says that map {after} cannot be opened; 3: map {after}, the star is still there, nothing selected")
 
 
+@check("the sections Find and Scenes in a window 900 high keep their lists")
+def low_window(c):
+    g = c.game()
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 9, section="Find")
+        d.picture("1-find")
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 9, "--scene", 1, section="Scenes")
+        d.picture("2-scenes")
+    raise Look("1: the list of Find has room for several rows; 2: so has that of Scenes, above the scene's own fields")
+
+
 @check("numbers still in their field when Ctrl+S is pressed: in the combat and the dialogue window")
 def fields_taken(c):
     g = c.game()
@@ -1289,7 +1301,7 @@ def quests(c):
         w.click(600, 82, times=2)                       # the first person's conversation, at the line
         time.sleep(4)
         d.picture("10-conversation")
-    kept = json.loads(next(c.work.rglob("quests.json")).read_text())
+    kept = json.loads(next((c.work / "config/U9Editor/quests").glob("*.json")).read_text())
     need(len(kept) == 1 and kept[0]["Name"] == "Raven is free" and 15 in kept[0]["Flags"] and 481 <= max(kept[0]["Flags"]) <= 511 and len(kept[0]["Flags"]) == 8 and len(kept[0]["Things"]) == 1, f"quests.json: {kept}")
     need("MY_OWN_FLAG" in next(c.work.rglob("trigger-names.txt")).read_text(), "the flag's name was not kept")
     raise Look("4: the quest's seven flags, all that uses them; 5: people with what each sets and asks; 6: things; 7: items with who gives, takes, asks; 8: the first thing selected in the view; 9: a flag from 481 on, named; 10: a conversation at the line of a flag")

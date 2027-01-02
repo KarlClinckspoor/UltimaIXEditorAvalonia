@@ -187,6 +187,15 @@ namespace U9Editor.Core
     {
         readonly Dictionary<(string Kind, string Word), int> names = new();
         public void Add(string kind, string word, int value) => names[(kind, word)] = value;
+
+        /// <summary>These names, and those that texts give which are not in the files yet.</summary>
+        public TalkNames With(IEnumerable<string> texts)
+        {
+            var all = new TalkNames();
+            foreach (var ((kind, word), value) in names) all.Add(kind, word, value);
+            foreach (string t in texts) all.AddFrom(t);
+            return all;
+        }
         public bool Find(string kind, string word, out int value) => names.TryGetValue((kind, word), out value) || kind == "gesture" && TalkWords.Gestures.TryGetValue(word, out value);
         public string Of(string kind, int value) => names.FirstOrDefault(n => n.Key.Kind == kind && n.Value == value).Key.Word;
 

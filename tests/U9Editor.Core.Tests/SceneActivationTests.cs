@@ -19,7 +19,7 @@ namespace U9Editor.Core.Tests
     {
         static string Root()
         {
-            var g = GameFolder.FindNear(AppContext.BaseDirectory);
+            var g = TestGame.Folder();
             Assert.SkipWhen(g == null, "Ultima IX game data not found");
             return g.Root;
         }

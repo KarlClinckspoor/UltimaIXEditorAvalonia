@@ -13,7 +13,7 @@ namespace U9Editor.Core.Tests
         [Fact]
         public void ChangedGroundLosesItsFarPictureAndGetsItBack()
         {
-            var g = GameFolder.FindNear(AppContext.BaseDirectory);
+            var g = TestGame.Folder();
             Assert.SkipWhen(g == null, "Ultima IX game data not found");
             string Source(string name)
             {

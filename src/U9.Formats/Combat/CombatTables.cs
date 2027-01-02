@@ -377,6 +377,8 @@ namespace U9.Formats.Combat
         /// Everything that differs from the original: one change per known stat (named, with old and new value), and the
         /// rewritten multiplier code as one change listing the multipliers it alters.
         /// </summary>
+        static string Plain(float v) => v.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+
         public List<Change> Changes(Func<int, string> typeNames = null, Func<int, string> kindNames = null)
         {
             var list = new List<Change>();
@@ -405,7 +407,7 @@ namespace U9.Formats.Combat
             {
                 var changed = new List<string>();
                 for (int s = 0; s < multipliers.Length; s++)
-                    if (originalMultipliers[s] != multipliers[s]) changed.Add($"{K(s / Bits)} {BitNames[s % Bits]} x{originalMultipliers[s]:0.###} -> x{multipliers[s]:0.###}");
+                    if (originalMultipliers[s] != multipliers[s]) changed.Add($"{K(s / Bits)} {BitNames[s % Bits]} x{Plain(originalMultipliers[s])} -> x{Plain(multipliers[s])}");
                 int start = Builder, end = BuilderEnd;
                 while (start < end && image[start] == original[start]) start++;
                 while (end > start && image[end - 1] == original[end - 1]) end--;
@@ -418,7 +420,7 @@ namespace U9.Formats.Combat
                 {
                     int o = sites[s];
                     if (o < 0 || image.AsSpan(o, 4).SequenceEqual(original.AsSpan(o, 4))) continue;
-                    list.Add(new Change(o, original.AsSpan(o, 4).ToArray(), ReadBytes(o, 4), $"{K(s / Bits)} {BitNames[s % Bits]} multiplier x{originalMultipliers[s]:0.###} -> x{multipliers[s]:0.###}"));
+                    list.Add(new Change(o, original.AsSpan(o, 4).ToArray(), ReadBytes(o, 4), $"{K(s / Bits)} {BitNames[s % Bits]} multiplier x{Plain(originalMultipliers[s])} -> x{Plain(multipliers[s])}"));
                 }
             }
             // Anything else the image changed (not a known stat): plain runs.

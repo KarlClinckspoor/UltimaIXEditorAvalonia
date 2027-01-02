@@ -14,7 +14,7 @@ namespace U9Editor.Core.Tests
     {
         static MapEditor Earth()
         {
-            var g = GameFolder.FindNear(AppContext.BaseDirectory);
+            var g = TestGame.Folder();
             Assert.SkipWhen(g == null, "Ultima IX game data not found");
             var opt = new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive };
             var t = TerrainMap.Load(Directory.EnumerateFiles(g.StaticFolder, "terrain.14", opt).First());

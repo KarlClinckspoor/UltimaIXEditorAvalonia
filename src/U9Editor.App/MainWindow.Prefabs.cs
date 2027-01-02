@@ -101,8 +101,12 @@ namespace U9Editor.App
             PasteResult r = null;
             var how = PasteOptionsFromPanel();
             if (prefabClip.Together) { how.Ground = PrefabGround.None; how.ObjectsFollowGround = false; how.NewLinks = true; }     // a building has no ground with it
+            // what was cut here and not pasted yet is moved: its own links and scripts, which others may name
+            bool back = clipCut == prefabClip && prefabClip.SourceMap == editor.MapNumber && cutObjects.All(o => o.Source.Removed);
+            if (back) (how.NewLinks, how.CopyScripts, how.KeepAbsent) = (false, false, true);
             Edit(() => r = editor.PastePrefab(p, x, row, how));
             if (r == null) return;
+            if (back) clipCut = null;
             AfterPaste(r);
             var parts = new List<string> { $"Pasted {r.Objects.Count} object{(r.Objects.Count == 1 ? "" : "s")} at ({x}, {row})" };
             if (r.GroundPasted) parts.Add(r.HeightOffset != 0 ? $"the ground {(r.HeightOffset > 0 ? "raised" : "lowered")} {Math.Abs(r.HeightOffset)} to fit" : "with its ground");

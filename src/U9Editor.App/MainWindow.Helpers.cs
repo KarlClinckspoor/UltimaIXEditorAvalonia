@@ -119,10 +119,12 @@ namespace U9Editor.App
         }
 
         /// <summary>Takes the last repeat back, unless something else was done since.</summary>
-        internal void UndoRepeat()
+        /// <summary>Takes the copies back; false when something else was done since.</summary>
+        internal bool UndoRepeat()
         {
-            if (editor != repeatEditor || editor == null || editor.NewestStep != repeatStep) return;
+            if (editor != repeatEditor || editor == null || editor.NewestStep != repeatStep) return false;
             OnUndo(null, null);
+            return true;
         }
 
         // ---- the shelves: favourite and recent types above the lists of Place and the Building kit

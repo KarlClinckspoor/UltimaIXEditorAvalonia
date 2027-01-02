@@ -21,7 +21,7 @@ namespace U9Editor.Core.Tests
 
         static readonly Lazy<World> world = new(() =>
         {
-            var g = GameFolder.FindNear(AppContext.BaseDirectory);
+            var g = TestGame.Folder();
             if (g == null) return null;
             string F(string rel) => GamePaths.Find(g.Root, rel);
             var t = TerrainMap.Load(F($"static/terrain.{Britannia}"));

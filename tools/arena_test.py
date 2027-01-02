@@ -43,15 +43,16 @@ def uninstall(game, backup):
         p = w.find_file(game, rel)
         if p.exists():
             p.unlink()
-    # files the arena run left in savegame (a new game writes nonfixed.*, start.dat ...), not the ones there before
-    lst = backup / "savegame-before.txt"
-    before = set(lst.read_text().splitlines()) if lst.exists() else set()
-    sg = w.find_file(game, "savegame")
+    # the run writes into savegame (a new game: nonfixed.*, start.dat ...), also over files that were there
+    sg, before = w.find_file(game, "savegame"), backup / "savegame"
     if sg.is_dir():
         for f in sg.iterdir():
-            if f.is_file() and f.name not in before:
+            if f.is_file() and not (before / f.name).exists():
                 f.unlink()
                 print(f"removed savegame/{f.name}")
+    if before.is_dir():
+        for f in before.iterdir():
+            w.copy(f, sg / f.name)
     shutil.rmtree(backup)
     print("Arena taken out; NPC.FLX, sappear.flx, SFXTMPL.FLX, Options.ini and Default.kmp are the originals again.")
 
@@ -96,8 +97,10 @@ def main():
     for rel in REPLACED:
         w.copy(w.find_file(game, rel), backup / rel)
     sg = w.find_file(game, "savegame")
-    names = sorted(f.name for f in sg.iterdir() if f.is_file()) if sg.is_dir() else []
-    (backup / "savegame-before.txt").write_text("\n".join(names) + "\n")
+    (backup / "savegame").mkdir()
+    for f in sg.iterdir() if sg.is_dir() else []:
+        if f.is_file():
+            w.copy(f, backup / "savegame" / f.name)
 
     for rel in data:
         w.copy(w.find_file(stage, rel), w.find_file(game, rel))

@@ -13,7 +13,7 @@ namespace U9Editor.App
     public sealed partial class MapView
     {
         /// <summary>Above every object's number; a character's own is added.</summary>
-        const int PersonId = 10_000_000;
+        const int PersonId = 1_000_000;         // the graphics card has it as a 32-bit float, which is exact to half a number only up to 8,388,608
 
         List<(MapCharacter Who, float[] Vertices, float Height, float Radius)> people = new();
         bool peopleShown = true;
@@ -56,7 +56,7 @@ namespace U9Editor.App
         {
             if (stage != null) return;      // a scene has its own
             renderer.SetPosed((!peopleShown || !State.ShowModels ? Enumerable.Empty<ModelDraw>() : people.Select(p =>
-                new ModelDraw(p.Vertices, (dragged is { } d && p.Who == dragPerson ? p.Who with { MapX = d.X, MapY = d.Y, Z = d.Z } : p.Who).Placement(space),
+                new ModelDraw(p.Vertices, (dragged is { } d && p.Who == (dragPerson ?? axisPerson) ? p.Who with { MapX = d.X, MapY = d.Y, Z = d.Z } : p.Who).Placement(space),
                               PersonId + p.Who.Npc, Vector4.One))).Concat(State.ShowModels ? afterDraws : Enumerable.Empty<ModelDraw>()).ToList());
             Redraw();
         }

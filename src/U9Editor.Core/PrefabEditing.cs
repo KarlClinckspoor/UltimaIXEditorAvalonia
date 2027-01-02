@@ -76,7 +76,7 @@ namespace U9Editor.Core
                 int quarters = (int)MathF.Round(to.Yaw / 90);
                 square = MathF.Abs(to.Yaw - quarters * 90) < 0.01f;
                 foreach (var o in objects)
-                    if (!OnMap(o.Kind == ObjectFileKind.Nonfixed && Nonfixed != null ? Nonfixed : Fixed, ExactPlace(o))) throw new InvalidOperationException("A part of it would be outside the map.");
+                    if ((o.Kind == ObjectFileKind.Nonfixed ? Nonfixed : Fixed) is { } file && !OnMap(file, ExactPlace(o))) throw new InvalidOperationException("A part of it would be outside the map.");
                 // the ground's corner after the turn, at the nearest point
                 var corner = new Vector2(to.Position.X, to.Position.Y) - (((quarters % 4) + 4) % 4) switch { 1 => new Vector2((p.Height - 1) * 128, 0), 2 => new Vector2((p.Width - 1) * 128, (p.Height - 1) * 128), 3 => new Vector2(0, (p.Width - 1) * 128), _ => default };
                 (x, row) = ((int)MathF.Round(corner.X / 128), (int)MathF.Round(corner.Y / 128));
@@ -97,6 +97,7 @@ namespace U9Editor.Core
             var maps = new[] { Fixed, Nonfixed }.Where(m => m != null).ToList();
             foreach (var m in maps) m.BeginEdit("paste prefab");
             var added = new List<MapObject>();
+            var made = new Dictionary<int, MapObject>();
             try
             {
                 int ux0 = (x + p.Margin) * 128, uy0 = (row + p.Margin) * 128, ux1 = (x + W - 1 - p.Margin) * 128, uy1 = (row + H - 1 - p.Margin) * 128;
@@ -110,6 +111,7 @@ namespace U9Editor.Core
 
                 // links: the prefab's ordinary links move up together above the map's highest
                 var links = p.Objects.Where(o => o.Kind == ObjectFileKind.Nonfixed).SelectMany(o => o.Tree.Inside.Prepend(o.Tree)).Select(t => t.Link)
+                             .Concat(p.Objects.Where(o => o.Kind == ObjectFileKind.Nonfixed).SelectMany(o => o.Tree.Inside.Prepend(o.Tree)).SelectMany(t => t.Properties()).Where(q => q.Id == PropertyNames.CreatureLink).Select(q => q.A))     // a generator gives it to what it makes later
                              .Where(l => l > 0 && l < 0xF000).ToHashSet();
                 int shift = 0;
                 if (opt.NewLinks && links.Count > 0 && Nonfixed != null) shift = LinkShiftFor(links);
@@ -143,8 +145,9 @@ namespace U9Editor.Core
                     var inside = p.Objects.Where(o => In(o.X / 128, o.Y / 128)).ToList();
                     if (inside.Count > 0) dz = (int)Math.Round(inside.Average(o => GroundZ(x * 128 + o.X, row * 128 + o.Y) - o.GroundZ));
                 }
-                foreach (var po in objects)
+                for (int at = 0; at < objects.Count; at++)
                 {
+                    var po = objects[at];
                     var map = po.Kind == ObjectFileKind.Fixed ? Fixed : Nonfixed;
                     if (po.Kind == ObjectFileKind.Nonfixed && (po.Tree.Type == 0 || WhyOneBody(Characters, po.Tree.Type) != null)) { res.People++; continue; }
                     int mx = x * 128 + po.X, my = row * 128 + po.Y;
@@ -158,7 +161,7 @@ namespace U9Editor.Core
                         if (slotMap.TryGetValue(s.Slot, out int ns)) t.SetParam(s.Segment, s.Place, s.Which, ns);
                     if (exact is { Yaw: not 0 }) Prefab.SetRotation(t.Record, Turned(Prefab.RotationOf(t.Record), exact.Value.Yaw));
                     int z = exact != null ? (int)MathF.Round(ExactPlace(po).Z) : ground || opt.ObjectsFollowGround ? po.Z - po.GroundZ + GroundZ(mx, my) : po.Z + dz;
-                    added.Add(map.AddTree(t, mx, my, Math.Clamp(z, MapObject.MinZ, MapObject.MaxZ)));
+                    added.Add(made[at] = map.AddTree(t, mx, my, Math.Clamp(z, MapObject.MinZ, MapObject.MaxZ)));
                 }
             }
             catch
@@ -183,6 +186,7 @@ namespace U9Editor.Core
             if (!change.IsEmpty) terrainVersion++;
             if (scripts.Count > 0) { scriptVersion++; RaiseScriptsEdited(); }
             foreach (var (m, e) in edits) { Bump(m, +1); Publish(e); }
+            foreach (var g in p.Groups.Select(g => g.Where(made.ContainsKey).Select(i => made[i]).ToList()).Where(g => g.Count > 1)) { groups.Add(g); GroupsChanged = true; }
             res.Objects = added.Select(o => Objects.Of(o)).Where(o => o != null).ToList();
             return res;
         }

@@ -16,7 +16,7 @@ namespace U9Editor.Core.Tests
         [Fact]
         public void GeneratorsOfTheShippedMaps()
         {
-            var g = GameFolder.FindNear(AppContext.BaseDirectory);
+            var g = TestGame.Folder();
             Assert.SkipWhen(g == null, "Ultima IX game data not found");
             var all = Directory.EnumerateFiles(Path.Combine(g.Root, "runtime"), "nonfixed.*", AnyCase)
                 .SelectMany(f => ObjectMap.Load(f, ObjectFileKind.Nonfixed).Objects).Where(o => o.Type == Spawns.GeneratorType).ToList();
@@ -31,7 +31,7 @@ namespace U9Editor.Core.Tests
         [Fact]
         public void ThirteenAreasFillThemselves()
         {
-            var g = GameFolder.FindNear(AppContext.BaseDirectory);
+            var g = TestGame.Folder();
             Assert.SkipWhen(g == null, "Ultima IX game data not found");
             using var f = FlxArchive.Open(Directory.EnumerateFiles(g.StaticFolder, "areas.flx", AnyCase).First());
             var areas = Spawns.AreasOf(f);

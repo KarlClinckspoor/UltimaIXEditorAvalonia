@@ -140,6 +140,7 @@ namespace U9Editor.Render
             Info = $"{gl.GetStringS(StringName.Version)} — {gl.GetStringS(StringName.Renderer)}";
             // a new context starts empty: the map goes up again
             if (raster != null) lock (gate) { pendingRaster ??= raster; pendingTextures ??= textures; pendingMarkers ??= markers; pendingFixed = markersFixed; pendingModels ??= models; }
+            lock (gate) pendingPosed ??= posed;
         }
 
         void BuildGrid()
@@ -229,9 +230,9 @@ namespace U9Editor.Render
         /// </summary>
         public void SetPosed(IReadOnlyList<ModelDraw> list)
         {
-            lock (gate) pendingPosed = list ?? Array.Empty<ModelDraw>();
+            lock (gate) pendingPosed = posed = list ?? Array.Empty<ModelDraw>();
         }
-        IReadOnlyList<ModelDraw> pendingPosed;
+        IReadOnlyList<ModelDraw> pendingPosed, posed;
 
         /// <summary>Lights for this moment, the most important first (four are used). Null for none.</summary>
         public void SetLights(IReadOnlyList<SceneLight> list) { lights = list ?? Array.Empty<SceneLight>(); }
@@ -725,13 +726,19 @@ namespace U9Editor.Render
             gl.DeleteProgram(modelProg); gl.DeleteVertexArray(modelVao); gl.DeleteBuffer(modelVbo); gl.DeleteBuffer(instVbo);
             gl.DeleteTexture(modelTexA); gl.DeleteTexture(modelTexB);
             if (posedVao != 0) { gl.DeleteVertexArray(posedVao); gl.DeleteBuffer(posedVbo); gl.DeleteBuffer(posedInst); }
+            gl.DeleteVertexArray(gridVao); gl.DeleteBuffer(gridVbo);
+            gl.DeleteVertexArray(waterVao); gl.DeleteBuffer(waterVbo);
+            gl.DeleteTexture(pointsTex); gl.DeleteTexture(terrainTex); gl.DeleteTexture(lookupTex); gl.DeleteTexture(groupTex);
+            Forget();
+        }
+
+        /// <summary>The context is gone, and all that was in it: the next <see cref="Init"/> starts anew.</summary>
+        public void Forget()
+        {
             posedVao = 0;
             posedDraws.Clear();
             modelsReady = false; modelDraws.Clear(); uploadedGeometry = -1;
             markerFixed = markerNonfixed = 0;
-            gl.DeleteVertexArray(gridVao); gl.DeleteBuffer(gridVbo);
-            gl.DeleteVertexArray(waterVao); gl.DeleteBuffer(waterVbo);
-            gl.DeleteTexture(pointsTex); gl.DeleteTexture(terrainTex); gl.DeleteTexture(lookupTex); gl.DeleteTexture(groupTex);
             haveTextures = false;
             uniforms.Clear();
             texWidth = texHeight = 0;

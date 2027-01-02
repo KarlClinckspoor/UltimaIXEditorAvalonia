@@ -59,7 +59,7 @@ namespace U9Editor.App
             {
                 try
                 {
-                    var maps = Directory.EnumerateFiles(Path.Combine(root, "runtime"), "nonfixed.*", new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive })
+                    var maps = Directory.EnumerateFiles(GameFolder.Sub(root, "runtime"), "nonfixed.*", new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive })
                         .Select(f => (File: f, Map: int.TryParse(Path.GetExtension(f).TrimStart('.'), out int n) ? n : -1)).Where(f => f.Map >= 0)
                         .Select(f => { try { return (f.Map, Objects: ObjectMap.Load(f.File, ObjectFileKind.Nonfixed)); } catch (InvalidDataException) { return (f.Map, null); } })
                         .Where(f => f.Objects != null);

@@ -51,8 +51,14 @@ namespace U9Editor.Core
                         if (IsKey(x.Type, types)) Keys.Add(new LockOrKey(n, x, o, true));
                         else if ((x.Flags & LockFlag) != 0 && CanLock(x, types)) Locks.Add(new LockOrKey(n, x, o, false));
                     // a lever that orders a class of doors about: it opens what is locked as well
-                    if (o.Link != 0 && scripts != null && o.Properties is { } p && p.TriggerSlots().Any(s => s > 0 && s < scripts.Count && scripts.IsUsed(s) && scripts[s].Any(op => op.Command == TriggerOp.Activate && op.A is 1096 or 1097 or 1098)))
-                        opened.Add((n, o.Link));
+                    if (o.Link == 0 || scripts == null || o.Properties is not { } p) continue;
+                    foreach (int s in p.TriggerSlots().Where(s => s > 0 && s < scripts.Count && scripts.IsUsed(s)))
+                    {
+                        int link = o.Link;          // its own, until the script names another
+                        foreach (var op in scripts[s])
+                            if (op.Command == TriggerOp.SetLink) link = op.B;
+                            else if (op.Command == TriggerOp.Activate && op.A is 1096 or 1097 or 1098 && link > 0) opened.Add((n, link));
+                    }
                 }
             }
             keys = Keys.ToLookup(k => k.Link);

@@ -231,6 +231,13 @@ namespace U9Editor.App
             ScriptText.Text = scriptShown = triggerScripts != null && slot > 0 ? TriggerPrinter.Print(triggerScripts[slot], triggerNames, slot) : "";
         }
 
+        /// <summary>The section is higher while its lower parts are open, so that the list of moves keeps its place.</summary>
+        void OnScenesUnfold(object sender, RoutedEventArgs e)
+        {
+            if (ScenesSection == null || ScriptExpander == null || MakeScenesExpander == null) return;
+            ScenesSection.Least = 560 + (ScriptExpander.IsExpanded ? 210 : 0) + (MakeScenesExpander.IsExpanded ? 210 : 0);
+        }
+
         void OnScriptReload(object sender, RoutedEventArgs e) { if (scriptSlot <= 0) return; var (slot, header) = scriptNext ?? (scriptSlot, scriptHead); ShowScript(slot, header, drop: true); }
 
         void OnScriptApply(object sender, RoutedEventArgs e)

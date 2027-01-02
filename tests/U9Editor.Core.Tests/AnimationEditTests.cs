@@ -15,7 +15,7 @@ namespace U9Editor.Core.Tests
     {
         static string Static(string name)
         {
-            var root = GameFolder.FindNear(AppContext.BaseDirectory)?.Root ?? Environment.GetEnvironmentVariable("U9_GAMEDATA");
+            var root = TestGame.Folder()?.Root ?? Environment.GetEnvironmentVariable("U9_GAMEDATA");
             Assert.SkipWhen(root == null, "no gamedata");
             return GamePaths.Find(root, "static/" + name);
         }

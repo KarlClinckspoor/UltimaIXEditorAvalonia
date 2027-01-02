@@ -15,7 +15,7 @@ namespace U9Editor.Core.Tests
 {
     public class HouseTests
     {
-        static string Root() { string r = GameFolder.FindNear(AppContext.BaseDirectory)?.Root; Assert.SkipWhen(r == null, "Ultima IX game data not found"); return r; }
+        static string Root() { string r = TestGame.Folder()?.Root; Assert.SkipWhen(r == null, "Ultima IX game data not found"); return r; }
 
         static readonly Lazy<HouseCatalog> catalog = new(() =>
         {

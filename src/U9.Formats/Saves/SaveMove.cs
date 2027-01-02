@@ -21,6 +21,8 @@ namespace U9.Formats.Saves
             int map = Map;
             var (ox, oy, oz) = Place;
             if (!maps.TryGetValue(map, out var bytes)) throw new InvalidDataException($"The objects of map {map}, where the Avatar is, are not in the saved game.");
+            RemoveWaitingDoor();            // one put there to send them away would do it when they come by
+            bytes = maps[map];
             var objects = ObjectMap.Read((byte[])bytes.Clone(), ObjectFileKind.Nonfixed);
             if (x < 0 || y < 0 || x >= objects.Width * ObjectMap.ChunkUnits || y >= objects.Height * ObjectMap.ChunkUnits)
                 throw new ArgumentOutOfRangeException(nameof(x), $"Map {map} goes from 0,0 to {objects.Width * ObjectMap.ChunkUnits - 1},{objects.Height * ObjectMap.ChunkUnits - 1}.");

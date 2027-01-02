@@ -145,6 +145,7 @@ namespace U9Editor.App
                        (maps > 0 ? $"{(files > 0 ? " " : "")}{(maps == 1 ? "The new map goes" : $"{maps} new maps go")} in whole." : "") +
                        (exe ? (files + maps > 0 ? " " : "") + "Changes to u9.exe go in as patches, which the mod manager writes into a copy, u9-mod.exe." : "") +
                        (talkMods.Count > 0 ? (files + maps > 0 || exe ? " " : "") + "Conversations go in without the game's own longer lines, which come from the player's u9.exe." : "") +
+                       (GamePaths.Find(game.Root, "sound/speech.flx") is { } voices && File.Exists(voices + ".orig") ? "\n\nVoices you have changed stay out: a mod of this kind cannot hold them." : "") +
                        (carried.Count > 0 ? $"\n\nThe game has mods applied ({string.Join(", ", carried)}), and you edited files they changed: the new mod carries their changes to those files too." : ""),
             });
             if (problems.Count > 0)

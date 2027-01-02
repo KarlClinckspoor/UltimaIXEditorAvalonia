@@ -59,7 +59,7 @@ namespace U9Editor.Core
 
         /// <summary>Whether something can be put into an object: a bag, people and creatures (what they carry), and whatever holds something already. A chest only lifts its lid, and a broken crate or barrel is deleted with its contents (0x658060, 0x658BE0).</summary>
         public static bool CanHold(MapObject o, TypeTable types, TypeNames names) =>
-            o != null && o.Map.Kind == ObjectFileKind.Nonfixed && o.Type > 0 &&
+            o != null && o.Map.Kind == ObjectFileKind.Nonfixed && o.Type > 0 && !o.Map.CarriesElsewhere.Contains(o.Type) &&
             (o.Type <= TypeCatalog.LastCreature || o.Type == Bag || o.Map.ContentsOf(o).Count > 0);
 
         /// <summary>How many things fit; null: the editor sets no limit. The game: Avatar 20, other people 10, bag 9 (0x4401D0), and only when the player puts something in.</summary>

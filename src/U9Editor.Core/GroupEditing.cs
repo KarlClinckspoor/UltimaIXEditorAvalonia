@@ -100,7 +100,7 @@ namespace U9Editor.Core
             ApplyGroup($"{what} {Count(targets.Count)}", () =>
             {
                 foreach (var (o, x, y, z) in targets)
-                    if (x != o.Source.MapX || y != o.Source.MapY || z != o.Source.Z) o.Source.MoveTo(x, y, z);
+                    if (x != o.Source.MapX || y != o.Source.MapY || z != o.Source.Z) { o.Source.MoveTo(x, y, z); ForgetHome(o.Source); }
                 return 0;
             });
         }
@@ -115,7 +115,7 @@ namespace U9Editor.Core
                 foreach (var o in list)
                 {
                     int z = Math.Clamp(GroundZ(o.Source.MapX, o.Source.MapY), MapObject.MinZ, MapObject.MaxZ);
-                    if (z != o.Source.Z) o.Source.MoveTo(o.Source.MapX, o.Source.MapY, z);
+                    if (z != o.Source.Z) { o.Source.MoveTo(o.Source.MapX, o.Source.MapY, z); ForgetHome(o.Source); }
                 }
                 return 0;
             });
@@ -152,7 +152,7 @@ namespace U9Editor.Core
             {
                 foreach (var (o, x, y, z) in targets)
                 {
-                    if (x != o.Source.MapX || y != o.Source.MapY || z != o.Source.Z) o.Source.MoveTo(x, y, z);
+                    if (x != o.Source.MapX || y != o.Source.MapY || z != o.Source.Z) { o.Source.MoveTo(x, y, z); ForgetHome(o.Source); }
                     o.Source.SetRotation(Turned(o.Source.Rotation, degrees));
                 }
                 return 0;

@@ -35,7 +35,8 @@ namespace U9.Mods
         {
             var d = new DirectoryInfo(Path.GetFullPath(folder));
             while (!d.Exists && d.Parent != null) d = d.Parent;
-            return new DriveInfo(OperatingSystem.IsWindows() ? d.Root.FullName : d.FullName).AvailableFreeSpace;
+            try { return new DriveInfo(OperatingSystem.IsWindows() ? d.Root.FullName : d.FullName).AvailableFreeSpace; }
+            catch (ArgumentException) { return long.MaxValue; }        // a network folder has no drive to ask: the copy itself says when it is full
         }
 
         /// <summary>Why a copy of this size cannot be made there, or null.</summary>

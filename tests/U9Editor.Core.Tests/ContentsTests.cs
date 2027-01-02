@@ -52,7 +52,7 @@ namespace U9Editor.Core.Tests
             var ed = Britannia(out var keep);
             using (keep)
             {
-                var g = GameFolder.FindNear(AppContext.BaseDirectory);
+                var g = TestGame.Folder();
                 string src = BookTexts.FilesIn(g.StaticFolder).First();
                 string dir = Path.Combine(Path.GetTempPath(), $"u9books-{Guid.NewGuid():N}");
                 Directory.CreateDirectory(dir);

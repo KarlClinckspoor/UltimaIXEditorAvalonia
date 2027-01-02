@@ -12,7 +12,7 @@ namespace U9Editor.Core.Tests
     {
         static (GameFolder g, MapLinks links) Open()
         {
-            var g = GameFolder.FindNear(AppContext.BaseDirectory);
+            var g = TestGame.Folder();
             Assert.SkipWhen(g == null, "Ultima IX game data not found");
             var scripts = TriggerScripts.Load(Path.Combine(g.StaticFolder, "TRIGGERS.FLX"));
             var links = new MapLinks(scripts, n =>

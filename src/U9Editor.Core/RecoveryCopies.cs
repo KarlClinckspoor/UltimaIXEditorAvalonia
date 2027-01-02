@@ -52,9 +52,15 @@ namespace U9Editor.Core
         public RecoveryCopies(string editorFolder, string gameRoot)
         {
             Game = Path.GetFullPath(gameRoot);
-            string key = OperatingSystem.IsWindows() ? Game.ToUpperInvariant() : Game;
-            string name = new(Path.GetFileName(Path.TrimEndingDirectorySeparator(Game)).Select(c => char.IsAsciiLetterOrDigit(c) ? c : '-').ToArray());
-            Root = Path.Combine(FolderIn(editorFolder), $"{name}-{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..10].ToLowerInvariant()}");
+            Root = Path.Combine(FolderIn(editorFolder), NameFor(Game));
+        }
+
+        /// <summary>A name for what the editor keeps of one game folder.</summary>
+        public static string NameFor(string gameRoot)
+        {
+            string game = Path.GetFullPath(gameRoot), key = OperatingSystem.IsWindows() ? game.ToUpperInvariant() : game;
+            string name = new(Path.GetFileName(Path.TrimEndingDirectorySeparator(game)).Select(c => char.IsAsciiLetterOrDigit(c) ? c : '-').ToArray());
+            return $"{name}-{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..10].ToLowerInvariant()}";
         }
 
         /// <summary>Where the copies of all games are.</summary>

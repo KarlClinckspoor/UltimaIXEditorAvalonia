@@ -36,7 +36,7 @@ namespace U9Editor.Core.Tests
             var ed = (MapEditor)b.GetType().GetField("Editor").GetValue(b);
             Assert.Single(ObjectSearch.InMap(ed.Objects, ObjectQuery.Parse("2894")));
 
-            var g = GameFolder.FindNear(AppContext.BaseDirectory);
+            var g = TestGame.Folder();
             var names = TypeNames.Load(System.IO.Directory.EnumerateFiles(g.StaticFolder, "typename.flx", new System.IO.EnumerationOptions { MatchCasing = System.IO.MatchCasing.CaseInsensitive }).First());
             var search = new ObjectSearch(g.Root, names);
             var maps = g.Maps();

@@ -59,7 +59,7 @@ namespace U9ModManager
             if (Program.GameAtStart != null) AddGame(Program.GameAtStart, save: false);
             gameBox.ItemsSource = settings.Games.ToList();
             gameBox.SelectionChanged += (s, e) => OpenGame(gameBox.SelectedItem as string);
-            if (Program.GameAtStart != null) gameBox.SelectedItem = settings.Games.First(g => string.Equals(g, Path.GetFullPath(Program.GameAtStart), StringComparison.OrdinalIgnoreCase));
+            if (Program.GameAtStart != null) gameBox.SelectedItem = settings.Games.First(g => string.Equals(g, Path.GetFullPath(Program.GameAtStart), GamePaths.InFileSystem));
             else if (settings.Games.Count > 0) gameBox.SelectedIndex = 0;
             else ShowLibrary();
             if (Program.ShotPath != null) Opened += async (s, e) => { await Task.Delay(1500); SaveShot(Program.ShotPath); Close(); };
@@ -101,7 +101,7 @@ namespace U9ModManager
             down.Click += (s, e) => Move(+1);
             import.Click += async (s, e) => await PickImport();
             remove.Click += (s, e) => RemoveSelected();
-            ToolTip.SetTip(up, "Ticked mods apply from the top down; where two change the same file, their changes are merged");
+            ToolTip.SetTip(up, "Where two mods change the same file, their changes are merged. The order changes only how the list reads.");
             var left = new DockPanel { Margin = new Thickness(4) };
             var head = new TextBlock { Text = "Library: tick the mods to apply", FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 0, 0, 4) };
             var buttons = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
@@ -338,7 +338,7 @@ namespace U9ModManager
         void Move(int by)
         {
             var it = (modList.SelectedItem as Control)?.Tag as ModLibrary.Item;
-            if (it?.Mod == null || !chosen.Contains(it.Mod.Id)) { Status("Tick a mod first: only ticked mods have an order, and they apply from the top down."); return; }
+            if (it?.Mod == null || !chosen.Contains(it.Mod.Id)) { Status("Tick a mod first: only ticked mods have an order."); return; }
             int i = chosen.IndexOf(it.Mod.Id), j = Math.Clamp(i + by, 0, chosen.Count - 1);
             chosen.RemoveAt(i);
             chosen.Insert(j, it.Mod.Id);

@@ -242,7 +242,7 @@ namespace U9Editor.Core.Tests
         public void The_rebuilt_program_gets_the_map_it_begins_on_also_in_the_example_that_lacks_it()
         {
             if (!OperatingSystem.IsLinux()) return;
-            string exe = U9.Mods.GamePaths.FindExe(GameFolder.FindNear(AppContext.BaseDirectory).Root), source = Path.Combine(top, "source");
+            string exe = U9.Mods.GamePaths.FindExe(TestGame.Folder().Root), source = Path.Combine(top, "source");
             File.Copy(exe, Path.Combine(Game, "u9.exe"), true);
             string loader = Path.Combine(top, "u9linux");
             File.WriteAllBytes(loader, new byte[] { 0x7F, (byte)'E', (byte)'L', (byte)'F' });

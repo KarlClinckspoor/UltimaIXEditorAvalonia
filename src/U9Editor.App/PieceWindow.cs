@@ -128,7 +128,7 @@ namespace U9Editor.App
             warnings.Children.Clear();
             said.Text = "";
             string p = path.Text?.Trim() ?? "";
-            try { file = PieceFile.Read(File.ReadAllBytes(p), MainWindow.OtherPicture, main.HasTexture); }
+            try { file = PieceFile.Read(File.ReadAllBytes(p), MainWindow.OtherPicture, main.HasTexture); filePath = Path.GetFullPath(p); }
             catch (Exception ex) when (MainWindow.Expected(ex)) { about.Text = "Not read: " + ex.Message; Ready(); return; }
             if (string.IsNullOrWhiteSpace(name.Text) || name.Text == offered) name.Text = offered = Path.GetFileNameWithoutExtension(p);
             Show(file);
@@ -137,6 +137,8 @@ namespace U9Editor.App
 
         /// <summary>The name that came with the last file, which another file's may replace.</summary>
         string offered;
+        /// <summary>The file shown: the box may say another by the time it is added.</summary>
+        string filePath;
 
         void Show(PieceFile f)
         {
@@ -180,7 +182,7 @@ namespace U9Editor.App
 
         void Add()
         {
-            var (piece, answer) = main.AddPiece(file, name.Text, Like, Path.GetFullPath(path.Text.Trim()));
+            var (piece, answer) = main.AddPiece(file, name.Text, Like, filePath);
             said.Text = answer;
             if (piece == null) return;
             ShowOwn();
@@ -214,7 +216,7 @@ namespace U9Editor.App
             try { f = PieceFile.Read(File.ReadAllBytes(from), MainWindow.OtherPicture, main.HasTexture); }
             catch (Exception ex) when (MainWindow.Expected(ex)) { ownAbout.Text = "Not read: " + ex.Message; return; }
             string answer = main.UpdatePiece(p, f, from);
-            path.Text = from;
+            path.Text = filePath = from;
             name.Text = p.Name;
             said.Text = "";
             Show(f);
@@ -279,7 +281,7 @@ namespace U9Editor.App
             string said = MakeSetUp(() =>
             {
                 made = editor.AddPiece(file, name, like, source, TypesOnMaps());
-                return $"{made.Name} is type {made.Type} now, model {made.Model}{(made.Textures.Length > 0 ? $", texture{(made.Textures.Length == 1 ? "" : "s")} {string.Join(", ", made.Textures)}" : "")}.{(first ? " The first save keeps copies of the texture files, about 630 MB." : "")}";
+                return $"{made.Name} is type {made.Type} now, model {made.Model}{(made.Textures.Length > 0 ? $", texture{(made.Textures.Length == 1 ? "" : "s")} {string.Join(", ", made.Textures)}" : "")}.{(first ? " The first save keeps copies of the texture files, about 630 MB, and needs as much again while it writes." : "")}";
             });
             return (made, said);
         }

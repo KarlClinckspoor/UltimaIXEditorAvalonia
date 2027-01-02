@@ -15,7 +15,7 @@ namespace U9Editor.Core.Tests
     /// <summary>What steps sound like and where the Avatar slides.</summary>
     public class GroundStepsTests
     {
-        static readonly GameFolder game = GameFolder.FindNear(AppContext.BaseDirectory);
+        static GameFolder game => TestGame.Folder();
 
         /// <summary>Heard in the game (the Linux port, 2026-12-28) running over a map with stripes of every texture.</summary>
         [Theory]

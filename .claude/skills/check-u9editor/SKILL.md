@@ -62,6 +62,7 @@ See in the picture which it is; correct the position in `checks.py`, or fix the 
 | `paint_room` | Building kit, Room: squares painted and taken away, a doorway, a corridor, a room started behind it, undo |
 | `room_below` | Building kit: a hole picked for a room's floor, and the room below made at the height where the shafts touch |
 | `bring_room` | Building kit: a room brought to the corridor that misses it; its wall opens, and closes when the corridor is deleted |
+| `low_window` | the sections Find and Scenes keep their lists in a window 900 high |
 | `hide_lock` | H, Shift+H, Ctrl+H, L and Shift+L: a roof hidden, clicked through, shown, locked, unlocked |
 | `what_changed` | Map > What I changed (F9) and `u9 changes` |
 | `small_helpers` | things turned out of walls, favourites and recent types, repeat, cut, paste in the same place |

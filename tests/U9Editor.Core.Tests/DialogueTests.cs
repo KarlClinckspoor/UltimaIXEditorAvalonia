@@ -13,7 +13,7 @@ namespace U9Editor.Core.Tests
         static string Root()
         {
             string env = Environment.GetEnvironmentVariable("U9_GAMEDATA");
-            string src = !string.IsNullOrEmpty(env) && Directory.Exists(Path.Combine(env, "static")) ? env : GameFolder.FindNear(AppContext.BaseDirectory)?.Root;
+            string src = !string.IsNullOrEmpty(env) && Directory.Exists(Path.Combine(env, "static")) ? env : TestGame.Folder()?.Root;
             Assert.SkipWhen(src == null, "Ultima IX game data not found");
             return src;
         }

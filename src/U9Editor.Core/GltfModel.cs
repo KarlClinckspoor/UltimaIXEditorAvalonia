@@ -216,11 +216,17 @@ namespace U9Editor.Core
         /// <summary>The same, with the pictures of materials that are not the game's textures.</summary>
         internal static List<ModelTriangle> Import(byte[] glb, PieceFile.PicturesOfFile pictures) => Import(glb, null, pictures);
 
-        internal static bool HasSkin(byte[] glb) => JsonNode.Parse(ReadGlb(glb).Json)["skins"] is JsonArray { Count: > 0 };
+        internal static bool HasSkin(byte[] glb) => Guarded(() => JsonNode.Parse(ReadGlb(glb).Json)["skins"] is JsonArray { Count: > 0 });
 
         static List<ModelTriangle> Import(byte[] glb, LimbReader limbs, PieceFile.PicturesOfFile pictures = null)
         {
-            try { return ReadTriangles(glb, limbs, pictures); }
+            return Guarded(() => ReadTriangles(glb, limbs, pictures));
+        }
+
+        /// <summary>Whatever goes wrong in reading a damaged .glb is one kind of error.</summary>
+        static T Guarded<T>(Func<T> read)
+        {
+            try { return read(); }
             catch (Exception ex) when (ex is System.Text.Json.JsonException || ex is InvalidOperationException || ex is ArgumentException || ex is NullReferenceException ||
                                        ex is IndexOutOfRangeException || ex is FormatException || ex is OverflowException || ex is KeyNotFoundException)
             {
@@ -317,6 +323,11 @@ namespace U9Editor.Core
                             Texture = texture, Frame = frame, Flags = flags, Colour = colour,
                             Material = material, LastFrame = lastFrame, FrameRate = rate, FrameMode = frameMode, SeeThrough = (byte)seeThrough,
                         };
+                        // a normal of length 0, as some programs write them, would be "not a number" in the game's file
+                        var flat = Vector3.Cross(t.P1 - t.P0, t.P2 - t.P0);
+                        flat = flat.LengthSquared() > 0 ? Vector3.Normalize(flat) : Vector3.UnitZ;
+                        Vector3 Sound(Vector3 n) => nrm == null || float.IsFinite(n.X + n.Y + n.Z) ? n : flat;
+                        t = t with { N0 = Sound(t.N0), N1 = Sound(t.N1), N2 = Sound(t.N2) };
                         if (nrm == null)
                         {
                             var fn = Vector3.Normalize(Vector3.Cross(t.P1 - t.P0, t.P2 - t.P0));

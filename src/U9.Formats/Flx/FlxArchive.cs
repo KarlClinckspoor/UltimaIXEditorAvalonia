@@ -107,7 +107,7 @@ namespace U9.Formats.Flx
                 uint off = BinaryPrimitives.ReadUInt32LittleEndian(dir.AsSpan(i * 8));
                 uint len = BinaryPrimitives.ReadUInt32LittleEndian(dir.AsSpan(i * 8 + 4));
                 var s = new Slot();
-                if (off != 0)
+                if (off != 0 && len != 0)           // some tools give an empty slot the place of the next record
                 {
                     if (off < dirEnd || off + (long)len > length)
                         throw new InvalidDataException($"FLX record {i} (offset {off}, length {len}) lies outside the data area");
@@ -223,11 +223,13 @@ namespace U9.Formats.Flx
             if (preserve)
             {
                 var pending = new List<int>();
+                // a place that several slots name keeps what is there: one that changes moves away
+                var shared = Enumerable.Range(0, count).Where(i => slots[i].SourceOffset != 0 && Has(i)).GroupBy(i => slots[i].SourceOffset).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
                 for (int i = 0; i < count; i++)
                 {
                     var s = slots[i];
                     if (!Has(i)) continue;
-                    if (s.SourceOffset != 0 && LengthOf(i) <= s.SourceLength) offsets[i] = s.SourceOffset;
+                    if (s.SourceOffset != 0 && LengthOf(i) <= s.SourceLength && (s.Replaced == null || !shared.Contains(s.SourceOffset))) offsets[i] = s.SourceOffset;
                     else pending.Add(i);
                 }
                 end = Math.Max(dirEnd, sourceDataEnd);
@@ -289,9 +291,11 @@ namespace U9.Formats.Flx
             output.Write(dir);
 
             regions.Sort((x, y) => x.Offset.CompareTo(y.Offset));
-            long pos = dirEnd;
+            long pos = dirEnd, before = -1;
             foreach (var r in regions)
             {
+                if (preserve && r.Hole == null && r.Offset == before && r.Offset + LengthOf(r.Index) == pos) continue;      // the record the slot before it has too
+                before = r.Hole == null ? r.Offset : -1;
                 if (r.Offset < pos)
                     throw new InvalidOperationException($"FLX layout overlaps at offset {r.Offset}");
                 WriteZeros(output, r.Offset - pos);

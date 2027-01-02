@@ -173,8 +173,12 @@ namespace U9Editor.Core
     {
         static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
+        /// <summary>The file with the quests of one game folder. Until there is one, the list for all games of older versions is read.</summary>
+        public static string PathFor(string editorFolder, string gameRoot) => Path.Combine(editorFolder, "quests", RecoveryCopies.NameFor(gameRoot) + ".json");
+
         public static List<Quest> Load(string path)
         {
+            if (!File.Exists(path)) path = Path.Combine(Path.GetDirectoryName(path), "..", "quests.json");
             if (!File.Exists(path)) return new();
             try { return JsonSerializer.Deserialize<List<Quest>>(File.ReadAllText(path), Options) ?? new(); }
             catch (JsonException e) { throw new InvalidDataException($"{path} cannot be read: {e.Message}"); }

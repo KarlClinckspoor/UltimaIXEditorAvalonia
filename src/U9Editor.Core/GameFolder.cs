@@ -23,7 +23,15 @@ namespace U9Editor.Core
     public sealed class GameFolder
     {
         public string Root { get; }
-        public string StaticFolder => Path.Combine(Root, "static");
+        public string StaticFolder => Sub(Root, "static");
+
+        /// <summary>A folder of the game, whatever its name's capitals: a game copied from Windows can have them on Linux.</summary>
+        public static string Sub(string root, string name)
+        {
+            string plain = Path.Combine(root, name);
+            if (Directory.Exists(plain) || !Directory.Exists(root)) return plain;
+            return Directory.EnumerateDirectories(root, name, new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }).FirstOrDefault() ?? plain;
+        }
 
         GameFolder(string root) { Root = root; }
 
@@ -31,9 +39,9 @@ namespace U9Editor.Core
         public static GameFolder TryOpen(string path)
         {
             if (string.IsNullOrEmpty(path)) return null;
-            string s = Path.Combine(path, "static");
+            string s = Sub(path, "static");
             if (!Directory.Exists(s)) return null;
-            if (!Directory.EnumerateFiles(s, "terrain.*").Any()) return null;
+            if (!Directory.EnumerateFiles(s, "terrain.*", new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }).Any()) return null;
             return new GameFolder(Path.GetFullPath(path));
         }
 

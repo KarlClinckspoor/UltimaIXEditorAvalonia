@@ -50,7 +50,7 @@ their own Save, undo and redo.
 | What you change | File |
 |---|---|
 | Objects | `static/fixed.N`, `runtime/nonfixed.N` (N is the map) |
-| Terrain, water height | `static/terrain.N` |
+| Terrain, water height | `static/terrain.N`, and the far view in `static/texture8.N` and `static/texture16.N` |
 | Trigger scripts, map links, scenes | `static/TRIGGERS.FLX` |
 | Books, plaques, signs | `static/BOOKS-EN.FLX` |
 | Object types | `static/TYPES.DAT` |
@@ -63,8 +63,9 @@ their own Save, undo and redo.
 | New maps | `static/terrain.N`, `static/fixed.N`, `runtime/nonfixed.N` |
 | Where a new game starts | `u9.exe.patches.json`, never `u9.exe` itself |
 | Conversations (Linux port) | `mods/<mod>/dialogue/*.txt` |
-| Models | `static/sappear.flx` |
-| Animations (`u9 anim-import` only) | `static/anim.flx` |
+| Models | `static/sappear.flx`, and their sizes in `static/dimension.dat` |
+| [Pieces of your own](#adding-a-piece-from-blender) | the files for models and types, `static/bitmap16.flx`, `bitmapsh.flx`, `bitmapC.flx`, `sdInfo16.flx`, `sdInfo.flx`, `sdInfoC.flx`, and `u9editor-pieces.json`, which only the editor reads |
+| Animations (the object viewer's tab Change, `u9 anim-import`) | `static/anim.flx` |
 | Dialogue | `static/text.flx`; a replaced voice `sound/Speech.flx` |
 | Creatures' numbers | `runtime/NPC.FLX` |
 | Weapons, armour, natural attacks, multipliers | `u9.exe.patches.json`, never `u9.exe` itself |
@@ -127,8 +128,8 @@ the minutes between copies (0 for none) and how many are kept (20).
 **Units.** X and Y are terrain points: X runs east, Y north, and Y 0 is the south edge. (Y is what older versions called Row.) Z is the height, in object units: 128
 of them are one point sideways, and 4 are one step of terrain height.
 
-**The menus.** Map is about the map that is open (a new one, its water), Game about what holds for all maps: characters,
-dialogue, conversations, scripts, combat, the object viewer and how a new game begins. Window has the sections.
+**The menus.** Map is about maps: a new one and the water of the open one, and lists of all maps, such as Check for problems, Keys and locks and All map links.
+Game is about the rest of the game: characters, dialogue, conversations, scripts, combat, the object viewer and how a new game begins. Window has the sections.
 
 ### Arranging the sections
 
@@ -297,7 +298,7 @@ A tick changes all selected objects and is one undo step.
 
 - A click picks the whole group. Click again on one piece to pick it alone.
 - Grouping a group with more objects makes one larger group. **Shift+G** or **Take apart** ends it; the objects stay where they are.
-- A copy of a whole group is a group too.
+- A copy of a whole group is a group too, also when it is pasted.
 
 Groups are only for the editor; the game does not know them. Ctrl+S saves them in `u9editor-groups.json` in the game folder. Making a group
 and taking it apart cannot be undone with Ctrl+Z.
@@ -556,7 +557,7 @@ of the text mod picked under Conversations).
 Pick a flag at the left to see what uses it. **Everything**, **People**, **Things and places** and **Items** choose what is listed: people with all they set and ask for, and
 items that are given, taken or asked for in the same step or script. A double-click, or **Go there**, goes to the object, or opens the conversation at that line.
 
-A quest is a name for some flags and what belongs to them. The editor keeps your quests for itself; nothing of them goes into the game.
+A quest is a name for some flags and what belongs to them. The editor keeps your quests for itself, for each game folder on its own; nothing of them goes into the game.
 
 - **New quest**, then its name. Pick a flag and press **Put into the quest**. Under **Often together with** stand up to six flags that are used in the same places as that one;
   **Put these in too** takes them along.
@@ -1022,7 +1023,7 @@ Good to know:
 
 - A doorway needs a wall at least two squares long.
 - Leave one square free between two rooms side by side.
-- A piece you move, exchange or delete by hand stays as you left it when you paint on.
+- A piece you move, exchange or delete by hand stays as you left it when you paint on. So does a locked one, and what takes the place of a hidden piece is hidden too.
 - Rooms are remembered in `u9editor-rooms.json` in the game folder. The game does not read it. Without it the pieces stay, but the
   tool no longer knows them as a room.
 - Right-click a piece > **Select the whole room** selects all its pieces. They move, turn, copy and delete as one.
@@ -1390,7 +1391,7 @@ empty type, model and texture number of its own.
 - **Take it out** frees its numbers again, once none of it is on a map.
 - The game has room for 338 new types, 4,236 models and 1,400 pictures.
 
-The first save keeps copies of the game's texture files, about 630 MB. A mod (File > Export changes as mod) holds only what is new, often less than 100 KB. Two mods with
+The first save keeps copies of the game's texture files, about 630 MB, and needs as much again while it writes: 1.3 GB of free space. A mod (File > Export changes as mod) holds only what is new, often less than 100 KB. Two mods with
 pieces go together unless they took the same number, which the mod manager says; the numbers are picked by the name, so that is rare.
 
 From the command line, `u9 piece-add GAME FOLDER` adds every `.glb` of a folder at once, and reads again those that are there. There the pictures must be PNG.
@@ -1453,7 +1454,7 @@ Wine program.
 
 The menu also sets how the game starts:
 
-- **Invulnerable** (on unless you turn it off) and **Start flying**.
+- **Invulnerable** (on unless you turn it off) and **Start flying**, for **Play from here**. **Play from the start** has them with U9GL only.
 - **With text mods** (on unless you turn it off; Linux port only, with the original and the rebuilt program) loads the text mods in the game's `mods` folder, or in the
   folder you choose with **Where the text mods are…**. **Text mods from the game's own folder again** goes back to the
   game's `mods` folder. The status bar reports problems in the mods. With text mods on, the port keeps its saved games in a folder of their own,
@@ -1555,6 +1556,7 @@ takes it out:
 | `InvisibilityRunning` | while an invisibility spell worked | the spell is over; without the repair it may never end |
 | `PoisonEdge` | while poisoned; `save-info` says whether the game can load it | the green edge of the screen is gone; the poison itself goes on (1 health every 8 seconds) until it is used up or cured |
 | `UsedDoor` | after `save-move` to another map | the door it made is gone |
+| `WaitingDoor` | after `save-move` to another map, before the Avatar has gone there | the door is gone and the Avatar stays. Only repaired when you name it |
 | `WizardEye` | while the Wizard Eye flew | the mouse works in the world again |
 | `ShipUnderWay` | while a ship was under way | the ship lies still and does not take the controls. Only repaired when you name it: leave it when the Avatar was steering |
 
@@ -1594,11 +1596,11 @@ files you edited, and the editor says so.
 
 ### The mod manager
 
-The U9 Mod Manager is a separate program. Start it with `dotnet run --project src/U9ModManager`.
+The U9 Mod Manager is a separate program: `U9ModManager`, beside the editor. (From the source: `dotnet run --project src/U9ModManager`.)
 
 1. **Add game folder…** picks the game.
-2. On the **Mods** tab, **Import…** adds `.u9mod` files to the library. Tick the mods to use and order them with **Up** and
-   **Down**. The plan on the right says what will happen.
+2. On the **Mods** tab, **Import…** adds `.u9mod` files to the library. Tick the mods to use. The plan on the right says what will happen.
+   **Up** and **Down** change only how the list reads: mods that go together give the same game in any order, and others are refused.
 3. **Apply** writes them, all or nothing. **The original game** takes all mods out. **Play** starts the game.
 
 - Two mods may change the same file. Their changes are merged part by part: a record, a field, a terrain point, a chunk of
@@ -1647,7 +1649,9 @@ F1 opens this manual, in the main window and in the script, dialogue, combat and
 | Ctrl+R | replace the type of the selected objects |
 | G, Shift+G | group the selected objects, take the group apart |
 | Ctrl+D, Delete | copy, delete |
-| Ctrl+C, Ctrl+V | copy as prefab, paste prefab |
+| Ctrl+C, Ctrl+X, Ctrl+V | copy, cut, paste where you click |
+| Ctrl+Shift+V | paste in the same place |
+| Ctrl+Shift+D | repeat in a row |
 | Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z | undo, redo |
 | Enter, Backspace | build the wall, floor, room or highway; remove its last point |
 | Esc | stop what is under way, or clear the selection |
@@ -1663,8 +1667,10 @@ next match and Esc closes the window.
 ## Start options
 
 ```
-dotnet run --project src/U9Editor.App -- --gamedata gamedata --map 9
+U9Editor --gamedata gamedata --map 9
 ```
+
+From the source, write `dotnet run --project src/U9Editor.App --` in place of `U9Editor`.
 
 | Option | Does |
 |---|---|
@@ -1705,11 +1711,13 @@ graphics card.
 
 ## The command line
 
-`u9` does much of this without the window, for use in scripts:
+`u9`, beside the editor, does much of this without the window, for use in scripts:
 
 ```
-dotnet src/U9Editor.Cli/bin/Debug/net10.0/u9.dll objects gamedata 9 --type 2894
+u9 objects gamedata 9 --type 2894
 ```
+
+From the source, write `dotnet src/U9Editor.Cli/bin/Debug/net10.0/u9.dll` in place of `u9`.
 
 Without arguments it lists every command with its options. The commands that write change the game folder and keep `.orig`
 copies, as the editor does.
@@ -1721,6 +1729,8 @@ copies, as the editor does.
 | Kit building | `kit`, `wall`, `floor`, `room`, `rooms`, `join`, `ends` |
 | Another type in the place of one | `replace` |
 | What will not work in the game | `check` |
+| What differs from the original game | `changes` |
+| Keys and locks, shops, story flags | `keys`, `shops`, `flags` |
 | Jumps and running times | `way` |
 | An adventure of its own | `new-map`, `start`, `start-items`, `character`, `sample` (builds Lantern Isle) |
 | Conversations | `conversation` (checks files for the Linux port) |
@@ -1763,11 +1773,7 @@ u9 character <gamedata> 91 home <map> <x> <row> <z>
 `export-web` converts maps for the WebGL viewer in UltimaCartographer and prints how big they are: Britannia alone is 73 MB,
 of which 37 MB are model textures 128 pixels wide.
 
-`u9mod` is the mod manager on the command line; `u9mod help` lists its commands:
-
-```
-dotnet run --project src/U9ModManager.Cli -- help
-```
+`u9mod`, also beside the editor, is the mod manager on the command line; `u9mod help` lists its commands. (From the source: `dotnet run --project src/U9ModManager.Cli -- help`.)
 
 ## When something is wrong
 
@@ -1783,4 +1789,5 @@ dotnet run --project src/U9ModManager.Cli -- help
 - **An imported body does not move:** the file had no armature of the game's. Export the armature along with the body, and keep its name.
 - **A game started with Play from here stopped:** the status bar names the log of that run.
 - **The editor or the computer stopped before you saved:** start the editor again and take the [recovery copy](#recovery-copies) it offers.
-- **To undo everything ever saved:** put the `.orig` files in place of the changed ones, and delete `u9.exe.patches.json`.
+- **To undo everything ever saved:** put the `.orig` files in place of the changed ones. Then delete `u9.exe.patches.json`, `u9editor-pieces.json`, `u9editor-groups.json`,
+  `u9editor-rooms.json`, the files of new maps (their number has no `.orig`) and your text mods in `mods`. **Map > What I changed** (F9) lists all that differs.

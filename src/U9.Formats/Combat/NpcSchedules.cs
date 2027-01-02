@@ -126,7 +126,7 @@ namespace U9.Formats.Combat
         public IReadOnlyDictionary<int, IReadOnlyList<NpcSchedule>> All => all;
         public IReadOnlyList<NpcSchedule> Of(int npc) => all.TryGetValue(npc, out var s) ? s : Array.Empty<NpcSchedule>();
         /// <summary>An NPC's record as stored; null without one.</summary>
-        public byte[] Record(int npc) => flx.Has(npc) ? flx.Read(npc) : null;
+        public byte[] Record(int npc) => npc >= 0 && npc < flx.Count && flx.Has(npc) ? flx.Read(npc) : null;
 
         public void Put(int npc, byte[] record)
         {

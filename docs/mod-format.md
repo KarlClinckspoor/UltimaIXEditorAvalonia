@@ -28,7 +28,7 @@ fetches U9GL. Both use `src/U9.Mods`. The design follows the Underworld editor's
    code in memory, not the file, so it loads into the copy as into `u9.exe` (seen in the game: Lantern Isle, whose mod patches the
    program, with U9GL 0.6.0 under Wine). A patch may not touch the code U9GL checks before it hooks the game (its build signature
    sites); such a mod is refused.
-6. **Mods stack.** Several mods are active at once, in an order. Two mods may change the same file:
+6. **Mods stack.** Several mods are active at once. Their order makes no difference. Two mods may change the same file:
    - FLX archives (`TRIGGERS.FLX`, `BOOKS-EN.FLX`, `sappear.flx`...) record by record. `NPC.FLX` keeps every NPC in one
      record, so that one goes field by field (four bytes, or the whole name);
    - `TYPES.DAT` field by field;

@@ -17,7 +17,7 @@ namespace U9Editor.Core.Tests
         [Fact]
         public void MoonglowExportIsSoundAndRepeatable()
         {
-            var g = GameFolder.FindNear(AppContext.BaseDirectory);
+            var g = TestGame.Folder();
             Assert.SkipWhen(g == null, "Ultima IX game data not found");
             string a = Path.Combine(Path.GetTempPath(), "u9web-" + Guid.NewGuid().ToString("N")), b = a + "-again";
             try
@@ -105,7 +105,7 @@ namespace U9Editor.Core.Tests
         [Fact]
         public void LocalWaterFollowsTheGame()
         {
-            var g = GameFolder.FindNear(AppContext.BaseDirectory);
+            var g = TestGame.Folder();
             Assert.SkipWhen(g == null, "Ultima IX game data not found");
             var types = U9.Formats.Models.TypeTable.Load(Directory.EnumerateFiles(g.StaticFolder, "types.dat", new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }).First());
             var nf = ObjectMap.Load(Directory.EnumerateFiles(Path.Combine(g.Root, "runtime"), "nonfixed.9", new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }).First(), ObjectFileKind.Nonfixed);
@@ -125,7 +125,7 @@ namespace U9Editor.Core.Tests
         [Fact]
         public void ScaleFollowsTheGame()
         {
-            var g = GameFolder.FindNear(AppContext.BaseDirectory);
+            var g = TestGame.Folder();
             Assert.SkipWhen(g == null, "Ultima IX game data not found");
             var nf = ObjectMap.Load(Directory.EnumerateFiles(Path.Combine(g.Root, "runtime"), "nonfixed.9", new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }).First(), ObjectFileKind.Nonfixed);
             Assert.Equal(1038, nf.Objects.Count(o => nf.ScaleOf(o) != (100, 100, 100)));

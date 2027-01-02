@@ -233,6 +233,14 @@ namespace U9.Mods
                     if (OperatingSystem.IsLinux() && Path.GetFileName(to) is "u9linux" or "u9mods")
                         File.SetUnixFileMode(to + Fresh, File.GetUnixFileMode(to + Fresh) | UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute);
                 }
+                foreach (string changed in ChangedFiles(root))
+                {
+                    string place = Path.Combine(root, changed), mine = place + ".changed";
+                    if (!put.TryGetValue(place, out var with) || File.ReadAllBytes(place).AsSpan().SequenceEqual(with)) continue;
+                    for (int n = 2; File.Exists(mine); n++) mine = $"{place}.changed-{n}";
+                    File.Copy(place, mine);
+                    said.Add($"{changed} had been changed; that version is now {Path.GetFileName(mine)}.");
+                }
                 if (keepGlide) { File.Move(own, Path.Combine(root, Glide + Kept)); said.Add($"The {Glide} that was there is now {Glide + Kept}."); }
                 if (sound != null) { File.Move(sound, Path.Combine(root, Sound + Kept)); said.Add($"U9GL is set aside: its {Sound} is now {Sound + Kept}."); }
                 // the notes first: with them and the list, a broken off installation can be taken away

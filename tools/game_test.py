@@ -61,12 +61,17 @@ def intro_hidden(game):
 
 
 def uninstall(game, backup):
+    if not backup.exists():
+        print(f"Nothing to undo: no {backup}. A U9GL that this script did not put there stays.")
+        return
     w.stop_game()
     for name in ("dsound.dll",):
         p = w.find_file(game, name)
         if p.exists():
             p.unlink()
     shutil.rmtree(game / "u9gl", ignore_errors=True)
+    if (backup / "u9gl").exists():
+        (backup / "u9gl").rename(game / "u9gl")
     hidden = intro_hidden(game)
     if hidden.exists():
         hidden.rename(hidden.with_name(hidden.name[:-len(HIDDEN)]))
@@ -115,6 +120,8 @@ def main():
         backup.mkdir()
         w.copy(w.find_file(game, "Options.ini"), backup / "Options.ini")
         w.copy(w.find_file(game, "default.kmp"), backup / "default.kmp")
+        if (game / "u9gl").exists():
+            (game / "u9gl").rename(backup / "u9gl")  # somebody's own, with its settings
     (game / "u9gl").mkdir(exist_ok=True)
     for f in ("u9log.dll", "dsound.dll"):
         w.copy(out / f, game / "u9gl" / f)

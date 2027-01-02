@@ -45,7 +45,7 @@ namespace U9Editor.Core.Tests
         [InlineData(true)]
         public void The_maps_of_the_game(bool all)
         {
-            string root = GameFolder.FindNear(AppContext.BaseDirectory)?.Root;
+            string root = TestGame.Folder()?.Root;
             Assert.SkipWhen(root == null, "Ultima IX game data not found");
             var links = new MapLinks(TriggerScripts.Load(GamePaths.Find(root, "static/triggers.flx")), n => GamePaths.Find(root, $"runtime/nonfixed.{n}") is { } f && File.Exists(f) ? ObjectMap.Load(f, ObjectFileKind.Nonfixed) : null);
             var ways = Enumerable.Range(0, 256).SelectMany(links.From).ToList();

@@ -47,9 +47,9 @@ namespace U9Editor.Cli
                 foreach (var (kind, path) in new[] { (ObjectFileKind.Fixed, $"static/fixed.{m.Number}"), (ObjectFileKind.Nonfixed, $"runtime/nonfixed.{m.Number}") })
                     if (GamePaths.Find(game.Root, path) is { } p && File.Exists(p)) on.UnionWith(ObjectMap.Load(p, kind).Objects.Select(o => o.Type));
             var (ed, fixedPath, nonfixedPath) = MapFiles.Open(game, place != null ? (int)place[0] : game.Maps()[0].Number, Console.WriteLine);
-            ed.Types ??= U9.Formats.Models.TypeTable.Load(GamePaths.Find(game.Root, "static/types.dat"));
+            ed.Types ??= U9.Formats.Models.TypeTable.Load(Program.Need(game, "static/types.dat"));
             ed.TypeNames ??= TypeNames.Load(GamePaths.Find(game.Root, "static/typename.flx"));
-            using var models = new ModelStore(GamePaths.Find(game.Root, "static/sappear.flx"));
+            using var models = new ModelStore(Program.Need(game, "static/sappear.flx"));
             using var textures = new TextureStore(game.StaticFolder);
             (ed.ModelFile, ed.TextureFile, ed.Pieces) = (models, textures, new OwnPieces(game.Root));
             foreach (string f in files)

@@ -264,14 +264,24 @@ namespace U9.Mods
             }
             // the new contents beside their targets, then the journal, then the renames
             var steps = new List<(string Temp, string Target)>();
+            void Beside(string temp, byte[] content)
+            {
+                try { WriteThrough(temp, content); }
+                catch
+                {
+                    // nothing has changed yet, and a full disk must not stay full of what nobody will use
+                    foreach (var s in steps) try { File.Delete(s.Temp); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+                    throw;
+                }
+            }
             foreach (var kv in want)
             {
                 string target = GamePaths.Find(Root, kv.Key) ?? GamePaths.PlaceFor(Root, kv.Key);
                 if (File.Exists(target) && SameBytes(target, kv.Value)) continue;
                 string temp = target + NewSuffix;
                 Directory.CreateDirectory(Path.GetDirectoryName(temp));      // a text mod's folder is new
-                WriteThrough(temp, kv.Value);
                 steps.Add((temp, target));
+                Beside(temp, kv.Value);
             }
             byte[] modExe = null;
             if (plan.ExePatches.Count > 0)
@@ -280,8 +290,8 @@ namespace U9.Mods
                 ExePatches.Apply(modExe, plan.ExePatches);
                 if (largeAddressAware) ExePatches.SetLargeAddressAware(modExe);
                 string exeTemp = Path.Combine(Root, GamePaths.ModdedExe + NewSuffix);
-                WriteThrough(exeTemp, modExe);
                 steps.Add((exeTemp, Path.Combine(Root, GamePaths.ModdedExe)));
+                Beside(exeTemp, modExe);
             }
             var next = new State { ExeCopy = modExe != null };
             next.Active.AddRange(mods.Select(m => (m.Id, m.Version, m.Name)));

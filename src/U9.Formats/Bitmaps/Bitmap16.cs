@@ -56,9 +56,10 @@ namespace U9.Formats.Bitmaps
             if ((uint)frame >= (uint)count) throw new ArgumentOutOfRangeException(nameof(frame));
             if (BinaryPrimitives.ReadUInt16LittleEndian(r.Slice(6)) != 0)
                 throw new InvalidDataException("Compressed bitmap16 records are not supported");
+            if (0x18L + frame * 8L > record.Length) throw new InvalidDataException($"The picture is damaged: it has no frame {frame}.");
             int fo = (int)BinaryPrimitives.ReadUInt32LittleEndian(r.Slice(0x10 + frame * 8));
             int fl = (int)BinaryPrimitives.ReadUInt32LittleEndian(r.Slice(0x14 + frame * 8));
-            if (fo < 0 || fo + fl > record.Length || fl < 0x14) throw new InvalidDataException($"Frame {frame} lies outside the record");
+            if (fo < 0 || (long)fo + fl > record.Length || fl < 0x14) throw new InvalidDataException($"Frame {frame} lies outside the record");
             var f = r.Slice(fo, fl);
             int w = (int)BinaryPrimitives.ReadUInt32LittleEndian(f.Slice(4));
             int h = (int)BinaryPrimitives.ReadUInt32LittleEndian(f.Slice(8));

@@ -15,7 +15,7 @@ namespace U9Editor.Core.Tests
         /// <summary>Earth with its trigger scripts read from a copy in a temporary folder (saving writes there, never to the game).</summary>
         static MapEditor Earth(out string dir)
         {
-            var g = GameFolder.FindNear(AppContext.BaseDirectory);
+            var g = TestGame.Folder();
             Assert.SkipWhen(g == null, "Ultima IX game data not found");
             var opt = new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive };
             dir = Path.Combine(Path.GetTempPath(), $"u9scenes-{Guid.NewGuid():N}");
@@ -173,7 +173,7 @@ namespace U9Editor.Core.Tests
         [Fact]
         public void ScriptTextReadsBackEveryShippedScript()
         {
-            var g = GameFolder.FindNear(AppContext.BaseDirectory);
+            var g = TestGame.Folder();
             Assert.SkipWhen(g == null, "Ultima IX game data not found");
             var scripts = TriggerScripts.Load(Directory.EnumerateFiles(g.StaticFolder, "triggers.flx", new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }).First());
             int n = 0;

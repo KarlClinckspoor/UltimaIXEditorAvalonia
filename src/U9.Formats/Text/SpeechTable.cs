@@ -47,6 +47,7 @@ namespace U9.Formats.Text
             var head = new byte[0x80];
             f.ReadExactly(head);
             int count = BinaryPrimitives.ReadInt32LittleEndian(head.AsSpan(0x50));
+            if (count < 0 || 0x80 + 8L * count > f.Length) throw new InvalidDataException("The file of voices is damaged: its list of clips does not fit in it.");
             var dir = new byte[8 * count];
             f.ReadExactly(dir);
             var list = new List<SpeechClip>();
@@ -81,11 +82,12 @@ namespace U9.Formats.Text
             int count = BinaryPrimitives.ReadInt32LittleEndian(head.AsSpan(0x50));
             if (record < 0 || record >= count) return null;
             var e = new byte[8];
-            f.Position = 0x80 + 8 * record;
+            f.Position = 0x80 + 8L * record;
             f.ReadExactly(e);
             uint off = BinaryPrimitives.ReadUInt32LittleEndian(e);
             int len = BinaryPrimitives.ReadInt32LittleEndian(e.AsSpan(4));
             if (off == 0 || len <= 0) return null;
+            if (off + (long)len > f.Length) throw new InvalidDataException($"The file of voices is damaged: clip {record} is not whole.");
             var b = new byte[len];
             f.Position = off;
             f.ReadExactly(b);

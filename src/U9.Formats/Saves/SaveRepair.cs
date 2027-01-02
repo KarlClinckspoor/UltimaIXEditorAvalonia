@@ -35,6 +35,8 @@ namespace U9.Formats.Saves
         PoisonEdge,
         /// <summary>A door this program put on another map to move the Avatar is still there, and would take them away again.</summary>
         UsedDoor,
+        /// <summary>Such a door is on the map the Avatar is on: it takes them to another map when they step on it, at once when they stand there. As it should be until they have gone.</summary>
+        WaitingDoor,
         /// <summary>Saved while the Wizard Eye flew: its story flag stays set, and the mouse does nothing in the world until the spell is cast again and ends.</summary>
         WizardEye,
         /// <summary>A ship under way on the Avatar's map: after loading, the game hands it to the player, whoever steered it. As it should be when that was the Avatar.</summary>
@@ -245,7 +247,7 @@ namespace U9.Formats.Saves
         }
 
         /// <summary>Whether a fault is taken out only when named: this one can be as it should be.</summary>
-        public static bool OnlyWhenNamed(SaveFault f) => f == SaveFault.ShipUnderWay;
+        public static bool OnlyWhenNamed(SaveFault f) => f is SaveFault.ShipUnderWay or SaveFault.WaitingDoor;
 
         /// <summary>The game takes a ship with this flag for the one the player steers when it loads it (0x622750).</summary>
         List<MapObject> ShipsUnderWay(ObjectMap here) => here.Objects.Where(o => (o.Flags & InUse) != 0 && o.Type is > 0 and < CharacterCount && Raw2(o.Type)[Controller] == ShipController).ToList();
@@ -270,6 +272,16 @@ namespace U9.Formats.Saves
             return false;
         }
 
+        /// <summary>The maps whose objects cannot be read: the saved game is damaged there, and its faults cannot be looked for.</summary>
+        public IReadOnlyList<int> DamagedMaps()
+        {
+            var bad = new List<int>();
+            foreach (var (map, bytes) in maps)
+                try { ObjectMap.Read(bytes, ObjectFileKind.Nonfixed); }
+                catch (Exception e) when (e is InvalidDataException or ArgumentException or IndexOutOfRangeException) { bad.Add(map); }
+            return bad;
+        }
+
         /// <summary>What in this saved game crashes the original game, or may.</summary>
         public IReadOnlyList<SaveFault> Faults()
         {
@@ -287,6 +299,7 @@ namespace U9.Formats.Saves
             if (InvisibilityRecords().Count > 0) l.Add(SaveFault.InvisibilityRunning);
             if (PoisonRecords().Count > 0) l.Add(SaveFault.PoisonEdge);
             if (UsedDoors().Count > 0) l.Add(SaveFault.UsedDoor);
+            if (HasWaitingDoor) l.Add(SaveFault.WaitingDoor);
             if (GetFlag(WizardEyeFlag) != 0) l.Add(SaveFault.WizardEye);
             if (HasShipUnderWay) l.Add(SaveFault.ShipUnderWay);
             return l;
@@ -322,6 +335,7 @@ namespace U9.Formats.Saves
                 case SaveFault.PoisonEdge: CutAll(PoisonRecords); break;
                 case SaveFault.CameraFlight: EndFlight(); break;
                 case SaveFault.UsedDoor: RemoveUsedDoors(); break;
+                case SaveFault.WaitingDoor: RemoveWaitingDoor(); break;
                 case SaveFault.WizardEye: SetFlag(WizardEyeFlag, 0); break;
                 case SaveFault.ShipUnderWay: StopShips(); break;
             }

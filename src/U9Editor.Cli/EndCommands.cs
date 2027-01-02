@@ -18,8 +18,8 @@ namespace U9Editor.Cli
         {
             var game = GameFolder.TryOpen(gamedata) ?? throw new IOException("not a game folder: " + gamedata);
             string F(string name) => Directory.EnumerateFiles(game.StaticFolder, name, Eo).First();
-            var types = TypeTable.Load(F("types.dat"));
-            using var sap = FlxArchive.Open(F("sappear.flx"));
+            var types = TypeTable.Load(Program.Need(game, "static/types.dat"));
+            using var sap = FlxArchive.Open(Program.Need(game, "static/sappear.flx"));
             if (Array.IndexOf(args, "--map") is >= 0 and int mi) return PrintMap(game, types, m => m < sap.Count ? sap.Read(m) : null, int.Parse(args[mi + 1], CultureInfo.InvariantCulture), args.Contains("--all"));
             var asked = args.Select(a => int.Parse(a, CultureInfo.InvariantCulture)).ToList();
             foreach (int type in asked.Count > 0 ? asked : Enumerable.Range(0, types.Count))
@@ -48,8 +48,8 @@ namespace U9Editor.Cli
         {
             var game = GameFolder.TryOpen(gamedata) ?? throw new IOException("not a game folder: " + gamedata);
             string F(string name) => Directory.EnumerateFiles(game.StaticFolder, name, Eo).First();
-            var types = TypeTable.Load(F("types.dat"));
-            using var sap = FlxArchive.Open(F("sappear.flx"));
+            var types = TypeTable.Load(Program.Need(game, "static/types.dat"));
+            using var sap = FlxArchive.Open(Program.Need(game, "static/sappear.flx"));
             var library = new PieceLibrary(types, m => m < sap.Count ? sap.Read(m) : null);
             string file = File(game, map);
             var target = ObjectMap.Load(file, ObjectFileKind.Fixed);

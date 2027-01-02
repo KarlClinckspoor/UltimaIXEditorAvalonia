@@ -11,7 +11,7 @@ public class NewGameItemsTests
     public void ThingsOfANewGameAreSetReadAndTakenBack()
     {
         string env = Environment.GetEnvironmentVariable("U9_GAMEDATA");
-        string game = !string.IsNullOrEmpty(env) && Directory.Exists(Path.Combine(env, "static")) ? env : GameFolder.FindNear(AppContext.BaseDirectory)?.Root;
+        string game = !string.IsNullOrEmpty(env) && Directory.Exists(Path.Combine(env, "static")) ? env : U9Editor.Core.Tests.TestGame.Folder()?.Root;
         Assert.SkipWhen(game == null, "Ultima IX game data not found");
         string root = Path.Combine(Path.GetTempPath(), "u9items-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);

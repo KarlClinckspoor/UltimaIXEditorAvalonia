@@ -16,7 +16,7 @@ namespace U9Editor.Core.Tests
     {
         static (MapEditor Ed, FaceFitting Fit, Func<int, (Vector3 Min, Vector3 Max)> Box) Open()
         {
-            string root = GameFolder.FindNear(AppContext.BaseDirectory)?.Root;
+            string root = TestGame.Folder()?.Root;
             Assert.SkipWhen(root == null, "Ultima IX game data not found");
             var t = TerrainMap.Load(GamePaths.Find(root, "static/terrain.9"));
             var fx = ObjectMap.Load(GamePaths.Find(root, "static/fixed.9"), ObjectFileKind.Fixed);

@@ -365,7 +365,7 @@ namespace U9Editor.App
         }
 
         /// <summary>The build height typed in the tab (object units), or null for "whatever is under the mouse".</summary>
-        int? KitFixedHeight => int.TryParse(KitHeight.Text?.Trim(), out int z) && z >= 0 ? z : null;
+        int? KitFixedHeight => int.TryParse(KitHeight.Text?.Trim(), out int z) && z is >= MapObject.MinZ and <= MapObject.MaxZ ? z : null;
 
         void OnKitHeight(object sender, RoutedEventArgs e) { View.WorkHeight = KitFixedHeight; RefreshEnds(); }
         void OnKitHeightKey(object sender, KeyEventArgs e)

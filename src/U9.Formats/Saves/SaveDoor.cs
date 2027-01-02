@@ -65,6 +65,16 @@ namespace U9.Formats.Saves
         /// <summary>The maps where a door of <see cref="LeaveThrough"/> is that the Avatar has gone through.</summary>
         List<int> UsedDoors() => maps.Where(m => m.Key != Map && Doors(ObjectMap.Read(m.Value, ObjectFileKind.Nonfixed)).Count > 0).Select(m => m.Key).ToList();
 
+        bool HasWaitingDoor => maps.TryGetValue(Map, out var here) && Doors(ObjectMap.Read(here, ObjectFileKind.Nonfixed)).Count > 0;
+
+        void RemoveWaitingDoor()
+        {
+            if (!HasWaitingDoor) return;
+            var map = ObjectMap.Read((byte[])maps[Map].Clone(), ObjectFileKind.Nonfixed);
+            RemoveDoors(map);
+            maps[Map] = map.ToBytes();
+        }
+
         void RemoveUsedDoors()
         {
             foreach (int m in UsedDoors())

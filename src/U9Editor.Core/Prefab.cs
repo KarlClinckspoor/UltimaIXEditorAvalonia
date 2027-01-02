@@ -50,6 +50,9 @@ namespace U9Editor.Core
         /// <summary>The scripts the objects' trigger properties named when copied, by slot.</summary>
         public Dictionary<int, TriggerOp[]> Scripts = new Dictionary<int, TriggerOp[]>();
 
+        /// <summary>The groups all of whose objects were copied, as places in <see cref="Objects"/>: the paste makes groups of them again.</summary>
+        public List<int[]> Groups = new List<int[]>();
+
         /// <summary>
         /// Objects a building's detector zone hides until the Avatar comes, copied without that zone: nothing would ever show
         /// them again, so their copies are visible. Counted when copied, not kept in files.
@@ -118,6 +121,7 @@ namespace U9Editor.Core
                     foreach (var sl in SlotsOf(po.Tree))
                         if (!p.Scripts.ContainsKey(sl.Slot) && ed.Scripts.IsUsed(sl.Slot)) p.Scripts[sl.Slot] = ed.Scripts[sl.Slot];
             }
+            p.Groups = ed.WholeGroups(list);
             var names = list.Where(o => !string.IsNullOrWhiteSpace(o.Name)).GroupBy(o => o.Name).OrderByDescending(g => g.Count()).Select(g => g.Key).Take(2).ToList();
             if (names.Count == 0) names.Add($"type {list[0].Source.Type}");
             p.Name = string.Join(", ", names) + (list.Count > 1 ? $" ({list.Count} objects)" : "");
@@ -137,7 +141,7 @@ namespace U9Editor.Core
         Prefab TurnedOnce()
         {
             int W = Width, H = Height;
-            var p = new Prefab { Name = Name, SourceMap = SourceMap, Width = H, Height = W, Margin = Margin, Scripts = Scripts, MadeVisible = MadeVisible };
+            var p = new Prefab { Name = Name, SourceMap = SourceMap, Width = H, Height = W, Margin = Margin, Scripts = Scripts, Groups = Groups, MadeVisible = MadeVisible };
             if (HasGround)
             {
                 p.Heights = new int[W * H];
@@ -224,6 +228,7 @@ namespace U9Editor.Core
             foreach (var kv in Scripts.OrderBy(k => k.Key))
                 scripts[kv.Key.ToString()] = new JsonArray(kv.Value.Select(op => (JsonNode)new JsonArray(op.Op, op.A, op.B)).ToArray());
             o["scripts"] = scripts;
+            if (Groups.Count > 0) o["groups"] = new JsonArray(Groups.Select(g => (JsonNode)new JsonArray(g.Select(i => (JsonNode)i).ToArray())).ToArray());
             return o;
         }
 
@@ -266,6 +271,7 @@ namespace U9Editor.Core
             if (n["scripts"] is JsonObject so)
                 foreach (var kv in so)
                     p.Scripts[int.Parse(kv.Key)] = kv.Value.AsArray().Select(op => new TriggerOp((ushort)(int)op[0], (ushort)(int)op[1], (ushort)(int)op[2])).ToArray();
+            if (n["groups"] is JsonArray gs) p.Groups = gs.Select(g => g.AsArray().Select(i => (int)i).Where(i => i >= 0 && i < p.Objects.Count).Distinct().ToArray()).Where(g => g.Length > 1).ToList();
             return p;
         }
 

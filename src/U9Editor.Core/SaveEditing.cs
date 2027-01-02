@@ -109,6 +109,7 @@ namespace U9Editor.Core
             SaveFault.InvisibilityRunning => "saved while an invisibility spell worked: it may never end after loading",
             SaveFault.PoisonEdge => g.PoisonStopsLoading ? "saved while poisoned: the game cannot load this" : "saved while poisoned: it loads, but the green edge of the screen is wrong",
             SaveFault.UsedDoor => "the door that moved the Avatar to another map is still there, and would take them away again",
+            SaveFault.WaitingDoor => "a door is there to take the Avatar to another map, at once if they stand at it: as it should be after moving them, until they have gone. Take it out if they are to stay",
             SaveFault.WizardEye => "saved while the Wizard Eye flew: the mouse does nothing in the world",
             SaveFault.ShipUnderWay => "a ship is under way: loading hands it to the player. Leave this if the Avatar was steering it",
             _ => f.ToString(),
@@ -250,8 +251,8 @@ namespace U9Editor.Core
                 if (!File.Exists(c)) copy = c;
             }
             string part = copy + ".part";
-            File.Copy(Path, part, true);
-            File.Move(part, copy);
+            try { File.Copy(Path, part, true); File.Move(part, copy); }
+            catch { U9.Formats.SafeFile.Drop(part); throw; }
             SafeFiles.Write(Path, now.Bytes);
             Written();
             return copy;
@@ -260,7 +261,7 @@ namespace U9Editor.Core
         /// <summary>Writes a new file, never over another one, and goes on with that.</summary>
         public void SaveAsNew(string path)
         {
-            using (var f = new FileStream(path, FileMode.CreateNew)) f.Write(now.Bytes);
+            U9.Formats.SafeFile.WriteNew(path, now.Bytes);
             Path = path;
             Written();
         }

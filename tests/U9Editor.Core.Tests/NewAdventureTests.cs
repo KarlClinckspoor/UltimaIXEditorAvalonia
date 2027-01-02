@@ -13,7 +13,7 @@ namespace U9Editor.Core.Tests
     /// <summary>What an adventure of its own needs: new maps and another start.</summary>
     public sealed class NewAdventureTests : IDisposable
     {
-        static readonly GameFolder game = GameFolder.FindNear(AppContext.BaseDirectory);
+        static GameFolder game => TestGame.Folder();
         readonly string root = Directory.CreateTempSubdirectory("u9new").FullName;
 
         public NewAdventureTests()

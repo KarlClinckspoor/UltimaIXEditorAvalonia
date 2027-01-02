@@ -344,7 +344,7 @@ namespace U9Editor.Core
         {
             var use = new JoinUse();
             var any = new System.IO.EnumerationOptions { MatchCasing = System.IO.MatchCasing.CaseInsensitive };
-            string folder = System.IO.Path.Combine(root, "static");
+            string folder = GameFolder.Sub(root, "static");
             foreach (string f in System.IO.Directory.EnumerateFiles(folder, "fixed.*", any).Where(f => int.TryParse(System.IO.Path.GetExtension(f).TrimStart('.'), out _)).OrderBy(f => f, StringComparer.Ordinal))
             {
                 if (stop.IsCancellationRequested) break;

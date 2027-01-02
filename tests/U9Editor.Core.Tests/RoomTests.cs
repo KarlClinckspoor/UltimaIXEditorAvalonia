@@ -173,7 +173,7 @@ namespace U9Editor.Core.Tests
         static string Root()
         {
             string env = Environment.GetEnvironmentVariable("U9_GAMEDATA");
-            string src = !string.IsNullOrEmpty(env) && Directory.Exists(Path.Combine(env, "static")) ? env : GameFolder.FindNear(AppContext.BaseDirectory)?.Root;
+            string src = !string.IsNullOrEmpty(env) && Directory.Exists(Path.Combine(env, "static")) ? env : TestGame.Folder()?.Root;
             Assert.SkipWhen(src == null, "Ultima IX game data not found");
             return src;
         }
@@ -233,6 +233,28 @@ namespace U9Editor.Core.Tests
             ed.ChangeRoom(Only(ed).Painted(Room.Rectangle((0, 0), (1, 1)), true), "erase");
             Assert.Empty(ed.Rooms());
             Assert.DoesNotContain(ed.Fixed.Objects, o => o.Z == 9000);
+        }
+
+        [Fact]
+        public void A_locked_wall_stays_and_a_hidden_one_stays_hidden()
+        {
+            var ed = Editor(Root());
+            ed.ChangeRoom(Free(Brick, 0, (0, 0), (3, 3)), "room");
+            var first = Only(ed);
+            var goes = first.Pieces.Keys.Except(first.Painted(new[] { (4, 0), (4, 1) }, false) is var next && next.Plan() is { } plan ? plan.Where(p => p.Value.Type == first.Pieces.GetValueOrDefault(p.Key)?.Type).Select(p => p.Key) : []).ToList();
+            var (locked, other) = (ed.Objects.Of(first.Pieces[goes[0]]), first.Pieces.Keys.Except(goes).ToList());
+            locked.Locked = true;
+            ed.ChangeRoom(next, "paint");
+            Assert.False(locked.Source.Removed);
+            Assert.Contains(goes[0], Only(ed).Loose);
+            locked.Locked = false;
+            // a tile of another look in the place of a hidden one is hidden too
+            var now = Only(ed);
+            var tile = other.First(k => now.Family.Of(now.Family.Piece(now.Pieces[k].Type).Role).Count() > 1);
+            ed.Objects.Of(now.Pieces[tile]).PutAway = true;
+            ed.ChangeRoom(now.With(tile, now.Family.Of(now.Family.Piece(now.Pieces[tile].Type).Role).First(p => p.Type != now.Pieces[tile].Type).Type), "another");
+            Assert.NotEqual(now.Pieces[tile], Only(ed).Pieces[tile]);
+            Assert.True(ed.Objects.Of(Only(ed).Pieces[tile]).PutAway);
         }
 
         [Fact]

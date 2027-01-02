@@ -31,7 +31,17 @@ namespace U9Editor.App
         /// <summary>Whether it takes the height that is left, as lists do; otherwise it is as high as what it holds.</summary>
         public bool Fill { get; set; }
         /// <summary>The least height of what a filling section holds.</summary>
-        public double Least { get; set; } = 220;
+        public double Least
+        {
+            get => least;
+            set
+            {
+                if (least == value) return;
+                least = value;
+                (Parent as Layoutable)?.InvalidateMeasure();
+            }
+        }
+        double least = 220;
         /// <summary>The height the user gave a filling section; 0 for what is left.</summary>
         public double Wanted { get; set; }
         /// <summary>When it was last opened, for which ones to fold when there is no room.</summary>

@@ -79,7 +79,9 @@ namespace U9.Formats.Models
         /// The places a model marks for something else, such as its flames (0x32): the right-angled corners of the mount
         /// faces with that number (+0x7A), in model space.
         /// </summary>
-        public static List<Vector3> Marks(byte[] r, int number)
+        public static List<Vector3> Marks(byte[] r, int number) => DamagedFile.Guard("model", () => MarksIn(r, number));
+
+        static List<Vector3> MarksIn(byte[] r, int number)
         {
             var found = new List<Vector3>();
             if (!IsModel(r)) return found;
@@ -145,16 +147,21 @@ namespace U9.Formats.Models
         static Vector3 V3(byte[] r, int o) => new Vector3(F(r, o), F(r, o + 4), F(r, o + 8));
 
         /// <summary>The ids of the model's limbs, in file order.</summary>
-        public static int[] LimbIds(byte[] r)
+        public static int[] LimbIds(byte[] r) => DamagedFile.Guard("model", () => LimbIdsIn(r));
+
+        static int[] LimbIdsIn(byte[] r)
         {
             if (!IsModel(r)) return Array.Empty<int>();
+            if (U32(r, 0) is < 0 or > 10000) throw new InvalidDataException("The model is damaged: it has too many limbs.");
             var ids = new int[U32(r, 0)];
             for (int m = 0; m < ids.Length; m++) ids[m] = U32(r, U32(r, 0x90 + 4 * (m * (U32(r, 4) + 1))));
             return ids;
         }
 
         /// <summary>The limbs with their places on the limb each hangs on; empty when it is no model.</summary>
-        public static Dictionary<int, Vector3> LimbPlaces(byte[] r)
+        public static Dictionary<int, Vector3> LimbPlaces(byte[] r) => DamagedFile.Guard("model", () => LimbPlacesIn(r));
+
+        static Dictionary<int, Vector3> LimbPlacesIn(byte[] r)
         {
             var places = new Dictionary<int, Vector3>();
             if (IsModel(r)) foreach (var l in LimbsOf(r, null, 0).Item1) places[l.Id] = l.Position;
@@ -165,7 +172,9 @@ namespace U9.Formats.Models
         public readonly record struct LimbPose(int Id, int Parent, Vector3 Place, Quaternion Turn);
 
         /// <summary>All limbs in model space, in file order, as the model stands or at a moment of an animation.</summary>
-        public static List<LimbPose> Skeleton(byte[] r, ModelAnimation animation = null, double ms = 0)
+        public static List<LimbPose> Skeleton(byte[] r, ModelAnimation animation = null, double ms = 0) => DamagedFile.Guard("model", () => SkeletonIn(r, animation, ms));
+
+        static List<LimbPose> SkeletonIn(byte[] r, ModelAnimation animation, double ms)
         {
             var all = new List<LimbPose>();
             if (!IsModel(r)) return all;
@@ -192,7 +201,9 @@ namespace U9.Formats.Models
         /// <summary>The model's triangles at one LOD (0 = most detailed), in model space.</summary>
         /// <param name="animation">Turns the limbs as at <paramref name="ms"/> in this animation (null: as the model stands).
         /// The root stays where the model has it: its way moves the object, not the model (see <see cref="ModelAnimation"/>).</param>
-        public static List<ModelTriangle> Triangles(byte[] r, int lod = 0, ModelAnimation animation = null, double ms = 0)
+        public static List<ModelTriangle> Triangles(byte[] r, int lod = 0, ModelAnimation animation = null, double ms = 0) => DamagedFile.Guard("model", () => TrianglesIn(r, lod, animation, ms));
+
+        static List<ModelTriangle> TrianglesIn(byte[] r, int lod, ModelAnimation animation, double ms)
         {
             if (!IsModel(r)) throw new InvalidDataException("Not a sappear model record");
             int nm = U32(r, 0), nl = U32(r, 4);

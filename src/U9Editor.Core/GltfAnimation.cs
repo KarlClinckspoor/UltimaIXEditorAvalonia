@@ -132,7 +132,9 @@ namespace U9Editor.Core
         }
 
         /// <summary>The number of the model a file was exported from; null when it does not tell.</summary>
-        public static int? ModelOf(byte[] glb)
+        public static int? ModelOf(byte[] glb) => Guarded(() => ModelNamed(glb));
+
+        static int? ModelNamed(byte[] glb)
         {
             var root = JsonNode.Parse(ReadGlb(glb).Json).AsObject();
             foreach (var list in new[] { "skins", "meshes", "nodes" })

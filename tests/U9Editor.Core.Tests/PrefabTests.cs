@@ -25,7 +25,7 @@ namespace U9Editor.Core.Tests
         /// <summary>Any map's editor, without models.</summary>
         static MapEditor Map(int n, TriggerScripts scripts)
         {
-            var g = GameFolder.FindNear(AppContext.BaseDirectory);
+            var g = TestGame.Folder();
             Assert.SkipWhen(g == null, "Ultima IX game data not found");
             var t = TerrainMap.Load(Path.Combine(g.StaticFolder, $"terrain.{n}"));
             var space = new MapSpace(t.Width, t.Height);
@@ -276,7 +276,7 @@ namespace U9Editor.Core.Tests
             using (keep)
             {
                 var folder = new Dictionary<int, ObjectMap> { [9] = ed.Nonfixed };
-                ObjectMap Load(int n) => folder.TryGetValue(n, out var m) ? m : folder[n] = GamePaths.Find(GameFolder.FindNear(AppContext.BaseDirectory).Root, $"runtime/nonfixed.{n}") is { } f ? ObjectMap.Load(f, ObjectFileKind.Nonfixed) : null;
+                ObjectMap Load(int n) => folder.TryGetValue(n, out var m) ? m : folder[n] = GamePaths.Find(TestGame.Folder().Root, $"runtime/nonfixed.{n}") is { } f ? ObjectMap.Load(f, ObjectFileKind.Nonfixed) : null;
                 var doors = new MapLinks(ed.Scripts, Load).From(9).Where(l => l.Resolved && l.DestinationMap != 9 && l.Zone.Type == 1111 && l.Zone.Link is > 0 and < 0xF000).ToList();
                 var own = doors.First(l => (l.Flags & MapLink.KeepOffset) == 0 && !ed.Scripts[l.TriggerSlot].Any(o => o.Command == TriggerOp.SetLink));
                 var offset = doors.First(l => (l.Flags & MapLink.KeepOffset) != 0);

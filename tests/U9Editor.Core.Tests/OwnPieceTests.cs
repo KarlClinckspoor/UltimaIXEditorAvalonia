@@ -155,7 +155,7 @@ namespace U9Editor.Core.Tests
         /// <summary>The game's types, names and models, and texture files with one texture.</summary>
         MapEditor Open(bool fresh = true)
         {
-            string game = GameFolder.FindNear(AppContext.BaseDirectory)?.Root;
+            string game = TestGame.Folder()?.Root;
             Assert.SkipWhen(game == null, "Ultima IX game data not found");
             string st = Path.Combine(root, "static");
             if (fresh)

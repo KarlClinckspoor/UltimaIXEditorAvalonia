@@ -63,7 +63,13 @@ namespace U9Editor.Core
             for (int i = Files.Length - 1; i >= 0; i--)
             {
                 string path = GamePaths.PlaceFor(gameRoot, $"{Files[i]}.{o.Number}");
-                SafeFiles.Write(path, content[i]);
+                try { SafeFiles.Write(path, content[i]); }
+                catch
+                {
+                    // without all three there is no map, and its number would count as taken
+                    foreach (string f in written) try { File.Delete(f); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+                    throw;
+                }
                 written.Add(path);
             }
             return written;

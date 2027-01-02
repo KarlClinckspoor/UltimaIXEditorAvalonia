@@ -47,12 +47,19 @@ namespace U9Editor.Core
             if (plan.Values.Any(p => p.Position.X < 0 || p.Position.Y < 0 || p.Position.X > most || p.Position.Y > far)) throw new InvalidOperationException("The room would reach over the edge of the map.");
             var records = new Dictionary<int, byte[]>();
             foreach (int t in plan.Values.Select(p => p.Type).Distinct()) { CheckPlaceable(ObjectFileKind.Fixed, t); records[t] = TemplateFor(ObjectFileKind.Fixed, t); }
-            return Apply(Fixed, description, () =>
+            var hidden = new List<MapObject>();
+            var changed = Apply(Fixed, description, () =>
             {
                 var pieces = next.Pieces.ToBuilder();
                 var group = next.Pieces.Count == 0 ? null : groups.Find(g => next.Pieces.Values.All(o => o.Removed || g.Contains(o)));
+                var away = new HashSet<RoomKey>();
                 foreach (var (key, o) in next.Pieces)
                 {
+                    if (!o.Removed && Objects.Of(o) is { } seen)
+                    {
+                        if (seen.Locked) { plan.Remove(key); continue; }        // as one changed by hand
+                        if (seen.PutAway) away.Add(key);
+                    }
                     if (plan.TryGetValue(key, out var p) && p.Type == o.Type && Vector3.Distance(p.Position, new Vector3(o.MapX, o.MapY, o.Z)) <= 2.6f && KitCatalog.UprightYaw(o.Rotation) is { } yaw && MathF.Abs(KitBuilding.Wrap(yaw - p.Yaw)) <= 0.5f) { plan.Remove(key); continue; }
                     if (!o.Removed) Fixed.Remove(o);
                     pieces.Remove(key);
@@ -65,10 +72,13 @@ namespace U9Editor.Core
                     group?.Add(o);          // one that is taken back again is left out by itself
                 }
                 var made = next with { Pieces = pieces.ToImmutable() };
+                hidden.AddRange(away.Where(pieces.ContainsKey).Select(k => pieces[k]));
                 int i = rooms.FindIndex(r => r.Id == made.Id);
                 rooms = made.Squares.Count == 0 ? (i < 0 ? rooms : rooms.RemoveAt(i)) : i < 0 ? rooms.Add(made) : rooms.SetItem(i, made);
                 return made;
             });
+            foreach (var o in hidden) if (Objects.Of(o) is { } seen) seen.PutAway = true;       // as what was there before
+            return changed;
         }
 
         /// <summary>Exchanges a wall, doorway or tile that belongs to no painted room for another of its family, in its place.</summary>
@@ -200,6 +210,7 @@ namespace U9Editor.Core
             var (to, turn) = PieceEnd.Meet(e.Place, e.Direction, other.End with { Place = Vector3.Zero, Direction = 0 }, e.End);
             float by = KitBuilding.Wrap(turn - other.Direction);
             var all = Objects.All.Where(o => !o.Source.Removed && (pieces.Contains(o.Source) || pieces.Any(p => p.Map != null && StandsIn(library, o.Source, p)))).ToList();
+            if (all.Count(o => o.Locked) is > 0 and int fast) throw new InvalidOperationException($"{fast} of its pieces or things are locked, so the room stays. Shift+L unlocks everything.");
             MoveRigid(all, to - other.Place, MathF.Abs(by) < 0.01f ? null : KitBuilding.Upright(by), other.Place);
             return all.Count;
         }
@@ -314,12 +325,14 @@ namespace U9Editor.Core
         void RoomCopies(IReadOnlyList<MapObject> from, IReadOnlyList<MapObject> copies)
         {
             var to = Enumerable.Range(0, from.Count).ToDictionary(i => from[i], i => copies[i]);
+            var were = rooms;
             foreach (var r in Rooms().Where(r => r.Pieces.Values.All(to.ContainsKey)))
             {
                 if ((r with { Id = Guid.NewGuid(), Pieces = r.Pieces.ToImmutableDictionary(p => p.Key, p => to[p.Value]) }).Settled() is not { } copy) continue;
                 rooms = rooms.Add(copy);
                 RoomsChanged = true;
             }
+            if (rooms != were && undo.Count > 0) undo[^1].Rooms = (undo[^1].Rooms?.Before ?? were, rooms);      // the copy's own step, so that redo brings them too
         }
     }
 }

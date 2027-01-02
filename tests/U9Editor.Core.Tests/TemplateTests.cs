@@ -17,7 +17,7 @@ namespace U9Editor.Core.Tests
             var b = open.Invoke(null, null);
             using var keep = (IDisposable)b;
             var ed = (MapEditor)b.GetType().GetField("Editor").GetValue(b);
-            var g = GameFolder.FindNear(AppContext.BaseDirectory);
+            var g = TestGame.Folder();
             ed.Templates = new ObjectTemplates(g.Root);
 
             // a fixed type with nonzero flags that Moonglow has and Britannia does not
@@ -45,7 +45,7 @@ namespace U9Editor.Core.Tests
             var b = open.Invoke(null, null);
             using var keep = (IDisposable)b;
             var ed = (MapEditor)b.GetType().GetField("Editor").GetValue(b);
-            ed.Templates = new ObjectTemplates(GameFolder.FindNear(AppContext.BaseDirectory).Root);
+            ed.Templates = new ObjectTemplates(TestGame.Folder().Root);
             uint Solid(int type)
             {
                 Assert.Null(ed.Templates.Find(ObjectFileKind.Nonfixed, type));

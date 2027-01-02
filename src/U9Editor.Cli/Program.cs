@@ -152,6 +152,8 @@ namespace U9Editor.Cli
                                              a model as binary glTF for Blender (textures embedded; x east, y north, z up)
   u9 model-info <file.glb>                   what the editor reads from a .glb: triangles per texture, size
   u9 model-import <gamedata> <sappear record> <in.glb>
+                                             replace a model with a .glb's triangles (static/sappear.flx; the first
+                                             time the original is kept as sappear.flx.orig)
   u9 piece-add <gamedata> <file.glb or folder>... [--like TYPE] [--name NAME] [--at MAP,X,Y[,TURN]]
                               each file as a new type with a model and textures of its own (PNG pictures); one whose name is
                               there already is read again. --at also puts it on a map, several side by side
@@ -162,8 +164,6 @@ namespace U9Editor.Cli
   u9 anim-import <gamedata> <animation> <in.glb> [--name ACTION] [--like N]
                               puts an animation from Blender in place of one of the game's (keep a copy: anim.flx.orig).
                               --name: which, when the file has several; --like: take events and limbs of animation N
-                                             replace a model with a .glb's triangles (static/sappear.flx; the first
-                                             time the original is kept as sappear.flx.orig)
   u9 objects <gamedata> <map> [fixed|nonfixed] [--type n] [--props] [--contents]
                                              list a map's objects: file, type, name, point x / row, z, link, model,
                                              with --props their property segments and with --contents what is inside
@@ -325,6 +325,7 @@ namespace U9Editor.Cli
         static int Objects(string gamedata, int map, string[] opts)
         {
             var game = GameFolder.TryOpen(gamedata) ?? throw new IOException("not a game folder: " + gamedata);
+            NeedMap(game, map);
             bool props = opts.Contains("--props");
             int type = -1;
             int ti = Array.IndexOf(opts, "--type");
@@ -362,9 +363,19 @@ namespace U9Editor.Cli
             return 0;
         }
 
+        /// <summary>A wrong number must not pass for an empty map.</summary>
+        static void NeedMap(GameFolder game, int map)
+        {
+            if (new[] { $"static/terrain.{map}", $"static/fixed.{map}", $"runtime/nonfixed.{map}" }.All(f => U9.Mods.GamePaths.Find(game.Root, f) == null)) throw new IOException($"no map {map} in {game.Root}");
+        }
+
+        /// <summary>A file of the game that a command cannot do without.</summary>
+        internal static string Need(GameFolder game, string file) => U9.Mods.GamePaths.Find(game.Root, file) ?? throw new IOException($"no {file} in {game.Root}");
+
         static int Links(string gamedata, int map)
         {
             var game = GameFolder.TryOpen(gamedata) ?? throw new IOException("not a game folder: " + gamedata);
+            NeedMap(game, map);
             var any = new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive };
             string triggers = Directory.EnumerateFiles(game.StaticFolder, "triggers.flx", any).FirstOrDefault() ?? throw new IOException("no static/TRIGGERS.FLX");
             var links = new MapLinks(U9.Formats.Triggers.TriggerScripts.Load(triggers), n =>

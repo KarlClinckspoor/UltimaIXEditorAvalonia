@@ -421,7 +421,7 @@ namespace U9Editor.App
         void Check()
         {
             ShowHeader();
-            file = TalkFile.Read(ed.Document.Text, names);
+            file = TalkFile.Read(ed.Document.Text, names.With(unsaved.Where(u => u.Key != entry?.Name).Select(u => u.Value.Text).Append(ed.Document.Text)));
             var found = new List<ScriptProblem>();
             if (entry != null && file.Program != 0 && !host.Talks.IsConversation(file.Program))
                 file.Problems.Insert(0, new TalkProblem(Enumerable.Range(1, ed.Document.LineCount).First(n => LineText(n).StartsWith("program", StringComparison.Ordinal)), 0, "No conversation of the game has this address. Take it from an original one."));
@@ -499,9 +499,10 @@ namespace U9Editor.App
         {
             if (!HasChanges) { status.Text = "Nothing to save."; return true; }
             if (mod == null && !await NewMod()) { status.Text = "Not saved: Pick a mod, or make one with New mod…"; return false; }
-            var bad = unsaved.Where(u => !TalkFile.Read(u.Value.Text, names).Usable).Select(u => u.Key).ToList();
+            var texts = unsaved.Select(u => (u.Key, u.Value.Text)).ToList();
             string what = string.Join(", ", unsaved.Keys);
             if (!Write()) return false;
+            var bad = texts.Where(u => !TalkFile.Read(u.Text, names).Usable).Select(u => u.Key).ToList();        // with the names as they are now
             status.Text = $"Saved in the mod {mod}: {what}." + (bad.Count > 0 ? $" With mistakes, so the game keeps the original: {string.Join(", ", bad)}." : "")
                           + (host.Talks.LeftOut(mod) ? $" The port does not load the mod: add a line \"{mod}\" to load.txt in the mods folder." : "");
             if (bad.Count == 0 && host.TalkTool is string tool && entry != null) _ = AskPort(tool, entry.Name, ed.Document.Text, status.Text);

@@ -134,7 +134,27 @@ namespace U9Editor.Core
         }
 
         /// <summary>The objects, and all that is grouped with any of them.</summary>
-        public List<SceneObject> WithGroups(IEnumerable<SceneObject> objects) => objects.SelectMany(o => GroupOf(o) ?? new[] { o }).Distinct().ToList();
+        public List<SceneObject> WithGroups(IEnumerable<SceneObject> objects)
+        {
+            var groupOf = new Dictionary<MapObject, List<MapObject>>();
+            foreach (var g in groups) foreach (var m in g) groupOf.TryAdd(m, g);
+            var (all, taken, has) = (new List<SceneObject>(), new HashSet<List<MapObject>>(), new HashSet<SceneObject>());
+            foreach (var o in objects)
+            {
+                if (groupOf.TryGetValue(o.Source, out var g) && taken.Add(g))
+                    foreach (var m in g)
+                        if (!m.Removed && Objects.Of(m) is { } s && has.Add(s)) all.Add(s);
+                if (has.Add(o)) all.Add(o);
+            }
+            return all;
+        }
+
+        /// <summary>The groups that are in a list of objects as a whole, as places in it.</summary>
+        internal List<int[]> WholeGroups(IReadOnlyList<SceneObject> list)
+        {
+            var at = list.Select((o, i) => (o.Source, i)).ToDictionary(x => x.Source, x => x.i);
+            return groups.Select(g => g.Where(m => !m.Removed).ToList()).Where(g => g.Count > 1 && g.All(at.ContainsKey)).Select(g => g.Select(m => at[m]).ToArray()).ToList();
+        }
 
         /// <summary>Makes one group of the objects; the groups they were in become part of it. Returns what is in it.</summary>
         public List<SceneObject> MakeGroup(IEnumerable<SceneObject> objects)

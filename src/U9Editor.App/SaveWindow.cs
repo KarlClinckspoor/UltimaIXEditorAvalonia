@@ -248,6 +248,13 @@ namespace U9Editor.App
         {
             faults.Children.Clear();
             ticks.Clear();
+            if (ed.Game.DamagedMaps() is { Count: > 0 } bad)
+            {
+                noneWrong.Text = $"This saved game is damaged: the objects of map {string.Join(", ", bad)} cannot be read. What else is wrong was not looked for.";
+                noneWrong.IsVisible = true;
+                repair.IsVisible = false;
+                return;
+            }
             foreach (var f in ed.Game.Faults())
             {
                 string text = SaveFiles.Describe(ed.Game, f);

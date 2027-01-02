@@ -82,6 +82,12 @@ namespace U9Editor.Core
         {
             if (changed.Count == 0) return Array.Empty<string>();
             if (WhyNot is string no) throw new InvalidDataException(no);
+            // room for each file once more while it is written, and for the .orig it does not have yet
+            long need = paths.Sum(p => new FileInfo(p).Length * (File.Exists(p + SafeFiles.Original) ? 1 : 2)), free = U9.Mods.GameCopy.Free(System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(paths[0])));
+            if (free < need) throw new IOException($"Saving the textures needs {need / 1e9:0.0} GB of free space, and there are {free / 1e9:0.0} GB.");
+            void Drop() { foreach (string p in paths) U9.Formats.SafeFile.Drop(p + ".new"); }
+            try
+            {
             foreach (string p in paths) SafeFiles.KeepCopy(p);
             // added to a copy that then takes the file's place, never to the file: it may be a link to another game folder's
             for (int i = 0; i < paths.Length; i++)
@@ -89,6 +95,8 @@ namespace U9Editor.Core
                 File.Copy(paths[i], paths[i] + ".new", true);
                 FlxArchive.Append(paths[i] + ".new", changed.ToDictionary(c => c.Key, c => c.Value.Parts[i]));
             }
+            }
+            catch { Drop(); throw; }
             pictures.Dispose();         // Windows does not replace a file that is open
             try
             {
@@ -96,6 +104,7 @@ namespace U9Editor.Core
                 foreach (string p in paths) U9.Formats.SafeFile.Place(p + ".new", p);
                 changed.Clear();
             }
+            catch { Drop(); throw; }
             finally { pictures = FlxArchive.Open(paths[0]); }
             return paths;
         }

@@ -36,7 +36,7 @@ namespace U9.Formats.Models
         public string Path { get; }
         public int Count => (data.Length - HeaderSize) / EntrySize;
         /// <summary>The types the game loads (the header's first number, 5784): it reads past its table for one from there up.</summary>
-        public int Loaded => Math.Min(Count, BinaryPrimitives.ReadInt32LittleEndian(data));
+        public int Loaded => data.Length < 4 ? 0 : Math.Min(Count, BinaryPrimitives.ReadInt32LittleEndian(data));
 
         public TypeInfo this[int type]
         {

@@ -86,8 +86,8 @@ namespace U9Editor.App
             {
                 Directory.CreateDirectory(Settings.Folder);
                 var lines = new List<string> { "# The user's names for the U9 Editor's trigger language (wins over the shipped names file)." };
-                lines.AddRange(triggerNames.Lines(baseTriggerNames));
-                File.WriteAllLines(UserNamesFile, lines);
+                lines = TriggerNames.Rewritten(File.Exists(UserNamesFile) ? File.ReadAllLines(UserNamesFile) : lines, triggerNames.Lines(baseTriggerNames));
+                SafeFiles.WriteText(UserNamesFile, string.Join(Environment.NewLine, lines) + Environment.NewLine);
             }
             catch (IOException ex) { StatusText.Text = "Names not saved: " + ex.Message; }
             catch (UnauthorizedAccessException ex) { StatusText.Text = "Names not saved: " + ex.Message; }

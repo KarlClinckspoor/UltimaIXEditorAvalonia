@@ -16,7 +16,7 @@ namespace U9Editor.Core.Tests
     {
         static MapEditor Open(int map, TriggerScripts scripts = null)
         {
-            string root = GameFolder.FindNear(AppContext.BaseDirectory)?.Root;
+            string root = TestGame.Folder()?.Root;
             Assert.SkipWhen(root == null, "Ultima IX game data not found");
             var t = TerrainMap.Load(GamePaths.Find(root, $"static/terrain.{map}"));
             var fx = ObjectMap.Load(GamePaths.Find(root, $"static/fixed.{map}"), ObjectFileKind.Fixed);
@@ -100,7 +100,7 @@ namespace U9Editor.Core.Tests
 
         /// <summary>The scripts of the thing made: each object the machine consists of is reached by the one that should reach it.</summary>
         static AfterScripts Run(MapEditor ed, SceneObject from, int script = 0) =>
-            AfterScripts.Of(from.Source, script, new SceneFiles(GameFolder.FindNear(AppContext.BaseDirectory).Root).World(9, ed.Nonfixed, ed.Scripts, ed.Space, ed.Types));
+            AfterScripts.Of(from.Source, script, new SceneFiles(TestGame.Folder().Root).World(9, ed.Nonfixed, ed.Scripts, ed.Space, ed.Types));
 
         static System.Collections.Generic.List<SceneObject> New(MapEditor ed, int type) =>
             ed.Objects.All.Where(o => !o.Source.Removed && o.Source.Type == type && MathF.Abs(o.Source.MapX - 60000) < 6000 && MathF.Abs(o.Source.MapY - 60000) < 6000).ToList();
@@ -183,7 +183,7 @@ namespace U9Editor.Core.Tests
                 var (comes, leaves) = Prop(zone, PropertySegment.OoTrigger);
                 int Order(int slot) => ed.Scripts[slot].Single(o => o.Command == TriggerOp.Activate).B;
                 Assert.Equal((0x8000, 0), (Order(comes), Order(leaves)));
-                var links = new ScriptLinks(new SceneFiles(GameFolder.FindNear(AppContext.BaseDirectory).Root).World(9, ed.Nonfixed, ed.Scripts, ed.Space, ed.Types));
+                var links = new ScriptLinks(new SceneFiles(TestGame.Folder().Root).World(9, ed.Nonfixed, ed.Scripts, ed.Space, ed.Types));
                 Assert.Equal(timer.Source, Assert.Single(links.Of(zone.Source)).To);
                 ed.Undo();
             }

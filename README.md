@@ -273,7 +273,7 @@ it with `.claude/skills/check-u9editor/` (see their `SKILL.md`).
 |---|---|---|---|
 | FLX archives (`*.flx`, `texture8.N`, `texture16.N`) | yes | yes (preserve or compact layout) | all 29 shipped archives |
 | Terrain (`terrain.N`) | yes | yes: heights, textures, holes, water level (brushes with undo) | all 168 shipped maps |
-| Bitmaps (`bitmap16.flx`: terrain and model textures) | yes | not yet | — |
+| Bitmaps (`bitmap16.flx`: terrain and model textures) | yes | new ones, with pieces of your own | — |
 | Fixed / nonfixed objects (`fixed.N`, `nonfixed.N`) | yes | move, turn, copy, delete, place, paste whole trees (with undo) | all shipped files |
 | Object types (`TYPES.DAT`, `TYPENAME.FLX`) | yes | TYPES.DAT fields (with undo) | unchanged when not edited |
 | Highways (`highway.dat`) | yes | points and highways (with undo) | the shipped file |

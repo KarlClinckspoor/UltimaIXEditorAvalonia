@@ -46,7 +46,7 @@ namespace U9.Formats.Objects
         public int Slots => flx.Count;
 
         /// <summary>A type's record as stored; null without one.</summary>
-        public byte[] Record(int type) => type >= 0 && flx.Has(type) ? flx.Read(type) : null;
+        public byte[] Record(int type) => type >= 0 && type < flx.Count && flx.Has(type) ? flx.Read(type) : null;
         public void Put(int type, byte[] record) { flx.Write(type, record); Note(type, record); }
 
         /// <summary>The record of a type with another name.</summary>

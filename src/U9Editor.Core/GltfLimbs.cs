@@ -41,7 +41,7 @@ namespace U9Editor.Core
         }
 
         /// <summary>The number of the model whose limbs a file's armature has; null when it has none of the game's.</summary>
-        public static int? SkeletonOf(byte[] glb) => JsonNode.Parse(ReadGlb(glb).Json)["skins"] is JsonArray { Count: > 0 } ? ModelOf(glb) : null;
+        public static int? SkeletonOf(byte[] glb) => HasSkin(glb) ? ModelOf(glb) : null;
 
         /// <summary>Which limb each corner follows, and where the limbs are.</summary>
         sealed class LimbReader

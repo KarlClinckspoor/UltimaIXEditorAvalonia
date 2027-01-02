@@ -16,6 +16,7 @@ namespace U9.Formats.Objects
             if (Kind != ObjectFileKind.Nonfixed) throw new InvalidOperationException("Only nonfixed objects hold something.");
             if (container?.Map != this || container.Removed) throw new ArgumentException("The container is not in this file.", nameof(container));
             if (item?.Record == null || item.Record.Length != RecordSize) throw new ArgumentException($"A record is {RecordSize} bytes.", nameof(item));
+            if (HoldsNothingHere(container.FileOffset - DataStart)) throw new InvalidOperationException("This is one person, and what they carry is kept on map 0, not here.");
             var inside = ItemsIn(container.FileOffset - DataStart).ToList();
             if (inside.Count >= MaxContents) throw new InvalidOperationException("It holds too much already.");
             if (byOffset.TryGetValue(container.FileOffset, out var listed) && listed == container) Touch(container);

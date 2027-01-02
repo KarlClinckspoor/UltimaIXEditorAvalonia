@@ -19,6 +19,7 @@ namespace U9Editor.Core
 
         // the films, the player's own games and mods, and what the editor and the mod manager keep beside the game's files
         static readonly string[] LeftOut = { "movies", "savegame", "mods", "u9gl", "dsound.dll", GamePaths.ModdedExe, "fixes_log.txt", Marker, GameCopy.Marker, ClangBuild.Folder };
+        // and savegame_NAME, the games played with text mods; u9editor-*.json, the pieces, groups and rooms of the game's own maps
         static readonly string[] LeftOutEndings = { SafeFiles.Original, SafeFiles.BeforeRepair, ".part", ".new", ".u9mm-new", ".pdf", ".patches.json" };
 
         public static string DefaultFolder =>
@@ -129,13 +130,13 @@ namespace U9Editor.Core
                 foreach (var f in Directory.EnumerateFiles(dir))
                 {
                     string name = Path.GetFileName(f).ToLowerInvariant(), to = Path.GetRelativePath(source, f);
-                    if (LeftOutEndings.Any(name.EndsWith) || dir == source && LeftOut.Contains(name)) continue;
+                    if (LeftOutEndings.Any(name.EndsWith) || dir == source && (LeftOut.Contains(name) || name.StartsWith("u9editor-"))) continue;
                     if (GamePaths.IsNewMapFile(to.Replace('\\', '/').ToLowerInvariant())) continue;
                     if (MapOf(to) is int map && !SampleAdventure.Quarries.Contains(map)) continue;
                     yield return (File.Exists(f + SafeFiles.Original) ? f + SafeFiles.Original : f, to);
                 }
                 foreach (var d in Directory.EnumerateDirectories(dir))
-                    if (dir != source || !LeftOut.Contains(Path.GetFileName(d).ToLowerInvariant()))
+                    if (dir != source || Path.GetFileName(d).ToLowerInvariant() is var sub && !LeftOut.Contains(sub) && !sub.StartsWith("savegame"))
                         foreach (var f in In(d)) yield return f;
             }
             return In(Path.GetFullPath(source).TrimEnd(Path.DirectorySeparatorChar));

@@ -14,7 +14,7 @@ using U9.Mods;
 
 namespace U9Editor.Core
 {
-    public enum ProblemKind { Link, Script, Crowding, Schedule, Outside, Seam }
+    public enum ProblemKind { Link, Script, Crowding, Schedule, Outside, Seam, File }
 
     /// <summary>Something that will not work in the game, and where.</summary>
     public sealed class GameProblem
@@ -39,7 +39,7 @@ namespace U9Editor.Core
 
         public static string NameOf(ProblemKind k) => k switch
         {
-            ProblemKind.Link => "Map change", ProblemKind.Script => "Script", ProblemKind.Crowding => "Crowding",
+            ProblemKind.File => "File", ProblemKind.Link => "Map change", ProblemKind.Script => "Script", ProblemKind.Crowding => "Crowding",
             ProblemKind.Schedule => "Schedule", ProblemKind.Outside => "Outside the map", _ => "Open end",
         };
         public string Where => Npc >= 0 ? $"character {Npc}" : $"map {Map} at ({X:0.#}, {Row:0.#})";
@@ -56,6 +56,8 @@ namespace U9Editor.Core
         public Func<int, GroundState> Ground { get; init; }
         /// <summary>Files of the game that are neither maps nor scripts and differ from the originals kept of them.</summary>
         public IReadOnlyList<string> OtherFiles { get; init; } = Array.Empty<string>();
+        /// <summary>Map files that cannot be read, found when they were asked for; the rest goes on without them.</summary>
+        public Dictionary<(int Map, string File), string> Damaged { get; } = new();
         public TriggerScripts Scripts { get; init; }
         public HighwayFile Highways { get; init; }
         public NpcScheduleFile Schedules { get; init; }
@@ -75,6 +77,7 @@ namespace U9Editor.Core
         {
             var found = All(now, names);
             var old = All(original, names);
+            old.RemoveAll(p => p.Kind == ProblemKind.File);
             if (library != null)
                 foreach (var m in now.Maps)
                 {
@@ -145,6 +148,7 @@ namespace U9Editor.Core
                             Key = $"Schedule|{npc}|{Regex.Replace(text, @", entry \d+", "")}",       // an entry put in before it moves it on
                         });
             }
+            foreach (var ((map, file), why) in g.Damaged) found.Add(new GameProblem { Kind = ProblemKind.File, Map = map, Text = $"{file} cannot be read, so nothing in it was looked at. {why}", Key = $"File|{file}" });
             return found;
         }
 
@@ -189,23 +193,40 @@ namespace U9Editor.Core
             }
             static string Rel(int n, ObjectFileKind k) => k == ObjectFileKind.Fixed ? $"static/fixed.{n}" : $"runtime/nonfixed.{n}";
             var read = new Dictionary<(string, ObjectFileKind), ObjectMap>();
-            ObjectMap Load(string path, ObjectFileKind k) => path == null ? null : read.TryGetValue((path, k), out var m) ? m : read[(path, k)] = ObjectMap.Load(path, k);
+            CheckedGame now = null, original = null;
+            ObjectMap Load(string path, ObjectFileKind k)
+            {
+                if (path == null) return null;
+                if (read.TryGetValue((path, k), out var m)) return m;
+                try { m = ObjectMap.Load(path, k); }
+                catch (InvalidDataException e) { Unread(path, e); }
+                return read[(path, k)] = m;
+            }
+            void Unread(string path, Exception e)
+            {
+                string name = Path.GetFileName(path), number = name.Split('.').ElementAtOrDefault(1);
+                if (now != null && int.TryParse(number, out int map)) now.Damaged[(map, name)] = e.Message;
+            }
             GroundState LoadGround(string path)
             {
                 if (path == null) return null;
-                var t = TerrainMap.Load(path);
-                return new GroundState(t.Width, new TerrainRaster(t).Points, t.WaterHeight);
+                try
+                {
+                    var t = TerrainMap.Load(path);
+                    return new GroundState(t.Width, new TerrainRaster(t).Points, t.WaterHeight);
+                }
+                catch (InvalidDataException e) { Unread(path, e); return null; }
             }
             T Or<T>(T given, string rel, Func<string, T> load) where T : class => given ?? (GamePaths.Find(game.Root, rel) is { } p ? load(p) : null);
             T Was<T>(string rel, Func<string, T> load) where T : class => First(rel) is { } p ? load(p) : null;
             var maps = game.Maps();
-            var now = new CheckedGame
+            now = new CheckedGame
             {
                 Maps = maps, Ground = n => ground?.Invoke(n) ?? LoadGround(GamePaths.Find(game.Root, $"static/terrain.{n}")), OtherFiles = Others(), Objects = (n, k) => live?.Invoke(n, k) ?? Load(GamePaths.Find(game.Root, Rel(n, k)), k),
                 Scripts = Or(scripts, "static/triggers.flx", TriggerScripts.Load), Highways = Or(highways, "static/highway.dat", HighwayFile.Load),
                 Schedules = Or(schedules, "static/activity.flx", NpcScheduleFile.Load), Characters = Or<NpcTable>(null, "runtime/npc.flx", NpcTable.Load),
             };
-            var original = new CheckedGame
+            original = new CheckedGame
             {
                 Maps = maps.Where(m => GamePaths.IsShippedMap(m.Number)).ToList(), Objects = (n, k) => GamePaths.IsShippedMap(n) ? Load(First(Rel(n, k)), k) : null,
                 // null where nothing can differ

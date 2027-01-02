@@ -16,7 +16,7 @@ namespace U9Editor.Core.Tests
     public class AvatarMovesTests
     {
         const float G = 1024;
-        static readonly GameFolder game = GameFolder.FindNear(AppContext.BaseDirectory);
+        static GameFolder game => TestGame.Folder();
 
         /// <summary>The ground of the measurements: flat, with ramps, a platform, a pit and a ridge.</summary>
         static TerrainRaster Terrain()

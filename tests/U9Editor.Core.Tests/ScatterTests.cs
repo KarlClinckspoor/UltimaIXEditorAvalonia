@@ -18,7 +18,7 @@ namespace U9Editor.Core.Tests
 
         static (MapEditor Editor, Func<int, byte[]> Models) Open(int map)
         {
-            string root = GameFolder.FindNear(AppContext.BaseDirectory)?.Root;
+            string root = TestGame.Folder()?.Root;
             Assert.SkipWhen(root == null, "Ultima IX game data not found");
             var sap = FlxArchive.Open(GamePaths.Find(root, "static/sappear.flx"));
             var t = TerrainMap.Load(GamePaths.Find(root, $"static/terrain.{map}"));

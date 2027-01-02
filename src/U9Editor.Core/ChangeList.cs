@@ -55,6 +55,8 @@ namespace U9Editor.Core
                 foreach (var k in kinds)
                 {
                     var (a, b) = (now.Objects(m.Number, k), original.Objects(m.Number, k));
+                    if (now.Damaged.FirstOrDefault(d => d.Key.Map == m.Number && d.Key.File.StartsWith(k == ObjectFileKind.Fixed ? "fixed" : "nonfixed", StringComparison.OrdinalIgnoreCase)) is { Value: { } why } bad)
+                        list.Add(new GameChange { Kind = ChangeKind.File, Text = $"{bad.Key.File} cannot be read: {why}" });
                     if (a == null || b == null || a == b || a.ToBytes().AsSpan().SequenceEqual(b.ToBytes())) continue;
                     list.AddRange(Objects(m.Number, a, b, names, ground));
                 }

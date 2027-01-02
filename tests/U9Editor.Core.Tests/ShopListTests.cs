@@ -12,7 +12,7 @@ namespace U9Editor.Core.Tests
     {
         static (BookTexts Books, TypeTable Types) Open()
         {
-            string root = GameFolder.FindNear(AppContext.BaseDirectory)?.Root;
+            string root = TestGame.Folder()?.Root;
             Assert.SkipWhen(root == null, "Ultima IX game data not found");
             string types = GamePaths.Find(root, "static/types.dat");
             return (BookTexts.Load(BookTexts.FilesIn(System.IO.Path.GetDirectoryName(types)).First()), TypeTable.Load(types));

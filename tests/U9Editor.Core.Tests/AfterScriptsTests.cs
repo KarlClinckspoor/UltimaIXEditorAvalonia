@@ -16,7 +16,7 @@ namespace U9Editor.Core.Tests
     {
         static SceneWorld World(int map, out ObjectMap nf, Action<ObjectMap, TriggerScripts> change = null)
         {
-            var g = GameFolder.FindNear(AppContext.BaseDirectory);
+            var g = TestGame.Folder();
             Assert.SkipWhen(g == null, "Ultima IX game data not found");
             nf = ObjectMap.Load(GamePaths.Find(g.Root, "runtime/nonfixed." + map), ObjectFileKind.Nonfixed);
             var scripts = TriggerScripts.Load(GamePaths.Find(g.Root, "static/triggers.flx"));
@@ -28,7 +28,7 @@ namespace U9Editor.Core.Tests
         public void A_boulder_lies_where_its_lever_sends_it_and_is_found_from_the_boulder()
         {
             MapObject lever = null, boulder = null, marker = null;
-            var root = GameFolder.FindNear(AppContext.BaseDirectory)?.Root;
+            var root = TestGame.Folder()?.Root;
             Assert.SkipWhen(root == null, "Ultima IX game data not found");
             var names = TriggerNames.Build(TypeNames.Load(GamePaths.Find(root, "static/typename.flx")), TypeTable.Load(GamePaths.Find(root, "static/types.dat")));
             var world = World(9, out var nf, (m, scripts) =>

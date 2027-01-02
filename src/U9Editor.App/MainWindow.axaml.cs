@@ -79,6 +79,7 @@ namespace U9Editor.App
                 editor.MoveRigid(g, d, null, default);
                 StatusText.Text = $"Moved {g.Count} objects by ({d.X / 128.0:0.##}, {d.Y / 128.0:0.##}) points. Ctrl+Z undoes it.";
             });
+            Deactivated += (_, _) => View.LetKeysGo();
             View.BoxChanged += ShowBox;
             View.SelectionChanged += () => { if (View.Selection.Count > 1) Select(selected); keysWindow?.Refresh(); };
             InitObjectPanel();
@@ -267,12 +268,14 @@ namespace U9Editor.App
                 modelScene = ModelScene.Build(objects, space, typeTable, sap.Read, ReadBitmap);
                 View.SetModels(modelScene);
             }
+            else View.SetModels(null);
             textures = null;
             if (textureFile != null)
             {
                 textures = TerrainTextures.Build(raster, ReadBitmap);
                 View.SetTextures(textures);
             }
+            else View.SetTextures(null);
             editor.Models = modelScene;
             FillPalette();
             ShowPeople();
@@ -624,7 +627,7 @@ namespace U9Editor.App
 
         string ObjectPath(string folder, string name, int number)
         {
-            string dir = Path.Combine(game.Root, folder);
+            string dir = GameFolder.Sub(game.Root, folder);
             return Directory.Exists(dir) ? Directory.EnumerateFiles(dir, $"{name}.{number}", new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }).FirstOrDefault() : null;
         }
 
@@ -1727,7 +1730,11 @@ namespace U9Editor.App
                 FileTypeChoices = new[] { new FilePickerFileType("PNG picture") { Patterns = new[] { "*.png" } } },
             });
             string path = f?.TryGetLocalPath();
-            if (path != null) View.TakePicture((w, h, px) => { SavePng(path, w, h, px); StatusText.Text = "Saved " + path; });
+            if (path != null) View.TakePicture((w, h, px) =>
+            {
+                try { SavePng(path, w, h, px); if (px != null) StatusText.Text = "Saved " + path; }
+                catch (Exception ex) when (Expected(ex)) { StatusText.Text = "The picture was not saved: " + ex.Message; }
+            });
         }
 
         /// <summary>The whole window as a PNG: its controls rendered off screen, the 3D frame drawn where the view is.</summary>
@@ -1838,6 +1845,8 @@ namespace U9Editor.App
             EndSceneForEdit();
             kitThumbs.Remove(model);
             kitCache.Clear();
+            EndsGameOpened();           // its open ends are others now
+            RefreshEnds();
             editors[editor.MapNumber] = editor;
             if (modelScene?.Knows(model) == false) return;      // nothing shows it
             // once the edit or undo that raised this is through

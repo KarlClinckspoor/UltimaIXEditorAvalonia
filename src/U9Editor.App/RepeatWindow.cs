@@ -66,12 +66,12 @@ namespace U9Editor.App
             go.Click += (_, _) =>
             {
                 if (times.Value is not { } n || x.Value is not { } dx || y.Value is not { } dy || z.Value is not { } dz || turn.Value is not { } t) { said.Text = "Fill in all numbers."; return; }
-                if (made) main.UndoRepeat();            // the same again with other numbers
+                bool kept = made && !main.UndoRepeat();         // the same again with other numbers
                 string answer = main.Repeat((int)n, new Vector3((float)dx, (float)dy, (float)dz), (float)t, ground.IsChecked == true, out made);
                 undo.IsEnabled = made;
-                said.Text = made ? answer + " Repeat makes them anew with other numbers." : answer;
+                said.Text = (kept ? "Something else was done since, so the copies from before stay. " : "") + (made ? answer + " Repeat makes them anew with other numbers." : answer);
             };
-            undo.Click += (_, _) => { if (made) main.UndoRepeat(); made = undo.IsEnabled = false; said.Text = "Undone."; };
+            undo.Click += (_, _) => { bool done = made && main.UndoRepeat(); made = undo.IsEnabled = false; said.Text = done ? "Undone." : "Something else was done since: the copies stay. Ctrl+Z in the main window takes one step after the other back."; };
             close.Click += (_, _) => Close();
             Content = new StackPanel
             {

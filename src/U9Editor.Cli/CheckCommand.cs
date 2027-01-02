@@ -30,9 +30,9 @@ namespace U9Editor.Cli
             var game = GameFolder.TryOpen(gamedata) ?? throw new IOException("not a game folder: " + gamedata);
             int at = Array.IndexOf(args, "--map"), map = at >= 0 && at + 1 < args.Length ? int.Parse(args[at + 1]) : -1;
             bool shipped = args.Contains("--original");
-            var types = TypeTable.Load(GamePaths.Find(game.Root, "static/types.dat"));
+            var types = TypeTable.Load(Program.Need(game, "static/types.dat"));
             var names = GamePaths.Find(game.Root, "static/typename.flx") is { } tn ? TypeNames.Load(tn) : null;
-            using var sap = FlxArchive.Open(GamePaths.Find(game.Root, "static/sappear.flx"));
+            using var sap = FlxArchive.Open(Program.Need(game, "static/sappear.flx"));
             var (now, original) = ProblemCheck.Read(game);
             var found = ProblemCheck.New(now, shipped ? new CheckedGame { Objects = (_, _) => null } : original, shipped ? null : new PieceLibrary(types, m => m < sap.Count ? sap.Read(m) : null), names)
                 .Where(p => map < 0 || p.Map == map).ToList();

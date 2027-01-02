@@ -18,14 +18,12 @@ namespace U9Editor.App
         {
             if (game == null) { StatusText.Text = "Open a game folder first."; return; }
             if (dialogueWindow != null) { dialogueWindow.Activate(); return; }
-            DialogueEditing editing;
-            try { editing = DialogueEditing.Open(game.Root); }
-            catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException)
+            try { dialogueWindow = new DialogueWindow(DialogueEditing.Open(game.Root)); }
+            catch (Exception ex) when (Expected(ex))
             {
                 StatusText.Text = "Could not open the dialogue: " + ex.Message;
                 return;
             }
-            dialogueWindow = new DialogueWindow(editing);
             dialogueWindow.Closed += (s, a) => dialogueWindow = null;
             dialogueWindow.Show(this);
         }

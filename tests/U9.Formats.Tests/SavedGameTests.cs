@@ -347,6 +347,25 @@ namespace U9.Formats.Tests
         }
 
         [Fact]
+        public void A_door_to_another_map_is_told_of_until_it_is_used_and_goes_when_the_Avatar_is_moved()
+        {
+            var objects = WithAvatar(out int offset);
+            var m = ObjectMap.Read((byte[])objects.Clone(), ObjectFileKind.Nonfixed);
+            var zone = m.TreeOf(m.Objects.First(o => o.Type == 1111 && m.PropertiesOf(o).Any(p => p.Id == PropertySegment.TriggerArea)));
+            var g = SavedGame.Read(Game(objects: objects, avatarOffset: offset));
+            g.LeaveThrough(zone.Record, zone.Segments[0], 0);
+            g = SavedGame.Read(g.ToBytes());
+            Assert.Equal(new[] { SaveFault.WaitingDoor }, g.Faults());
+            Assert.True(SavedGame.OnlyWhenNamed(SaveFault.WaitingDoor));
+            var moved = SavedGame.Read(g.ToBytes());
+            moved.MoveAvatar(X + 100, Y - 200, 2600);
+            Assert.Empty(moved.Faults());
+            g.Repair(SaveFault.WaitingDoor);
+            Assert.Empty(SavedGame.Read(g.ToBytes()).Faults());
+            Assert.Equal((X, Y, Z), g.Place);
+        }
+
+        [Fact]
         public void A_square_with_somebody_in_it_is_refused()
         {
             var g = SavedGame.Read(Game(objects: WithAvatar(out int offset), avatarOffset: offset));
@@ -366,6 +385,13 @@ namespace U9.Formats.Tests
                 foreach (var fault in g.Faults()) g.Repair(fault);
                 Assert.Empty(SavedGame.Read(g.ToBytes()).Faults());
             }
+        }
+
+        [Fact]
+        public void A_saved_game_with_a_damaged_map_says_so()
+        {
+            Assert.Equal(new[] { MadeSave.Map }, SavedGame.Read(MadeSave.Game(objects: new byte[10])).DamagedMaps());
+            Assert.Empty(SavedGame.Read(MadeSave.Game()).DamagedMaps());
         }
     }
 }

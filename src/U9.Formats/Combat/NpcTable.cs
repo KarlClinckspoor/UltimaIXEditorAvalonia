@@ -45,7 +45,7 @@ namespace U9.Formats.Combat
         {
             flx = archive;
             Path = path;
-            saved = archive.Read(0);
+            saved = archive.Count > 0 ? archive.Read(0) : null;
             data = (byte[])saved?.Clone() ?? throw new InvalidDataException("NPC.FLX has no record 0.");
             if (data.Length % RecordSize != 0) throw new InvalidDataException($"NPC.FLX record 0 is {data.Length} bytes, not a whole number of {RecordSize}-byte records.");
         }
@@ -125,6 +125,10 @@ namespace U9.Formats.Combat
             NpcField.Protection => (new[] { 0xAC }, 4),
             _ => throw new ArgumentOutOfRangeException(nameof(f)),
         };
+
+        /// <summary>The places of all that is changed here and has more than one byte.</summary>
+        static readonly (int At, int Size)[] Numbers = Enum.GetValues<NpcField>().SelectMany(f => Where(f).Offsets.Select(o => (o, Where(f).Size)))
+            .Concat(new[] { (NameOffset, NameLength), (0x58, 4), (0x5C, 4), (0x60, 4), (0x64, 2) }).ToArray();
 
         public static (int Min, int Max) RangeOf(NpcField f) => f switch
         {
@@ -220,7 +224,15 @@ namespace U9.Formats.Combat
             {
                 using var now = FlxArchive.Open(new MemoryStream(File.ReadAllBytes(path)));
                 if (now.Read(0) is { } other && other.Length == data.Length)
-                    for (int b = 0; b < data.Length; b++) if (data[b] == saved[b]) data[b] = other[b];
+                {
+                    // a number of several bytes is one person's or the other's, never half of each
+                    var mine = new bool[data.Length];
+                    for (int b = 0; b < data.Length; b++) mine[b] = data[b] != saved[b];
+                    foreach (var (at, size) in Numbers)
+                        for (int b = at; b < data.Length; b += RecordSize)
+                            if (mine.AsSpan(b, size).Contains(true)) mine.AsSpan(b, size).Fill(true);
+                    for (int b = 0; b < data.Length; b++) if (!mine[b]) data[b] = other[b];
+                }
             }
             string temp = path + ".new";
             File.WriteAllBytes(temp, ToBytes());

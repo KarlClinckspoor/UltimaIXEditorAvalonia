@@ -28,7 +28,7 @@ namespace U9Editor.Core.Tests
 
             public Bench(int map, int type, int link)
             {
-                var g = GameFolder.FindNear(AppContext.BaseDirectory);
+                var g = TestGame.Folder();
                 Assert.SkipWhen(g == null, "Ultima IX game data not found");
                 string F(string f) => GamePaths.Find(g.Root, f);
                 var t = TerrainMap.Load(F("static/terrain." + map));

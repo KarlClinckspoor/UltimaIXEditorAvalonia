@@ -19,10 +19,10 @@ namespace U9Editor.Cli
         {
             var game = GameFolder.TryOpen(gamedata) ?? throw new IOException("not a game folder: " + gamedata);
             string F(string folder, string name) => Directory.EnumerateFiles(folder, name, Eo).FirstOrDefault();
-            var types = TypeTable.Load(F(game.StaticFolder, "types.dat"));
+            var types = TypeTable.Load(Program.Need(game, "static/types.dat"));
             string npc = F(Path.Combine(game.Root, "runtime"), "npc.flx");
             NpcTable people = npc == null ? null : NpcTable.Load(npc);
-            using var sap = FlxArchive.Open(F(game.StaticFolder, "sappear.flx"));
+            using var sap = FlxArchive.Open(Program.Need(game, "static/sappear.flx"));
             if (MapEditor.ReplaceWarning(new PieceLibrary(types, m => m < sap.Count ? sap.Read(m) : null), from, to) is string warning) Console.WriteLine("note: " + warning);
             var templates = new ObjectTemplates(game.Root);
             bool dry = args.Contains("--dry-run");

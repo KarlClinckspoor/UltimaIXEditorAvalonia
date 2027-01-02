@@ -16,7 +16,7 @@ namespace U9Editor.Core.Tests
     /// <summary>The work of Examples > Open Lantern Isle: the sample in a copy of the game.</summary>
     public sealed class SampleGameTests : IDisposable
     {
-        static readonly GameFolder game = GameFolder.FindNear(AppContext.BaseDirectory);
+        static GameFolder game => TestGame.Folder();
         readonly string work = Directory.CreateTempSubdirectory("u9sample").FullName;
         string Source => Path.Combine(work, "game");
         string Folder => Path.Combine(work, "made", "lantern-isle");

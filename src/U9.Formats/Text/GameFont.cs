@@ -29,7 +29,7 @@ namespace U9.Formats.Text
             {
                 int off = BinaryPrimitives.ReadInt32LittleEndian(r.AsSpan(0x10 + 8 * i));
                 int size = BinaryPrimitives.ReadInt32LittleEndian(r.AsSpan(0x14 + 8 * i));
-                return off > 0 && size > 0 && off + size <= r.Length ? r.AsSpan(off, size) : ReadOnlySpan<byte>.Empty;
+                return off > 0 && size > 0 && off <= r.Length - size ? r.AsSpan(off, size) : ReadOnlySpan<byte>.Empty;
             }
             for (int i = 0; i < Glyphs; i++)
             {

@@ -12,7 +12,7 @@ namespace U9Editor.Core.Tests
         [Fact]
         public void AMapWithoutTransitionsBorrowsBritannias()
         {
-            var g = GameFolder.FindNear(AppContext.BaseDirectory);
+            var g = TestGame.Folder();
             Assert.SkipWhen(g == null, "Ultima IX game data not found");
             var britannia = TerrainTransitions.OfBritannia(g.Root);
             var none = new TerrainTransitions();

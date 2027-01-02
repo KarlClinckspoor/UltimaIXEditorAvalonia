@@ -62,7 +62,7 @@ namespace U9.Formats.Objects
             {
                 int p = PropertyOffset;
                 long at = Owner.DataStart + (long)p;
-                if (p == 0 || at + 16 > Owner.Data.Length) return null;
+                if (p <= 0 || at + 16 > Owner.Data.Length) return null;
                 return new PropertySegment(Owner.Data.AsSpan((int)at, 16));
             }
         }

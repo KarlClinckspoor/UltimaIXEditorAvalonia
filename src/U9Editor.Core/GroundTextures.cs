@@ -28,7 +28,7 @@ namespace U9Editor.Core
         public static GroundTextures OfGame(string gameRoot)
         {
             var maps = new List<(Dictionary<int, int> Pairs, HashSet<int> Edges)>();
-            var files = Directory.EnumerateFiles(Path.Combine(OwnMaps(gameRoot), "static"), "terrain.*", new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive })
+            var files = Directory.EnumerateFiles(GameFolder.Sub(OwnMaps(gameRoot), "static"), "terrain.*", new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive })
                 .Where(f => int.TryParse(Path.GetExtension(f).TrimStart('.'), out int n) && n <= GamePaths.LastMap).ToList();
             Parallel.ForEach(files, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) }, f =>
             {

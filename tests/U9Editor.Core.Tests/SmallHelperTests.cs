@@ -17,7 +17,7 @@ namespace U9Editor.Core.Tests
     {
         static (MapEditor Editor, string Root, MapSpace Space) Open(int map)
         {
-            string root = GameFolder.FindNear(AppContext.BaseDirectory)?.Root;
+            string root = TestGame.Folder()?.Root;
             Assert.SkipWhen(root == null, "Ultima IX game data not found");
             var t = TerrainMap.Load(GamePaths.Find(root, $"static/terrain.{map}"));
             var fx = ObjectMap.Load(GamePaths.Find(root, $"static/fixed.{map}"), ObjectFileKind.Fixed);

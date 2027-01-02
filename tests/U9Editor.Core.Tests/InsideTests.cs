@@ -13,7 +13,7 @@ namespace U9Editor.Core.Tests
     /// <summary>Putting things into containers, their squares in the bag's window, and the characters shown on a map.</summary>
     public class InsideTests
     {
-        static readonly GameFolder game = GameFolder.FindNear(AppContext.BaseDirectory);
+        static GameFolder game => TestGame.Folder();
         const int Bag = Containers.Bag, Cheese = 537, Chalice = 538;
 
         static MapEditor Open(int map)

@@ -32,10 +32,11 @@ namespace U9.Formats.Triggers.Language
                                 && !ops.Take(n - 1).Any(o => o.Command == TriggerOp.End);
             int shown = canonicalEnd ? n - 1 : n;
             bool picked = false;
+            var labels = ops.Where(o => o.Command == 0x16).Select(o => (int)o.B).ToHashSet();
             for (int i = 0; i < shown; i++)
             {
                 var op = ops[i];
-                var line = Statement(op, names, slot);
+                var line = Statement(op, names, slot, labels);
                 bool dispatched = !TriggerCompiler.Interpreted.Contains(op.Command) || op.Command == 0x16 || (op.Command == 0x30 && op.A != 0xD7);
                 if (picked && dispatched && line.Form != "raw") { line.Text += "    // works on the picked objects, whatever it names"; picked = false; }
                 else if (picked && dispatched) picked = false;
@@ -47,12 +48,12 @@ namespace U9.Formats.Triggers.Language
         }
 
         /// <summary>One op as a statement (no line break), in the plainest form that compiles back to it.</summary>
-        public static Line Statement(TriggerOp op, TriggerNames names, int slot = 0)
+        public static Line Statement(TriggerOp op, TriggerNames names, int slot = 0, ISet<int> labels = null)
         {
             names ??= new TriggerNames();
             if (op.Command != TriggerOp.End)
             {
-                foreach (var (form, numeric, named) in Candidates(op, names, slot))
+                foreach (var (form, numeric, named) in Candidates(op, names, slot, labels))
                     if (numeric != null && Check(numeric, op)) return new Line { Text = named ?? numeric, Form = form };
             }
             return new Line { Text = $"raw(0x{op.Op:X4}, {op.A}, {op.B})", Form = "raw" };
@@ -68,12 +69,12 @@ namespace U9.Formats.Triggers.Language
         // does not depend on the names; the named text maps one to one onto the numeric one.
         static readonly TriggerNames Verifier = new TriggerNames();
 
-        static IEnumerable<(string Form, string Numeric, string Named)> Candidates(TriggerOp op, TriggerNames names, int slot)
+        static IEnumerable<(string Form, string Numeric, string Named)> Candidates(TriggerOp op, TriggerNames names, int slot, ISet<int> labels)
         {
             int cmd = op.Command, A = op.A, B = op.B, lf = op.Op >> 8;
             if (lf > 0x1F) yield break;
             bool interp = TriggerCompiler.Interpreted.Contains(cmd) || (cmd == 0x30 && A == 0xD7);
-            var P = new Printer(names, slot);
+            var P = new Printer(names, slot) { Defined = labels };
             var V = new Printer(null, slot);
             if (interp)
             {
@@ -247,7 +248,10 @@ namespace U9.Formats.Triggers.Language
 
             public string Global(int g) => names?.GlobalName(g) ?? g.ToString(CultureInfo.InvariantCulture);
 
-            public string Label(int n) => names?.LabelName(slot, n) ?? $"L{n}";
+            /// <summary>The labels the script has. A kept name of another is left out: "goto done" without a "done" would be a mistake.</summary>
+            public ISet<int> Defined { get; init; }
+
+            public string Label(int n) => (Defined?.Contains(n) == false ? null : names?.LabelName(slot, n)) ?? $"L{n}";
 
             public string LabelDef(int n) => names?.LabelName(slot, n) is string s ? $"{s} #{n}:" : $"L{n}:";
 

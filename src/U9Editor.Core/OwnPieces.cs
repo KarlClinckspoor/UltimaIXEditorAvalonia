@@ -51,6 +51,9 @@ namespace U9Editor.Core
             if (wide > 65000 || size.Z > 65000) throw new InvalidDataException("It is larger than a map. One metre in Blender is one point of the ground.");
             if (Math.Max(wide, size.Z) < Tiny) notes.Add("It is smaller than a coin. One metre in Blender is one point of the ground, and people are 1 high");
             if (wide > Longest) notes.Add($"It is {wide / 128:0} points long, more than any piece of the game. Parts of it may vanish at the edge of the view");
+            // the game draws nothing sensible from a place on the picture that is no number
+            static Vector2 Place(Vector2 uv) => float.IsFinite(uv.X + uv.Y) ? uv : Vector2.Zero;
+            tris = tris.Select(t => t with { T0 = Place(t.T0), T1 = Place(t.T1), T2 = Place(t.T2) }).ToList();
             if (tris.Count > ManyTriangles) notes.Add($"{tris.Count:N0} triangles: more than any scenery of the game, whose largest has {ManyTriangles:N0}. Many of these in view make the game slow");
             if (low.Z < -2) notes.Add($"It reaches {-low.Z / 128:0.##} below 0, which is the height it stands on: that much will be in the ground");
             else if (low.Z > 2) notes.Add($"Its lowest point is {low.Z / 128:0.##} above 0, which is the height it stands on: it will float");

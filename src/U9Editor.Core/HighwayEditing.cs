@@ -24,6 +24,14 @@ namespace U9Editor.Core
         public int MapOf(int point) => maps.TryGetValue(point, out int m) ? m : -1;
         public void SetMap(int point, int map) => maps[point] = map;
 
+        /// <summary>After an undo or redo of a map: points that are gone have no map, and those that are back are on the map of their marker.</summary>
+        public void Again(HighwayFile file, int map, ObjectMap nonfixed)
+        {
+            foreach (int gone in maps.Keys.Where(k => file[k] == null).ToList()) maps.Remove(gone);
+            foreach (var o in nonfixed?.Objects ?? Enumerable.Empty<MapObject>())
+                if (IsMarker(o) && file[o.Link] is { } p && !maps.ContainsKey(p.Id) && StandsOn(o, p)) maps[p.Id] = map;
+        }
+
         /// <summary>The NPC numbers whose schedules send them along a highway.</summary>
         public IReadOnlyCollection<int> Travellers(int from, int to) => travellers.TryGetValue((from, to), out var s) ? s : Array.Empty<int>();
         /// <summary>The NPC numbers whose schedules put them at a point at once.</summary>

@@ -40,7 +40,7 @@ namespace U9Editor.Core.Tests
             public readonly string Root;
             public TempGame()
             {
-                var g = GameFolder.FindNear(AppContext.BaseDirectory);
+                var g = TestGame.Folder();
                 string env = Environment.GetEnvironmentVariable("U9_GAMEDATA");
                 string src = !string.IsNullOrEmpty(env) && Directory.Exists(Path.Combine(env, "static")) ? env : g?.Root;
                 Assert.SkipWhen(src == null, "Ultima IX game data not found");
@@ -162,7 +162,7 @@ namespace U9Editor.Core.Tests
         [Fact]
         public void Only_one_person_with_an_object_can_be_given_a_line()
         {
-            string root = Environment.GetEnvironmentVariable("U9_GAMEDATA") is { Length: > 0 } env ? env : GameFolder.FindNear(AppContext.BaseDirectory)?.Root;
+            string root = Environment.GetEnvironmentVariable("U9_GAMEDATA") is { Length: > 0 } env ? env : TestGame.Folder()?.Root;
             Assert.SkipWhen(root == null, "Ultima IX game data not found");
             string npc = GamePaths.Find(root, "runtime/npc.flx");
             var t = NpcTable.Load(npc);

@@ -111,7 +111,7 @@ namespace U9Editor.Core
             ObjectMap Objects(int map, ObjectFileKind kind)
             {
                 if (objectCache.TryGetValue((map, kind), out var m)) return m;
-                string dir = Path.Combine(game.Root, kind == ObjectFileKind.Fixed ? "static" : "runtime");
+                string dir = GameFolder.Sub(game.Root, kind == ObjectFileKind.Fixed ? "static" : "runtime");
                 string f = Directory.Exists(dir) ? Directory.EnumerateFiles(dir, (kind == ObjectFileKind.Fixed ? "fixed." : "nonfixed.") + map,
                     new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }).FirstOrDefault() : null;
                 try { m = f != null ? ObjectMap.Load(f, kind) : null; }

@@ -34,6 +34,7 @@ namespace U9Editor.Cli
             Console.WriteLine("spells       " + string.Join(", ", Enumerable.Range(1, 47).Where(a.KnowsSpell).Select(U9.Formats.Combat.Spells.Say)));
             Console.WriteLine("story flags  " + string.Join(" ", Enumerable.Range(0, 1024).Where(n => g.GetFlag(n) != 0).Select(n => g.GetFlag(n) == 1 ? $"{n}" : $"{n}={g.GetFlag(n)}")));
             Console.WriteLine("maps         " + string.Join(" ", g.Maps));
+            if (g.DamagedMaps() is { Count: > 0 } bad) { Console.WriteLine($"damaged      the objects of map {string.Join(", ", bad)} cannot be read; faults were not looked for"); return 1; }
             var faults = g.Faults();
             Console.WriteLine(faults.Count == 0 ? "faults       none known" : "faults       " + string.Join(Environment.NewLine + "             ", faults.Select(f => $"{f}: {Describe(g, f)}")));
             return 0;
@@ -139,7 +140,7 @@ namespace U9Editor.Cli
         {
             var bytes = g.ToBytes();
             SavedGame.Read(bytes);              // what is written can be read again
-            using (var f = new FileStream(output, FileMode.CreateNew)) f.Write(bytes);      // never over another file
+            U9.Formats.SafeFile.WriteNew(output, bytes);      // never over another file
             Console.WriteLine($"written: {output}");
             // where a record lies in the file decides it, so a change elsewhere can bring it about
             if (g.PoisonStopsLoading) Console.WriteLine("The game cannot load this file as it is: take out the fault PoisonEdge with save-repair.");

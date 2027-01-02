@@ -25,8 +25,8 @@ namespace U9Editor.Cli
             // with the nonfixed file: groups can hold things of both
             var (ed, file, _) = MapFiles.Open(game, map, Console.Error.WriteLine);
             if (file == null) throw new IOException($"map {map} has no fixed file");
-            var types = ed.Types ??= TypeTable.Load(F("types.dat"));
-            var sap = FlxArchive.Open(F("sappear.flx"));        // for as long as the program runs
+            var types = ed.Types ??= TypeTable.Load(Program.Need(game, "static/types.dat"));
+            var sap = FlxArchive.Open(Program.Need(game, "static/sappear.flx"));        // for as long as the program runs
             ed.Templates = new ObjectTemplates(game.Root);
             ed.LoadGroups(game.Root);
             return (ed, file, new PieceLibrary(types, m => m < sap.Count ? sap.Read(m) : null));

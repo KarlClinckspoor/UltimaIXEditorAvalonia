@@ -17,8 +17,28 @@ namespace U9.Formats
 
         public static void Write(string path, byte[] data)
         {
-            File.WriteAllBytes(path + ".new", data);
-            Place(path + ".new", path);
+            try { File.WriteAllBytes(path + ".new", data); Place(path + ".new", path); }
+            catch { Drop(path + ".new"); throw; }
+        }
+
+        /// <summary>Writes a file that must not be there yet: whole, or not at all.</summary>
+        public static void WriteNew(string path, byte[] data)
+        {
+            if (File.Exists(path)) throw new IOException($"{path} is there already.");
+            string part = path + ".part";
+            try
+            {
+                File.WriteAllBytes(part, data);
+                using (var f = new FileStream(part, FileMode.Open, FileAccess.ReadWrite, FileShare.Read)) f.Flush(true);
+                File.Move(part, path);
+            }
+            catch { Drop(part); throw; }
+        }
+
+        /// <summary>Takes away what was written so far of a file that could not be finished; the error that stopped it is the one to hear of.</summary>
+        public static void Drop(string part)
+        {
+            try { File.Delete(part); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
     }
 }

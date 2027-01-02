@@ -84,9 +84,9 @@ namespace U9.Formats.Books
         {
             if (r.Length < 8) return null;
             int tl = BinaryPrimitives.ReadInt32LittleEndian(r);
-            if (tl < 0 || 4 + tl + 4 > r.Length) return null;
+            if (tl < 0 || tl > r.Length - 8) return null;
             int xl = BinaryPrimitives.ReadInt32LittleEndian(r.AsSpan(4 + tl));
-            if (xl < 0 || 8 + tl + xl > r.Length) return null;
+            if (xl < 0 || xl > r.Length - 8 - tl) return null;
             string title = Latin1.GetString(r, 4, tl > 0 && r[4 + tl - 1] == 0 ? tl - 1 : tl);
             return (title, Latin1.GetString(r, 8 + tl, xl));
         }
