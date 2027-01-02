@@ -1306,3 +1306,25 @@ Textures made this way were drawn by the unchanged u9.exe in the Linux port, whi
   0x1010100, or 0x1000100 with a key; +0x10 the key; +0x2C 1, or 0x10001 when compressed.
 
 **Plain colours.** A face without a texture shows its colour only with flag 1. Every visible plain face of the game's models has it.
+
+## 35. What hello's notes confirm and add (2027-01-02)
+
+**hello** gave this project a list of the original's faults, notes on scripts, and tables of the story flags and of the handlers of things. They were made from the same program without
+knowing these notes, so where both say the same it counts as a second reading.
+
+**The same in both:** the commands of scripts (docs/trigger-scripts.md), with the branches, the flag map, the things that run scripts and the paths that overwrite a script under way;
+room for 2,045 objects in a cell (0x4CD010); boxes of only the first 2,666 models in `dimension.dat`; 159 creatures at once; and of the faults in saved games those of section 23: poison, Time Stop,
+Armageddon, the camera's flight, the purple potion, invisibility and the Wizard Eye. All 61 flags above 480 that they saw in use have a name in `names/trigger-names.txt`.
+
+**New here, by hello:**
+
+- **The zones of `areas.flx` that should bring creatures at random never do.** The draw (0x4135E0, 0x413660) happens while the ground of a cell is being made (0x52A6D0), before the cell
+  counts as loaded, and a thing is refused in a cell that is not (0x573480). Creatures come from generators and from those placed on the map. The draw and the refusal were
+  read here too; that none ever appears is from hello's runs of the game. **Medium**.
+- **Two shipped scripts have no end mark:** 58 and 631. The game goes on into the next record, 59 and 632, and runs that as well.
+- **The program itself uses flags outside conversations** in about 30 places, among them 365 to 369 when a spell is cast, 302 for Armageddon and the Life Barrier, 331 for a ship under sail,
+  349 for moongates and 766 for the Wizard Eye.
+- **Nothing tells the game that somebody died.** The shipped quests find out with a timer (type 1094) whose script counts the victim again and again (command 15) and sets the flag when nobody is left.
+- **A saved game keeps the records of the types 0 to 511 only.** Those of things are read from `types.dat` at every start, so a new type of thing should survive saving and loading. Not tried here.
+- **The spellbook and the ritual differ:** Telekinesis also takes mandrake, and Lightning Storm blood moss where the book says black pearl.
+- **Lines nobody hears:** the Guardian's steps 105 and 111 and Lord British's 105 are started by nothing.

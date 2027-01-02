@@ -439,6 +439,11 @@ What the [manual](docs/MANUAL.md) leaves out: the rules behind the features, and
   rocks and bushes that followed sit on the new slope, and the sand blends into grass (into rock, which has no
   transition set with sand, the edge stays hard, as the editor shows it).
 
+## Thanks
+
+- **hello**, for a list of the original program's faults, notes on how scripts and their commands work, where every story flag is set and asked, and the source (MIT) and
+  documents of their own mod tools for Ultima IX. Found independently of this project, they confirm much of [docs/exe-research.md](docs/exe-research.md) and add to it (section 35).
+
 ## License
 
 MIT (see [LICENSE](LICENSE)). This covers the editor's code only, not the game or its data.
