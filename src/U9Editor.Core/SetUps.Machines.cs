@@ -66,21 +66,35 @@ namespace U9Editor.Core
             }
         }
 
-        /// <summary>How far a lever's script has to look for what it works, in object units.</summary>
+        static Vector3 PlaceOf(SceneObject o) => new(o.Source.MapX, o.Source.MapY, o.Source.Z);
+
+        static float Apart(IEnumerable<Vector3> from, IEnumerable<Vector3> places) =>
+            from.SelectMany(l => places.Select(p => MathF.Max(MathF.Abs(p.X - l.X), MathF.Abs(p.Y - l.Y)))).DefaultIfEmpty(0).Max();
+
+        /// <summary>
+        /// The range a script needs, in object units. A script looks ten points each way of what runs it unless it says otherwise. So: every place
+        /// one of its objects is at or goes to, from every object that runs it, and that one may move too.
+        /// </summary>
+        static int Reach(IEnumerable<Vector3> from, IEnumerable<Vector3> places) => Math.Clamp((int)Apart(from, places) + 256, TriggerOp.DefaultRange, 0x7FFF);
+
+        static TriggerOp RangeOp(int units) => new(0x1000 | TriggerOp.Range, 0, (ushort)(0x8000 | units));
+
+        /// <summary><see cref="Reach"/> for levers, which may not be too far away.</summary>
         static int Look(IEnumerable<SceneObject> levers, IEnumerable<Vector3> places)
         {
-            float far = levers.SelectMany(l => places.Select(p => MathF.Max(MathF.Abs(p.X - l.Source.MapX), MathF.Abs(p.Y - l.Source.MapY)))).DefaultIfEmpty(0).Max();
-            if (far > FarthestLever) throw new InvalidOperationException("The lever is too far away: leave at most 40 points between them.");
-            return Math.Max(TriggerOp.DefaultRange, (int)far + 256);
+            var at = levers.Select(PlaceOf).ToList();
+            var all = places.ToList();
+            if (Apart(at, all) > FarthestLever) throw new InvalidOperationException("The lever is too far away: leave at most 40 points between them.");
+            return Reach(at, all);
         }
 
         /// <summary>Things further from the Avatar than this may be asleep and not hear a script.</summary>
         const int FarthestLever = 40 * 128;
 
         /// <summary>So many free link numbers in a row that a command can name as the place to go to: it has room for eight bits.</summary>
-        static int[] PlaceLinks(MapEditor ed, int n)
+        static int[] PlaceLinks(MapEditor ed, int n, IEnumerable<int> taken)
         {
-            var used = ed.Nonfixed.Objects.Where(o => !o.Removed).Select(o => o.Link).ToHashSet();
+            var used = ed.Nonfixed.Objects.Where(o => !o.Removed).Select(o => o.Link).Concat(taken).ToHashSet();
             for (int l = 255 - n; l > 1; l--)
                 if (Enumerable.Range(l - 1, n + 2).All(x => !used.Contains(x))) return Enumerable.Range(l, n).ToArray();
             throw new InvalidOperationException("No link numbers up to 255 are free on this map, and a place to slide to needs one.");
@@ -108,7 +122,9 @@ namespace U9Editor.Core
             // as the game's own: the lift has the number of its first marker. The track goes on to every marker whose link is the next
             // number, so something that is no marker takes the one after the last
             var l = ed.FreeLinks(3);
-            int look = Look(levers, new[] { from });
+            if (l[1] != l[0] + 1 || l[2] != l[0] + 2) throw new InvalidOperationException("This map has no three free link numbers in a row, which a lift needs.");
+            // the lift runs its script itself, and from either end; its marks stay where they are
+            int look = Math.Max(Look(levers, new[] { from, to }), Reach(new[] { from, to }, new[] { from, to }));
             return ed.AsOne("a lift", () =>
             {
                 var up = new Vector3(0, 0, 2);          // clear of the ground, which would hold it
@@ -171,10 +187,10 @@ namespace U9Editor.Core
             if (things.Any(t => !CanWork(t))) throw new InvalidOperationException("One of these is a person, or has a link number already, so something else may use it.");
             if (by.Length() < 16) throw new InvalidOperationException("Pick a place further off.");
             if (MathF.Max(MathF.Abs(by.X), MathF.Abs(by.Y)) > 1270) throw new InvalidOperationException("That is too far: the game looks for the place within ten points.");
-            int n = things.Count, look = Look(levers, things.Select(t => new Vector3(t.Source.MapX, t.Source.MapY, t.Source.Z)));
+            int n = things.Count, look = Look(levers, things.Select(PlaceOf).Concat(things.Select(t => PlaceOf(t) + by)));
             string time = (Math.Clamp(Math.Round(seconds * 2), 1, 31) / 2).ToString(CultureInfo.InvariantCulture);
             var l = ed.FreeLinks(n + 1);
-            var place = PlaceLinks(ed, 2 * n);          // where each starts, then where each goes
+            var place = PlaceLinks(ed, 2 * n, l);          // where each starts, then where each goes
             return ed.AsOne("a thing that slides", () =>
             {
                 things = Loose(ed, things);
@@ -243,9 +259,11 @@ namespace U9Editor.Core
         /// <summary>Runs a script again and again while the Avatar is in a zone; the first time at once when <paramref name="now"/>.</summary>
         static void WhileInside(MapEditor ed, Vector3 floor, float width, float height, Vector3 from, double seconds, string script, bool now)
         {
-            int look = Math.Max(TriggerOp.DefaultRange, (int)MathF.Max(MathF.Abs(from.X - floor.X), MathF.Abs(from.Y - floor.Y)) + 256);
+            // from the zone and from the timer to each other, and to the Avatar at the zone's edges
+            var edge = new Vector3(width / 2, width / 2, 0);
+            int look = Reach(new[] { from, floor }, new[] { from, floor - edge, floor + edge });
             var l = ed.FreeLinks(2);
-            int does = Script(ed, script);
+            int does = Script(ed, $"range = {look}u\n" + script);
             Ticking(ed, from, l[0], 3, (int)Math.Clamp(Math.Round(seconds * 100), 20, 60000), does, 0);
             Zone(ed, floor, width, height, l[1], Script(ed, $"range = {look}u\nlink = {l[0]}\neach(class == {Timer}, link).activate(0x8000)\n" + (now ? script : "")),
                  Script(ed, $"range = {look}u\nlink = {l[0]}\neach(class == {Timer}, link).activate(0)"));

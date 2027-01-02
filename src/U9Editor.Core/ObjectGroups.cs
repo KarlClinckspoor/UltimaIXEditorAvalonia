@@ -25,9 +25,28 @@ namespace U9Editor.Core
 
         static Dictionary<string, string[][]> ReadGroups(string path)
         {
-            try { return File.Exists(path) ? JsonSerializer.Deserialize<Dictionary<string, string[][]>>(File.ReadAllText(path)) ?? new() : new(); }
-            catch (JsonException) { return new(); }
+            return ReadKept<Dictionary<string, string[][]>>(path, out _);
         }
+
+        /// <summary>Reads a file of this editor's own. A damaged one is put aside under another name and counts as empty: written over, all maps' would be gone.</summary>
+        static T ReadKept<T>(string path, out string aside) where T : new()
+        {
+            aside = null;
+            if (!File.Exists(path)) return new T();
+            string text = File.ReadAllText(path);
+            try { return JsonSerializer.Deserialize<T>(text) ?? new T(); }
+            catch (JsonException)
+            {
+                for (int n = 1; File.Exists(aside = $"{path}.damaged-{n}"); n++) { }
+                File.Move(path, aside);
+                return new T();
+            }
+        }
+
+        /// <summary>What was wrong with the files of groups and rooms when this map was opened; null for nothing.</summary>
+        public string MarksProblem { get; private set; }
+        bool groupsUnread, roomsUnread;
+        static string Damaged(string path, string aside) => $"{Path.GetFileName(path)} was damaged and is now {Path.GetFileName(aside)}.";
 
         /// <summary>Reads this map's groups from the game's folder, and saves them there from now on.</summary>
         public void LoadGroups(string gameRoot)
@@ -35,8 +54,17 @@ namespace U9Editor.Core
             groupsPath = Path.Combine(gameRoot, GroupsFile);
             groups.Clear();
             GroupsChanged = false;
+            MarksProblem = null;
             LoadRooms(gameRoot);
-            if (ReadGroups(groupsPath).TryGetValue(MapNumber.ToString(CultureInfo.InvariantCulture), out var saved) && saved != null) TakeGroups(saved);
+            groupsUnread = true;
+            try
+            {
+                var all = ReadKept<Dictionary<string, string[][]>>(groupsPath, out var aside);
+                groupsUnread = false;
+                if (aside != null) MarksProblem = $"{MarksProblem} {Damaged(groupsPath, aside)}".Trim();
+                if (all.TryGetValue(MapNumber.ToString(CultureInfo.InvariantCulture), out var saved) && saved != null) TakeGroups(saved);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { MarksProblem = $"{MarksProblem} The groups could not be read: {e.Message}".Trim(); }
         }
 
         /// <summary>This map's groups as they are kept: for each, the marks of what is in it.</summary>
@@ -69,10 +97,24 @@ namespace U9Editor.Core
         /// <summary>Writes the groups when they, or the places of what is in them, are not what the file says; the path, or null.</summary>
         string SaveGroups()
         {
-            GroupsChanged = false;
-            if (groupsPath == null) return null;
+            if (groupsPath == null) { GroupsChanged = false; return null; }
+            try { string wrote = WriteGroups(); GroupsChanged = false; return wrote; }
+            catch { GroupsChanged = true; throw; }          // also when only what is in them had moved
+        }
+
+        string WriteGroups()
+        {
             var all = ReadGroups(groupsPath);
             string key = MapNumber.ToString(CultureInfo.InvariantCulture);
+            if (groupsUnread)
+            {
+                // the file was held when the map was opened: what it says of this map is taken in now
+                var made = groups.ToList();
+                if (all.TryGetValue(key, out var kept) && kept != null) TakeGroups(kept);
+                groups.RemoveAll(g => g.Any(o => made.Any(m => m.Contains(o))));
+                groups.AddRange(made);
+                groupsUnread = false;
+            }
             var now = GroupMarks();
             string Text() => JsonSerializer.Serialize(all, new JsonSerializerOptions { WriteIndented = true });
             string before = Text();

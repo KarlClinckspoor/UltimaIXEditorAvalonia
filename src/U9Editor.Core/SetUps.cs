@@ -37,9 +37,12 @@ namespace U9Editor.Core
             int link = doors.Select(d => d.Source.Link).FirstOrDefault(l => l > 0);
             if (link == 0) link = ed.FreeLink();
             else if (doors.Any(d => d.Source.Link > 0 && d.Source.Link != link)) throw new InvalidOperationException("These doors have different link numbers, so something else may use them. Take them one at a time.");
+            int look = Look(new[] { lever }, doors.Select(PlaceOf));
             return ed.AsOne("a lever opens a door", () =>
             {
-                var ops = new List<TriggerOp> { new(0x1000 | TriggerOp.SetLink, 0, (ushort)link) };
+                var ops = new List<TriggerOp>();
+                if (look > TriggerOp.DefaultRange) ops.Add(RangeOp(look));
+                ops.Add(new(0x1000 | TriggerOp.SetLink, 0, (ushort)link));
                 // a script finds things by their class, not their type
                 foreach (var kind in doors.GroupBy(d => ed.Types[d.Source.Type].Usecode))
                     ops.Add(new TriggerOp(0x1000 | TriggerOp.Activate, (ushort)kind.Key, (ushort)(kind.Key != PortcullisClass ? 2 : kind.All(d => d.Source.Type == SlidingPortcullis) ? 2 : 0x10)));
@@ -147,14 +150,15 @@ namespace U9Editor.Core
         public static string OnlyIndoors(MapEditor ed, IReadOnlyList<SceneObject> things, Vector3 low, Vector3 high)
         {
             if (ed.Scripts == null || ed.Nonfixed == null) throw new InvalidOperationException("This map has no nonfixed object file, or the game no TRIGGERS.FLX.");
-            var inside = things.Where(CanHide).ToList();
-            if (inside.Count == 0) throw new InvalidOperationException("None of these can be hidden: scenery cannot, nor things that have a link number already.");
+            var inside = things.Where(t => CanHide(t, ed.Types)).ToList();
+            if (inside.Count == 0) throw new InvalidOperationException("None of these can be hidden: scenery cannot, nor doors, what is locked, and things that have a link number already.");
             var used = ed.Nonfixed.Objects.Where(o => !o.Removed).Select(o => o.Link).ToHashSet();
             int link = Enumerable.Range(MapEditor.FirstWipedLink, MapEditor.LastWipedLink - MapEditor.FirstWipedLink + 1).Where(l => !used.Contains(l)).DefaultIfEmpty(-1).First();
             if (link < 0) throw new InvalidOperationException("No link number is free.");
             var record = ed.TemplateFor(ObjectFileKind.Nonfixed, Spawns.DetectorType) ?? throw new InvalidOperationException("The game has no detector zone to copy.");
             var (size, middle) = (high - low, (low + high) / 2);
             if (MathF.Max(size.X, size.Y) + 128 > 255 * 63) throw new InvalidOperationException("That is too large for one zone.");
+            int look = Reach(new[] { middle }, inside.Select(PlaceOf));
             return ed.AsOne("show only indoors", () =>
             {
                 var zone = ed.AddNonfixed(MapEditor.Awake(record), "new detector zone", (int)middle.X, (int)middle.Y, (int)low.Z - 32);
@@ -162,17 +166,19 @@ namespace U9Editor.Core
                 ed.SetObjectLink(zone, link);
                 uint area = MapEditor.ZoneArea((int)size.X + 128, (int)size.Y + 128, (int)size.Z + 128, 0);      // 0: it runs its scripts, for the Avatar only
                 ed.PutProperty(zone, PropertySegment.TriggerArea, (int)(area & 0xFFFF), (int)(area >> 16));
-                int show = ed.NewScript(new[] { new TriggerOp(0x100A, TriggerOp.AnyType, 0x4000) }), hide = ed.NewScript(new[] { new TriggerOp(0x1009, TriggerOp.AnyType, 0) });
+                int Made(TriggerOp op) => ed.NewScript(look > TriggerOp.DefaultRange ? new[] { RangeOp(look), op } : new[] { op });
+                int show = Made(new TriggerOp(0x100A, TriggerOp.AnyType, 0x4000)), hide = Made(new TriggerOp(0x1009, TriggerOp.AnyType, 0));
                 ed.PutProperty(zone, PropertySegment.OoTrigger, show, hide);
                 ed.SetObjectLinks(inside, link);
                 ed.SetFlags(inside, StandingGround.AbsentFlags, true);
                 int left = things.Count - inside.Count;
-                return $"Done: {inside.Count} {(inside.Count == 1 ? "thing shows" : "things show")} only while the Avatar is there{(left > 0 ? $"; {left} always show, as they are scenery, people or have a link number already" : "")}.";
+                return $"Done: {inside.Count} {(inside.Count == 1 ? "thing shows" : "things show")} only while the Avatar is there{(left > 0 ? $"; {left} always show, as they are scenery, people, doors, locked or have a link number already" : "")}.";
             });
         }
 
         /// <summary>Whether a detector zone could show and hide it, without taking a link number from it that something else uses.</summary>
-        public static bool CanHide(SceneObject o) => o.Kind == ObjectFileKind.Nonfixed && o.Source.Type >= 0x200 && o.Source.Link == 0 && TypeCatalog.HelperName(o.Source.Type) == null;
+        /// <remarks>Not a door, which belongs to the house, nor what is locked: its key would no longer fit with another link number.</remarks>
+        public static bool CanHide(SceneObject o, TypeTable types) => !IsDoor(o.Source, types) && !(KeysAndLocks.HasLock(o.Source.Type, types) && (o.Source.Flags & KeysAndLocks.LockFlag) != 0) && o.Kind == ObjectFileKind.Nonfixed && o.Source.Type >= 0x200 && o.Source.Link == 0 && TypeCatalog.HelperName(o.Source.Type) == null;
     }
 
     public sealed partial class MapEditor

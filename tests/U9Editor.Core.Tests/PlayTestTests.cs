@@ -57,6 +57,16 @@ namespace U9Editor.Core.Tests
         }
 
         [Fact]
+        public void The_saved_games_of_text_mods_stay_out_of_the_run()
+        {
+            if (!OperatingSystem.IsLinux()) return;
+            Directory.CreateDirectory(Path.Combine(Game, "savegame_mymod"));
+            Put("savegame_mymod/u9game1.sav", "save");
+            string f = PlayTest.Prepare(Game, Play, Spot, new PlayOptions());
+            Assert.False(Directory.Exists(Path.Combine(f, "savegame_mymod")));
+        }
+
+        [Fact]
         public void Old_runs_are_removed_but_not_the_files_behind_their_links_nor_a_running_game()
         {
             if (!OperatingSystem.IsLinux()) return;

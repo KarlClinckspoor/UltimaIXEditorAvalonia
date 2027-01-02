@@ -321,7 +321,7 @@ namespace U9Editor.Core
             }
             if (voices)
             {
-                File.Move(speechNew, SpeechPath, true);
+                U9.Formats.SafeFile.Place(speechNew, SpeechPath);
                 written.Add(SpeechPath);
                 clipsDirty = false;
             }

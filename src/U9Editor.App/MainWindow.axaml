@@ -900,6 +900,7 @@
     <Border x:Name="BottomEdge" DockPanel.Dock="Bottom" />
     <Grid x:Name="ViewArea">
       <local:MapView x:Name="View" />
+      <TextBlock x:Name="NoView" IsVisible="False" MaxWidth="560" TextWrapping="Wrap" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center" />
       <local:HighwayOverlay x:Name="HighwayLines" IsVisible="False" />
       <local:MeasureOverlay x:Name="MeasureLines" IsVisible="False" />
       <local:FitOverlay x:Name="FitFacesShown" IsVisible="False" />

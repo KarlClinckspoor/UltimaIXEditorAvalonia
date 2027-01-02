@@ -35,7 +35,7 @@ namespace U9Editor.Core
         /// <summary>The point several objects turn about: the middle of the box round their places; one object turns about its own place.</summary>
         public static Vector3 TurningPoint(IEnumerable<SceneObject> objects)
         {
-            var l = Live(objects);
+            var l = LiveOf(objects);
             if (l.Count == 0) return default;
             return new Vector3((l.Min(o => o.Source.MapX) + l.Max(o => o.Source.MapX)) / 2f, (l.Min(o => o.Source.MapY) + l.Max(o => o.Source.MapY)) / 2f,
                                (l.Min(o => o.Source.Z) + l.Max(o => o.Source.Z)) / 2f);
@@ -47,7 +47,10 @@ namespace U9Editor.Core
         /// </summary>
         /// <param name="shift">East, north and up, in object units.</param>
         /// <param name="turn">About the map's axes; null for none.</param>
-        public List<(SceneObject Object, int X, int Y, int Z, Quaternion Rotation)> RigidTargets(IEnumerable<SceneObject> objects, Vector3 shift, Quaternion? turn, Vector3 about)
+        public List<(SceneObject Object, int X, int Y, int Z, Quaternion Rotation)> RigidTargets(IEnumerable<SceneObject> objects, Vector3 shift, Quaternion? turn, Vector3 about) => RigidTargets(objects, ref shift, turn, about);
+
+        /// <param name="shift">Becomes the shift there is room for on the map.</param>
+        List<(SceneObject Object, int X, int Y, int Z, Quaternion Rotation)> RigidTargets(IEnumerable<SceneObject> objects, ref Vector3 shift, Quaternion? turn, Vector3 about)
         {
             var list = Live(objects);
             var at = list.Select(o =>
@@ -64,9 +67,10 @@ namespace U9Editor.Core
             var map = list[0].Source.Map;
             shift = new Vector3(Fit(shift.X, p => p.X, 0, map.Width * ObjectMap.ChunkUnits - 1), Fit(shift.Y, p => p.Y, 0, map.Height * ObjectMap.ChunkUnits - 1),
                                 Fit(shift.Z, p => p.Z, MapObject.MinZ, MapObject.MaxZ));
+            var by = shift;
             return list.Select((o, i) =>
             {
-                var p = at[i] + shift;
+                var p = at[i] + by;
                 return (o, ClampX(o.Source, (int)MathF.Round(p.X)), ClampY(o.Source, (int)MathF.Round(p.Y)), Math.Clamp((int)MathF.Round(p.Z), MapObject.MinZ, MapObject.MaxZ),
                         turn is { } q ? Quaternion.Normalize(Quaternion.Concatenate(o.Source.Rotation, q)) : o.Source.Rotation);
             }).ToList();
@@ -75,15 +79,42 @@ namespace U9Editor.Core
         /// <summary>Turns and moves objects as <see cref="RigidTargets"/> says; one undo step.</summary>
         public void MoveRigid(IEnumerable<SceneObject> objects, Vector3 shift, Quaternion? turn, Vector3 about)
         {
-            var targets = RigidTargets(objects, shift, turn, about);
+            var targets = RigidTargets(objects, ref shift, turn, about);
             if (targets.Count == 0) return;
+            var whole = WholeRooms(targets.Select(t => t.Object.Source), shift, turn, about);
             CheckChunks(targets.Select(t => (t.Object.Source, t.X, t.Y)));
             string what = turn == null ? "move" : shift == default ? "turn" : "move and turn";
             ApplyGroup(targets.Count == 1 ? what : $"{what} {Count(targets.Count)}", () =>
             {
                 PutRigid(targets, turn != null);
+                foreach (var r in whole) PutRoom(r);
                 return 0;
             });
+        }
+
+        /// <summary>
+        /// The rooms of which all pieces are among the objects, as they will be. Their pieces then go where the room has them: turned
+        /// again and again, each rounded for itself, they would drift apart.
+        /// </summary>
+        List<Room> WholeRooms(IEnumerable<MapObject> objects, Vector3 shift, Quaternion? turn, Vector3 about)
+        {
+            float by = 0;
+            if (rooms.Count == 0 || turn is { } t && (KitCatalog.UprightYaw(t) is not { } yaw || (by = yaw) is float.NaN)) return new();
+            var all = objects.ToHashSet();
+            return Rooms().Where(r => r.Pieces.Count > 0 && r.Pieces.Values.All(all.Contains))
+                          .Select(r => r with { Turn = KitBuilding.Wrap(r.Turn + by), Origin = (turn is { } q ? about + Vector3.Transform(r.Origin - about, q) : r.Origin) + shift }).ToList();
+        }
+
+        void PutRoom(Room r)
+        {
+            var places = r.Places();
+            foreach (var (key, o) in r.Pieces)
+            {
+                var p = r.Spot(key, places[key], r.Family.Piece(o.Type));
+                o.MoveTo(p.MapX, p.MapY, Math.Clamp(p.Z, MapObject.MinZ, MapObject.MaxZ));
+                o.SetRotation(p.Rotation);
+            }
+            rooms = rooms.SetItem(rooms.FindIndex(x => x.Id == r.Id), r);
         }
 
         void PutRigid(List<(SceneObject Object, int X, int Y, int Z, Quaternion Rotation)> targets, bool turned)

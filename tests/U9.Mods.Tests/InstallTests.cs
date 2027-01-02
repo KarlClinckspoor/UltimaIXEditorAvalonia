@@ -385,5 +385,75 @@ namespace U9.Mods.Tests
             Assert.True(File.Exists(old));
             Assert.Equal(Fill(2), Bytes(dir, B));
         }
+
+        // ---- the code review of 2027-01-01
+
+        [Fact]
+        public void AFileChangedAfterAChangeStoppedHalfWayIsNotWrittenOverUnasked()
+        {
+            var (dir, _) = CutOff();
+            File.WriteAllBytes(Path.Combine(dir, B), Fill(5));
+            Assert.True(GameInstall.Look(dir, Home).Unfinished);
+            Assert.Equal(Fill(5), Bytes(dir, B));
+            Assert.Throws<InvalidOperationException>(() => ModMaker.ChangedByEditor(dir, Home));
+            var g = new GameInstall(dir, Home);
+            Assert.Equal(new[] { B }, g.Waiting);
+            var r = g.Original();
+            Assert.Equal(new[] { B }, r.Drifted);
+            Assert.Single(r.Clashes);
+            Assert.Equal(Fill(5), Bytes(dir, B));
+            AssertOk(g.Original(overwriteChanged: true));
+            Assert.Equal((1, 2), (Bytes(dir, A)[0], Bytes(dir, B)[0]));
+            Assert.Equal(Fill(5), Bytes(dir, B + ".before-mod"));
+            Assert.Empty(Directory.EnumerateFiles(Home, "journal-*.json"));
+        }
+
+        [Fact]
+        public void LookingAtAFolderFinishesNothing()
+        {
+            var (dir, _) = CutOff();
+            Assert.Null(GameInstall.Look(Folder("other"), Path.Combine(Home, "none")));
+            GameInstall.Look(dir, Home).Read();
+            Assert.Equal(Fill(2), Bytes(dir, B));
+            Assert.Single(Directory.EnumerateFiles(Home, "journal-*.json"));
+        }
+
+        [Fact]
+        public void TheOriginalIsTheManagersAlsoAfterTheModIsTakenOut()
+        {
+            string dir = Folder("game");
+            var g = new GameInstall(dir, Home);
+            AssertOk(g.Apply(new[] { Mod("mod.a", (A, Fill(1), Fill(9))) }));
+            File.WriteAllBytes(Path.Combine(dir, A + ".orig"), Fill(9));        // the editor's first save, on top of the mod
+            File.WriteAllBytes(Path.Combine(dir, A), Fill(6));
+            AssertOk(g.Original(overwriteChanged: true));
+            Assert.Empty(ModMaker.FromEditorCopies(dir, new ModPackage { Id = "mod.mine", Name = "Mine" }, Home).Files);
+            File.WriteAllBytes(Path.Combine(dir, A), Fill(7));
+            var mine = ModMaker.FromEditorCopies(dir, new ModPackage { Id = "mod.mine", Name = "Mine" }, Home);
+            AssertOk(new GameInstall(Folder("clean"), Home).Apply(new[] { mine }));
+        }
+
+        [Fact]
+        public void ADeletedFileComesBackFromTheKeptOriginal()
+        {
+            string dir = Folder("game");
+            var g = new GameInstall(dir, Home);
+            AssertOk(g.Apply(new[] { Mod("mod.a", (A, Fill(1), Fill(9))) }));
+            File.Delete(Path.Combine(dir, A));
+            AssertOk(g.Original(overwriteChanged: true));
+            Assert.Equal(Fill(1), Bytes(dir, A));
+        }
+
+        [Theory]
+        [InlineData("null")]
+        [InlineData("{")]
+        [InlineData("[]")]
+        [InlineData("{\"format\":1,\"mods\":5}")]
+        [InlineData("{\"format\":1,\"mods\":[null]}")]
+        [InlineData("{\"format\":1,\"mods\":[{\"size\":\"1 KB\"}]}")]
+        public void ADamagedCatalogIsBadData(string json) => Assert.Throws<InvalidDataException>(() => ModLibrary.ParseCatalog(json));
+
+        [Fact]
+        public void AFileWithoutAPathIsRefused() => Assert.False(GamePaths.IsAllowed(null));
     }
 }

@@ -87,7 +87,15 @@ namespace U9.Mods
 
         public static List<CatalogEntry> ParseCatalog(string json)
         {
-            var j = JsonNode.Parse(json);
+            try { return CatalogFrom(JsonNode.Parse(json) ?? throw new InvalidDataException("The catalog is empty.")); }
+            catch (Exception ex) when (ex is System.Text.Json.JsonException or InvalidOperationException or FormatException or NullReferenceException or OverflowException or ArgumentException)
+            {
+                throw new InvalidDataException("The catalog is damaged: " + ex.Message, ex);
+            }
+        }
+
+        static List<CatalogEntry> CatalogFrom(JsonNode j)
+        {
             if ((int?)j["format"] != 1) throw new InvalidDataException("Not a U9 mod catalog (format 1).");
             var list = new List<CatalogEntry>();
             foreach (var m in j["mods"]?.AsArray() ?? new JsonArray())

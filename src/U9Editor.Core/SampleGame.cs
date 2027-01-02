@@ -95,8 +95,17 @@ namespace U9Editor.Core
                 SampleAdventure.Build(part, shippedNames);
                 foreach (var f in Files(part).Where(f => MapOf(f.To) is int m && SampleAdventure.Quarries.Contains(m)).ToList()) File.Delete(f.From);        // what the island needs has been taken from them
                 cancel.ThrowIfCancellationRequested();
-                if (Directory.Exists(folder)) Directory.Delete(folder, true);
-                Directory.Move(part, folder);
+                // the old one only changes its name first: with a file of it open in another program, that fails while all of it is still there
+                string old = null;
+                if (Directory.Exists(folder))
+                {
+                    old = folder + ".old";
+                    for (int n = 2; Directory.Exists(old); n++) old = $"{folder}.old-{n}";
+                    Directory.Move(folder, old);
+                }
+                try { Directory.Move(part, folder); }
+                catch { if (old != null) Directory.Move(old, folder); throw; }
+                try { if (old != null) Directory.Delete(old, true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }      // the new one is there all the same
             }
             catch
             {

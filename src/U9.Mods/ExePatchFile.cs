@@ -32,7 +32,7 @@ namespace U9.Mods
             };
             string temp = path + ".new";
             File.WriteAllText(temp, o.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
-            File.Move(temp, path, true);
+            U9.Formats.SafeFile.Place(temp, path);
         }
 
         /// <summary>The patches in a file, checked against the executable they are for. Null when there is no file.</summary>

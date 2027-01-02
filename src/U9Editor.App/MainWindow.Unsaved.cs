@@ -20,12 +20,16 @@ namespace U9Editor.App
     {
         bool asking;
 
+        /// <summary>The maps being worked on: every one with changes, and the one that is shown, which is kept in <see cref="editors"/> only once it has some.</summary>
+        IEnumerable<MapEditor> OpenEditors => editors.Values.Append(editor).Where(e => e != null).Distinct();
+
         /// <summary>What is not saved, in words; empty for nothing.</summary>
         List<string> Unsaved()
         {
-            var list = editors.Values.Where(e => e.HasChanges).OrderBy(e => e.MapNumber)
+            var list = OpenEditors.Where(e => e.HasChanges).OrderBy(e => e.MapNumber)
                               .Select(e => maps.FirstOrDefault(m => m.Number == e.MapNumber) is { } m ? $"map {m.Number} {m.Name}" : $"map {e.MapNumber}").ToList();
             if (scriptWindow?.Unapplied == true) list.Add($"the text of script {scriptWindow.Slot} (not applied yet)");
+            if (SceneScriptTyped) list.Add($"the text of script {scriptSlot} in the section Scenes (not applied yet)");
             if (DialogueUnsaved) list.Add("the dialogue");
             if (CombatUnsaved) list.Add("the combat balance");
             if (ConversationsUnsaved) list.Add("the conversations");
@@ -42,8 +46,13 @@ namespace U9Editor.App
                 StatusText.Text = $"Script {scriptWindow.Slot} was not applied, so nothing was saved: its window says why.";
                 return false;
             }
+            if (SceneScriptTyped)
+            {
+                OnScriptApply(null, null);
+                if (SceneScriptTyped) return false;         // the line below says why
+            }
             OnSave(null, null);
-            if (editors.Values.Any(e => e.HasChanges)) return false;
+            if (OpenEditors.Any(e => e.HasChanges)) return false;
             if (DialogueUnsaved && !dialogueWindow.SaveNow()) { dialogueWindow.Activate(); StatusText.Text = "The dialogue was not saved: its window says why."; return false; }
             if (ConversationsUnsaved && !conversationWindow.SaveNow()) { conversationWindow.Activate(); StatusText.Text = "The conversations were not saved: pick a mod for them in their window."; return false; }
             if (CombatUnsaved && !combatWindow.SaveNow()) { combatWindow.Activate(); StatusText.Text = "The combat balance was not saved: its window says why."; return false; }
@@ -55,6 +64,7 @@ namespace U9Editor.App
         async Task<bool> MayLeave(string before)
         {
             DropKitTemporaries();       // a ghost or wall preview is not an unsaved change
+            combatWindow?.TakeField();
             var what = Unsaved();
             if (what.Count == 0) return true;
             if (asking) return false;
@@ -90,6 +100,7 @@ namespace U9Editor.App
         async void OnClosing(object sender, WindowClosingEventArgs e)
         {
             DropKitTemporaries();
+            combatWindow?.TakeField();
             if (closeAnyway || Unsaved().Count == 0) { leaving = true; settings.Save(); return; }
             e.Cancel = true;
             if (!await MayLeave("closing")) return;
@@ -100,12 +111,22 @@ namespace U9Editor.App
         /// <summary>Lets go of the open game folder: its windows, editors and undo steps (nothing of it may be saved into another).</summary>
         void LeaveGame()
         {
+            CloseEndPanel();
             StopKit(null);
+            clipCut = null;
             scriptWindow?.CloseNow();
             dialogueWindow?.CloseNow();
             combatWindow?.CloseNow();
             conversationWindow?.CloseNow();
             saveWindow?.CloseNow();
+            // every other window shows something of this game too, and would write it into the next one; only the manual, the recovery copies
+            // and the sections in windows of their own do not
+            foreach (var w in OwnedWindows.Where(w => w is not (ManualWindow or RecoveryWindow) && !looseWindows.ContainsValue(w)).ToList()) w.Close();
+            housesWindow?.Close();          // these two belong to no window
+            pieceWindow?.Close();
+            search = null;
+            FindResults.ItemsSource = null;
+            FindHeader.Text = "";
             Select(null);
             View.SelectObject(null);
             if (editor != null) Listen(editor, false);

@@ -49,17 +49,20 @@ namespace U9Editor.App
 
         // ---- cut, paste in place, repeat
 
+        List<SceneObject> cutObjects;
         Prefab clipCut;         // what was cut and not pasted yet: it goes back with its own links and scripts
 
         void OnCut(object sender, RoutedEventArgs e)
         {
             if (editor == null) return;
-            int n = SelectionForCopy().Count;
+            var cut = SelectionForCopy().ToList();
+            int n = cut.Count;
             var before = prefabClip;
             OnPrefabCopy(null, null);
             if (n == 0 || prefabClip == before) return;
-            clipCut = prefabClip;
             OnDelete(null, null);
+            if (!cut.All(o => o.Source.Removed)) return;         // refused: the status line says why
+            (clipCut, cutObjects) = (prefabClip, cut);
             StatusText.Text = $"Cut {(n == 1 ? "1 object" : n + " objects")}. Ctrl+V pastes, Ctrl+Shift+V puts them where they were, here or on another map.";
         }
 
@@ -67,7 +70,7 @@ namespace U9Editor.App
         {
             if (editor == null) return;
             if (prefabClip is not { FromX: >= 0 } p) { StatusText.Text = prefabClip == null ? "Nothing to paste: copy or cut objects first." : "A prefab from the library has no place of its own. Ctrl+V pastes it where you click."; return; }
-            bool same = p.SourceMap == editor.MapNumber, back = same && clipCut == p;
+            bool same = p.SourceMap == editor.MapNumber, back = same && clipCut == p && cutObjects.All(o => o.Source.Removed);        // not when Ctrl+Z has brought it back
             var opt = PasteOptionsFromPanel();
             opt.Exact = (new Vector3(p.FromX * 128, p.FromRow * 128, 0), 0);
             opt.Description = "paste in place";

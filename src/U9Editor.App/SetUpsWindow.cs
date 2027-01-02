@@ -22,6 +22,8 @@ namespace U9Editor.App
 
         static TextBlock Words(string text, bool strong = false) => new() { Text = text, FontSize = 12, TextWrapping = TextWrapping.Wrap, FontWeight = strong ? FontWeight.SemiBold : FontWeight.Normal };
 
+        internal void Say(string text) => said.Text = text;
+
         public SetUpsWindow(MainWindow main)
         {
             Title = "Ready-made set-ups";
@@ -176,6 +178,7 @@ namespace U9Editor.App
             places[0] = places[1] = null;
             setUpsWindow = new SetUpsWindow(this);
             setUpsWindow.Closed += (_, _) => { setUpsWindow = null; placePicked = -1; };
+            PassKeys(setUpsWindow, t => setUpsWindow?.Say(t));
             setUpsWindow.Show(this);
         }
 
@@ -214,8 +217,8 @@ namespace U9Editor.App
 
         internal (string, bool) ThingsForIndoors()
         {
-            int can = Chosen.Count(SetUps.CanHide), rest = Chosen.Count - can;
-            return (Chosen.Count == 0 ? "Nothing is selected." : $"Selected: {can} {(can == 1 ? "thing" : "things")} to hide" + (rest > 0 ? $", {rest} that always {(rest == 1 ? "shows" : "show")} (scenery, people, or what has a link number already)." : "."), can > 0);
+            int can = Chosen.Count(o => SetUps.CanHide(o, typeTable)), rest = Chosen.Count - can;
+            return (Chosen.Count == 0 ? "Nothing is selected." : $"Selected: {can} {(can == 1 ? "thing" : "things")} to hide" + (rest > 0 ? $", {rest} that always {(rest == 1 ? "shows" : "show")} (scenery, people, doors, what is locked or has a link number already)." : "."), can > 0);
         }
 
         internal string MakeIndoors() => MakeSetUp(() => { var (low, high) = View.BoxOf(Chosen); return SetUps.OnlyIndoors(editor, Chosen, low, high); });

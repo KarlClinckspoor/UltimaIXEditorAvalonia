@@ -138,7 +138,10 @@ namespace U9.Formats.Triggers.Language
             }
             if (sb.Length == 0) return null;
             if (char.IsDigit(sb[0])) sb.Insert(0, 'T');
-            return sb.ToString();
+            string r = sb.ToString();
+            // a class name needs a small letter, or it would read as a constant: TNT becomes Tnt, X TypeX
+            if (!r.Any(char.IsLower)) r = r[0] + r.Substring(1).ToLowerInvariant();
+            return r.Any(char.IsLower) ? r : "Type" + r;
         }
 
         /// <summary>Reads names-file lines; unknown or malformed lines are reported in <see cref="Problems"/>.</summary>
@@ -178,6 +181,14 @@ namespace U9.Formats.Triggers.Language
             s.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? int.Parse(s.Substring(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture) : int.Parse(s, CultureInfo.InvariantCulture);
 
         static bool IsName(string s) => s.Length > 0 && (char.IsLetter(s[0]) || s[0] == '_') && s.All(c => c < 128 && (char.IsLetterOrDigit(c) || c == '_'));
+
+        public delegate bool Lookup(string name, out int number);
+
+        /// <summary>Throws when something else has the name: scripts that use it would mean another thing from then on.</summary>
+        public void NeedFree(int number, string name, Lookup lookup, string kind)
+        {
+            if (lookup(name, out int other) && other != number) throw new ArgumentException($"{kind} {other} is called {name} already. Take another name, or name that one differently first.");
+        }
 
         public void SetClass(int cls, string name)
         {

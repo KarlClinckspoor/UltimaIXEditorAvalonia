@@ -38,11 +38,11 @@ namespace U9Editor.App
             {
                 bool there = GameFolder.TryOpen(source) != null;
                 if (!there) { StatusText.Text = $"This is the example adventure. The game it was made from is no longer at {source}."; return; }
-                answer = await Ask("Example adventure", $"This is the example adventure, in {game.Root}.\n\nMaking it again throws away what you changed in it.{old}",
+                answer = await Ask("Example adventure", $"This is the example adventure, in {game.Root}.\n\nMaking it again throws away what you changed in it, and the games saved in it.{old}",
                                    ("Back to my game", "back"), ("Make it again", "make"), ("Cancel", null));
             }
             else if (SampleGame.SourceOf(folder) != null)
-                answer = await Ask("Example adventure", $"{About}\n\nIt is in {folder}, with what you changed in it. Making it again throws those changes away.{old}",
+                answer = await Ask("Example adventure", $"{About}\n\nIt is in {folder}, with what you changed in it. Making it again throws those changes away, and the games saved in it.{old}",
                                    ("Open it", "open"), ("Make it again", "make"), ("Cancel", null));
             else
             {

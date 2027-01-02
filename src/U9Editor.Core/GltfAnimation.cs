@@ -288,22 +288,9 @@ namespace U9Editor.Core
                 notes?.Add(string.Create(CultureInfo.InvariantCulture, $"{Called(limb)} is moved off its joint by up to {far:0.#} units; the game only turns limbs"));
             foreach (int limb in turned) notes?.Add($"{Called(limb)} is turned, but animation {like.Number} has no track for it: left out");
 
-            var events = like.Events.Select(e =>
-            {
-                if (frames == like.FrameCount || like.Milliseconds == 0) return e;
-                double by = ModelAnimation.FrameMs(frames - 1) / (double)like.Milliseconds;
-                return e with { Ms = (int)Math.Round(e.Ms * by), Value = e.Kind == ModelAnimation.LoopEvent ? (int)Math.Round(e.Value * by) : e.Value };
-            }).ToList();
+            var events = like.Events.Select(e => frames == like.FrameCount || like.Milliseconds == 0 ? e
+                : AnimationEditing.Retimed(e, like.Milliseconds, frames - 1, ModelAnimation.FrameMs(frames - 1) / (double)like.Milliseconds)).ToList();
             if (frames != like.FrameCount && events.Count > 0) notes?.Add($"{frames} frames instead of {like.FrameCount}: the {events.Count} events were moved in proportion");
-            // an event after the end never comes: without its loop the figure stays in the last pose
-            int end = ModelAnimation.FrameMs(frames - 1);
-            for (int i = 0; i < events.Count; i++)
-            {
-                var e = events[i];
-                if (e.Ms <= end) continue;
-                events[i] = e with { Ms = end, Value = e.Kind == ModelAnimation.LoopEvent && e.Value >= end ? 0 : e.Value };
-                notes?.Add($"an event at {e.Ms} ms came after the end: moved to {end} ms");
-            }
             return like.With(like.Tracks.Select((t, i) => t with { Keys = keys[i] }).ToList(), events);
         }
 

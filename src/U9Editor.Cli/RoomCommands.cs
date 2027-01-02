@@ -8,6 +8,7 @@ using U9.Formats.Flx;
 using U9.Formats.Models;
 using U9.Formats.Objects;
 using U9.Formats.Terrain;
+using U9.Mods;
 using U9Editor.Core;
 
 namespace U9Editor.Cli
@@ -21,13 +22,12 @@ namespace U9Editor.Cli
         {
             var game = GameFolder.TryOpen(gamedata) ?? throw new IOException("not a game folder: " + gamedata);
             string F(string name) => Directory.EnumerateFiles(game.StaticFolder, name, Eo).FirstOrDefault();
-            string file = F("fixed." + map) ?? throw new IOException($"map {map} has no fixed file");
-            var types = TypeTable.Load(F("types.dat"));
+            // with the nonfixed file: groups can hold things of both
+            var (ed, file, _) = MapFiles.Open(game, map, Console.Error.WriteLine);
+            if (file == null) throw new IOException($"map {map} has no fixed file");
+            var types = ed.Types ??= TypeTable.Load(F("types.dat"));
             var sap = FlxArchive.Open(F("sappear.flx"));        // for as long as the program runs
-            var terrain = TerrainMap.Load(F("terrain." + map));
-            var space = new MapSpace(terrain.Width, terrain.Height);
-            var fx = ObjectMap.Load(file, ObjectFileKind.Fixed);
-            var ed = new MapEditor(map, fx, null, SceneObjects.Build(fx, null, space, null), space, new TerrainRaster(terrain)) { Terrain = terrain, Types = types, Templates = new ObjectTemplates(game.Root) };
+            ed.Templates = new ObjectTemplates(game.Root);
             ed.LoadGroups(game.Root);
             return (ed, file, new PieceLibrary(types, m => m < sap.Count ? sap.Read(m) : null));
         }
@@ -91,7 +91,7 @@ namespace U9Editor.Cli
                     foreach (var key in made.Chosen.Keys)
                         if (made.Beyond(key, below) is { } other) { var m = ed.ChangeRoom(other, "room"); Console.WriteLine($"{(below ? "below" : "above")} {key}: a room at height {m.Origin.Z:0}"); }
             if (args.Contains("--dry-run")) { Console.WriteLine("dry run: nothing written"); return 0; }
-            ed.Save(file, null);
+            ed.Save(file, GamePaths.Find(gamedata, "runtime/nonfixed." + map));
             return 0;
         }
     }

@@ -51,12 +51,12 @@ namespace U9Editor.Core
                 File.Copy(Path, Path + ".new", true);
                 FlxArchive.Append(Path + ".new", changed);
                 archive.Dispose();      // Windows does not replace a file that is open
-                try { File.Move(Path + ".new", Path, true); changed.Clear(); }
+                try { U9.Formats.SafeFile.Place(Path + ".new", Path); changed.Clear(); }
                 finally { archive = FlxArchive.Open(Path); }
             }
         }
 
-        public void Dispose() => archive.Dispose();
+        public void Dispose() { lock (changed) archive.Dispose(); }
     }
 
     /// <summary>Small changes to an animation that need no other program. Each gives a new one; every limb has a key at every frame, as in the shipped ones.</summary>
@@ -69,6 +69,22 @@ namespace U9Editor.Core
         /// <summary>The frame nearest to a time.</summary>
         public static int FrameAt(double ms) => (int)Math.Round(ms * 3 / 100);
 
+        /// <summary>An event in an animation that becomes longer or shorter.</summary>
+        /// <param name="was">How long it was, in milliseconds.</param>
+        /// <param name="last">The last frame of the new one.</param>
+        internal static ModelAnimation.Event Retimed(ModelAnimation.Event e, int was, int last, double by)
+        {
+            int ms = (int)Math.Round(e.Ms * by), end = ModelAnimation.FrameMs(last);
+            if (e.Ms > was) return e with { Ms = Math.Max(ms, end + 1) };       // never comes in the game, and shall not now
+            ms = Math.Min(end, ms);
+            if (e.Kind != ModelAnimation.LoopEvent) return e with { Ms = ms };
+            // exactly on a frame: an event that goes back to its own frame holds the pose, and a millisecond off it would repeat
+            int at = Math.Min(last, FrameAt(ms)), back = (int)Math.Round(e.Value * by);
+            if (Holds(e)) back = at;
+            else if (back >= at) { at = Math.Max(1, at); back = at - 1; }
+            return e with { Ms = ModelAnimation.FrameMs(at), Value = back };
+        }
+
         /// <summary>The animation at another speed: 2 takes half as long. The events move along.</summary>
         public static ModelAnimation Speed(ModelAnimation a, double speed)
         {
@@ -77,18 +93,7 @@ namespace U9Editor.Core
             int last = Math.Max(1, (int)Math.Round((a.FrameCount - 1) / speed));
             double by = last / (double)(a.FrameCount - 1);
             int end = ModelAnimation.FrameMs(last);
-            var events = a.Events.Select(e =>
-            {
-                int ms = (int)Math.Round(e.Ms * by);
-                if (e.Ms > a.Milliseconds) return e with { Ms = Math.Max(ms, end + 1) };       // never comes in the game, and shall not now
-                ms = Math.Min(end, ms);
-                if (e.Kind != ModelAnimation.LoopEvent) return e with { Ms = ms };
-                // exactly on a frame: an event that goes back to its own frame holds the pose, and a millisecond off it would repeat
-                int at = Math.Min(last, FrameAt(ms)), back = (int)Math.Round(e.Value * by);
-                if (Holds(e)) back = at;
-                else if (back >= at) { at = Math.Max(1, at); back = at - 1; }
-                return e with { Ms = ModelAnimation.FrameMs(at), Value = back };
-            });
+            var events = a.Events.Select(e => Retimed(e, a.Milliseconds, last, by));
             return a.With(Keys(a, last, i => a.Milliseconds * (double)i / last), events.ToList());
         }
 

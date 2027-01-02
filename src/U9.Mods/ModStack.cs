@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using U9.Formats.Objects;
 using U9.Formats.Flx;
 
 namespace U9.Mods
@@ -123,7 +124,24 @@ namespace U9.Mods
             }
             var output = MergeBytes(path, original, results, units, r);
             if (output != null) r.How[path] = "merged changes from " + string.Join(", ", results.Select(x => x.Mod.Name));
+            if (output != null && path.StartsWith("runtime/nonfixed.", StringComparison.Ordinal)) NoteSharedLinks(path, original, results, r);
             return output;
+        }
+
+        /// <summary>Two mods that each use a link number the game does not: what goes by that number may then find the other mod's thing.</summary>
+        static void NoteSharedLinks(string path, byte[] original, IReadOnlyList<(ModPackage Mod, byte[] Bytes)> results, StackResult r)
+        {
+            static HashSet<int> Links(byte[] file) => ObjectMap.Read((byte[])file.Clone(), ObjectFileKind.Nonfixed).Objects.Select(o => (int)o.Link).ToHashSet();
+            try
+            {
+                var was = Links(original);
+                var fresh = results.Select(x => (x.Mod.Name, Links: Links(x.Bytes).Where(l => l > 0 && !was.Contains(l)).ToHashSet())).ToList();
+                for (int a = 0; a < fresh.Count; a++)
+                    for (int b = a + 1; b < fresh.Count; b++)
+                        if (fresh[a].Links.Intersect(fresh[b].Links).Order().ToList() is { Count: > 0 } both)
+                            r.Notes.Add($"{fresh[a].Name} and {fresh[b].Name} both give new things on map {path[(path.LastIndexOf('.') + 1)..]} the link number{(both.Count == 1 ? "" : "s")} {string.Join(", ", both.Take(8))}{(both.Count > 8 ? " and more" : "")}: a door, lever or way of one may find the thing of the other.");
+            }
+            catch (InvalidDataException) { }
         }
 
         /// <summary>Files of one length put together: each unit from the mod that changes it. Null (and a clash) when two change one differently.</summary>
@@ -199,7 +217,9 @@ namespace U9.Mods
                                     return null;
                                 }
                             }
-                            r.Clashes.Add($"{results[other.Who].Mod.Name} and {results[k].Mod.Name} change the same record ({i}) of {path}.");
+                            r.Clashes.Add(path == "static/triggers.flx" && was is null or { Length: 0 }
+                                ? $"{results[other.Who].Mod.Name} and {results[k].Mod.Name} each add a script of their own, and both took number {i}: editors give new scripts the next free number. They work together only when one of them is made again in a game that has the other installed."
+                                : $"{results[other.Who].Mod.Name} and {results[k].Mod.Name} change the same record ({i}) of {path}.");
                             foreach (var x in archives) x.Dispose();
                             return null;
                         }

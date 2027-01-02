@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
+using Avalonia.VisualTree;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
@@ -66,7 +67,7 @@ namespace U9Editor.App
                 if (d.Length > 0) attackChoice[n.Index] = d[0];
             }
 
-            var tabs = new TabControl { Margin = new Thickness(4, 0) };
+            tabs = new TabControl { Margin = new Thickness(4, 0) };
             tabs.Items.Add(new TabItem { Header = "Balance", Content = BalanceTab() });
             tabs.Items.Add(new TabItem { Header = "Weapons", Content = WeaponsTab() });
             tabs.Items.Add(new TabItem { Header = "Armour", Content = ArmourTab() });
@@ -83,6 +84,7 @@ namespace U9Editor.App
             }
             if (ArmourAtStart >= 0 && ArmourAtStart <= 6) WearSet(ArmourAtStart);
 
+            tabs.SelectionChanged += (_, e) => { if (e.Source == tabs && tabs.SelectedIndex == 0 && stale) Recompute(); };
             var save = new Button { Content = "Save", FontSize = 12 };
             save.Click += (s, e) => Save();
             var undo = new Button { Content = "Undo", FontSize = 12 };
@@ -104,6 +106,7 @@ namespace U9Editor.App
 
             ed.Changed += OnChanged;
             KeyDown += OnKey;
+            AddHandler(GotFocusEvent, (_, e) => field = e.Source as TextBox ?? (e.Source is Visual v ? v.FindAncestorOfType<TextBox>() : null));
             Closing += OnClosing;
             Closed += (s, e) => { ed.Changed -= OnChanged; };
             Opened += (s, e) =>
@@ -131,8 +134,19 @@ namespace U9Editor.App
             Title = "Combat balance" + (ed.HasChanges ? " *" : "");
         }
 
+        TextBox field;          // the one written in last: its number is taken when it loses the focus, and saving or closing by a key leaves it there
+
+        /// <summary>Takes over what is written in a field that still has the focus.</summary>
+        public void TakeField()
+        {
+            if (field == null) return;
+            BindingOperations.GetBindingExpressionBase(field, TextBox.TextProperty)?.UpdateSource();
+            if (field == hpBox) ReadHp();
+        }
+
         void Save()
         {
+            TakeField();
             try
             {
                 var written = ed.Save(KindName);
@@ -184,7 +198,9 @@ namespace U9Editor.App
         async void OnClosing(object sender, WindowClosingEventArgs e)
         {
             // when the main window closes, it asks about everything at once
-            if (closeAnyway || !ed.HasChanges || e.CloseReason == WindowCloseReason.OwnerWindowClosing) return;
+            if (closeAnyway || e.CloseReason == WindowCloseReason.OwnerWindowClosing) return;
+            TakeField();
+            if (!ed.HasChanges) return;
             e.Cancel = true;
             var dlg = new Window { Title = "Combat balance", SizeToContent = SizeToContent.WidthAndHeight, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false };
             string answer = null;
@@ -394,9 +410,13 @@ namespace U9Editor.App
             return list;
         }
 
+        TabControl tabs;
+        bool stale;         // the tables of the tab Balance are to be worked out again when it is shown
+
         void Recompute()
         {
             if (killThem == null || classShown[4] == null) return;
+            if (stale = tabs?.SelectedIndex > 0) return;
             var creatures = ShownCreatures();
             var weapons = ShownWeapons();
             killThemCells = new HitsToKill[creatures.Count, weapons.Count];

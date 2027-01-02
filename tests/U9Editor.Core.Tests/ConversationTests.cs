@@ -268,10 +268,29 @@ step 5
             Assert.Contains("set flag 701", never);
             Assert.DoesNotContain("step 4", never);
 
-            Assert.Equal(new[] { 1 }, ConversationReach.Starts(Read(Mira)));
-            Assert.Equal(new[] { 1, 100 }, ConversationReach.Starts(Read(Mira + "\nstep 100\n    go 1\n")));
+            Assert.Equal(new[] { 1, 2, 3 }, ConversationReach.Starts(Read(Mira)));
+            Assert.Equal(new[] { 1, 2, 3, 100 }, ConversationReach.Starts(Read(Mira + "\nstep 100\n    go 1\n")));
             // open: everything may come
             Assert.DoesNotContain(Left(Mira, _ => null), l => l.Contains("Mira"));
+        }
+
+        [Fact]
+        public void Steps_the_game_starts_itself_can_always_come_up()
+        {
+            const string head = "conversation A\nprogram 6ABCD0\nperson A = 217\n\n";
+            foreach (int step in new[] { 2, 3, 99, 100, 214 })
+                Assert.Equal(new[] { 1, step }.Union(new[] { 1 }).Order(), ConversationReach.Starts(Read($"{head}step 1\n    if flag 700\n        go {step}\n    A: \"One.\"\n    end\n\nstep {step}\n    A: \"Two.\"\n    end\n")));
+            Assert.Equal(new[] { 1 }, ConversationReach.Starts(Read($"{head}step 1\n    if flag 700\n        go 4\n    A: \"One.\"\n    end\n\nstep 4\n    A: \"Two.\"\n    end\n")));
+        }
+
+        [Fact]
+        public void Steps_that_are_the_same_as_each_other_end()
+        {
+            string Branches(int to) => "    random\n" + string.Concat(Enumerable.Repeat($"        option\n            same as step {to}\n", 4));
+            string t = $"conversation A\nprogram 6ABCD0\nperson A = 217\n\nstep 1\n    A: \"One.\"\n{Branches(4)}\nstep 4\n    A: \"Two.\"\n{Branches(5)}\nstep 5\n    A: \"Three.\"\n{Branches(1)}";
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            Assert.DoesNotContain(Left(t, _ => 0), l => l.Contains("A:"));
+            Assert.True(clock.ElapsedMilliseconds < 5000, $"{clock.ElapsedMilliseconds} ms");
         }
 
         [Fact]

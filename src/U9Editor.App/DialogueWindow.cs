@@ -168,7 +168,13 @@ namespace U9Editor.App
 
         readonly Dictionary<int, string> original = new();
 
-        public bool HasChanges => ed.HasChanges;
+        public bool HasChanges => ed.HasChanges || Typed;
+
+        string shown = "";
+        /// <summary>The line in the field was changed and not set yet: saving, closing and another line take it.</summary>
+        bool Typed => current >= 0 && (editor.Text ?? "") != shown;
+        void Put(string text) => shown = editor.Text = text ?? "";
+        void TakeField() { if (Typed) Apply(); }
         public System.Collections.Generic.List<RecoveryPart> UnsavedParts() => ed.UnsavedParts();
         /// <summary>Takes a recovery copy's changes, unsaved.</summary>
         public void PutBack(System.Collections.Generic.IReadOnlyCollection<RecoveryPart> parts) => ed.PutBack(parts);
@@ -220,6 +226,7 @@ namespace U9Editor.App
 
         void Select(int line)
         {
+            if (line != current) TakeField();
             current = line;
             var c = ed.ClipOf(line);
             string voice = c is SpeechClip k
@@ -227,7 +234,7 @@ namespace U9Editor.App
                 : "no voice clip: shown as text only";
             if (line == NeverHeard) voice += ". The English game never plays this voice";
             info.Text = $"Line {line} of {ed.ConversationOf(line)?.Name ?? "?"}. {voice}.";
-            editor.Text = ed.Text[line] ?? "";
+            Put(ed.Text[line]);
             Check();
         }
 
@@ -297,7 +304,7 @@ namespace U9Editor.App
         {
             if (current < 0) return;
             string t = (editor.Text ?? "").Replace("\r", "").Replace("\n", " ");
-            if (!ed.SetLine(current, t)) return;
+            if (!ed.SetLine(current, t)) { Put(ed.Text[current]); return; }
             ShowStatus();
         }
 
@@ -309,7 +316,7 @@ namespace U9Editor.App
                     bool w = lines[k].WithConversation;
                     lines[k] = new LineItem { Line = line, WithConversation = w, Text = (w ? $"{ed.ConversationOf(line)?.Name,-12} " : "") + Describe(line) };
                 }
-            if (line == current) editor.Text = ed.Text[line];
+            if (line == current) Put(ed.Text[line]);
             ShowStatus();
         }
 
@@ -322,6 +329,7 @@ namespace U9Editor.App
 
         void Save()
         {
+            TakeField();
             try
             {
                 var p = ed.Save();
@@ -349,7 +357,7 @@ namespace U9Editor.App
         async void OnClosing(object sender, WindowClosingEventArgs e)
         {
             // when the main window closes, it asks about everything at once
-            if (closeAnyway || !ed.HasChanges || e.CloseReason == WindowCloseReason.OwnerWindowClosing) return;
+            if (closeAnyway || !HasChanges || e.CloseReason == WindowCloseReason.OwnerWindowClosing) return;
             e.Cancel = true;
             var dlg = new Window { Title = "Dialogue", SizeToContent = SizeToContent.WidthAndHeight, WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false };
             string answer = null;

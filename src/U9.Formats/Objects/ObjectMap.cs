@@ -86,8 +86,10 @@ namespace U9.Formats.Objects
                 if (entry == 0) continue;
                 int page = (int)(entry & ~1u);
                 // a few pages hold something other than a page offset in +0x00: follow only page-aligned values
-                while ((page & (PageSize - 1)) == 0 && DataStart + (long)page + PageHeader <= data.Length && allPages.Add(page))
+                while ((page & (PageSize - 1)) == 0 && page >= 0 && allPages.Add(page))
                 {
+                    // no shipped file has such a page; written again, what was on it would be gone for good
+                    if (DataStart + (long)page + PageSize > data.Length) throw new InvalidDataException($"The file is cut short: it ends at {data.Length:N0} bytes, and objects of chunk {c % Width},{c / Width} are further on.");
                     pages.Add(page);
                     uint next = U32(DataStart + page);
                     if (next == 0) break;

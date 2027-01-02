@@ -206,7 +206,7 @@ namespace U9.Formats.Flx
                 source.Dispose();
                 source = null;
             }
-            File.Move(tmp, path, true);
+            SafeFile.Place(tmp, path);
         }
 
         /// <summary>Writes the archive to a stream. The stream does not need to be seekable.</summary>

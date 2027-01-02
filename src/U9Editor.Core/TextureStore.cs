@@ -16,6 +16,7 @@ namespace U9Editor.Core
         readonly string[] paths;
         readonly Dictionary<int, TextureRecords> changed = new();
         FlxArchive pictures;
+        public IReadOnlyList<string> Files => paths;
         byte[] palette;
         readonly string folder;
 
@@ -92,7 +93,7 @@ namespace U9Editor.Core
             try
             {
                 // all textures stay listed until every file has them, so that saving again tries all
-                foreach (string p in paths) File.Move(p + ".new", p, true);
+                foreach (string p in paths) U9.Formats.SafeFile.Place(p + ".new", p);
                 changed.Clear();
             }
             finally { pictures = FlxArchive.Open(paths[0]); }

@@ -39,7 +39,9 @@ namespace U9.Mods
             Environment.GetEnvironmentVariable("U9MM_HOME") is { Length: > 0 } h ? h
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.Create), "U9ModManager");
 
-        public GameInstall(string gameRoot, string home = null)
+        public GameInstall(string gameRoot, string home = null) : this(gameRoot, home, false) { }
+
+        GameInstall(string gameRoot, string home, bool onlyLook)
         {
             Root = Path.GetFullPath(gameRoot);
             Home = home ?? DefaultHome;
@@ -48,9 +50,23 @@ namespace U9.Mods
             string folder = Path.TrimEndingDirectorySeparator(Root);
             if (OperatingSystem.IsWindows()) folder = folder.ToLowerInvariant();
             Key = OldKey + "-" + FileId.Hash(System.Text.Encoding.UTF8.GetBytes(folder))[..16];
-            Recover();
+            if (onlyLook) return;
+            Recover(false);
             TakeOverVault();
         }
+
+        /// <summary>
+        /// What the manager did in a folder, for programs that only want to know: nothing is written and no change that stopped half way is
+        /// finished. Null when the manager never was here.
+        /// </summary>
+        public static GameInstall Look(string root, string home = null) =>
+            GamePaths.FindExe(root) != null && (File.Exists(Path.Combine(root, MarkerName)) || Directory.Exists(Path.Combine(home ?? DefaultHome, "vault"))) ? new GameInstall(root, home, true) : null;
+
+        /// <summary>A change stopped half way and is not finished yet.</summary>
+        public bool Unfinished => File.Exists(Journal) || OldJournal != null;
+
+        /// <summary>Files that were changed after a change stopped half way, which it would write over. It waits for a word on them (<see cref="Apply"/> with overwriteChanged).</summary>
+        public IReadOnlyList<string> Waiting { get; private set; } = Array.Empty<string>();
 
         /// <summary>
         /// Brings along the originals of a folder that was moved, copied, or written by an older manager: the marker names
@@ -141,7 +157,13 @@ namespace U9.Mods
         }
 
         /// <summary>The path of the original the manager keeps of a file, null for none.</summary>
-        public string KeptOriginal(string path) => InVault(Key, path) is var v && File.Exists(v) ? v : null;
+        public string KeptOriginal(string path)
+        {
+            string v = InVault(Key, path);
+            if (File.Exists(v)) return v;
+            // a folder that was moved or copied: the marker names the vault
+            return File.Exists(Marker) && Read() is var s && s.Written.ContainsKey(path) && InVault(s.Vault ?? OldKey, path) is var o && File.Exists(o) ? o : null;
+        }
 
         /// <summary>Files the manager wrote that have changed since (by the editor, by hand): they would be lost.</summary>
         public List<string> ChangedSince()
@@ -200,7 +222,15 @@ namespace U9.Mods
         /// </summary>
         public StackResult Apply(IReadOnlyList<ModPackage> mods, bool overwriteChanged = false, bool largeAddressAware = true)
         {
-            Recover();
+            Recover(overwriteChanged);
+            if (Waiting.Count > 0)
+            {
+                var stopped = new StackResult();
+                stopped.Drifted.AddRange(Waiting);
+                stopped.Clashes.Add("An earlier change stopped half way, and since then these files were changed by the editor or by hand: " + string.Join(", ", Waiting) +
+                                    ". Finishing it writes over them. When it does, each is kept beside the new one as .before-mod.");
+                return stopped;
+            }
             var state = Read();
             var plan = Plan(mods);
             // without its original a file still as the manager wrote it cannot go back; one put back by hand counts as changed
@@ -223,14 +253,14 @@ namespace U9.Mods
             {
                 if (plan.Added.Contains(path)) { want[path] = plan.Files[path]; continue; }
                 if (state.Added.Contains(path)) { if (GamePaths.Find(Root, path) is string gone) drop.Add(gone); continue; }
-                var target = GamePaths.Find(Root, path) ?? throw new FileNotFoundException($"The game has no {path}.");
+                if (GamePaths.Find(Root, path) == null && KeptOriginal(path) == null) throw new FileNotFoundException($"The game has no {path}.");
                 want[path] = plan.Files.TryGetValue(path, out var b) ? b : ReadOriginal(path);
             }
             // originals into the vault before anything changes
             foreach (var path in plan.Files.Keys.Where(p => !plan.Added.Contains(p)))
             {
                 string v = InVault(Key, path);
-                if (!File.Exists(v)) SafeCopy(GamePaths.Find(Root, path), v);
+                if (!File.Exists(v)) SafeCopy(GamePaths.Find(Root, path) ?? throw new FileNotFoundException($"The game has no {path}."), v);
             }
             // the new contents beside their targets, then the journal, then the renames
             var steps = new List<(string Temp, string Target)>();
@@ -261,12 +291,12 @@ namespace U9.Mods
             WriteJson(Journal, new JsonObject
             {
                 ["root"] = Root,
-                ["steps"] = new JsonArray(steps.Select(s => (JsonNode)new JsonObject { ["temp"] = s.Temp, ["target"] = s.Target }).ToArray()),
+                ["steps"] = new JsonArray(steps.Select(s => (JsonNode)new JsonObject { ["temp"] = s.Temp, ["target"] = s.Target, ["old"] = HashOf(s.Target), ["new"] = HashOf(s.Temp) }).ToArray()),
                 ["drop"] = new JsonArray(drop.Select(p => (JsonNode)p).ToArray()),
                 ["drop_exe"] = modExe == null && state.ExeCopy,
                 ["next"] = ToJson(next),
             });
-            Recover();
+            Recover(false);
             return plan;
         }
 
@@ -276,17 +306,38 @@ namespace U9.Mods
         /// <summary>
         /// Carries out the journal, if there is one: the renames not done yet, then the marker, then the journal goes. An apply
         /// ends with this, and one cut off half way (a crash, a locked file) is finished by the next call: the new files were
-        /// all written before the journal. When a file is still locked it throws, and the journal stays.
+        /// all written before the journal. When a file is still locked it throws, and the journal stays. When one was changed meanwhile nothing
+        /// is done, unless <paramref name="overwrite"/>, which keeps it beside the new one: see <see cref="Waiting"/>.
         /// </summary>
-        public void Recover()
+        public void Recover(bool overwrite = false)
         {
-            if (File.Exists(Journal)) { Finish(Journal, false); return; }
-            string old = JournalOf(OldKey);
-            if (File.Exists(old) && Parsed(old, j => (string)j["root"]) == Root) Finish(old, true);
+            Waiting = Array.Empty<string>();
+            if (File.Exists(Journal)) Finish(Journal, overwrite);
+            else if (OldJournal is string old) Finish(old, overwrite);
         }
 
-        void Finish(string journal, bool old)
+        string OldJournal => JournalOf(OldKey) is var old && File.Exists(old) && Parsed(old, j => (string)j["root"]) == Root ? old : null;
+
+        static string HashOf(string path) => File.Exists(path) ? FileId.Hash(File.ReadAllBytes(path)) : "";
+
+        /// <summary>Whether a file is neither what it was when the change began nor what the change makes it. A journal of an older manager has no hashes: then by its time.</summary>
+        static bool ChangedMeanwhile(JsonNode step, string journal)
         {
+            string target = (string)step["target"], was = (string)step["old"];
+            if (!File.Exists((string)step["temp"]) || !File.Exists(target)) return false;
+            return was == null ? File.GetLastWriteTimeUtc(target) > File.GetLastWriteTimeUtc(journal) : HashOf(target) is var now && now != was && now != (string)step["new"];
+        }
+
+        void Finish(string journal, bool overwrite)
+        {
+            var changed = Parsed(journal, j => (j["steps"]?.AsArray() ?? new JsonArray()).Where(s => ChangedMeanwhile(s, journal)).Select(s => (string)s["target"]).ToList());
+            if (changed.Count > 0 && !overwrite) { Waiting = changed.Select(c => GamePaths.Relative(Root, c) ?? Path.GetFileName(c)).ToList(); return; }
+            foreach (var c in changed)
+            {
+                string aside = c + ".before-mod";
+                for (int n = 2; File.Exists(aside); n++) aside = $"{c}.before-mod-{n}";
+                SafeCopy(c, aside);
+            }
             var (steps, next, dropExe, drop) = Parsed(journal, j => (
                 (j["steps"]?.AsArray() ?? new JsonArray()).Select(s => (Temp: (string)s["temp"], Target: (string)s["target"])).ToList(),
                 j["next"] is JsonNode n ? StateFrom(n) : null, (bool?)j["drop_exe"] ?? false,
@@ -330,6 +381,7 @@ namespace U9.Mods
         {
             string modExe = Path.Combine(Root, GamePaths.ModdedExe);
             string exe = Read().ExeCopy && File.Exists(modExe) ? modExe : ExePath;
+            if (!OperatingSystem.IsWindows()) throw new InvalidOperationException("The manager starts the game on Windows only. On Linux start it with Wine or the Linux port, or with Play from here in the editor.");
             return Process.Start(new ProcessStartInfo { FileName = exe, WorkingDirectory = Root, UseShellExecute = false });
         }
 

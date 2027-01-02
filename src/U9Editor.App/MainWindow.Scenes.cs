@@ -107,7 +107,13 @@ namespace U9Editor.App
             settingSceneTime = false;
         }
 
-        void OnScriptsEdited() => Dispatcher.UIThread.Post(() => { ShowScenes(); scriptWindow?.ScriptsChanged(); AfterEdited(); });
+        void OnScriptsEdited()
+        {
+            // at once: this may be the map's only change, and it must not go when another map is opened
+            if (editor != null) editors[editor.MapNumber] = editor;
+            UpdateTitle();
+            Dispatcher.UIThread.Post(() => { ShowScenes(); scriptWindow?.ScriptsChanged(); AfterEdited(); });
+        }
 
         void OnSceneSelected(object sender, SelectionChangedEventArgs e)
         {
@@ -204,15 +210,28 @@ namespace U9Editor.App
         // ---- scripts and new scenes
 
         int scriptSlot;
+        string scriptShown = "", scriptHead = "";
+        (int Slot, string Header)? scriptNext;          // what would be in the box, had nothing been typed there
 
-        void ShowScript(int slot, string header)
+        /// <summary>Something was typed into the section's script box and is not applied.</summary>
+        bool SceneScriptTyped => scriptSlot > 0 && (ScriptText.Text ?? "") != scriptShown;
+
+        void ShowScript(int slot, string header, bool drop = false)
         {
+            if (SceneScriptTyped && !drop)
+            {
+                // Play goes from move to move: what was typed stays until it is applied or dropped
+                scriptNext = (slot, header);
+                ScriptHeader.Text = $"Script {scriptSlot}, with what you typed: not applied. Apply it, or Reload drops it.";
+                return;
+            }
+            scriptNext = null;
             scriptSlot = slot;
-            ScriptHeader.Text = header;
-            ScriptText.Text = triggerScripts != null && slot > 0 ? TriggerPrinter.Print(triggerScripts[slot], triggerNames, slot) : "";
+            ScriptHeader.Text = scriptHead = header;
+            ScriptText.Text = scriptShown = triggerScripts != null && slot > 0 ? TriggerPrinter.Print(triggerScripts[slot], triggerNames, slot) : "";
         }
 
-        void OnScriptReload(object sender, RoutedEventArgs e) { if (scriptSlot > 0) ShowScript(scriptSlot, ScriptHeader.Text); }
+        void OnScriptReload(object sender, RoutedEventArgs e) { if (scriptSlot <= 0) return; var (slot, header) = scriptNext ?? (scriptSlot, scriptHead); ShowScript(slot, header, drop: true); }
 
         void OnScriptApply(object sender, RoutedEventArgs e)
         {
@@ -222,10 +241,10 @@ namespace U9Editor.App
             if (!compiled.Ok) { StatusText.Text = "Script not applied: " + string.Join("; ", compiled.Diagnostics.Where(d => !d.Warning).Take(3)); return; }
             ops = compiled.Ops;
             int slot = scriptSlot;
-            string header = ScriptHeader.Text;
+            string header = scriptHead;
             if (!Edit(() => editor.SetScriptOps(slot, ops))) return;
             UpdateTitle();
-            ShowScript(slot, header);
+            ShowScript(slot, header, drop: true);
             StatusText.Text = $"Script {slot} applied: {ops.Length - 1} op{(ops.Length == 2 ? "" : "s")}. Ctrl+Z undoes it, Ctrl+S saves TRIGGERS.FLX.";
         }
 

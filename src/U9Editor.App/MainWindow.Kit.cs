@@ -216,7 +216,7 @@ namespace U9Editor.App
         }
 
         /// <summary>Another map was opened in the view: whatever was being built there is taken out.</summary>
-        void KitMapLeaving() => StopKit(null);
+        void KitMapLeaving() { CloseEndPanel(); StopKit(null); }
 
         void OnKitSource(object sender, SelectionChangedEventArgs e)
         {
@@ -444,6 +444,7 @@ namespace U9Editor.App
                     if (kitGhost == null || kitGhost.Source.Removed || kitGhost.Source.Type != piece.Type)
                     {
                         DropKitGhost();
+                        editor.HoldRedo();
                         kitGhost = editor.PlaceKit(new[] { spot }, kitSource, ObjectFileKind.Fixed, GhostStep).FirstOrDefault();
                         View.KitIgnore = kitGhost;
                     }

@@ -35,7 +35,12 @@ namespace U9ModManager
         public override void OnFrameworkInitializationCompleted()
         {
             if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-                desktop.MainWindow = new MainWindow();
+            {
+                var w = new MainWindow();
+                desktop.MainWindow = w;
+                // what nobody caught is said, rather than closing the program
+                Avalonia.Threading.Dispatcher.UIThread.UnhandledException += (s, e) => { if (w.IsVisible && Program.ShotPath == null) { e.Handled = true; w.Unexpected(e.Exception); } };
+            }
             base.OnFrameworkInitializationCompleted();
         }
     }

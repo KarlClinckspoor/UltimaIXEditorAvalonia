@@ -32,6 +32,8 @@ namespace U9Editor.App
         int[] SelectedObjectSlots();
         /// <summary>For each script, how many objects of the open map run it (counted in one pass).</summary>
         Dictionary<int, int> ScriptUsers();
+        /// <summary>The maps with objects that name a script, and how many.</summary>
+        List<(int Map, int Objects)> UsersOnAllMaps(int slot);
         /// <summary>Runs a script edit as one undo step of the open map.</summary>
         bool RunScriptEdit(Action a);
         /// <summary>Makes a trigger zone at the clicked ground point; its new script, or 0 with the reason.</summary>
@@ -226,7 +228,7 @@ namespace U9Editor.App
         public int Slot => slot;
         public string Text => ed.Document.Text;
         /// <summary>Applies the text; false when it cannot be (the window says why).</summary>
-        public bool ApplyNow() { Apply(); return !dirty; }
+        public bool ApplyNow() { if (ChangedMeanwhile) { status.Text = $"Not applied: script {slot} was changed elsewhere since this text was opened. Apply asks before it replaces that."; return false; } ApplyText(); return !dirty; }
         /// <summary>Closes without asking: the main window has.</summary>
         public void CloseNow() { closeAnyway = true; Close(); }
 
@@ -288,11 +290,16 @@ namespace U9Editor.App
             loading = was;
         }
 
+        TriggerOp[] basis = Array.Empty<TriggerOp>();       // what the script held when its text was shown
+        TriggerOp[] OpsOf(int s) => s > 0 && host.Scripts?.IsUsed(s) == true ? host.Scripts[s] : Array.Empty<TriggerOp>();
+        bool ChangedMeanwhile => dirty && slot > 0 && !OpsOf(slot).SequenceEqual(basis);
+
         /// <summary>Shows a script (printed from its ops) and selects it in the list.</summary>
         public void Load(int s)
         {
             if (host.Scripts == null) return;
             slot = s;
+            basis = OpsOf(s);
             loading = true;
             ed.Document.Text = s > 0 && host.Scripts.IsUsed(s) ? TriggerPrinter.Print(host.Scripts[s], host.Names, s) : "";
             ed.Document.UndoStack.ClearAll();
@@ -317,10 +324,11 @@ namespace U9Editor.App
         public void ScriptsChanged()
         {
             FillList();
+            if (ChangedMeanwhile) status.Text = $"Script {slot} was changed elsewhere since this text was opened. Apply asks before it replaces that.";
             if (dirty || slot <= 0) return;
             // the text already says what the script holds (just applied): keep it, with its comments and layout
             var now = host.Scripts.IsUsed(slot) ? host.Scripts[slot] : null;
-            if (now != null && lastCheck?.Ops != null && lastCheck.Ops.SequenceEqual(now)) { UpdateHeader(); return; }
+            if (now != null && lastCheck?.Ops != null && lastCheck.Ops.SequenceEqual(now)) { basis = now; UpdateHeader(); return; }
             Load(slot);
         }
 
@@ -369,7 +377,13 @@ namespace U9Editor.App
             if (at.Count > 0) status.Text = string.Join("  ", at.Select(p => p.ToString()));
         }
 
-        void Apply()
+        async void Apply()
+        {
+            if (ChangedMeanwhile && !await Confirm($"Script {slot} was changed elsewhere since this text was opened (by an undo, a link, a scene or another tool). Replace it with this text?")) return;
+            ApplyText();
+        }
+
+        void ApplyText()
         {
             if (slot <= 0) { status.Text = "Pick or make a script first."; return; }
             if (host.Editor == null) { status.Text = "Open a map first: script edits are undo steps of the open map."; return; }
@@ -381,6 +395,7 @@ namespace U9Editor.App
             foreach (var kv in r.LabelNames) host.Names.SetLabel(s, kv.Key, kv.Value);
             host.SaveNames();
             dirty = false;
+            basis = OpsOf(s);
             UpdateHeader();
             FillList();
             status.Text = $"Script {s}: {r.Ops.Count(o => o.Command != TriggerOp.End)} ops applied. In the main window, Ctrl+Z undoes it and Ctrl+S saves TRIGGERS.FLX.";
@@ -417,11 +432,14 @@ namespace U9Editor.App
         async Task DeleteScript()
         {
             if (slot <= 0 || host.Editor == null) { status.Text = "Pick a script, with a map open."; return; }
-            int n = UsersOnMap(slot);
-            string who = n > 0 ? $"{n} object{(n == 1 ? "" : "s")} on this map run{(n == 1 ? "s" : "")} it (other maps are not checked)." : "No object on this map runs it (other maps are not checked).";
-            if (!await Confirm($"Delete script {slot}? {who}")) return;
             int s = slot;
-            if (!host.RunScriptEdit(() => host.Editor.SetScriptOps(s, Array.Empty<TriggerOp>()))) return;
+            status.Text = "Looking on all maps for what runs it…";
+            var users = host.UsersOnAllMaps(s);
+            string who = users.Count == 0 ? "No object on any map runs it." : $"{users.Sum(u => u.Objects)} object{(users.Sum(u => u.Objects) == 1 ? " runs" : "s run")} it, on map {string.Join(", ", users.Select(u => u.Map))}: it then does nothing, and its number stays taken, so that no new script runs there instead.";
+            status.Text = "";
+            if (!await Confirm($"Delete script {s}? {who}") || s != slot) return;
+            // an empty script keeps the number from a new one as long as something names it
+            if (!host.RunScriptEdit(() => host.Editor.SetScriptOps(s, users.Count == 0 ? Array.Empty<TriggerOp>() : new[] { new TriggerOp(0x1000 | TriggerOp.End, 0, 0) }))) return;
             slot = 0;
             dirty = false;
             loading = true; ed.Document.Text = ""; loading = false;
@@ -531,7 +549,7 @@ namespace U9Editor.App
                 if (n == null) return;
                 try
                 {
-                    if (n.Length > 0) names.SetClass(cls, n);
+                    if (n.Length > 0) { names.NeedFree(cls, n, names.TryClass, "class"); names.SetClass(cls, n); }
                     else if (!names.ResetClass(cls, host.ShippedNames))
                     {
                         status.Text = now == null ? $"Class {cls} has no name." : $"{now} is the name class {cls} comes with; type another to change it.";
@@ -553,7 +571,7 @@ namespace U9Editor.App
                 string now = names.GlobalName(g);
                 string n = await Ask($"Name global {g}. UPPER_SNAKE.", now ?? "");
                 if (string.IsNullOrEmpty(n)) return;
-                try { names.SetGlobal(g, n); } catch (ArgumentException ex) { status.Text = ex.Message; return; }
+                try { names.NeedFree(g, n, names.TryGlobal, "global"); names.SetGlobal(g, n); } catch (ArgumentException ex) { status.Text = ex.Message; return; }
                 ReplaceTokens(x => (x.Kind == TokenKind.Name && x.Text == (now ?? "\0")) || (x.Kind == TokenKind.Number && IsGlobalPosition(x) && ParseNumber(x.Text) == g), n);
                 host.SaveNames();
                 status.Text = $"Global {g} is {n} in every script now (names file saved).";
@@ -712,6 +730,7 @@ namespace U9Editor.App
                     string old = names.GlobalName(it.Number);
                     string n = await Ask($"Name global {it.Number}. UPPER_SNAKE.", old ?? "");
                     if (string.IsNullOrEmpty(n)) return;
+                    names.NeedFree(it.Number, n, names.TryGlobal, "global");
                     names.SetGlobal(it.Number, n);
                     allTokens = TriggerLexer.Scan(ed.Document.Text);
                     ReplaceTokens(x => (x.Kind == TokenKind.Name && x.Text == (old ?? "\0")) || (x.Kind == TokenKind.Number && IsGlobalPosition(x) && ParseNumber(x.Text) == it.Number), n);
@@ -721,6 +740,7 @@ namespace U9Editor.App
                     string old = names.ClassName(it.Number);
                     string n = await Ask($"Name class {it.Number}. PascalCase.", old ?? "");
                     if (string.IsNullOrEmpty(n)) return;
+                    names.NeedFree(it.Number, n, names.TryClass, "class");
                     names.SetClass(it.Number, n);
                     allTokens = TriggerLexer.Scan(ed.Document.Text);
                     ReplaceTokens(x => (x.Kind == TokenKind.Name && x.Text == (old ?? "\0")) || (x.Kind == TokenKind.Number && IsClassPosition(x) && ParseNumber(x.Text) == it.Number), n);

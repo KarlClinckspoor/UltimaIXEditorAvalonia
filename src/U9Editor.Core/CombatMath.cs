@@ -105,15 +105,12 @@ namespace U9Editor.Core
             double miss = 1 - damage.Lands;
             if (damage.Lands <= 1e-12) return double.PositiveInfinity;
             var e = new double[hp + 1];
+            int first = Math.Max(0, 1 - damage.Min);
             for (int h = 1; h <= hp; h++)
             {
                 double s = 1;
-                for (int i = 0; i < damage.P.Length; i++)
-                {
-                    int d = damage.Min + i;
-                    if (d <= 0 || damage.P[i] == 0) continue;
-                    s += damage.P[i] * (d >= h ? 0 : e[h - d]);
-                }
+                // what takes h or more ends it: a wide range of damage costs no more than the hit points have steps
+                for (int i = first; i < damage.P.Length && damage.Min + i < h; i++) s += damage.P[i] * e[h - damage.Min - i];
                 e[h] = s / (1 - miss);
             }
             return e[hp];

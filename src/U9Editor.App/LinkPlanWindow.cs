@@ -228,6 +228,7 @@ namespace U9Editor.App
             {
                 linkPlanWindow = new LinkPlanWindow(this);
                 linkPlanWindow.Closed += (_, _) => linkPlanWindow = null;
+                PassKeys(linkPlanWindow);
                 linkPlanWindow.Show(this);
             }
             else linkPlanWindow.Activate();
@@ -240,7 +241,7 @@ namespace U9Editor.App
         /// <summary>The links of all maps as the editor has them now. It reads copies, so that work can go on meanwhile.</summary>
         internal Task<List<MapLink>> FindAllLinks()
         {
-            var live = editors.Values.Append(editor).Where(x => x is { HasChanges: true, Nonfixed: not null }).Distinct().ToDictionary(x => x.MapNumber, x => x.Nonfixed.ToBytes());
+            var live = OpenEditors.Where(x => x is { HasChanges: true, Nonfixed: not null }).ToDictionary(x => x.MapNumber, x => x.Nonfixed.ToBytes());
             var (g, scripts) = (game, triggerScripts?.Copy());
             return Task.Run(() =>
             {

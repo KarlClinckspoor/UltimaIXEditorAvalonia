@@ -39,7 +39,7 @@ namespace U9Editor.Core
                 Apply(map, "replace type", () =>
                 {
                     foreach (var o in list.Where(o => o.Map == map))
-                        map.SetType(o, type, flags & ~StandingGround.AbsentFlags | o.Flags & StandingGround.AbsentFlags, model);
+                        map.SetType(o, type, FlagsAs(o, type, flags), model);
                     return 0;
                 });
             }
@@ -50,6 +50,24 @@ namespace U9Editor.Core
                 undo.Add(new Step { Description = "replace type", Parts = parts });
             }
             return list.Count;
+        }
+
+        // what a door, chest, lever or fountain is at the moment: on, which way, locked, open
+        const uint StateFlags = 0x4000 | 0x10000 | KeysAndLocks.LockFlag | 0x20000;
+
+        /// <summary>The flags an object has as another type: those of the type, but it stays locked, open or hidden as it was.</summary>
+        uint FlagsAs(MapObject o, int type, uint usual)
+        {
+            bool helps = TypeCatalog.HelperName(type) != null;
+            uint absent = o.Flags & StandingGround.AbsentFlags;
+            // not drawn alone: every marker and zone is so, and goes off only with it; on an ordinary thing it would hide it for good
+            if (helps) absent = usual & StandingGround.AbsentFlags | StandingGround.Hidden;
+            else if (absent != StandingGround.AbsentFlags && TypeCatalog.HelperName(o.Type) != null) absent = 0;
+            uint f = usual & ~StandingGround.AbsentFlags | absent;
+            bool same = Types != null && o.Type < Types.Count && Types[o.Type].Usecode == Types[type].Usecode;
+            if (same) f = f & ~StateFlags | o.Flags & StateFlags;
+            else if (KeysAndLocks.HasLock(type, Types)) f &= ~(KeysAndLocks.LockFlag | 0x20000u);      // the one it was copied from may stand open
+            return f;
         }
 
         /// <summary>What is worth knowing before a type takes another's place; null for nothing.</summary>

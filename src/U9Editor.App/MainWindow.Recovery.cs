@@ -59,12 +59,22 @@ namespace U9Editor.App
             if (marker != null) marker.Copy = null;
             MarkRun();
             recoveryWindow?.Refresh();
+            WarnOfOtherEditor();
+        }
+
+        /// <summary>Two editors on one game folder: each writes whole files, so the second save takes the first one's work out.</summary>
+        void WarnOfOtherEditor()
+        {
+            if (marker == null) return;
+            var gone = RunMarker.LeftBehind(Settings.Folder).Select(m => m.Path).ToHashSet();
+            if (RunMarker.All(Settings.Folder).Any(m => m.Pid != marker.Pid && m.Game == game.Root && !gone.Contains(m.Path)))
+                Dispatcher.UIThread.Post(async () => await Ask("Open in another editor too", $"{game.Root} is open in another window of the editor.\n\nEach of them writes whole files, so what one saves can replace what the other saved. Before it writes over a file that has changed since it was read, the editor asks. Better work in one of them only.", ("OK", null)));
         }
 
         /// <summary>Notes what this run holds, for the next one; written only when it has changed.</summary>
         void MarkRun()
         {
-            if (marker == null || kitGhost != null || wallPreview) return;      // these are in the map, but nobody's work
+            if (marker == null || kitGhost != null || roomGhost || wallPreview) return;      // these are in the map, but nobody's work
             var what = game == null ? new List<string>() : Unsaved();
             string copy = what.Count == 0 ? null : marker.Copy;
             if (marker.Game == game?.Root && marker.Unsaved.SequenceEqual(what) && marker.Copy == copy && File.Exists(marker.Path)) return;
@@ -88,7 +98,7 @@ namespace U9Editor.App
         {
             var parts = new List<RecoveryPart>();
             if (game == null) return parts;
-            var all = editors.Values.Append(editor).Where(x => x != null).Distinct().OrderBy(x => x.MapNumber).ToList();
+            var all = OpenEditors.OrderBy(x => x.MapNumber).ToList();
             foreach (var ed in all) parts.AddRange(ed.UnsavedOfMap(ObjectPath("static", "fixed", ed.MapNumber), ObjectPath("runtime", "nonfixed", ed.MapNumber)));
             parts.AddRange(MapEditor.UnsavedShared(all));
             if (scriptWindow?.Unapplied == true) parts.Add(new($"script-text.{scriptWindow.Slot}", null, Encoding.UTF8.GetBytes(scriptWindow.Text)));
@@ -115,7 +125,8 @@ namespace U9Editor.App
                 var store = Copies;
                 int map = current?.Number ?? -1, keep = RecoveryKeep;
                 var c = await Task.Run(() => store.Write(parts, what, map, why, keep, always, InUse()));
-                if (c != null && store == Copies) Kept(c);
+                // nothing new since the last one: that one holds it, also when it was undone and redone in between
+                if (store == Copies && (c ?? (parts.Count > 0 ? store.Last : null)) is { } holds) Kept(holds);
                 return c;
             }
             finally { copying = false; }
@@ -141,6 +152,7 @@ namespace U9Editor.App
             try
             {
                 if (Copies == null) return null;
+                try { DropKitTemporaries(); } catch (Exception) { }         // what hangs at the mouse is nobody's work
                 var c = Copies.Write(UnsavedParts(), Unsaved(), current?.Number ?? -1, "after an error", RecoveryKeep, always: true, InUse());
                 if (c == null) return null;
                 if (marker != null) { (marker.Copy, marker.Unsaved) = (c.Folder, c.Unsaved); marker.Write(Settings.Folder); }
@@ -169,6 +181,8 @@ namespace U9Editor.App
             if (m == null) return;
             string when = m.Updated.ToLocalTime().ToString("yyyy-MM-dd HH:mm"), what = string.Join(", ", m.Unsaved);
             var c = m.Copy != null ? RecoveryCopies.Read(m.Copy) : null;
+            // the note may have missed one
+            c ??= new RecoveryCopies(Settings.Folder, m.Game).List().FirstOrDefault(x => x.Time >= m.Started);
             asking = true;
             try
             {

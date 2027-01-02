@@ -58,7 +58,7 @@ namespace U9.Formats.Models
         {
             string temp = path + ".new";
             File.WriteAllBytes(temp, data);
-            File.Move(temp, path, true);
+            SafeFile.Place(temp, path);
         }
 
         static (int Offset, int Size) Where(TypeField f) => f switch

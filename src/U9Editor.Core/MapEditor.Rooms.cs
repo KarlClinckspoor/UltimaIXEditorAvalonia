@@ -50,6 +50,7 @@ namespace U9Editor.Core
             return Apply(Fixed, description, () =>
             {
                 var pieces = next.Pieces.ToBuilder();
+                var group = next.Pieces.Count == 0 ? null : groups.Find(g => next.Pieces.Values.All(o => o.Removed || g.Contains(o)));
                 foreach (var (key, o) in next.Pieces)
                 {
                     if (plan.TryGetValue(key, out var p) && p.Type == o.Type && Vector3.Distance(p.Position, new Vector3(o.MapX, o.MapY, o.Z)) <= 2.6f && KitCatalog.UprightYaw(o.Rotation) is { } yaw && MathF.Abs(KitBuilding.Wrap(yaw - p.Yaw)) <= 0.5f) { plan.Remove(key); continue; }
@@ -61,6 +62,7 @@ namespace U9Editor.Core
                     var o = Fixed.Add(records[p.Type], null, p.MapX, p.MapY, Math.Clamp(p.Z, MapObject.MinZ, MapObject.MaxZ));
                     o.SetRotation(p.Rotation);
                     pieces[key] = o;
+                    group?.Add(o);          // one that is taken back again is left out by itself
                 }
                 var made = next with { Pieces = pieces.ToImmutable() };
                 int i = rooms.FindIndex(r => r.Id == made.Id);
@@ -80,6 +82,7 @@ namespace U9Editor.Core
                 Fixed.Remove(o);
                 var made = Fixed.Add(record, null, p.MapX, p.MapY, Math.Clamp(p.Z, MapObject.MinZ, MapObject.MaxZ));
                 made.SetRotation(p.Rotation);
+                groups.Find(g => g.Contains(o))?.Add(made);
                 return made;
             }));
         }
@@ -260,8 +263,7 @@ namespace U9Editor.Core
 
         static Dictionary<string, KeptRoom[]> ReadRooms(string path)
         {
-            try { return File.Exists(path) ? JsonSerializer.Deserialize<Dictionary<string, KeptRoom[]>>(File.ReadAllText(path)) ?? new() : new(); }
-            catch (JsonException) { return new(); }
+            return ReadKept<Dictionary<string, KeptRoom[]>>(path, out _);
         }
 
         void LoadRooms(string gameRoot)
@@ -270,14 +272,34 @@ namespace U9Editor.Core
             rooms = ImmutableList<Room>.Empty;
             RoomsChanged = false;
             RoomsLetGo = 0;
-            if (ReadRooms(roomsPath).TryGetValue(MapNumber.ToString(CultureInfo.InvariantCulture), out var kept) && kept != null) TakeRooms(kept);
+            roomsUnread = true;
+            try
+            {
+                var all = ReadKept<Dictionary<string, KeptRoom[]>>(roomsPath, out var aside);
+                roomsUnread = false;
+                if (aside != null) MarksProblem = Damaged(roomsPath, aside);
+                if (all.TryGetValue(MapNumber.ToString(CultureInfo.InvariantCulture), out var kept) && kept != null) TakeRooms(kept);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { MarksProblem = "The painted rooms could not be read: " + e.Message; }
         }
 
         string SaveRooms()
         {
-            RoomsChanged = false;
-            if (roomsPath == null) return null;
+            if (roomsPath == null) { RoomsChanged = false; return null; }
+            try { string wrote = WriteRooms(); RoomsChanged = false; return wrote; }
+            catch { RoomsChanged = true; throw; }
+        }
+
+        string WriteRooms()
+        {
             var all = ReadRooms(roomsPath);
+            if (roomsUnread)
+            {
+                var made = rooms;
+                if (all.TryGetValue(MapNumber.ToString(CultureInfo.InvariantCulture), out var kept) && kept != null) TakeRooms(kept);
+                rooms = rooms.RemoveAll(r => r.Pieces.Values.Any(o => made.Any(m => m.Pieces.Values.Contains(o)))).AddRange(made);
+                roomsUnread = false;
+            }
             string Text() => JsonSerializer.Serialize(all, new JsonSerializerOptions { WriteIndented = true });
             string before = Text(), key = MapNumber.ToString(CultureInfo.InvariantCulture);
             var now = RoomMarks();

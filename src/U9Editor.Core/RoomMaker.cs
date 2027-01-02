@@ -327,18 +327,26 @@ namespace U9Editor.Core
             var live = Pieces.Where(p => !p.Value.Removed).ToList();
             if (live.Count == 0) return null;
             var room = this;
-            if (!live.Any(p => Here(this, p.Key, p.Value)))
+            int here = live.Count(p => Here(this, p.Key, p.Value));
+            if (here * 2 < live.Count)
             {
-                // the turn and the place that the pieces together give
-                var (key, one) = live[0];
-                if (!places.TryGetValue(key, out int corners) || Family.Piece(one.Type) is not { } piece || !CanStand(piece, corners) || KitCatalog.UprightYaw(one.Rotation) is not { } yaw) return null;
-                var moved = this with { Turn = KitBuilding.Wrap(yaw - 90 * Quarters(piece, corners)), Origin = Vector3.Zero };
-                var at = Vector3.Zero;
-                int n = 0;
-                foreach (var (k, o) in live)
-                    if (places.TryGetValue(k, out int c) && Family.Piece(o.Type) is { } p && CanStand(p, c)) { at += new Vector3(o.MapX, o.MapY, o.Z) - moved.Spot(k, c, p).Position; n++; }
-                room = moved with { Origin = at / n };
-                if (live.Count(p => Here(room, p.Key, p.Value)) < live.Count * 0.9f) return null;
+                // moved as a whole: the turn and the place that most pieces agree on. One moved by hand says nothing about the others, so several are asked
+                int most = 0;
+                for (int i = 0; i < live.Count; i += Math.Max(1, live.Count / 12))
+                {
+                    var (key, one) = live[i];
+                    if (!places.TryGetValue(key, out int corners) || Family.Piece(one.Type) is not { } piece || !CanStand(piece, corners) || KitCatalog.UprightYaw(one.Rotation) is not { } yaw) continue;
+                    var moved = this with { Turn = KitBuilding.Wrap(yaw - 90 * Quarters(piece, corners)), Origin = Vector3.Zero };
+                    Vector3 From(RoomKey k, MapObject o) => new Vector3(o.MapX, o.MapY, o.Z) - moved.Spot(k, places[k], Family.Piece(o.Type)).Position;
+                    Vector3 at = From(key, one), sum = Vector3.Zero;
+                    int n = 0;
+                    foreach (var (k, o) in live)
+                        if (places.TryGetValue(k, out int c) && Family.Piece(o.Type) is { } p && CanStand(p, c) && From(k, o) is var f && Vector3.Distance(f, at) <= 5) { sum += f; n++; }
+                    var tried = moved with { Origin = sum / n };
+                    int fit = live.Count(p => Here(tried, p.Key, p.Value));
+                    if (fit > most) (most, room) = (fit, tried);
+                }
+                if (most * 2 <= live.Count) { if (here == 0) return null; room = this; }
             }
             var off = Pieces.Where(p => p.Value.Removed || !Here(room, p.Key, p.Value)).Select(p => p.Key).ToList();
             return off.Count == 0 ? room : room with { Pieces = room.Pieces.RemoveRange(off), Loose = room.Loose.Union(off) };

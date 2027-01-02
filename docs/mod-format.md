@@ -38,6 +38,9 @@ fetches U9GL. Both use `src/U9.Mods`. The design follows the Underworld editor's
    - all but the FLX archives only while the file keeps its length in both mods.
    Where both change one of these parts differently they clash, and the manager names the file, the part and the mods; a
    value is never put together from two mods' bytes.
+   New scripts take the next free number in every editor, so two mods that each add one clash in `TRIGGERS.FLX`; the message says
+   that one has to be made in a game with the other applied. New things of two mods that have the same link number on a map do
+   not clash, but the plan notes them.
    Executable patches clash where they overlap with different bytes. A clash refuses the whole set; nothing is written.
 
 ## The package
@@ -124,7 +127,8 @@ edited, and the editor says so.
 - **Applying** works out every file's new content first (all deltas applied and merged, every hash checked), writes them
   beside their targets as `*.u9mm-new`, records the set and the new `.u9mm-target.json` in a journal, then renames them
   into place. A change cut off half way (a crash, a power cut, a locked file) is finished the next time the folder is opened
-  or anything is applied (`u9mod recover`); while a file is still locked nothing else is done. Files no active mod changes are put back
+  or anything is applied (`u9mod recover`), but a file that is neither as it was nor as it was to be is left alone until the user agrees to overwrite it, and is then kept as
+  `*.before-mod`. While a file is still locked or waits nothing else is done. The editor only looks: it finishes nothing, and makes no mod from a folder with such a change. Files no active mod changes are put back
   from the vault; files that mods added are deleted, and a text mod's folder with its last file. A file of that name which no mod put there is never overwritten. "The original game" is applying no mods.
 - **Saved games** are not touched. A new game copies `runtime/nonfixed.N`, so changes to nonfixed objects show in new
   games; a saved game keeps its own copy.

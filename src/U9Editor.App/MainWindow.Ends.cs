@@ -85,26 +85,23 @@ namespace U9Editor.App
         }
 
         /// <summary>
-        /// Reads the pieces' ends in the background, with its own hold on the files: those of this map first, then how often the
+        /// Reads the pieces' ends in the background, through the editor's own hold on the file: those of this map first, then how often the
         /// original maps make each join, then all types.
         /// </summary>
         void StartLibrary()
         {
             if (endsJob != null && !endsJob.IsCancellationRequested || game == null || typeTable == null) return;
             var job = endsJob = new CancellationTokenSource();
-            var any = new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive };
-            string path = Directory.EnumerateFiles(game.StaticFolder, "sappear.flx", any).FirstOrDefault(), root = GroundTextures.OwnMaps(game.Root);
-            if (path == null) return;
+            string root = GroundTextures.OwnMaps(game.Root);
+            if (models is not { } store) return;
             var mine = (editor?.Fixed?.Objects.Select(o => o.Type).Distinct() ?? Enumerable.Empty<int>()).ToList();
             var table = typeTable;
-            var unsaved = models?.Replaced.ToDictionary(m => m.Key, m => m.Value) ?? new();
             KitEndsText.Text = "Reading the pieces' open ends…";
             Task.Run(() =>
             {
                 try
                 {
-                    var file = FlxArchive.Open(path);       // held for as long as the library: models are read when first asked for
-                    var lib = new PieceLibrary(table, m => unsaved.TryGetValue(m, out var own) ? own : m < file.Count ? file.Read(m) : null);
+                    var lib = new PieceLibrary(table, store.Read);
                     foreach (int t in mine) { if (job.IsCancellationRequested) return; lib.EndsOf(t); }
                     Post(() => { library = lib; RefreshEnds(); });
                     var use = JoinUse.OfGame(root, lib, job.Token);
@@ -389,6 +386,7 @@ namespace U9Editor.App
 
         void TryPiece(EndChoice c)
         {
+            editor.HoldRedo();
             Edit(() => View.KitIgnore = kitGhost = editor.PlacePiece(c.Placement, GhostStep));
             var plan = library.PlanOf(library.ModelOf(c.Type));
             Vector3 Corner(float x, float y, float z) => c.Placement.Position + KitCatalog.ToMap(new Vector3(x, y, z), c.Placement.Yaw);

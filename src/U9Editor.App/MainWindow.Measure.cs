@@ -20,8 +20,6 @@ namespace U9Editor.App
         /// <summary>Clicks in the view set the places; what was measured stays in view until the panel is closed.</summary>
         bool measuring;
         Vector3? measureA, measureB;        // object units
-        SceneFiles measureFiles;
-        string measureFilesOf;
         bool measureWaits;
 
         void OnMeasure(object sender, RoutedEventArgs e)
@@ -111,8 +109,7 @@ namespace U9Editor.App
         void Measured(Vector3 a, Vector3 b)
         {
             if (models == null || typeTable == null) throw new IOException("the game folder has no models (static/sappear.flx).");
-            if (measureFilesOf != game.Root) (measureFiles, measureFilesOf) = (new SceneFiles(game.Root), game.Root);
-            var moves = AvatarMoves.Of(editor, measureFiles, typeTable, models.Read);
+            var moves = AvatarMoves.Of(editor, SceneData, typeTable, models.Read);
             if (moves.Room(a) is not { } start) { Say("The Avatar has no room to stand at A."); return; }
             a = start;
             b = moves.Room(b) ?? b;

@@ -153,7 +153,10 @@ namespace U9Editor.App
         public void SetObjects(SceneObjects o)
         {
             objects = o;
+            selection.Clear();          // of the map before: Delete would take it too
             State.HoverObject = State.SelectedObject = -1;
+            State.Group = Array.Empty<int>();
+            State.GroupVersion++;
             afterPlaces.Clear();
             afterDraws.Clear();
             renderer.SetObjects(o);

@@ -108,6 +108,7 @@ namespace U9Editor.App
             View.CameraChanged += ScenesFollow;
             View.CameraChanged += () => Compass.RenderTransform = new Avalonia.Media.RotateTransform(-View.Camera.Yaw);
             View.FrameDrawn += OnFrameDrawn;
+            Opened += (_, _) => Avalonia.Threading.DispatcherTimer.RunOnce(SayIfNoView, TimeSpan.FromSeconds(4));
             AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
             AddHandler(KeyUpEvent, (s, e) => View.CameraKeyUp(e), RoutingStrategies.Tunnel);
             InitRecovery();
@@ -151,7 +152,12 @@ namespace U9Editor.App
 
         void OpenGame(GameFolder g, int mapNumber)
         {
+            // the list of maps first and the box empty: whatever goes wrong below, no map of the folder before can be picked
+            MapBox.ItemsSource = null;
+            maps = g.Maps();
             game = g;
+            notOpened.Clear();
+            stamps = new FileStamps();
             templates = new ObjectTemplates(g.Root);
             FindGroundTextures(g.Root);
             britannia = new Lazy<TerrainTransitions>(() => TerrainTransitions.OfBritannia(g.Root));
@@ -160,14 +166,15 @@ namespace U9Editor.App
             search = null;
             books = null;
             var booksPath = U9.Formats.Books.BookTexts.FilesIn(g.StaticFolder).FirstOrDefault();
+            stamps.Note(booksPath);
+            foreach (var n in new[] { "activity.flx", "highway.dat", "anim.flx", "texture8.9", "texture16.9" }) stamps.Note(U9.Mods.GamePaths.Find(g.Root, "static/" + n));
             if (booksPath != null)
                 try { books = U9.Formats.Books.BookTexts.Load(booksPath); }
                 catch (Exception ex) when (ex is IOException || ex is InvalidDataException) { books = null; }
             settings.GameFolder = g.Root;
             ShowExamples();
             textureFile?.Dispose();
-            textureFile = null;
-            if (U9.Mods.GamePaths.Find(g.Root, "static/bitmap16.flx") is { } bmpPath && File.Exists(bmpPath)) textureFile = new TextureStore(g.StaticFolder);
+            textureFile = FromGame(g, "bitmap16.flx", _ => new TextureStore(g.StaticFolder));
             animationStore?.Dispose();
             animationStore = null;
             if (U9.Mods.GamePaths.Find(g.Root, "static/anim.flx") is { } animPath && File.Exists(animPath))
@@ -175,15 +182,10 @@ namespace U9Editor.App
                 catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException) { }     // the viewer says that they cannot be read
             ownPieces = new OwnPieces(g.Root);
             models?.Dispose();
-            models = null;
-            string sapPath = Directory.EnumerateFiles(g.StaticFolder, "sappear.flx", new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }).FirstOrDefault();
-            if (sapPath != null) models = new ModelStore(sapPath);
-            string typesPath = Directory.EnumerateFiles(g.StaticFolder, "types.dat", new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }).FirstOrDefault();
-            typeTable = typesPath != null ? TypeTable.Load(typesPath) : null;
-            string namesPath = Directory.EnumerateFiles(g.StaticFolder, "typename.flx", new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }).FirstOrDefault();
-            typeNames = namesPath != null ? TypeNames.Load(namesPath) : null;
-            string trigPath = Directory.EnumerateFiles(g.StaticFolder, "triggers.flx", new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }).FirstOrDefault();
-            triggerScripts = trigPath != null ? TriggerScripts.Load(trigPath) : null;
+            models = FromGame(g, "sappear.flx", p => new ModelStore(p));
+            typeTable = FromGame(g, "types.dat", TypeTable.Load);
+            typeNames = FromGame(g, "typename.flx", TypeNames.Load);
+            triggerScripts = FromGame(g, "triggers.flx", TriggerScripts.Load);
             LoadTriggerNames();
             // the editors' own copies come first, so links see unsaved edits in other maps
             mapLinks = triggerScripts != null ? new MapLinks(triggerScripts, n => editors.TryGetValue(n, out var ed) ? ed.Nonfixed : LoadObjectFile("runtime", "nonfixed", n, ObjectFileKind.Nonfixed)) : null;
@@ -191,13 +193,26 @@ namespace U9Editor.App
             ListTypes();
             LoadSchedules();
             LoadHighways();
-            maps = g.Maps();
             KitGameOpened();
             MapBox.ItemsSource = maps;
             var pick = maps.FirstOrDefault(m => m.Number == mapNumber) ?? maps.FirstOrDefault(m => m.Number == 9) ?? maps.FirstOrDefault();
             MapBox.SelectedItem = pick;
             Title = $"U9 Editor — {g.Root}";
             RecoveryForGame();
+            if (notOpened.Count > 0 && !Program.Scripted)
+                Dispatcher.UIThread.Post(async () => await Ask("Some files of the game cannot be read", string.Join("\n\n", notOpened) + "\n\nThe maps open without them. Nothing is written into a file that could not be read.", ("OK", null)));
+        }
+
+        readonly List<string> notOpened = new();
+        FileStamps stamps = new();
+
+        /// <summary>A file of static/ that all maps share; null when there is none, or when it is damaged or in use, which is noted by name.</summary>
+        T FromGame<T>(GameFolder g, string name, Func<string, T> open) where T : class
+        {
+            if (U9.Mods.GamePaths.Find(g.Root, "static/" + name) is not { } path) return null;
+            stamps.Note(path);
+            try { return open(path); }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException) { notOpened.Add($"{path}: {ex.Message}"); return null; }
         }
 
         void OnMapChanged(object sender, SelectionChangedEventArgs e)
@@ -211,22 +226,35 @@ namespace U9Editor.App
             StopHighwayPick(null);
             CloseMeasure();
             StopFitting();
+            // everything of the new map first, then the switch: a file that cannot be read leaves the map before as it was
+            TerrainMap land;
+            TerrainRaster raster;
+            MapSpace space;
+            MapEditor next;
+            string repaired = null, problem = null;
             try
             {
-                // a map with unsaved terrain edits keeps them while other maps are looked at
-                terrain = editors.TryGetValue(m.Number, out var keptEditor) && keptEditor.Terrain != null ? keptEditor.Terrain : TerrainMap.Load(m.TerrainPath);
+                // a map with edits keeps them while other maps are looked at
+                editors.TryGetValue(m.Number, out next);
+                land = next?.Terrain ?? TerrainMap.Load(m.TerrainPath);
+                raster = new TerrainRaster(land);
+                space = new MapSpace(land.Width, land.Height) { NorthIsRowZero = settings.NorthIsRowZero };
+                if (next != null) next.Rebind(space, raster); else next = ReadMap(m, space, raster, out repaired, out problem);
             }
-            catch (Exception ex) when (ex is IOException || ex is InvalidDataException)
+            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
             {
-                StatusText.Text = $"Could not read {m.TerrainPath}: {ex.Message}";
+                lookAfterLoad = null;
+                StatusText.Text = $"Map {m.Number} cannot be opened: {ex.Message}";
+                // later: the box is still telling of its change
+                Dispatcher.UIThread.Post(() => { MapBox.SelectedItem = current; StatusText.Text = $"Map {m.Number} cannot be opened: {ex.Message}"; });
                 return;
             }
+            terrain = land;
+            (repairedOnLoad, repairProblem) = (repaired, problem);
             current = m;
             settings.LastMap = m.Number;
-            var raster = new TerrainRaster(terrain);
-            var space = new MapSpace(terrain.Width, terrain.Height) { NorthIsRowZero = settings.NorthIsRowZero };
             View.SetMap(raster, space, MapSpace.WorldY(0) + terrain.WaterHeight / MapSpace.HeightUnitsPerPoint);
-            var objects = LoadObjects(m.Number, space, raster);
+            var objects = Show(next);
             afterShown.Clear();
             LinksEdited();
             View.SetObjects(objects);
@@ -261,6 +289,7 @@ namespace U9Editor.App
             StatusText.Text = "A click selects, a drag turns the view, the wheel zooms, W/A/S/D move. Keys 1 to 5 pick a tool.";
             if (repairedOnLoad != null) StatusText.Text = $"Repaired damage left by an older version of the editor ({repairedOnLoad}). Ctrl+S writes it and keeps the old file as .before-repair.";
             if (editor?.RoomsLetGo > 0) StatusText.Text = $"{editor.RoomsLetGo} painted room{(editor.RoomsLetGo == 1 ? " is" : "s are")} just objects now: another program changed their pieces. Nothing was taken away.";
+            if (editor?.MarksProblem is { } marks) StatusText.Text = marks;
             if (repairProblem != null) StatusText.Text = "Not checked for damage left by older versions of the editor: " + repairProblem;
         }
 
@@ -274,34 +303,46 @@ namespace U9Editor.App
                            $"{modelScene?.Batches.Count ?? 0} models ({modelScene?.Triangles ?? 0} triangles)" + (textures?.Missing.Count > 0 ? $" ({textures.Missing.Count} missing)" : "") + string.Concat(crowds.Select(c => "\nToo much in one place: " + c));
         }
 
+        /// <summary>An object file of a map; null when there is none or it cannot be read.</summary>
         ObjectMap LoadObjectFile(string folder, string name, int number, ObjectFileKind kind)
         {
-            string dir = Path.Combine(game.Root, folder);
-            string f = Directory.Exists(dir) ? Directory.EnumerateFiles(dir, $"{name}.{number}", new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }).FirstOrDefault() : null;
-            if (f == null) return null;
-            try { return ObjectMap.Load(f, kind); }
-            catch (InvalidDataException) { return null; }
+            try { return ReadObjectFile(folder, name, number, kind); }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException) { return null; }
         }
 
-        SceneObjects LoadObjects(int number, MapSpace space, TerrainRaster raster)
+        /// <summary>The same for a map that is to be edited: one that cannot be read throws, with its name.</summary>
+        ObjectMap ReadObjectFile(string folder, string name, int number, ObjectFileKind kind)
+        {
+            if (ObjectPath(folder, name, number) is not { } f) return null;
+            try { return ObjectMap.Load(f, kind); }
+            catch (InvalidDataException ex) { throw new InvalidDataException($"{f} is damaged. {ex.Message}", ex); }
+        }
+
+        void NoteFiles(MapEntry m)
+        {
+            stamps.Note(m.TerrainPath);
+            stamps.Note(ObjectPath("static", "fixed", m.Number));
+            stamps.Note(ObjectPath("runtime", "nonfixed", m.Number));
+        }
+
+        MapEditor ReadMap(MapEntry m, MapSpace space, TerrainRaster raster, out string repaired, out string problem)
+        {
+            repaired = problem = null;
+            NoteFiles(m);
+            var fx = ReadObjectFile("static", "fixed", m.Number, ObjectFileKind.Fixed);
+            var nf = ReadObjectFile("runtime", "nonfixed", m.Number, ObjectFileKind.Nonfixed);
+            var ed = new MapEditor(m.Number, fx, nf, SceneObjects.Build(fx, nf, space, typeNames), space, raster);
+            if (m.Number != 9 && britannia is { } known) ed.OtherTransitions = () => known.Value;
+            try { repaired = ed.PrepareFiles(game.Root); ed.LoadGroups(game.Root); }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException) { problem = ex.Message; }
+            return ed;
+        }
+
+        /// <summary>Makes an editor the one that is shown.</summary>
+        SceneObjects Show(MapEditor next)
         {
             if (editor != null) Listen(editor, false);
-            repairedOnLoad = repairProblem = null;
-            // a map with edits keeps them while other maps are looked at
-            if (editors.TryGetValue(number, out var kept))
-            {
-                kept.Rebind(space, raster);
-                editor = kept;
-            }
-            else
-            {
-                var fx = LoadObjectFile("static", "fixed", number, ObjectFileKind.Fixed);
-                var nf = LoadObjectFile("runtime", "nonfixed", number, ObjectFileKind.Nonfixed);
-                editor = new MapEditor(number, fx, nf, SceneObjects.Build(fx, nf, space, typeNames), space, raster);
-                if (number != 9 && britannia is { } known) editor.OtherTransitions = () => known.Value;
-                try { repairedOnLoad = editor.PrepareFiles(game.Root); editor.LoadGroups(game.Root); }
-                catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException) { repairProblem = ex.Message; }
-            }
+            editor = next;
             Equip(editor);
             editor.Terrain = terrain;
             editor.TerrainPath = current?.TerrainPath;
@@ -315,6 +356,7 @@ namespace U9Editor.App
         /// <summary>Gives an editor what all maps share.</summary>
         void Equip(MapEditor ed)
         {
+            ed.Stamps = stamps;
             ed.Scripts = triggerScripts;
             ed.Types = typeTable;
             ed.Templates = templates;
@@ -323,6 +365,7 @@ namespace U9Editor.App
             ed.TextureFile = textureFile;
             ed.Animations = animationStore;
             ed.Pieces = ownPieces;
+            ed.TypesInUse = TypesOnMaps;
             ed.Highways = highways;
             ed.Schedules = npcSchedules;
             ed.Characters = characters;
@@ -335,10 +378,11 @@ namespace U9Editor.App
         {
             if (editors.TryGetValue(m.Number, out var have)) return have;
             if (editor?.MapNumber == m.Number) return editor;
+            NoteFiles(m);
             var land = TerrainMap.Load(m.TerrainPath);
             var space = new MapSpace(land.Width, land.Height) { NorthIsRowZero = settings.NorthIsRowZero };
-            var fx = LoadObjectFile("static", "fixed", m.Number, ObjectFileKind.Fixed);
-            var nf = LoadObjectFile("runtime", "nonfixed", m.Number, ObjectFileKind.Nonfixed);
+            var fx = ReadObjectFile("static", "fixed", m.Number, ObjectFileKind.Fixed);
+            var nf = ReadObjectFile("runtime", "nonfixed", m.Number, ObjectFileKind.Nonfixed);
             var ed = new MapEditor(m.Number, fx, nf, SceneObjects.Build(fx, nf, space, typeNames), space, new TerrainRaster(land)) { Terrain = land, TerrainPath = m.TerrainPath };
             ed.PrepareFiles(game.Root);
             ed.LoadGroups(game.Root);
@@ -370,7 +414,7 @@ namespace U9Editor.App
             EndsEdited();
             FitSoon();
             // zones, arrivals and scripts make the link list: rebuild it when one of them changed (undo included)
-            if (current != null && (structural || touched.Any(o => o.IsLinkZone || o.IsArrival || o.Source.Type == 1111)))
+            if (current != null && (structural || touched.Any(o => o.IsLinkZone || o.IsArrival || !o.Source.Removed && o.Source.Type == 1111)))
             {
                 var keep = LinksList.SelectedItem as LinkItem;
                 ShowLinks(current, View.Objects);
@@ -378,7 +422,7 @@ namespace U9Editor.App
                     LinksList.SelectedItem = items.FirstOrDefault(i => i.Link.Zone == keep.Link.Zone);
             }
             // camera points make the scenes
-            if (current != null && touched.Any(o => o.Kind == ObjectFileKind.Nonfixed && o.Source.Type == CameraPoint.Type) && sceneTimer == null) ShowScenes();
+            if (current != null && touched.Any(o => o.Kind == ObjectFileKind.Nonfixed && !o.Source.Removed && o.Source.Type == CameraPoint.Type) && sceneTimer == null) ShowScenes();
             if (HighwayLines.IsVisible && (structural || touched.Any(o => o.IsArrival))) ShowHighwayLines();
             if (structural) WarnOfCrowds();
             View.PruneSelection();
@@ -403,6 +447,7 @@ namespace U9Editor.App
         bool Edit(Action a)
         {
             if (editor == null) return false;
+            if (cardShown >= 0 && !ghosting) ShowCard(-1);          // what a card only shows is taken out first, while it is the newest step
             try { a(); return true; }
             catch (Exception ex) when (ex is InvalidOperationException || ex is ArgumentException || ex is InvalidDataException)
             {
@@ -461,7 +506,7 @@ namespace U9Editor.App
 
         void UpdateTitle()
         {
-            string dirty = editors.Values.Any(e => e.HasChanges) ? " *" : "";
+            string dirty = OpenEditors.Any(e => e.HasChanges) ? " *" : "";
             Title = $"U9 Editor — {game?.Root}{dirty}";
             UndoItem.Header = editor?.UndoDescription != null ? $"_Undo {editor.UndoDescription}" : "_Undo";
             RedoItem.Header = editor?.RedoDescription != null ? $"_Redo {editor.RedoDescription}" : "_Redo";
@@ -512,9 +557,14 @@ namespace U9Editor.App
 
         void OnDelete(object sender, RoutedEventArgs e)
         {
-            if (Many is { } g)
+            if (Many is { } all)
             {
-                Edit(() => { editor.RemoveGroup(g); StatusText.Text = $"Deleted {g.Count} objects. Ctrl+Z brings them back."; });
+                // a click takes a whole group, with what was locked or hidden in it
+                var g = all.Where(x => !x.Locked && !x.PutAway).ToList();
+                int kept = all.Count - g.Count;
+                string left = kept == 0 ? "" : $" {kept} locked or hidden {(kept == 1 ? "one is" : "ones are")} still there.";
+                if (g.Count == 0) { StatusText.Text = "All of these are locked or hidden: nothing was deleted."; return; }
+                Edit(() => { editor.RemoveGroup(g); StatusText.Text = $"Deleted {g.Count} object{(g.Count == 1 ? "" : "s")}. Ctrl+Z brings them back.{left}"; });
                 return;
             }
             if (selected == null) return;
@@ -581,16 +631,35 @@ namespace U9Editor.App
         void OnSave(object sender, RoutedEventArgs e)
         {
             DropKitTemporaries();
-            var written = new List<string>();
-            try
+            var saving = OpenEditors.Where(x => x.HasChanges || x.RepairPending).ToList();
+            // what another program has written since it was read is not written over without asking
+            var others = stamps.Changed(saving.SelectMany(ed => ed.FilesToSave(ObjectPath("static", "fixed", ed.MapNumber), ObjectPath("runtime", "nonfixed", ed.MapNumber))));
+            if (others.Count > 0 && !Program.Scripted)
             {
-                foreach (var ed in editors.Values.Append(editor).Where(x => x != null && (x.HasChanges || x.RepairPending)).Distinct().ToList())
-                    written.AddRange(ed.Save(ObjectPath("static", "fixed", ed.MapNumber), ObjectPath("runtime", "nonfixed", ed.MapNumber)));
+                StatusText.Text = $"Not saved: {string.Join(", ", others.Select(Path.GetFileName))} changed since it was read.";
+                Dispatcher.UIThread.Post(async () =>
+                {
+                    string answer = await Ask("Changed by another program", $"These files were written by another program since the editor read them, such as the mod manager or a second editor:\n\n{string.Join("\n", others)}\n\nSaving now replaces them, and what the other program changed in them is lost. To keep it, cancel, make a recovery copy (File > Recovery copies) if you need your own changes, and open the game folder again.",
+                        ("Cancel", null), ("Replace them", "replace"));
+                    if (answer != "replace") return;
+                    foreach (var p in others) stamps.Note(p);
+                    OnSave(null, null);
+                });
+                return;
             }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidDataException || ex is InvalidOperationException)
+            var written = new List<string>();
+            string wrong = null;
+            foreach (var ed in saving)
+                try { written.AddRange(ed.Save(ObjectPath("static", "fixed", ed.MapNumber), ObjectPath("runtime", "nonfixed", ed.MapNumber))); }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidDataException || ex is InvalidOperationException)
+                {
+                    if (ex is NotAllSavedException some) written.AddRange(some.Written);
+                    if (wrong == null || !wrong.Contains(ex.Message)) wrong = wrong == null ? ex.Message : wrong + " " + ex.Message;
+                }
+            if (wrong != null)
             {
                 UpdateTitle();
-                StatusText.Text = "Could not save: " + ex.Message + (written.Count > 0 ? $" (Written before that: {string.Join(", ", written.Select(Path.GetFileName))}.)" : "");
+                StatusText.Text = "Could not save everything: " + wrong + (written.Count > 0 ? $" (Written: {string.Join(", ", written.Select(Path.GetFileName))}.)" : "");
                 return;
             }
             UpdateTitle();
@@ -814,8 +883,13 @@ namespace U9Editor.App
             if (FindResults.SelectedItem is not FoundObject f) return;
             if (f.Object != null && f.Map == editor?.MapNumber)
             {
+                // the map may have been read anew since the search: then it is another object, in the same place
+                var o = editor.Objects.Of(f.Object.Source) == f.Object && !f.Object.Source.Removed ? f.Object
+                      : editor.Objects.All.FirstOrDefault(x => !x.Source.Removed && x.Kind == f.Kind && x.Source.Type == f.Type && x.Source.Z == f.Z && x.Source.MapX / MapSpace.ObjectUnitsPerPoint == f.X && x.Source.MapY / MapSpace.ObjectUnitsPerPoint == f.Row);
+                if (o != null) f = Found(o, f.Distance);          // where it is now
                 View.LookAt(f.X, f.Row, Math.Min(View.Camera.Distance, 30));
-                View.SelectObject(f.Object);
+                View.SelectObject(o);
+                if (o == null) { StatusText.Text = "It is not there any more."; return; }
                 StatusText.Text = $"{TypeCatalog.Called(f.Type, f.Name) ?? "type " + f.Type} at ({f.X:0.##}, {f.Row:0.##}) z {f.Z}, selected.";
                 return;
             }
@@ -1167,8 +1241,20 @@ namespace U9Editor.App
             SelectBox.IsVisible = true;
         }
 
+        bool drewOnce;
+
+        /// <summary>Says over the empty view why it is empty. A frame that comes later takes it away.</summary>
+        void SayIfNoView()
+        {
+            if (drewOnce) return;
+            NoView.Text = "The 3D view could not start" + (View.GlError is string why ? $": {why}" : ".") +
+                          "\n\nIt needs OpenGL 3.3, which a virtual machine, a remote desktop or an old graphics driver may not give. On Linux without a graphics card, start the editor with U9EDITOR_SOFTWARE_GL=1. The map can still be edited, but not seen.";
+            NoView.IsVisible = true;
+        }
+
         void OnFrameDrawn()
         {
+            if (!drewOnce) { drewOnce = true; NoView.IsVisible = false; }
             GlText.Text = (View.GlError != null ? "GL error: " + View.GlError + "   " : "") + $"{View.LastFrameMs:F1} ms";
             ToolTip.SetTip(GlText, View.GlInfo);
             if (Program.ScriptsAtStart >= 0 && terrain != null && !scriptsAtStartDone) { scriptsAtStartDone = true; ScriptsAtStart(); }

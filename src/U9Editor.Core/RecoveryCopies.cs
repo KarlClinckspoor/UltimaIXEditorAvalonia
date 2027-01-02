@@ -46,6 +46,8 @@ namespace U9Editor.Core
         public string Root { get; }
         public string Game { get; }
         string lastPrint;
+        /// <summary>The newest copy made by this run, while it is still there and holds what was unsaved then.</summary>
+        public RecoveryCopy Last { get; private set; }
 
         public RecoveryCopies(string editorFolder, string gameRoot)
         {
@@ -80,9 +82,9 @@ namespace U9Editor.Core
         /// </summary>
         public RecoveryCopy Write(IReadOnlyList<RecoveryPart> parts, IEnumerable<string> unsaved, int map, string why, int keep, bool always = false, IReadOnlyCollection<string> inUse = null)
         {
-            if (parts.Count == 0) { lastPrint = null; return null; }
+            if (parts.Count == 0) { (lastPrint, Last) = (null, null); return null; }
             string print = Print(parts);
-            if (print == lastPrint && !always) return null;
+            if (print == lastPrint && !always && Last != null && Directory.Exists(Last.Folder)) return null;
             var c = new RecoveryCopy { Time = DateTime.UtcNow, Game = Game, Why = why, Unsaved = unsaved.ToList(), Map = map };
             string folder = Path.Combine(Root, c.Time.ToString("yyyyMMdd-HHmmss-fff", CultureInfo.InvariantCulture));
             string part = folder + Unfinished;
@@ -103,7 +105,7 @@ namespace U9Editor.Core
             catch { try { Directory.Delete(part, true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } throw; }
             c.Folder = folder;
             c.Bytes = SizeOf(folder);
-            lastPrint = print;
+            (lastPrint, Last) = (print, c);
             Prune(keep, inUse);
             return c;
         }

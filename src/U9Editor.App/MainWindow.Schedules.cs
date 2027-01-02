@@ -83,7 +83,7 @@ namespace U9Editor.App
         void OnTypeRenamed(int type)
         {
             if (editor != null) editors[editor.MapNumber] = editor;
-            foreach (var ed in editors.Values.Append(editor).Where(x => x != null).Distinct())
+            foreach (var ed in OpenEditors)
                 foreach (var o in ed.Objects.All.Where(o => o.Source.Type == type)) o.Name = typeNames[type];
             ListTypes();
             RefreshTypeList();
@@ -111,6 +111,19 @@ namespace U9Editor.App
             else View.LookAt(p.MapX / 128.0, p.MapY / 128.0, 25);
         }
 
+        /// <summary>Undo, redo and save in a window whose changes are steps of the map.</summary>
+        /// <param name="say">Shows there what the main window's status line says; null: the line is enough.</param>
+        void PassKeys(Avalonia.Controls.Window w, Action<string> say = null) => w.KeyDown += (o, e) =>
+        {
+            if (e.Source is Avalonia.Controls.TextBox && e.Key != Avalonia.Input.Key.S || (e.KeyModifiers & Avalonia.Input.KeyModifiers.Control) == 0) return;
+            if (e.Key == Avalonia.Input.Key.Z) { if ((e.KeyModifiers & Avalonia.Input.KeyModifiers.Shift) != 0) OnRedo(null, null); else OnUndo(null, null); }
+            else if (e.Key == Avalonia.Input.Key.Y) OnRedo(null, null);
+            else if (e.Key == Avalonia.Input.Key.S) OnSave(null, null);
+            else return;
+            e.Handled = true;
+            say?.Invoke(StatusText.Text);
+        };
+
         void OnOpenSchedules(object sender, RoutedEventArgs e) => OpenSchedules();
 
         /// <summary>Opens the schedule window (one), at the selected character.</summary>
@@ -121,13 +134,7 @@ namespace U9Editor.App
             {
                 scheduleWindow = new ScheduleWindow(this);
                 scheduleWindow.Closed += (o, e) => scheduleWindow = null;
-                scheduleWindow.KeyDown += (o, e) =>
-                {
-                    if (e.Source is Avalonia.Controls.TextBox && e.Key != Avalonia.Input.Key.S || (e.KeyModifiers & Avalonia.Input.KeyModifiers.Control) == 0) return;
-                    if (e.Key == Avalonia.Input.Key.Z) { if ((e.KeyModifiers & Avalonia.Input.KeyModifiers.Shift) != 0) OnRedo(null, null); else OnUndo(null, null); e.Handled = true; }
-                    else if (e.Key == Avalonia.Input.Key.Y) { OnRedo(null, null); e.Handled = true; }
-                    else if (e.Key == Avalonia.Input.Key.S) { OnSave(null, null); scheduleWindow?.Say(StatusText.Text); e.Handled = true; }
-                };
+                PassKeys(scheduleWindow, t => scheduleWindow?.Say(t));
                 scheduleWindow.Show(this);
             }
             else scheduleWindow.Activate();

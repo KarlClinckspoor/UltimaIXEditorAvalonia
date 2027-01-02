@@ -314,7 +314,8 @@ namespace U9.Formats.Saves
                 case SaveFault.Invisible: ClearAvatarState(InvisibleBit); break;
                 case SaveFault.InvisibilityRunning:
                     if (InvisibilityRecords().Count == 0) return;
-                    CutAll(InvisibilityRecords);
+                    // with its numbers off the list of running spells: left there, they would vouch for a sound record that looks like Time Stop
+                    CutAll(InvisibilityRecords, at => DropSpell(I32(at + 4)));
                     ClearAvatarState(InvisibleBit);
                     break;
                 case SaveFault.Blow: SkipBlows(); break;
@@ -326,11 +327,25 @@ namespace U9.Formats.Saves
             }
         }
 
-        void CutAll(Func<List<(int Start, int End)>> find)
+        /// <summary>Takes a process off the list of running spells, which is behind the processes: their places stay.</summary>
+        void DropSpell(int id)
+        {
+            int list = SpellList();
+            if (list < 0) return;
+            for (int k = I32(list + 4) - 1; k >= 0; k--)
+            {
+                if (I32(list + 8 + 4 * k) != id) continue;
+                Put(list + 4, I32(list + 4) - 1);
+                Cut(list + 8 + 4 * k, 4);
+            }
+        }
+
+        void CutAll(Func<List<(int Start, int End)>> find, Action<int> first = null)
         {
             for (var l = find(); l.Count > 0; l = find())
             {
                 int before = state.Length;
+                first?.Invoke(l[^1].Start);
                 Cut(l[^1].Start, l[^1].End - l[^1].Start);
                 if (state.Length >= before) throw new InvalidDataException("The record could not be taken out.");
             }

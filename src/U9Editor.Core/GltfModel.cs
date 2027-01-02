@@ -340,7 +340,8 @@ namespace U9Editor.Core
         static Look LookOfMaterial(JsonObject root, byte[] bin, JsonObject mat, PieceFile.PicturesOfFile pictures)
         {
             string name = mat["name"]?.GetValue<string>() ?? "";
-            if (mat["extras"] is JsonObject ex && Number(ex["u9_texture"]) is long own) return new Look((int)own, (int)(Number(ex["u9_frame"]) ?? 0), false, 0, null);
+            bool Here(int t) => t < 0 || pictures?.Has == null || pictures.Has(t);      // a file from another game can name one that is not there: then its picture counts
+            if (mat["extras"] is JsonObject ex && Number(ex["u9_texture"]) is long own && Here((int)own)) return new Look((int)own, (int)(Number(ex["u9_frame"]) ?? 0), false, 0, null);
             if (mat["pbrMetallicRoughness"]?["baseColorTexture"] is not JsonObject shown || root["textures"]?[shown["index"].GetValue<int>()] is not JsonObject tex)
                 return new Look(-1, 0, false, 0, null);
             // without the custom properties the names still say which texture of the game it is
@@ -348,7 +349,7 @@ namespace U9Editor.Core
             var image = number >= 0 ? root["images"]?[number] as JsonObject : null;
             string picture = image?["name"]?.GetValue<string>() ?? "";
             var said = System.Text.RegularExpressions.Regex.Match(picture, @"^bitmap16_(\d{1,4})_(\d{1,3})(\.\d+)?$");
-            if (said.Success) return new Look(int.Parse(said.Groups[1].Value), int.Parse(said.Groups[2].Value), false, 0, null);
+            if (said.Success && Here(int.Parse(said.Groups[1].Value))) return new Look(int.Parse(said.Groups[1].Value), int.Parse(said.Groups[2].Value), false, 0, null);
             if (picture.Length == 0) picture = name.Length > 0 ? name : $"{number + 1}";
 
             int set = shown["texCoord"]?.GetValue<int>() ?? 0;

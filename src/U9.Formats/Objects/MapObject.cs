@@ -21,7 +21,8 @@ namespace U9.Formats.Objects
         public bool Removed { get; internal set; }
 
         internal int Chunk => ChunkX / ObjectMap.ChunkUnits + ChunkY / ObjectMap.ChunkUnits * Owner.Width;
-        Span<byte> Rec => Owner.Data.AsSpan(FileOffset, Owner.RecordSize);
+        // after an undo that took a page off the file, the record of what had been in it is gone: it reads as zeros
+        Span<byte> Rec => Removed && FileOffset + Owner.RecordSize > Owner.Data.Length ? new byte[Owner.RecordSize] : Owner.Data.AsSpan(FileOffset, Owner.RecordSize);
 
         /// <summary>Position inside the chunk, 0-4095 (128 units per point).</summary>
         public int X => BinaryPrimitives.ReadUInt16LittleEndian(Rec.Slice(4));

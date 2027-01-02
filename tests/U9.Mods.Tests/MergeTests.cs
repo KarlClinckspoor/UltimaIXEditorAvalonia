@@ -72,6 +72,9 @@ namespace U9.Mods.Tests
             var last = Flx(new byte[] { 1, 2, 3, 9 }, new byte[] { 5, 6, 7, 8 });
             var other = Flx(new byte[] { 1, 2, 3, 4 }, new byte[] { 5, 0, 7, 8 });
             Assert.Contains("record (0)", Assert.Single(Stack("static/x.flx", o, first, last).Clashes));
+            // each mod's own new script
+            byte[] More(byte with) => Flx(new byte[] { 1, 2, 3, 4 }, new byte[] { 5, 6, 7, 8 }, new[] { with });
+            Assert.Contains("took number 2", Assert.Single(Stack("static/triggers.flx", o, More(1), More(2)).Clashes));
             var r = Stack("static/x.flx", o, first, other);
             Assert.True(r.Ok, string.Join("; ", r.Clashes));
             using var a = FlxArchive.Open(new MemoryStream(r.Files["static/x.flx"]));
@@ -120,6 +123,20 @@ namespace U9.Mods.Tests
             Assert.True(r.Ok, string.Join("; ", r.Clashes));
             Assert.Equal(Without(here[0], there), r.Files["runtime/nonfixed.9"]);
             Assert.True(ObjectMap.Read(r.Files["runtime/nonfixed.9"], ObjectFileKind.Nonfixed).IsSound);
+            Assert.Empty(r.Notes);
+
+            // both give a thing the next free link number: merged, with a note
+            byte[] Linked(int i, int link)
+            {
+                var m = ObjectMap.Read((byte[])o.Clone(), ObjectFileKind.Nonfixed);
+                m.SetLink(m.Objects[i], link);
+                return m.Data;
+            }
+            int free = Enumerable.Range(1, 29999).First(l => map.Objects.All(x => x.Link != l));
+            r = Stack("runtime/nonfixed.9", o, Linked(here[0], free), Linked(there, free));
+            Assert.True(r.Ok, string.Join("; ", r.Clashes));
+            Assert.Contains($"link number {free}", Assert.Single(r.Notes));
+            Assert.Empty(Stack("runtime/nonfixed.9", o, Linked(here[0], free), Linked(there, free + 1)).Notes);
         }
 
         // ---- packages that break

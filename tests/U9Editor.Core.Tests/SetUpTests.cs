@@ -52,6 +52,45 @@ namespace U9Editor.Core.Tests
             Assert.Equal(used, Enumerable.Range(1, ed.Scripts.Count - 1).Count(ed.Scripts.IsUsed));
         }
 
+        /// <summary>A script looks ten points each way unless it has a range of its own: everything a set-up makes must be in reach, also after it moved.</summary>
+        [Fact]
+        public void Scripts_reach_what_they_work_from_both_ends_of_a_way()
+        {
+            var ed = Empty();
+            var from = new Vector3(60000, 60000, ed.GroundZ(60000, 60000));
+            int RangeOf(SceneObject o, bool second = false) { var (a, b) = Prop(o, PropertySegment.OoTrigger); return ed.Scripts[second ? b : a].Where(x => x.Command == TriggerOp.Range).Select(x => x.RangeUnits).DefaultIfEmpty(TriggerOp.DefaultRange).First(); }
+
+            SceneObject lever = Put(ed, 3773, 60000, 60000), door = Put(ed, 3645, 61600, 60000);
+            SetUps.LeverOpensDoor(ed, lever, new[] { door }, locked: true);
+            Assert.InRange(RangeOf(lever), 1601, 2200);
+            ed.Undo();
+            ed.Remove(door);
+            door = Put(ed, 3645, 60000 + 41 * 128, 60000);
+            Assert.Throws<InvalidOperationException>(() => SetUps.LeverOpensDoor(ed, lever, new[] { door }, true));
+
+            SetUps.LiftBetween(ed, from, from + new Vector3(3000, 0, 0), SetUps.LiftStarts.SteppedOn, Array.Empty<SceneObject>(), 70);
+            Assert.InRange(RangeOf(Assert.Single(New(ed, 2032))), 3001, 4000);
+            ed.Undo();
+
+            var button = Put(ed, 1022, 59400, 60000);
+            var stone = Put(ed, 679, 60000, 60000);
+            SetUps.Slide(ed, new[] { stone }, new[] { button }, new Vector3(1200, 0, 0), 3);
+            Assert.InRange(RangeOf(button), 1801, 2200);
+            ed.Undo();
+
+            SetUps.Trap(ed, from, 30 * 128, "FIRE", 10, 2);
+            Assert.InRange(RangeOf(Assert.Single(New(ed, Spawns.DetectorType))), 1921, 2400);
+            Assert.InRange(RangeOf(Assert.Single(New(ed, 1094))), 1921, 2400);
+            ed.Undo();
+
+            SceneObject chair = Put(ed, 679, 61800, 60000), own = Put(ed, 3645, 60000, 60300);
+            SetUps.OnlyIndoors(ed, new[] { chair, own }, from - new Vector3(1900, 1900, 0), from + new Vector3(1900, 1900, 300));
+            var zone = Assert.Single(New(ed, Spawns.DetectorType));
+            Assert.InRange(RangeOf(zone), 1801, 2200);
+            Assert.InRange(RangeOf(zone, true), 1801, 2200);
+            Assert.Equal((zone.Source.Link, 0), (chair.Source.Link, own.Source.Link));       // the house keeps its door
+        }
+
         static MapEditor Empty()
         {
             var ed = Open(9);

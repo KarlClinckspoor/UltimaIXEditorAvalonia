@@ -13,7 +13,7 @@ namespace U9.Mods
         public List<string> Games = new List<string>();
         public string CatalogUrl = "";
         /// <summary>Per game folder, the mod ids ticked, in the order they apply.</summary>
-        public Dictionary<string, List<string>> Chosen = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, List<string>> Chosen = new Dictionary<string, List<string>>(StringComparer.FromComparison(GamePaths.InFileSystem));
         public bool LargeAddressAware = true;
 
         public static string PathIn(string home) => Path.Combine(home, "settings.json");
@@ -32,7 +32,7 @@ namespace U9.Mods
                 foreach (var kv in j["chosen"]?.AsObject() ?? new JsonObject())
                     s.Chosen[kv.Key] = kv.Value.AsArray().Select(x => (string)x).Where(x => x != null).ToList();
             }
-            catch (JsonException) { }
+            catch (Exception ex) when (ex is JsonException or InvalidOperationException or NullReferenceException or FormatException) { }      // not as the manager writes it
             return s;
         }
 

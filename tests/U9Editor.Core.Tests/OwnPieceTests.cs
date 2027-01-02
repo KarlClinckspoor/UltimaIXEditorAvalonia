@@ -285,6 +285,47 @@ namespace U9Editor.Core.Tests
         }
 
         [Fact]
+        public void A_piece_read_in_from_its_own_export_keeps_its_pictures()
+        {
+            var ed = Open();
+            var a = ed.AddPiece(PieceFile.Read(Glb(new Mat(Bricks()), new Mat(Bricks(90)))), "My house", 3931, null, OnMaps);
+            // as the editor exports it: the faces name the texture by its number, and the picture is in the file too
+            PieceFile Exported(Func<int, bool> has = null) => PieceFile.Read(Glb(new Mat(Bricks(), Extras: $"{{\"u9_texture\":{a.Textures[0]},\"u9_frame\":0}}")), null, has);
+            var now = ed.UpdatePiece(a, Exported(), null);
+            Assert.Equal(new[] { a.Textures[0] }, now.Textures);
+            Assert.NotNull(ed.TextureFile.Read(a.Textures[0]));
+            Assert.Null(ed.TextureFile.Read(a.Textures[1]));
+
+            // a second piece shows the same one: it stays when the first goes or changes
+            var b = ed.AddPiece(Exported(), "Another", 3931, null, OnMaps);
+            Assert.Equal(new[] { a.Textures[0] }, b.Textures);
+            byte[] picture = ed.TextureFile.Read(a.Textures[0]);
+            now = ed.UpdatePiece(now, PieceFile.Read(Glb(new Mat(Bricks(10)))), null);
+            Assert.DoesNotContain(a.Textures[0], now.Textures);
+            ed.RemovePiece(now, OnMaps);
+            Assert.Equal(picture, ed.TextureFile.Read(a.Textures[0]));
+            ed.RemovePiece(b, OnMaps);
+            Assert.Null(ed.TextureFile.Read(a.Textures[0]));
+
+            // where the game has no such texture, the picture of the file becomes one
+            Assert.Single(Exported(_ => false).New);
+            Assert.Empty(Exported(_ => true).New);
+        }
+
+        [Fact]
+        public void A_piece_that_stands_on_another_map_is_not_undone()
+        {
+            var ed = Open();
+            var p = ed.AddPiece(PieceFile.Read(Glb(new Mat(Bricks()))), "My house", 3931, null, OnMaps);
+            ed.TypesInUse = () => new HashSet<int> { p.Type };
+            Assert.Throws<InvalidOperationException>(() => ed.Undo());
+            Assert.True(ed.ModelFile.Has(p.Model));
+            ed.TypesInUse = () => new HashSet<int>();
+            ed.Undo();
+            Assert.Empty(ed.Pieces.All);
+        }
+
+        [Fact]
         public void A_piece_is_taken_out_when_none_is_left_on_a_map()
         {
             var ed = Open();

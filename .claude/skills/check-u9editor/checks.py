@@ -232,6 +232,120 @@ def scripts(c):
     raise Look("1-completion lists the actions, with the picked one's meaning beside it; 2-typed has no red line and says OK")
 
 
+def next_map(e, by=1):
+    """Picks the next map in the box at the top."""
+    e.click(250, 41)
+    e.key(*["Down"] * by, "Return")
+    e.settle(20, 1.5)
+
+
+@check("changing the map: a changed script counts as unsaved there, Delete leaves the map before alone, a map whose file is cut short leaves the one that is open")
+def leaving_a_map(c):
+    g = c.game()
+    numbers = sorted({int(f.suffix[1:]) for f in (g / "static").iterdir() if f.name.lower().startswith("terrain.") and f.suffix[1:].isdigit()})
+    after = numbers[numbers.index(46) + 1]
+    cut = next(f for f in (g / "runtime").iterdir() if f.name.lower() == f"nonfixed.{after}")
+    whole = cut.read_bytes()
+    was = fingerprint(g)
+    thing = next(o for o in objects(g, 46, "nonfixed") if o["type"] > 600)
+    with Display(c.work) as d:
+        cut.unlink()
+        cut.write_bytes(whole[:len(whole) // 2])
+        e = Editor(d, g, "--map", 46, "--select", f"{thing['x']},{thing['row']}", "--scripts", 617)
+        w = Window(d, e.p, "script")
+        w.click(500, 200)
+        w.key("ctrl+End")
+        w.type("each(class == 1029, link).stop()")
+        w.key("Escape", "ctrl+Return")
+        time.sleep(0.7)
+        d.picture("1-applied")
+        d.xdo("windowraise", e.id)
+        next_map(e)
+        d.picture("2-cut-short")
+        cut.write_bytes(whole)
+        e.key("Escape")
+        next_map(e)
+        d.picture("3-other-map")
+        e.click(700, 890)
+        e.key("Delete")
+        d.picture("4-nothing-deleted")
+        files = {f.lower() for f in e.save()}
+    need(files == {"triggers.flx"}, f"saving wrote {sorted(files)}")
+    need(".stop()" in cli("script", g, 617).splitlines()[-1], "the script was not saved")
+    now = fingerprint(g)
+    other = [k for k in was if was[k] != now.get(k) and "triggers" not in str(k).lower() and str(cut.name) not in str(k)]
+    need(not other, f"more was written: {other}")
+    raise Look(f"1: a star in the title; 2: still map 46, its box too, and the line says that map {after} cannot be opened; 3: map {after}, the star is still there, nothing selected")
+
+
+@check("numbers still in their field when Ctrl+S is pressed: in the combat and the dialogue window")
+def fields_taken(c):
+    g = c.game()
+    line = "And what if I do not?"
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 46)
+        e.key("ctrl+b")
+        w = Window(d, e.p, "Combat balance")
+        time.sleep(1)
+        w.click(115, 42)
+        time.sleep(0.5)
+        w.click(510, 190, times=3)
+        w.type("99")
+        d.picture("0-typed")
+        w.key("ctrl+s")
+        time.sleep(1)
+        d.picture("1-combat")
+        d.xdo("windowraise", e.id)
+        e.focus()
+        e.key("ctrl+g")
+        w = Window(d, e.p, "Dialogue")
+        time.sleep(1)
+        w.click(500, 46)
+        w.type("do not plan to destroy")
+        w.key("Return")
+        time.sleep(0.7)
+        w.click(500, 92)
+        w.click(500, 685)
+        w.key("ctrl+a")
+        w.type(line)
+        w.key("ctrl+s")
+        time.sleep(1)
+        d.picture("2-dialogue")
+    patches = json.loads((g / "u9.exe.patches.json").read_text())["patches"]
+    need(len(patches) == 1 and int(patches[0]["new"][:2], 16) == 99, f"the patches: {patches}")
+    text = next(f for f in (g / "static").iterdir() if f.name.lower() == "text.flx").read_bytes()
+    need(line.encode("utf-16-le") in text, "the line is not in text.flx")
+    return "both were saved"
+
+
+@check("another game folder opened: every window of the one before closes, and nothing of it is left to save")
+def leaving_a_game(c):
+    g = c.game()
+    two = c.work / "two"
+    game_copy(g, two)
+    bad = next(f for f in (two / "static").iterdir() if f.name.lower() == "triggers.flx")
+    short = bad.read_bytes()[:8200]
+    bad.unlink()
+    bad.write_bytes(short)
+    with Display(c.work) as d:
+        e = Editor(d, g, "--map", 46)
+        e.menu("g", "q")
+        Window(d, e.p, "Quests and story flags")
+        d.xdo("windowraise", e.id)
+        e.focus()
+        e.key("ctrl+b")
+        Window(d, e.p, "Combat balance")
+        d.xdo("windowraise", e.id)
+        e.focus()
+        e.menu("f", "o")
+        e.choose("folder", two)
+        time.sleep(4)
+        d.picture("1-other-game")
+        left = [t for t in ("Quests and story flags", "Combat balance") if d.windows(t)]
+    need(not left, f"still open: {left}")
+    raise Look("1: the title names the folder two, a question names triggers.flx as unreadable, and the map is drawn behind it")
+
+
 @check("the object viewer: a campfire found and turned, one placed from there")
 def viewer(c):
     g = c.game()

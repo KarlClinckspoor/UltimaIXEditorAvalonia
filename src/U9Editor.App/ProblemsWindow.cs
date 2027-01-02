@@ -127,7 +127,7 @@ namespace U9Editor.App
         internal Task<List<GameProblem>> FindProblems()
         {
             var live = new Dictionary<(int, ObjectFileKind), byte[]>();
-            foreach (var ed in editors.Values.Append(editor).Where(x => x is { HasChanges: true }).Distinct())
+            foreach (var ed in OpenEditors.Where(x => x is { HasChanges: true }))
                 foreach (var m in new[] { ed.Fixed, ed.Nonfixed })
                     if (m != null) live[(ed.MapNumber, m.Kind)] = m.ToBytes();
             var (g, names, table) = (game, typeNames, typeTable);

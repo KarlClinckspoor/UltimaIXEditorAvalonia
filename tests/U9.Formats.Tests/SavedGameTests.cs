@@ -129,6 +129,25 @@ namespace U9.Formats.Tests
             }
         }
 
+        [Fact]
+        public void After_an_invisibility_is_repaired_nothing_else_is_taken_for_a_spell()
+        {
+            static void Torch(BinaryWriter w) { w.Write(0xD4); w.Write(5); Process(w, "AvatarTorch", 8); w.Write(new byte[8]); w.Write(0x87); }
+            void Invisible(BinaryWriter w)
+            {
+                w.Write(0x84); Process(w, "SpellInvis");
+                w.Write(4); w.Write(new byte[20]); w.Write(0x1A); w.Write(new byte[32]); w.Write(1); w.Write(new byte[16]);
+            }
+            int id = BitConverter.ToInt32(Written(w => Process(w, "SpellInvis")));
+            var g = SavedGame.Read(Game(w => { Invisible(w); Torch(w); }, spells: id));
+            Assert.Equal(new[] { SaveFault.InvisibilityRunning }, g.Faults());
+            g.Repair(SaveFault.InvisibilityRunning);
+            Assert.Empty(g.Faults());
+            Assert.Equal(SavedGame.Read(Game(Torch)).ToBytes(), g.ToBytes());
+        }
+
+        static byte[] Written(Action<BinaryWriter> what) { var m = new MemoryStream(); what(new BinaryWriter(m)); return m.ToArray(); }
+
         /// <summary>The faults of the saved games made for this (not in the repository); the cheats of the games they come from do not count.</summary>
         [Theory]
         [InlineData("healthy-1-new-game")]

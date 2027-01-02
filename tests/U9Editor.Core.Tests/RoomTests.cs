@@ -236,6 +236,52 @@ namespace U9Editor.Core.Tests
         }
 
         [Fact]
+        public void A_room_turned_step_by_step_stays_closed()
+        {
+            var ed = Editor(Root());
+            ed.ChangeRoom(Free(Brick, 0, (0, 0), (4, 4)), "room");
+            var start = Only(ed);
+            List<SceneObject> Its() => start.Pieces.Values.Select(ed.Objects.Of).ToList();
+            var about = MapEditor.TurningPoint(Its());
+            for (int i = 0; i < 48; i++) ed.MoveRigid(Its(), default, KitBuilding.Upright(i < 24 ? 15 : 7), about);
+            var room = Only(ed);
+            Assert.Empty(room.Loose);
+            foreach (var (key, p) in room.Plan())
+                Assert.True(Vector3.Distance(p.Position, new Vector3(room.Pieces[key].MapX, room.Pieces[key].MapY, room.Pieces[key].Z)) < 0.9f, $"{key} is off its place");
+            for (int i = 0; i < 48; i++) ed.Undo();
+            Assert.Equal((start.Turn, start.Origin), (Only(ed).Turn, Only(ed).Origin));
+        }
+
+        [Fact]
+        public void One_wall_moved_by_hand_does_not_cost_the_room_its_next_move()
+        {
+            var ed = Editor(Root());
+            ed.ChangeRoom(Free(Brick, 0, (0, 0), (3, 3)), "room");
+            var all = Only(ed).Pieces.Values.Select(ed.Objects.Of).ToList();
+            var wall = all[0];
+            ed.MoveRigid(new[] { wall }, new Vector3(300, 0, 0), KitBuilding.Upright(20), new Vector3(wall.Source.MapX, wall.Source.MapY, wall.Source.Z));
+            ed.MoveGroup(all, 500, 200, 0, false);
+            Assert.Equal((24, 1), (Only(ed).Pieces.Count, Only(ed).Loose.Count));
+            ed.MoveRigid(all, new Vector3(0, 300, 0), KitBuilding.Upright(90), MapEditor.TurningPoint(all));
+            Assert.Equal((24, 1), (Only(ed).Pieces.Count, Only(ed).Loose.Count));
+        }
+
+        [Fact]
+        public void What_is_added_to_a_grouped_room_is_in_its_group()
+        {
+            var ed = Editor(Root());
+            ed.ChangeRoom(Free(Brick, 0, (0, 0), (2, 2)), "room");
+            ed.MakeGroup(Only(ed).Pieces.Values.Select(ed.Objects.Of));
+            void Whole() => Assert.Equal(Only(ed).Pieces.Values.ToHashSet(), ed.GroupOf(ed.Objects.Of(Only(ed).Pieces.Values.First())).Select(o => o.Source).ToHashSet());
+            ed.ChangeRoom(Only(ed).Painted(new[] { (3, 0), (3, 1) }, false), "paint");
+            Whole();
+            ed.Undo();
+            Whole();
+            ed.Redo();
+            Whole();
+        }
+
+        [Fact]
         public void A_room_goes_along_when_it_is_moved_turned_or_copied()
         {
             var ed = Editor(Root());

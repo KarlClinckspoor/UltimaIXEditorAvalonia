@@ -224,7 +224,7 @@ namespace U9.Formats.Combat
             }
             string temp = path + ".new";
             File.WriteAllBytes(temp, ToBytes());
-            File.Move(temp, path, true);
+            SafeFile.Place(temp, path);
             saved = (byte[])data.Clone();
         }
     }

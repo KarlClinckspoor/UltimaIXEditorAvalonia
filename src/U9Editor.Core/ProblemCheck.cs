@@ -180,12 +180,11 @@ namespace U9Editor.Core
         public static (CheckedGame Now, CheckedGame Original) Read(GameFolder game, Func<int, ObjectFileKind, ObjectMap> live = null,
             TriggerScripts scripts = null, HighwayFile highways = null, NpcScheduleFile schedules = null, Func<int, GroundState> ground = null)
         {
-            var install = File.Exists(Path.Combine(game.Root, GameInstall.MarkerName)) ? new GameInstall(game.Root) : null;
-            var written = install?.Read().Written;
+            var install = GameInstall.Look(game.Root);
             string First(string rel)
             {
                 if (GamePaths.Find(game.Root, rel) is not { } path) return null;
-                if (written != null && written.ContainsKey(rel) && install.KeptOriginal(rel) is { } kept) return kept;
+                if (install?.KeptOriginal(rel) is { } kept) return kept;
                 return File.Exists(path + SafeFiles.Original) ? path + SafeFiles.Original : path;
             }
             static string Rel(int n, ObjectFileKind k) => k == ObjectFileKind.Fixed ? $"static/fixed.{n}" : $"runtime/nonfixed.{n}";
@@ -221,7 +220,7 @@ namespace U9Editor.Core
                 // only files with a kept original can differ from it
                 var kept = Directory.EnumerateDirectories(game.Root).Where(d => Path.GetFileName(d).ToLowerInvariant() is "static" or "runtime" or "sound")
                     .SelectMany(d => Directory.EnumerateFiles(d, "*" + SafeFiles.Original).Select(f => $"{Path.GetFileName(d)}/{Path.GetFileName(f)[..^SafeFiles.Original.Length]}".ToLowerInvariant()));
-                return kept.Concat(written?.Keys.Select(k => k.ToLowerInvariant()) ?? Enumerable.Empty<string>()).Distinct()
+                return kept.Concat(install?.Read().Written.Keys.Select(k => k.ToLowerInvariant()) ?? Enumerable.Empty<string>()).Distinct()
                     .Where(rel => rel.Split('/')[^1] is var name && !name.StartsWith("fixed.") && !name.StartsWith("nonfixed.") && !name.StartsWith("terrain.") && name != "triggers.flx")
                     .Where(rel => GamePaths.Find(game.Root, rel) is { } path && First(rel) is { } was && was != path && !Same(path, was)).Order(StringComparer.Ordinal).ToList();
             }

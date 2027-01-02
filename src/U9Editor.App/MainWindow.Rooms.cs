@@ -234,7 +234,7 @@ namespace U9Editor.App
         bool roomGhost;
 
         /// <summary>Shows a change as an edit that is taken out again.</summary>
-        void ShowGhost(Action change) { if (Edit(change)) roomGhost = true; }
+        void ShowGhost(Action change) { editor?.HoldRedo(); if (Edit(change)) roomGhost = true; }
 
         void DropRoomGhost()
         {
@@ -267,7 +267,12 @@ namespace U9Editor.App
                     // the plain walls of a cave differ in thickness only, which the room sees to
                     if (p.Role == RoomRole.Wall && p != family.Of(RoomRole.Wall).First()) continue;
                     var next = at.Room.With(at.Key, p.Type);
-                    if (next.Types() != null) choices.Add((p, step => editor.Objects.Of(editor.ChangeRoom(next, step).Pieces.GetValueOrDefault(at.Key))));
+                    if (next.Types() != null) choices.Add((p, step =>
+                    {
+                        // the room as it is now: an undo may have changed it while the cards were there
+                        if (editor.RoomOf(o.Source) is not { } now) throw new InvalidOperationException("That wall is no longer part of the room. Click it again.");
+                        return editor.Objects.Of(editor.ChangeRoom(now.Room.With(now.Key, p.Type), step).Pieces.GetValueOrDefault(now.Key));
+                    }));
                 }
                 else if (p == is_ || MapEditor.Exchanged(o.Source, p.Type) != null) choices.Add((p, step => editor.ExchangePiece(o.Source, p.Type, step)));
             }

@@ -128,7 +128,7 @@ namespace U9Editor.Core.Tests
         }
 
         [Fact]
-        public void An_event_after_the_end_is_brought_back()
+        public void An_event_that_never_came_does_not_come_after_a_trip_to_Blender()
         {
             using var sap = FlxArchive.Open(Static("sappear.flx"));
             using var anim = FlxArchive.Open(Static("anim.flx"));
@@ -137,8 +137,8 @@ namespace U9Editor.Core.Tests
             var notes = new List<string>();
             var made = GltfModel.ImportAnimation(GltfModel.ExportAnimated(sap.Read(598), 598, a, null), sap.Read(598), late, null, notes);
             Assert.NotEmpty(made.Events);
-            Assert.All(made.Events, e => Assert.InRange(e.Ms, 0, made.Milliseconds));
-            Assert.Contains(notes, n => n.Contains("after the end"));
+            Assert.Equal(late.Events, made.Events);
+            Assert.Empty(notes);
         }
 
         static ModelAnimation Get(int number) { using var anim = FlxArchive.Open(Static("anim.flx")); return ModelAnimation.Read(anim.Read(number)); }

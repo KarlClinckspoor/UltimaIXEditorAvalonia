@@ -15,6 +15,7 @@ namespace U9Editor.App
         // a run of steps in one box is one undo step
         StepBox stepped;
         long stepRun;
+        readonly HashSet<object> steppedOn = new();       // what the run moves: with another selection a new one starts
         /// <summary>The turns shown, unrounded; a turn past 90 degrees about Y has two ways to be written, and the user's stays.</summary>
         (float X, float Y, float Z) turnsShown;
 
@@ -72,7 +73,10 @@ namespace U9Editor.App
             if (selected == null && View.SelectedPerson == null || editor == null) return;
             if (ObjectBoxes.Any(b => b.Value == null)) { StatusText.Text = "Not done: X and Y are points (such as 502.25), Z is a height in object units, and the turns are degrees."; return; }
             bool others = ObjectBoxes.Any(b => b != by && b.IsChanged);
-            long last = by != null && by == stepped && !others ? stepRun : 0;
+            var on = View.SelectedPerson is { } who ? new object[] { who.Npc } : (Many ?? new List<SceneObject> { selected }).ToArray<object>();
+            long last = by != null && by == stepped && !others && steppedOn.SetEquals(on) ? stepRun : 0;
+            steppedOn.Clear();
+            steppedOn.UnionWith(on);
             stepped = others ? null : by;
             int x = (int)Math.Round(EditX.Value.Value * 128), y = (int)Math.Round(EditY.Value.Value * 128), z = (int)Math.Round(EditZ.Value.Value);
             if (View.SelectedPerson != null) { MovePersonTo(x, y, Math.Clamp(z, 0, 0xFFFF), last); return; }

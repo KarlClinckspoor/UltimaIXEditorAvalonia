@@ -18,7 +18,8 @@ namespace U9Editor.App
         async void OnExportMod(object sender, RoutedEventArgs e)
         {
             if (game == null) return;
-            if (editors.Values.Any(x => x.HasChanges) || scriptWindow?.Unapplied == true)
+            combatWindow?.TakeField();
+            if (OpenEditors.Any(x => x.HasChanges) || scriptWindow?.Unapplied == true)
             {
                 StatusText.Text = "Save first (Ctrl+S): a mod is made from the saved files against their .orig copies.";
                 return;
@@ -101,7 +102,7 @@ namespace U9Editor.App
             name.TextChanged += (s, e) =>
             {
                 if (id.Tag as string == "typed") return;
-                var slug = new string((name.Text ?? "").ToLowerInvariant().Select(c => char.IsLetterOrDigit(c) ? c : '-').ToArray()).Trim('-');
+                var slug = new string((name.Text ?? "").ToLowerInvariant().Normalize(System.Text.NormalizationForm.FormD).Where(c => char.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark).Select(c => char.IsAsciiLetterOrDigit(c) ? c : '-').ToArray()).Trim('-');
                 while (slug.Contains("--")) slug = slug.Replace("--", "-");
                 id.Text = slug.Length > 0 ? slug[..Math.Min(slug.Length, 64)] : "";
             };

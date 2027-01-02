@@ -88,8 +88,7 @@ namespace U9Editor.App
         string StepsOn(SceneObject o)
         {
             if (View.State.Colour != ViewState.Colouring.Footsteps || typeTable == null || game == null) return "";
-            if (measureFilesOf != game.Root) (measureFiles, measureFilesOf) = (new SceneFiles(game.Root), game.Root);
-            return "  steps on it: " + GroundSteps.OnObject(measureFiles.Sounds, o.Source, typeTable);
+            return "  steps on it: " + GroundSteps.OnObject(SceneData.Sounds, o.Source, typeTable);
         }
 
         void ShowGroundLegend()

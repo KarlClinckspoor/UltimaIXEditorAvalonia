@@ -223,7 +223,7 @@ namespace U9.Mods.Tests
             var before = new[] { "static/TYPES.DAT", "static/TRIGGERS.FLX", "u9-mod.exe" }.Select(g.Bytes).ToList();
             var bad = install.Apply(new[] { a, clash });
             Assert.False(bad.Ok);
-            Assert.Contains(bad.Clashes, c => c.Contains("record (9000)"));
+            Assert.Contains(bad.Clashes, c => c.Contains("took number 9000"));
             Assert.Contains(bad.Clashes, c => c.Contains("u9.exe"));
             // nothing written
             Assert.Equal(before, new[] { "static/TYPES.DAT", "static/TRIGGERS.FLX", "u9-mod.exe" }.Select(g.Bytes).ToList());

@@ -704,7 +704,7 @@ namespace U9Editor.App
         {
             Check();
             var part = PartAt(ed.TextArea.Caret.Line);
-            string n = part == null || part.Other ? "1" : part.Numbers[0].ToString(CultureInfo.InvariantCulture);
+            string n = part == null || part.Other ? "1" : part.Numbers.FirstOrDefault(1).ToString(CultureInfo.InvariantCulture);
             startAt.Text = n;
             Start(n);
         }

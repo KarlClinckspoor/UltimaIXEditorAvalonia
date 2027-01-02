@@ -38,6 +38,16 @@ namespace U9Editor.Core
         }
 
         /// <summary>Clears the redo list (a temporary edit, such as a ghost piece, was just undone and must not come back).</summary>
-        public void ForgetRedo() => redo.Clear();
+        public void ForgetRedo()
+        {
+            redo.Clear();
+            if (heldRedo is { } h && h.At == undo.Count) redo.AddRange(h.Steps);
+            heldRedo = null;
+        }
+
+        (int At, List<Step> Steps)? heldRedo;
+
+        /// <summary>Before an edit that is only shown and taken out again with Undo and <see cref="ForgetRedo"/>: what could be redone can be redone after it.</summary>
+        public void HoldRedo() { if (heldRedo?.At != undo.Count || redo.Count > 0) heldRedo = (undo.Count, redo.ToList()); }
     }
 }

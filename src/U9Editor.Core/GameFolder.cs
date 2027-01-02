@@ -58,7 +58,7 @@ namespace U9Editor.Core
                 if (!int.TryParse(Path.GetExtension(f).TrimStart('.'), out int n)) continue;
                 TerrainMap t;
                 try { t = TerrainMap.Load(f); }
-                catch (InvalidDataException) { continue; }
+                catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException) { continue; }
                 if (t.Width == 0) continue;
                 list.Add(new MapEntry { Number = n, Name = t.Name, Width = t.Width, Height = t.Height, TerrainPath = f });
             }

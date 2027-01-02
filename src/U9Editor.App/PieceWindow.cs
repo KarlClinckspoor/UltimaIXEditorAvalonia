@@ -128,7 +128,7 @@ namespace U9Editor.App
             warnings.Children.Clear();
             said.Text = "";
             string p = path.Text?.Trim() ?? "";
-            try { file = PieceFile.Read(File.ReadAllBytes(p), MainWindow.OtherPicture); }
+            try { file = PieceFile.Read(File.ReadAllBytes(p), MainWindow.OtherPicture, main.HasTexture); }
             catch (Exception ex) when (MainWindow.Expected(ex)) { about.Text = "Not read: " + ex.Message; Ready(); return; }
             if (string.IsNullOrWhiteSpace(name.Text) || name.Text == offered) name.Text = offered = Path.GetFileNameWithoutExtension(p);
             Show(file);
@@ -211,7 +211,7 @@ namespace U9Editor.App
         {
             if (own.SelectedItem is not OwnPiece p || from == null) return;
             PieceFile f;
-            try { f = PieceFile.Read(File.ReadAllBytes(from), MainWindow.OtherPicture); }
+            try { f = PieceFile.Read(File.ReadAllBytes(from), MainWindow.OtherPicture, main.HasTexture); }
             catch (Exception ex) when (MainWindow.Expected(ex)) { ownAbout.Text = "Not read: " + ex.Message; return; }
             string answer = main.UpdatePiece(p, f, from);
             path.Text = from;
@@ -246,6 +246,21 @@ namespace U9Editor.App
         internal string WhyNotLike(int type) => typeTable == null ? "This game folder has no TYPES.DAT." : type < 512 || type >= typeTable.Loaded ? $"A type from 512 to {typeTable.Loaded - 1}." : typeTable[type].DefaultModel <= 0 ? $"Type {type} has no model." : null;
 
         /// <summary>Every type that is on a map, in the files or in what is not saved yet.</summary>
+        /// <summary>The maps with objects that run a script, and how many, with what is not saved yet.</summary>
+        public List<(int Map, int Objects)> UsersOnAllMaps(int slot)
+        {
+            var found = new List<(int, int)>();
+            foreach (var m in maps)
+            {
+                var (_, nf) = OpenFiles(m.Number) ?? (null, LoadObjectFile("runtime", "nonfixed", m.Number, ObjectFileKind.Nonfixed));
+                int n = nf?.Objects.Count(o => !o.Removed && Cutscenes.ScriptSlots(o).Contains(slot)) ?? 0;
+                if (n > 0) found.Add((m.Number, n));
+            }
+            return found;
+        }
+
+        internal bool HasTexture(int number) => textureFile == null || !textureFile.Records(number).Same(TextureRecords.None);
+
         HashSet<int> TypesOnMaps()
         {
             var on = new HashSet<int>();

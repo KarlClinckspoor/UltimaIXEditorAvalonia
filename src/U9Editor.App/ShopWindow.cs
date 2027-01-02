@@ -29,6 +29,8 @@ namespace U9Editor.App
         static TextBlock Words(string text) => new() { Text = text, FontSize = 12, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
         static StackPanel Line(params Control[] c) { var p = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 }; p.Children.AddRange(c); return p; }
 
+        internal void Say(string text) => said.Text = text;
+
         public ShopWindow(MainWindow main)
         {
             this.main = main;
@@ -187,6 +189,7 @@ namespace U9Editor.App
             if (shopWindow != null) { shopWindow.Activate(); return; }
             shopWindow = new ShopWindow(this);
             shopWindow.Closed += (_, _) => shopWindow = null;
+            PassKeys(shopWindow, t => shopWindow?.Say(t));
             shopWindow.Show(this);
         }
 

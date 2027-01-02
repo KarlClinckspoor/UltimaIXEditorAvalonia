@@ -35,7 +35,7 @@ u9.exe is never changed: executable patches go into u9-mod.exe.";
         static int Main(string[] args)
         {
             try { return Run(args); }
-            catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is InvalidOperationException || ex is UnauthorizedAccessException || ex is System.Net.Http.HttpRequestException)
+            catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is InvalidOperationException || ex is UnauthorizedAccessException || ex is System.Net.Http.HttpRequestException || ex is System.ComponentModel.Win32Exception || ex is System.Text.Json.JsonException)
             {
                 Console.Error.WriteLine("u9mod: " + ex.Message);
                 return 1;
@@ -134,9 +134,12 @@ u9.exe is never changed: executable patches go into u9-mod.exe.";
                         return 0;
                     }
                 case "recover" when a.Length == 2:
-                    new GameInstall(a[1], home);         // recovers on opening
-                    Console.WriteLine("nothing is left half done");
-                    return 0;
+                    {
+                        var g = new GameInstall(a[1], home);         // recovers on opening
+                        if (g.Waiting.Count == 0) { Console.WriteLine("nothing is left half done"); return 0; }
+                        Console.Error.WriteLine($"a change stopped half way, and these files were changed since: {string.Join(", ", g.Waiting)}. \"u9mod apply\" or \"u9mod original\" with --overwrite finishes it and keeps them as .before-mod");
+                        return 2;
+                    }
                 case "play" when a.Length == 2:
                     new GameInstall(a[1], home).Launch();
                     return 0;

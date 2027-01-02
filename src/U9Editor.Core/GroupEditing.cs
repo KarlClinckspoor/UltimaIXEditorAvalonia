@@ -16,6 +16,7 @@ namespace U9Editor.Core
         {
             var maps = new[] { Fixed, Nonfixed }.Where(m => m != null).ToList();
             var ways = Highways?.ToBytes();
+            var roomsWere = rooms;
             var markers = MarkersOnPoints();
             foreach (var m in maps) m.BeginEdit(description);
             T result;
@@ -23,6 +24,7 @@ namespace U9Editor.Core
             catch
             {
                 if (ways != null) Highways.Put(ways);
+                rooms = roomsWere;
                 foreach (var m in maps) { var partial = m.EndEdit(); if (partial != null) m.Undo(partial); }
                 throw;
             }
@@ -36,7 +38,7 @@ namespace U9Editor.Core
             {
                 var waysNow = Highways?.ToBytes();
                 bool waysChanged = ways != null && !SameBytes(ways, waysNow);
-                undo.Add(new Step { Description = description, Follow = edits, Highways = waysChanged ? (ways, waysNow) : null });
+                undo.Add(new Step { Description = description, Follow = edits, Highways = waysChanged ? (ways, waysNow) : null, Rooms = rooms == roomsWere ? null : (roomsWere, rooms) });
                 redo.Clear();
                 foreach (var (m, e) in edits) { Bump(m, +1); Publish(e); }
                 if (waysChanged) HighwaysEdited?.Invoke();
@@ -46,8 +48,16 @@ namespace U9Editor.Core
 
         static string Count(int n) => n == 1 ? "1 object" : $"{n} objects";
 
-        static List<SceneObject> Live(IEnumerable<SceneObject> objects) =>
+        static List<SceneObject> LiveOf(IEnumerable<SceneObject> objects) =>
             objects.Where(o => o != null && !o.Source.Removed).Distinct().ToList();
+
+        /// <summary>Those that still exist; throws when one is not of the map as it is open now.</summary>
+        List<SceneObject> Live(IEnumerable<SceneObject> objects)
+        {
+            var l = LiveOf(objects);
+            foreach (var o in l) CheckMine(o.Source.Map);
+            return l;
+        }
 
         int ClampX(MapObject o, int x) => Math.Clamp(x, 0, o.Map.Width * ObjectMap.ChunkUnits - 1);
         int ClampY(MapObject o, int y) => Math.Clamp(y, 0, o.Map.Height * ObjectMap.ChunkUnits - 1);
@@ -114,7 +124,7 @@ namespace U9Editor.Core
         /// <summary>The middle of a group (object units across the map): the centre of its bounding rectangle.</summary>
         public static (float X, float Y) GroupCentre(IEnumerable<SceneObject> objects)
         {
-            var l = Live(objects);
+            var l = LiveOf(objects);
             if (l.Count == 0) return (0, 0);
             return ((l.Min(o => o.Source.MapX) + l.Max(o => o.Source.MapX)) / 2f, (l.Min(o => o.Source.MapY) + l.Max(o => o.Source.MapY)) / 2f);
         }

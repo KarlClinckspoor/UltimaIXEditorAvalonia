@@ -36,11 +36,11 @@ namespace U9Editor.Core
         const float Longest = 9100, Tiny = 8;
 
         /// <param name="otherPictures">Reads pictures that are not PNG (JPEG); null when there is no such reader.</param>
-        public static PieceFile Read(byte[] glb, Func<byte[], Picture> otherPictures = null)
+        public static PieceFile Read(byte[] glb, Func<byte[], Picture> otherPictures = null, Func<int, bool> hasTexture = null)
         {
             if (GltfModel.HasSkin(glb)) throw new InvalidDataException("The file has an armature. A piece of scenery has none: export it without, or replace a creature's model instead.");
             var notes = new List<string>();
-            var found = new PicturesOfFile(otherPictures, notes);
+            var found = new PicturesOfFile(otherPictures, notes) { Has = hasTexture };
             var tris = GltfModel.Import(glb, found);
             if (tris.Count == 0) throw new InvalidDataException("The file has no triangles.");
             if (tris.Count > 0x7FFF) throw new InvalidDataException($"{tris.Count:N0} triangles are too many for a model: 32,767 at most.");
@@ -79,6 +79,9 @@ namespace U9Editor.Core
             public List<PieceTexture> New { get; } = new();
 
             public PicturesOfFile(Func<byte[], Picture> other, List<string> notes) { this.other = other; this.notes = notes; }
+
+            /// <summary>Whether the game has a texture; null when that is not known.</summary>
+            public Func<int, bool> Has { get; init; }
 
             public void Note(string text) => notes.Add(text);
 
@@ -134,6 +137,8 @@ namespace U9Editor.Core
         /// <summary>The game's textures, for adding to them; null when the game has none.</summary>
         public TextureStore TextureFile { get; set; }
         public OwnPieces Pieces { get; set; }
+        /// <summary>The types on any map of the game: asked before undoing takes a piece away.</summary>
+        public Func<IReadOnlySet<int>> TypesInUse { get; set; }
 
         /// <summary>The list of own pieces changed, by an edit, undo or redo.</summary>
         public event Action PiecesEdited;
@@ -174,6 +179,7 @@ namespace U9Editor.Core
             int type = InTurn(FreeTypes(onMaps), name).Cast<int?>().FirstOrDefault() ?? throw new InvalidOperationException("The game has no free type left.");
             int model = InTurn(Enumerable.Range(1, Math.Min(ModelFile.Count, ModelBounds.Models) - 1).Where(m => !ModelFile.Has(m)).ToList(), name).Cast<int?>().FirstOrDefault() ?? throw new InvalidOperationException("The game has no free model left.");
             var (textures, step) = PlanTextures(file, name, Array.Empty<int>());
+            textures = WithShared(textures, file, null);
             var fields = Enum.GetValues<TypeField>().Select(f => (type, f, Types.Get(type, f), f == TypeField.DefaultModel ? model : Types.Get(like, f))).Where(c => c.Item3 != c.Item4).ToList();
             var piece = new OwnPiece(type, model, textures, name, like, source, Enum.GetValues<TypeField>().Select(f => Types.Get(type, f)).ToArray(), TypeNames.Record(type));
             return Put(new Step
@@ -190,9 +196,9 @@ namespace U9Editor.Core
             if (!Pieces.All.Contains(piece)) throw new InvalidOperationException("That piece is not in this game any more.");
             // what another piece shows as well stays as it is
             var others = Pieces.All.Where(p => p != piece).SelectMany(p => p.Textures).ToHashSet();
-            var (textures, step) = PlanTextures(file, piece.Name, piece.Textures.Where(t => !others.Contains(t)).ToArray());
-            var now = piece with { Textures = textures, Source = source };
+            var (textures, step) = PlanTextures(file, piece.Name, piece.Textures.Where(t => !others.Contains(t) && !file.OfGame.Contains(t)).ToArray());
             byte[] before = ModelFile.Read(piece.Model), after = file.Model(textures, before);
+            var now = piece with { Textures = WithShared(textures, file, piece), Source = source };
             return Put(new Step { Description = $"update piece {piece.Name}", Textures = step, Model = (piece.Model, before, after), Pieces = (Pieces.All, Pieces.All.Replace(piece, now)) }, now);
         }
 
@@ -209,6 +215,16 @@ namespace U9Editor.Core
                 Description = $"take out piece {piece.Name}", Textures = piece.Textures.Where(t => !others.Contains(t)).Select(t => (t, TextureFile.Records(t), TextureRecords.None)).ToList(),
                 Model = (piece.Model, ModelFile.Read(piece.Model), null), Types = fields, TypeName = (piece.Type, TypeNames.Record(piece.Type), piece.WasName), Pieces = (Pieces.All, Pieces.All.Remove(piece)),
             }, piece);
+        }
+
+        /// <summary>
+        /// A piece's textures: its new ones first, then those of own pieces that its file names by number, as one exported from here
+        /// does. Listed with each piece that shows them, they go only when the last of these does.
+        /// </summary>
+        int[] WithShared(int[] made, PieceFile file, OwnPiece piece)
+        {
+            var own = Pieces.All.SelectMany(p => p.Textures).Concat(piece?.Textures ?? Array.Empty<int>()).ToHashSet();
+            return made.Concat(file.OfGame.Where(own.Contains)).Distinct().ToArray();
         }
 
         OwnPiece Put(Step step, OwnPiece piece)

@@ -32,6 +32,8 @@ namespace U9Editor.App
 
         static TextBlock Words(string text) => new() { Text = text, FontSize = 12, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
 
+        internal void Say(string text) => said.Text = text;
+
         public KeysWindow(MainWindow main)
         {
             this.main = main;
@@ -157,6 +159,7 @@ namespace U9Editor.App
                 keyPlace = null;
                 keysWindow = new KeysWindow(this);
                 keysWindow.Closed += (_, _) => { keysWindow = null; pickingKeyPlace = false; };
+                PassKeys(keysWindow, t => keysWindow?.Say(t));
                 keysWindow.Show(this);
             }
             else keysWindow.Activate();
@@ -171,7 +174,7 @@ namespace U9Editor.App
         /// <summary>The keys and locks of all maps, with the edits that are not saved.</summary>
         internal Task<KeysAndLocks> ReadKeys()
         {
-            var live = editors.Values.Append(editor).Where(x => x is { HasChanges: true, Nonfixed: not null }).Distinct().ToDictionary(x => x.MapNumber, x => x.Nonfixed.ToBytes());
+            var live = OpenEditors.Where(x => x is { HasChanges: true, Nonfixed: not null }).ToDictionary(x => x.MapNumber, x => x.Nonfixed.ToBytes());
             var (g, types, scripts) = (game, typeTable, triggerScripts?.Copy());
             return Task.Run(() => new KeysAndLocks(g.Maps().Select(m => (m.Number, live.TryGetValue(m.Number, out var b) ? ObjectMap.Read(b, ObjectFileKind.Nonfixed)
                 : GamePaths.Find(g.Root, $"runtime/nonfixed.{m.Number}") is { } p ? ObjectMap.Load(p, ObjectFileKind.Nonfixed) : null)).ToList(), types, scripts));

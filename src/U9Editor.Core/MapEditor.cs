@@ -100,7 +100,7 @@ namespace U9Editor.Core
         {
             Space = space;
             Raster = raster;
-            foreach (var o in Objects.All) Objects.Refresh(o, space);
+            foreach (var o in Objects.All) if (!o.Source.Removed) Objects.Refresh(o, space);
         }
 
         // A file has unsaved changes when the newest step on the undo stack that touches it is not the one that was
@@ -143,8 +143,15 @@ namespace U9Editor.Core
 
         // ---- edits
 
+        /// <summary>An object of another map, or of an earlier reading of this one, is not edited: the change would go into a copy that nobody saves.</summary>
+        void CheckMine(ObjectMap map)
+        {
+            if (map == null || map != Fixed && map != Nonfixed) throw new InvalidOperationException("That object is not on the map as it is open now. Select it again.");
+        }
+
         T Apply<T>(ObjectMap map, string description, Func<T> action)
         {
+            CheckMine(map);
             var ways = Highways?.ToBytes();
             var markers = map == Nonfixed ? MarkersOnPoints() : null;
             var roomsWere = rooms;
@@ -318,7 +325,12 @@ namespace U9Editor.Core
             if (s.Model is { } m && !SameBytes(ModelFile.Read(m.Number), undoing ? m.After : m.Before)) stale = $"Model {m.Number}";
             if (s.Animation is { } an && !SameBytes(Animations.Read(an.Number), undoing ? an.After : an.Before)) stale = $"Animation {an.Number}";
             if (s.Textures != null) foreach (var t in s.Textures) if (!TextureFile.Records(t.Number).Same(undoing ? t.After : t.Before)) stale = $"Texture {t.Number}";
-            if (s.Pieces is { } pc && Pieces.All != (undoing ? pc.After : pc.Before)) stale = "The list of your own pieces";
+            if (s.Pieces is { } pc)
+            {
+                if (Pieces.All != (undoing ? pc.After : pc.Before)) stale = "The list of your own pieces";
+                else if ((undoing ? pc.After : pc.Before).FirstOrDefault(p => (undoing ? pc.Before : pc.After).All(q => q.Type != p.Type)) is { } gone && TypesInUse?.Invoke().Contains(gone.Type) == true)
+                    throw new InvalidOperationException($"There are still objects of {gone.Name} on a map. Delete them first: Find lists type {gone.Type}.");
+            }
             if (s.Highways is { } w && !SameBytes(Highways.ToBytes(), undoing ? w.After : w.Before)) stale = "The highways";
             if (s.Schedules is { } n && !SameBytes(Schedules.Record(n.Npc), undoing ? n.After : n.Before)) stale = $"What NPC {n.Npc} does";
             if (s.TypeName is { } tn && !SameBytes(TypeNames.Record(tn.Type), undoing ? tn.After : tn.Before)) stale = $"The name of type {tn.Type}";
@@ -338,8 +350,8 @@ namespace U9Editor.Core
             var s = undo[^1];
             CheckCurrent(s, undoing: true);
             undo.RemoveAt(undo.Count - 1);
+            redo.Add(s);        // before anyone hears of it: an error in a listener must not lose the step
             TakeBack(s);
-            redo.Add(s);
             if (s.Any(x => x.Highways != null)) HighwaysEdited?.Invoke();
             return s.Description;
         }
@@ -349,7 +361,11 @@ namespace U9Editor.Core
             if (s.Rooms is { } ru) rooms = ru.Before;       // before the objects: what listens to them asks for the rooms
             if (s.Parts != null) foreach (var p in Enumerable.Reverse(s.Parts)) TakeBack(p);
             if (s.Follow != null)
-                foreach (var f in Enumerable.Reverse(s.Follow)) { f.Map.Undo(f.Edit); Bump(f.Map, -1); Publish(f.Edit); }
+            {
+                // all of it first, then the news
+                foreach (var f in Enumerable.Reverse(s.Follow)) { f.Map.Undo(f.Edit); Bump(f.Map, -1); }
+                foreach (var f in Enumerable.Reverse(s.Follow)) Publish(f.Edit);
+            }
             if (s.Terrain != null) { ApplyTerrain(s.Terrain, after: false); terrainVersion--; }
             if (s.Water is { } wu) { SetWater(wu.Before); terrainVersion--; }
             if (s.Book is { } bu) PutBook(bu.Number, bu.Before);
@@ -380,8 +396,8 @@ namespace U9Editor.Core
             var s = redo[^1];
             CheckCurrent(s, undoing: false);
             redo.RemoveAt(redo.Count - 1);
-            DoAgain(s);
             undo.Add(s);
+            DoAgain(s);
             if (s.Any(x => x.Highways != null)) HighwaysEdited?.Invoke();
             return s.Description;
         }
@@ -410,7 +426,10 @@ namespace U9Editor.Core
             if (s.Types != null) foreach (var t in s.Types) PutType(t.Type, t.Field, t.After);
             if (s.Pieces is { } pr) { Pieces.All = pr.After; PiecesEdited?.Invoke(); }
             if (s.Follow != null)
-                foreach (var f in s.Follow) { f.Map.Redo(f.Edit); Bump(f.Map, +1); Publish(f.Edit); }
+            {
+                foreach (var f in s.Follow) { f.Map.Redo(f.Edit); Bump(f.Map, +1); }
+                foreach (var f in s.Follow) Publish(f.Edit);
+            }
         }
 
         // ---- new objects and map links
@@ -656,7 +675,14 @@ namespace U9Editor.Core
         public List<string> Save(string fixedPath, string nonfixedPath)
         {
             if (InStroke) EndStroke();
-            var written = new List<string>();
+            var written = new Written(this);
+            string held = null;
+            // the large shared files: when one is held by another program the maps are written all the same
+            void Large(Action write)
+            {
+                try { write(); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException) { held = held == null ? e.Message : held + " " + e.Message; }
+            }
             if (ScriptsChanged && Scripts != null)
             {
                 SafeFiles.KeepCopy(Scripts.Path);
@@ -703,27 +729,27 @@ namespace U9Editor.Core
                 written.Add(Highways.Path);
                 highwaysSavedAt = HighwaysTop;
             }
-            if (TexturesChanged && TextureFile != null)
+            if (TexturesChanged && TextureFile != null) Large(() =>
             {
                 written.AddRange(TextureFile.Save());
                 texturesSavedAt = TexturesTop;
-            }
-            if (PiecesChanged && Pieces != null)
+            });
+            if (PiecesChanged && Pieces != null) Large(() =>
             {
                 written.Add(Pieces.Save());
                 piecesSavedAt = PiecesTop;
-            }
-            if (AnimationsChanged && Animations != null)
+            });
+            if (AnimationsChanged && Animations != null) Large(() =>
             {
                 Animations.Save();
                 written.Add(Animations.Path);
                 animationsSavedAt = AnimationsTop;
-            }
-            if (ModelsChanged && ModelFile != null)
+            });
+            if (ModelsChanged && ModelFile != null) Large(() =>
             {
                 written.AddRange(ModelFile.Save());
                 modelsSavedAt = ModelsTop;
-            }
+            });
             if ((FixedChanged || fixedRepair != null) && Fixed != null && fixedPath != null)
             {
                 KeepBeforeRepair(fixedRepair, fixedPath);
@@ -750,7 +776,18 @@ namespace U9Editor.Core
             }
             if (SaveGroups() is string g) written.Add(g);
             if (SaveRooms() is string r) written.Add(r);
-            return written;
+            if (held != null) throw new NotAllSavedException(held, written.Paths);
+            return written.Paths;
+        }
+
+        /// <summary>The paths written so far, each noted as this editor's own writing.</summary>
+        sealed class Written
+        {
+            readonly MapEditor ed;
+            public readonly List<string> Paths = new();
+            public Written(MapEditor e) { ed = e; }
+            public void Add(string path) { Paths.Add(path); ed.Stamps?.Note(path); }
+            public void AddRange(IEnumerable<string> paths) { foreach (var p in paths) Add(p); }
         }
 
         static void Write(byte[] data, string path)
@@ -758,5 +795,12 @@ namespace U9Editor.Core
             SafeFiles.KeepCopy(path);
             SafeFiles.Write(path, data);
         }
+    }
+
+    /// <summary>A save that wrote the maps, but not a file that another program holds.</summary>
+    public sealed class NotAllSavedException : IOException
+    {
+        public IReadOnlyList<string> Written { get; }
+        public NotAllSavedException(string why, IReadOnlyList<string> written) : base(why) { Written = written; }
     }
 }

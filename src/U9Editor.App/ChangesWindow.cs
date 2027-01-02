@@ -123,6 +123,7 @@ namespace U9Editor.App
             {
                 changesWindow = new ChangesWindow(this);
                 changesWindow.Closed += (_, _) => changesWindow = null;
+                PassKeys(changesWindow);
                 changesWindow.Show(this);
             }
             else changesWindow.Activate();
@@ -135,7 +136,7 @@ namespace U9Editor.App
         internal Task<List<GameChange>> FindChanges()
         {
             var (live, ground) = (new Dictionary<(int, ObjectFileKind), byte[]>(), new Dictionary<int, GroundState>());
-            foreach (var ed in editors.Values.Append(editor).Where(x => x is { HasChanges: true }).Distinct())
+            foreach (var ed in OpenEditors.Where(x => x is { HasChanges: true }))
             {
                 foreach (var m in new[] { ed.Fixed, ed.Nonfixed })
                     if (m != null) live[(ed.MapNumber, m.Kind)] = m.ToBytes();

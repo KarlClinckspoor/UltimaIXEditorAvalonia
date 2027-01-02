@@ -20,7 +20,8 @@ namespace U9.Mods
         public static List<(string Path, string Original, string Edited)> ChangedByEditor(string gameRoot, string home = null)
         {
             var list = new List<(string, string, string)>();
-            var install = File.Exists(Path.Combine(gameRoot, GameInstall.MarkerName)) ? new GameInstall(gameRoot, home) : null;
+            var install = GameInstall.Look(gameRoot, home);
+            if (install?.Unfinished == true) throw new InvalidOperationException("The mod manager was stopped half way in this folder, so its files are a mixture. Open the folder in the mod manager first: it finishes that.");
             var state = install?.Read();
             foreach (var folder in new[] { "static", "runtime" })
             {
@@ -37,7 +38,8 @@ namespace U9.Mods
                         string kept = install.KeptOriginal(rel) ?? throw new InvalidOperationException($"The original of {rel} is missing from the mod manager's folder, so no mod can be made from it.");
                         list.Add((rel, kept, edited));
                     }
-                    else list.Add((rel, orig, edited));
+                    // also when no mod is applied any more: the .orig may be from the time when one was
+                    else list.Add((rel, install?.KeptOriginal(rel) ?? orig, edited));
                 }
             }
             return list.OrderBy(t => t.Item1, StringComparer.Ordinal).ToList();
@@ -49,7 +51,7 @@ namespace U9.Mods
         /// </summary>
         public static List<(string Path, string File)> NewMapFiles(string gameRoot, string home = null)
         {
-            var state = File.Exists(Path.Combine(gameRoot, GameInstall.MarkerName)) ? new GameInstall(gameRoot, home).Read() : null;
+            var state = GameInstall.Look(gameRoot, home)?.Read();
             return Directory.EnumerateDirectories(gameRoot).Where(d => Path.GetFileName(d).ToLowerInvariant() is "static" or "runtime").SelectMany(d => Directory.EnumerateFiles(d))
                 .Select(f => (Path: GamePaths.Relative(gameRoot, f), File: f)).Where(f => GamePaths.IsNewMapFile(f.Path))
                 .Where(f => state == null || !state.Written.TryGetValue(f.Path, out var written) || FileId.Hash(File.ReadAllBytes(f.File)) != written)
@@ -91,7 +93,7 @@ namespace U9.Mods
         public static List<string> CarriedMods(string gameRoot, string home = null)
         {
             if (!File.Exists(Path.Combine(gameRoot, GameInstall.MarkerName))) return new List<string>();
-            var state = new GameInstall(gameRoot, home).Read();
+            var state = GameInstall.Look(gameRoot, home).Read();
             return ChangedByEditor(gameRoot, home).Select(c => c.Path).Concat(NewMapFiles(gameRoot, home).Select(f => f.Path)).Any(state.Written.ContainsKey) ? state.Active.Select(a => a.Name).ToList() : new List<string>();
         }
 

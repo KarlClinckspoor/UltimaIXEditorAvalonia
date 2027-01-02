@@ -18,12 +18,14 @@ namespace U9Editor.Core
         readonly Queue<int> todo = new();
         bool others;            // things of the game other than flags may have changed
         Dictionary<string, int?> lets = new();
-        int step;
+        int step, flows;
+        const int MostFlows = 200_000;
+        readonly HashSet<int> same = new();         // the steps whose text is being followed by "same as"
 
         /// <param name="fact">What is known by <see cref="TalkFact.Key"/>; null for what may be either way.</param>
         ConversationReach(TalkFile c, Func<string, int?> fact) { this.c = c; this.fact = fact; }
 
-        /// <summary>The steps the game may begin with: the first, and those no other step leads to ("started by the game").</summary>
+        /// <summary>The steps the game may begin with: the first, those the game starts by itself (2 and 3 when the Avatar comes near and goes, 99, and all from 100), and those no other step leads to.</summary>
         public static List<int> Starts(TalkFile c)
         {
             if (c.Steps.Count == 0) return new();
@@ -31,7 +33,7 @@ namespace U9Editor.Core
             foreach (var l in TalkFile.All(c.Steps.SelectMany(p => p.Body).Concat(c.Before ?? new())))
                 foreach (int to in l switch { TalkReply r => new[] { r.Step }, TalkInput i => i.Ways.Select(w => w.Step).ToArray(), TalkGo g => new[] { g.Step }, TalkNext n => new[] { n.Step }, TalkSame s => new[] { s.Step }, _ => Array.Empty<int>() })
                     if (c.Step(to) is { } p) led.Add(p);
-            return c.Steps.Where((p, i) => p.Numbers.Count > 0 && (i == 0 || p.Numbers.Contains(1) || !led.Contains(p))).SelectMany(p => p.Numbers).ToList();
+            return c.Steps.Where((p, i) => p.Numbers.Count > 0 && (i == 0 || p.Numbers.Any(n => n is 1 or 2 or 3 or 99 or >= 100) || !led.Contains(p))).SelectMany(p => p.Numbers).ToList();
         }
 
         /// <summary>The lines that cannot come up, from some steps on: what is said and done, and the headings of it.</summary>
@@ -75,6 +77,7 @@ namespace U9Editor.Core
         bool Flow(List<TalkLine> body, int deep)
         {
             if (deep > 20) return true;
+            if (++flows > MostFlows) return true;           // steps that are the same as each other, in many branches
             foreach (var x in body)
             {
                 lines.Add(x.Line);
@@ -86,7 +89,9 @@ namespace U9Editor.Core
                     case TalkAsk { Waits: true }: case TalkWait: case TalkQuit: return false;
                     case TalkGo g: Visit(g.Step); return false;
                     case TalkNext n: Visit(n.Step); break;
-                    case TalkSame same: return c.Step(same.Step) is TalkPart there && Flow(there.Body, deep + 1);
+                    case TalkSame as_:
+                        if (c.Step(as_.Step) is not TalkPart there || !same.Add(there.Line)) return false;      // round and round: nothing new comes of it
+                        try { return Flow(there.Body, deep + 1); } finally { same.Remove(there.Line); }
                     case TalkIf i:
                         int? v = Value(i.Condition);
                         if (!Ways(new[] { v != 0 ? i.Then : null, v is null or 0 ? i.Else ?? new() : null }, deep)) return false;

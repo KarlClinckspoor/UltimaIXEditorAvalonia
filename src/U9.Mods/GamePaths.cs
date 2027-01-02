@@ -29,7 +29,10 @@ namespace U9.Mods
             return p;
         }
 
-        public static bool IsAllowed(string path) => Normalise(path) == path;
+        /// <summary>How the names of folders compare on this system.</summary>
+        public static StringComparison InFileSystem => OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+
+        public static bool IsAllowed(string path) => path != null && Normalise(path) == path;
 
         /// <summary>The maps the game came with (by static/terrain.N; the same in every release).</summary>
         static readonly HashSet<int> ShippedMaps = Numbers("0,2-58,60-68,70,77,80-87,89-90,98-105,107,118-131,140-176,179-180,184,186-187,189,192-193,195-196,198-202,205,207,211,213-216,227,230,233,235,237-239");

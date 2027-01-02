@@ -207,13 +207,13 @@ namespace U9ModManager
             if (GamePaths.FindExe(path) == null) { Status($"{path} has no u9.exe."); return; }
             AddGame(path, save: true);
             gameBox.ItemsSource = settings.Games.ToList();
-            gameBox.SelectedItem = settings.Games.First(g => string.Equals(g, Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase));
+            gameBox.SelectedItem = settings.Games.First(g => string.Equals(g, Path.GetFullPath(path), GamePaths.InFileSystem));
         }
 
         void AddGame(string path, bool save)
         {
             string full = Path.GetFullPath(path);
-            if (!settings.Games.Contains(full, StringComparer.OrdinalIgnoreCase)) settings.Games.Insert(0, full);
+            if (!settings.Games.Contains(full, StringComparer.FromComparison(GamePaths.InFileSystem))) settings.Games.Insert(0, full);
             if (save) settings.Save(home);
         }
 
@@ -223,7 +223,9 @@ namespace U9ModManager
             if (path == null) { ShowLibrary(); return; }
             try { game = new GameInstall(path, home); }
             catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException) { Status("Cannot open the game folder: " + ex.Message); }
-            var state = game?.Read();
+            GameInstall.State state = null;
+            try { state = game?.Read(); }
+            catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException) { Status("Cannot read what the manager did here: " + ex.Message); game = null; }
             chosen = settings.Chosen.TryGetValue(Path.GetFullPath(path), out var c) ? c.ToList() : state?.Active.Select(a => a.Id).ToList() ?? new List<string>();
             ShowGameState();
             ShowLibrary();
@@ -233,13 +235,20 @@ namespace U9ModManager
         void ShowGameState()
         {
             if (game == null) { gameState.Text = "No game folder: add the Ultima IX folder (the one holding u9.exe)."; return; }
-            var s = game.Read();
-            var drift = game.ChangedSince();
+            GameInstall.State s;
+            List<string> drift;
+            try { s = game.Read(); drift = game.ChangedSince(); }
+            catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException)
+            {
+                gameState.Text = "What the manager did here cannot be read now: " + ex.Message + " When another program holds the file, close it and choose the folder again.";
+                return;
+            }
             string u9gl = ModLibrary.InstalledU9gl(game.Root);
             gameState.Text = (s.Active.Count == 0 ? "The original game." : "Active: " + string.Join(", ", s.Active.Select(a => $"{a.Name} {a.Version}")) + ".") +
                              (s.ExeCopy ? " Executable patches in u9-mod.exe." : "") +
                              $" u9.exe {game.ExeId.Size:N0} bytes, SHA-256 {game.ExeId.Sha256[..12]}…" +
                              (u9gl == null ? "  U9GL: not in this folder." : $"  U9GL {u9gl}{(ModLibrary.U9glLoaderInstalled(game.Root) ? ", installed" : ", unpacked (install it in U9GL)")}.") +
+                             (game.Waiting.Count > 0 ? $"\nA change stopped half way and waits, as these files were changed since: {string.Join(", ", game.Waiting)}. Apply or The original game asks what to do." : "") +
                              (drift.Count > 0 ? $"\nChanged since the manager wrote them: {string.Join(", ", drift)}." : "");
         }
 
@@ -310,9 +319,12 @@ namespace U9ModManager
             if (mods.Count == 0) return;
             var g = game;
             StackResult r;
+            // the plan reads the files that Apply replaces, which Windows refuses while they are read
+            applyButton.IsEnabled = originalButton.IsEnabled = false;
             try { r = await Task.Run(() => g.Plan(mods)); }
-            catch (Exception ex) when (ex is IOException || ex is InvalidDataException) { plan.Text = ex.Message; return; }
+            catch (Exception ex) { if (v == planVersion) { plan.Text = "These mods cannot be applied: " + ex.Message; UpdateButtons(); } return; }     // whatever is in a mod must not end the program
             if (v != planVersion) return;
+            UpdateButtons();
             var lines = new List<string>();
             foreach (var kv in r.Files) lines.Add($"{kv.Key}: {(r.How.TryGetValue(kv.Key, out var how) ? how : "")}");
             if (r.ExePatches.Count > 0) lines.Add($"u9-mod.exe: {r.ExePatches.Count} patch{(r.ExePatches.Count == 1 ? "" : "es")}");
@@ -383,12 +395,14 @@ namespace U9ModManager
             }
             catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException || ex is InvalidOperationException)
             {
-                Status("Stopped: " + ex.Message + " (Anything half done is finished the next time the manager opens the folder.)");
+                Status("Stopped: " + ex.Message + " (Anything half done is finished the next time the manager opens the folder. If the editor or the game is open on this folder, close it first.)");
             }
             finally { busy = false; }
             ShowGameState();
             ShowLibrary();
         }
+
+        internal void Unexpected(Exception e) { Console.Error.WriteLine(e); Status("Something went wrong that should not: " + e.Message); }
 
         void UpdateButtons() => applyButton.IsEnabled = originalButton.IsEnabled = playButton.IsEnabled = game != null && !busy;
 
@@ -396,7 +410,7 @@ namespace U9ModManager
         {
             if (game == null) return;
             try { game.Launch(); Status("Started the game."); }
-            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is IOException) { Status("Could not start the game: " + ex.Message); }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is IOException || ex is InvalidOperationException) { Status("Could not start the game: " + ex.Message); }
         }
 
         // ---- catalog

@@ -319,7 +319,7 @@ namespace U9Editor.App
         /// <summary>The uses on all maps with what is not saved yet; and in words, what was left out.</summary>
         internal async Task<(FlagUses, string)> ReadFlagUses()
         {
-            var live = editors.Values.Append(editor).Where(x => x is { HasChanges: true, Nonfixed: not null }).Distinct().ToDictionary(x => x.MapNumber, x => x.Nonfixed.ToBytes());
+            var live = OpenEditors.Where(x => x is { HasChanges: true, Nonfixed: not null }).ToDictionary(x => x.MapNumber, x => x.Nonfixed.ToBytes());
             var (g, scripts, tool, mod, mods) = (game, triggerScripts.Copy(), TalkTool, settings.TalkMod, TextModsFolderOf(game.Root));
             return await Task.Run(() =>
             {

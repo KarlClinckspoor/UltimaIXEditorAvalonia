@@ -77,6 +77,9 @@ their own Save, undo and redo.
   cancel. The question covers the maps, script text not applied yet, dialogue and combat.
 - After an unexpected error the editor offers to save, and writes the error to `errors.txt` in its settings folder. It also
   makes a [recovery copy](#recovery-copies).
+- If another program, or a second editor, changed a file since you opened the map, Save names it and asks before it writes over it.
+- A map whose file is cut short is not opened, and the map you had stays. A damaged file that all maps share is named when the game
+  folder opens; the maps open without it, and nothing is written into it.
 - Version 0.0.6 and older could store objects in space that the game needs for its own new objects, so the game could damage the map while
   running. The editor repairs such a map when you open it. The next save writes the repair and keeps the old file beside it as `.before-repair`.
 
@@ -209,7 +212,7 @@ Clicks go through what is shown elsewhere than it is, so that you can work behin
 Where a script asks for something only a running game knows, such as a story flag, the editor takes the answer of a new game and says so. Characters are left out.
 
 The bar at the bottom says how many objects are hidden or locked. Right-click a locked object to unlock it alone. All of this is only in the editor:
-it changes nothing in the game, is not saved, and is gone when you close the editor. Objects you pick from a list come back into sight.
+it changes nothing in the game, is not saved, and is gone when you close the editor. Delete leaves locked and hidden objects of a group where they are. Objects you pick from a list come back into sight.
 Characters are hidden with View > **Characters**, all at once.
 
 Map link zones are yellow and arrivals violet. Trigger zones, camera points and the like cannot be seen in the game.
@@ -506,7 +509,8 @@ of its own: a walk made faster moves the legs faster, and the Avatar gets no fur
 click in the view, and shows what is selected now; **Make it** works once that is enough. Ctrl+Z takes a whole set-up back.
 
 - **Lever and door**: a lever, button or switch opens a door or a gate, and shuts it at the next pull. Select the lever and the door (Ctrl+click adds one). **Lock the door** keeps
-  it shut to the hand, so that only the lever opens it. A lever or a door that has a script or a link number already is refused.
+  it shut to the hand, so that only the lever opens it. A lever that runs a script already is refused, and so are doors with different link numbers. A door that has a
+  link number keeps it: the lever then works every door of that kind with that number within its reach. At most 40 points between them.
 - **Lift**: a platform that carries the Avatar between two places, up, down or along. Press **From** and click the ground, then **To** and click where it is to go. To go
   straight up, leave **To** and give the height in **Higher by**. It goes when someone steps on it, as most of the game's own do, at each use of a lever you select, or
   all the time. At most 30 points, and nothing solid may be in its way: it stops there.
@@ -520,7 +524,7 @@ click in the view, and shows what is selected now; **Make it** works once that i
 - **There and back**: press **First place** and click the ground, then **Second place** and click there. The second may be on another map: open it in between. Whoever
   walks into one place comes out three points beside the other. On two maps each has its own undo.
 - **Only indoors**: select the furniture together with the house or room round it. A zone of that size shows the furniture when the Avatar comes in and hides it when the
-  Avatar leaves, as the game does in its own houses. Scenery, people and things with a link number are left as they are.
+  Avatar leaves, as the game does in its own houses. Scenery, people, doors, locked chests and things with a link number are left as they are.
 
 Scripts cannot reach scenery. What is to slide, or to come and go, is therefore made again as a loose thing in the same place; that is part of the same undo step. A
 lever can also be a button, a switch or a pressure plate, and several can work the same lift or the same sliding things.
@@ -1189,7 +1193,10 @@ C-like language, described in [Trigger language](trigger-language.md). What each
 | F2 | name the label, class, global or flag under the cursor |
 
 Names you give classes, globals and flags are kept in `trigger-names.txt` in the settings folder. To remove your name for a
-class, leave the name empty: the class goes back to the name it came with, or to its number.
+class, leave the name empty: the class goes back to the name it came with, or to its number. A name that something else has is refused.
+
+Delete looks on all maps for objects that run the script. If there are any, an empty script stays under its number, so that no new
+script takes the number and runs there instead.
 
 ## Dialogue
 
@@ -1284,7 +1291,7 @@ The list above the flags greys lines in the text that cannot come up:
 - **Fade what cannot come up when it is as below** takes everything as it stands there, so what is not ticked is not so. Untouched, that is a new game.
 - **Fade only what my own settings rule out** leaves open what you have not set; those boxes show a small square. Click one until it is ticked or empty.
 
-All replies and all chances are followed, from every step the game can begin with, and what the conversation itself changes counts as open. So a grey line can never be
+All replies and all chances are followed, from every step the game can begin with (1, 2, 3, 99, all from 100, and those no other step leads to), and what the conversation itself changes counts as open. So a grey line can never be
 heard in that state of the game; of the others, some may still not come up.
 
 To give something new use give … item. Give … amount only adds to a heap that is there, except gold for the Avatar, and
@@ -1418,7 +1425,7 @@ A new body moves by the game's animations when it is built on the skeleton of on
 - Inverse kinematics and other constraints work, as Blender writes the finished poses into the file.
 - With several actions in the file, name one: `--name "Silly dance"`.
 - Footsteps, blows and the loop come from the animation replaced, or from another with `--like NUMBER`. With another length they move in proportion.
-  One that would come after the end is moved to the end.
+  One that stands after the end never comes in the game, and still does not.
 - Everyone who uses the animation gets the new one. The Avatar stands with 172, 1115 and 1116 in turn, and now and then plays 494 or 307.
 - The first time, the original file is kept as `anim.flx.orig`.
 
@@ -1596,7 +1603,11 @@ The U9 Mod Manager is a separate program. Start it with `dotnet run --project sr
 
 - Two mods may change the same file. Their changes are merged part by part: a record, a field, a terrain point, a chunk of
   a map's objects. If both change the same part differently, nothing is written and the manager names the clash.
-- A file changed since the manager wrote it is not overwritten without asking.
+- Two mods that each add a script of their own, such as a map link or a ready-made set-up, usually clash: each editor gives a new script the next
+  free number. Make one of them in a game that has the other applied; then they go together.
+- If both gave new things on a map the same link number, the plan says so: a door or lever of one may then work on the other's.
+- A file changed since the manager wrote it is not overwritten without asking. If you agree, it is kept beside the new one as `.before-mod`.
+- A change that was cut off is finished the next time you open the folder or apply mods, except for files changed since: those wait until you agree.
 - `u9.exe` stays as it is. Changes to the program, and **Large address aware**, go into a copy, `u9-mod.exe`, which Play
   starts.
 - The **Catalog** tab downloads mods from a list at an address you type, and checks each download.

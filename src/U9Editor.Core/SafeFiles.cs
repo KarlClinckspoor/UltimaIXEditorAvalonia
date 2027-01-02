@@ -17,14 +17,13 @@ namespace U9Editor.Core
             if (!File.Exists(path) || File.Exists(path + suffix)) return;
             string part = path + suffix + ".part";
             File.Copy(path, part, true);
-            File.Move(part, path + suffix);
+            U9.Formats.SafeFile.Place(part, path + suffix);
         }
 
         /// <summary>Replaces a file with new content, written beside it first.</summary>
         public static void Write(string path, byte[] data)
         {
-            File.WriteAllBytes(path + ".new", data);
-            File.Move(path + ".new", path, true);
+            U9.Formats.SafeFile.Write(path, data);
         }
 
         public static void WriteText(string path, string text) => Write(path, new System.Text.UTF8Encoding(false).GetBytes(text));

@@ -181,9 +181,11 @@ namespace U9Editor.Core
                 foreach (var e in Directory.EnumerateFileSystemEntries(gameRoot))
                 {
                     string name = Path.GetFileName(e), to = Path.Combine(folder, name);
+                    // with text mods the port saves in savegame_NAME: linked, the run would write over the player's games
+                    if (name.StartsWith("savegame", StringComparison.OrdinalIgnoreCase)) continue;
                     switch (name.ToLowerInvariant())
                     {
-                        case "savegame": case "u9gl": case "u9.exe": case "u9-mod.exe": case "options.ini": case "default.kmp": case RebuiltName:
+                        case "u9gl": case "u9.exe": case "u9-mod.exe": case "options.ini": case "default.kmp": case RebuiltName:
                         case "dsound.dll" when o.With is PlayWith.U9gl or PlayWith.Wine:        // U9GL, when it is installed there
                         case Marker: case LogName: case CallsName: case "mods": case "fixes_log.txt":
                             break;

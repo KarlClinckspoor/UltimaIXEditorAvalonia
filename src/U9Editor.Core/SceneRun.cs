@@ -220,7 +220,17 @@ namespace U9Editor.Core
             // an object without a link does not run its scripts, unless it is a character (0x54F8AB); a scene that starts so is shown all the same
             if (owner.Link == 0 && !owner.IsNpc && runs > 0) return;
             int slot = owner.Slots[which & 3];
-            if (slot <= 0 || !world.Scripts.IsUsed(slot) || ++runs > MaxScripts) return;
+            if (slot <= 0 || !world.Scripts.IsUsed(slot) || deep >= MaxDeep || ++runs > MaxScripts) return;
+            deep++;
+            try { RunOps(owner, which, slot); } finally { deep--; }
+        }
+
+        // scripts can run each other in a ring (run_script), which the game follows without end as well
+        const int MaxDeep = 50;
+        int deep;
+
+        void RunOps(SceneActor owner, int which, int slot)
+        {
             var ops = world.Scripts[slot];
             int link = owner.Link, range = TriggerOp.DefaultRange, options = 1, jumps = 0, place = 0;
             bool once = false;
